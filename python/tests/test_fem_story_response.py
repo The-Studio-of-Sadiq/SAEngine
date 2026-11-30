@@ -84,6 +84,8 @@ def test_column_interaction_is_worked_out_once_per_run(
     out = tmp_path / "08 FEM" / "model.results"
     out.mkdir(parents=True)
     (out / "manifest.json").write_text("{}", encoding="utf-8")
+    # The design step ran (#408: without its report the answer is "not designed" at once).
+    (out / "design-report.json").write_text("{}", encoding="utf-8")
     model = tmp_path / "08 FEM" / "model.osmodel"
     model.write_text("{}", encoding="utf-8")
 
@@ -133,7 +135,7 @@ def test_column_interaction_is_worked_out_once_per_run(
     assert len(column["curves"]["x"]) == member_detail.CURVE_POINTS
     assert column["contour"][0] == pytest.approx([100.0, 0.0])
     # Read again from the file beside the results, until the run changes.
-    assert member_detail.column_interaction(out, model)["columns"].keys() == {"C1"}
+    assert member_detail.column_interaction(out, model, "C1")["columns"].keys() == {"C1"}
     assert len(calls) == 1
     (out / "manifest.json").write_text('{"again": 1}', encoding="utf-8")
     assert member_detail.column_interaction(out, model, "B1")["columns"] == {}
