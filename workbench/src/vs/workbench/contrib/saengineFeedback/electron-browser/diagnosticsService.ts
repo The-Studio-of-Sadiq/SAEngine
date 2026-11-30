@@ -16,15 +16,14 @@ import { IFileService } from '../../../../platform/files/common/files.js';
 import { createDecorator } from '../../../../platform/instantiation/common/instantiation.js';
 import { INativeHostService } from '../../../../platform/native/common/native.js';
 import { IProductService } from '../../../../platform/product/common/productService.js';
-import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
+import { IStorageService, StorageScope, StorageTarget, WillSaveStateReason } from '../../../../platform/storage/common/storage.js';
 import { INativeWorkbenchEnvironmentService } from '../../../services/environment/electron-browser/environmentService.js';
-import { ILifecycleService } from '../../../services/lifecycle/common/lifecycle.js';
 import { IPathService } from '../../../services/path/common/pathService.js';
 import { activeCodeName } from '../../../services/saengineProject/common/activeCodePack.js';
 import { DEVELOPER_MODE_SETTING } from '../../../services/saengineProject/common/developerMode.js';
 import { ISaenginePartStatusService } from '../../../services/saengineProject/common/partStatus.js';
 import { ISaengineProjectService } from '../../../services/saengineProject/common/saengineProject.js';
-import { IAnonymiseContext, diagnosticsBundle, IRecordedError, projectStatusSummary } from '../common/feedback.js';
+import { IAnonymiseContext, diagnosticsBundle, IRecordedError, projectStatusSummary, reconcileOpenSessions, removeOpenSession } from '../common/feedback.js';
 
 export const ISaengineDiagnosticsService = createDecorator<ISaengineDiagnosticsService>('saengineDiagnosticsService');
 
@@ -61,6 +60,7 @@ export class SaengineDiagnosticsService extends Disposable implements ISaengineD
 	private readonly errors: IRecordedError[] = [];
 	private readonly session = generateUuid();
 	private _crashed = false;
+	private _closed = false;
 	get lastSessionEndedUnexpectedly(): boolean { return this._crashed; }
 
 	readonly folder: URI;
@@ -74,7 +74,6 @@ export class SaengineDiagnosticsService extends Disposable implements ISaengineD
 		@IConfigurationService private readonly configurationService: IConfigurationService,
 		@ISaengineProjectService private readonly projectService: ISaengineProjectService,
 		@ISaenginePartStatusService private readonly partStatusService: ISaenginePartStatusService,
-		@ILifecycleService lifecycleService: ILifecycleService,
 		@INativeWorkbenchEnvironmentService environmentService: INativeWorkbenchEnvironmentService,
 	) {
 		super();
@@ -82,7 +81,14 @@ export class SaengineDiagnosticsService extends Disposable implements ISaengineD
 		const unbind = errorHandler.addListener(error => this.record(error));
 		this._register(toDisposable(unbind));
 		void this.markOpen();
-		this._register(lifecycleService.onWillShutdown(() => this.markClosed()));
+		// Clear this window's session on WillSaveStateReason.SHUTDOWN (not lifecycle.onWillShutdown):
+		// desktop.main closes storageService on workbench.onWillShutdown before later listeners run,
+		// which would make storageService.store() in markClosed() a no-op on reload, folder open, or quit.
+		this._register(this.storageService.onWillSaveState(e => {
+			if (e.reason === WillSaveStateReason.SHUTDOWN) {
+				this.markClosed();
+			}
+		}));
 	}
 
 	private record(error: unknown): void {
@@ -107,15 +113,18 @@ export class SaengineDiagnosticsService extends Disposable implements ISaengineD
 	 * other windows now open mean one ended without closing.
 	 */
 	private async markOpen(): Promise<void> {
-		const stored = this.sessions();
-		const others = Math.max(0, (await this.nativeHostService.getWindowCount().catch(() => 1)) - 1);
-		this._crashed = stored.length > others;
-		const kept = others ? stored.slice(-others) : [];
-		this.storageService.store(OPEN_SESSIONS_KEY, JSON.stringify([...kept, this.session]), StorageScope.APPLICATION, StorageTarget.MACHINE);
+		const windowCount = await this.nativeHostService.getWindowCount().catch(() => 1);
+		if (this._closed) {
+			return;
+		}
+		const { crashed, next } = reconcileOpenSessions(this.sessions(), this.session, windowCount);
+		this._crashed = crashed;
+		this.storageService.store(OPEN_SESSIONS_KEY, JSON.stringify(next), StorageScope.APPLICATION, StorageTarget.MACHINE);
 	}
 
 	private markClosed(): void {
-		const left = this.sessions().filter(s => s !== this.session);
+		this._closed = true;
+		const left = removeOpenSession(this.sessions(), this.session);
 		this.storageService.store(OPEN_SESSIONS_KEY, JSON.stringify(left), StorageScope.APPLICATION, StorageTarget.MACHINE);
 	}
 

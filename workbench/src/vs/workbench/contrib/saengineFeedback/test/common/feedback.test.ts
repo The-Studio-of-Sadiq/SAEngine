@@ -5,7 +5,7 @@
 
 import assert from 'assert';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
-import { anonymise, buildReport, emailRequest, FEEDBACK_DESTINATION, formProblem, issueRequest, MAX_MAILTO_LENGTH, MAX_URL_LENGTH } from '../../common/feedback.js';
+import { anonymise, buildReport, emailRequest, FEEDBACK_DESTINATION, formProblem, issueRequest, MAX_MAILTO_LENGTH, MAX_URL_LENGTH, reconcileOpenSessions, removeOpenSession } from '../../common/feedback.js';
 
 suite('SAEngine feedback and diagnostics', () => {
 	ensureNoDisposablesAreLeakedInTestSuite();
@@ -51,5 +51,29 @@ suite('SAEngine feedback and diagnostics', () => {
 		});
 		assert.ok(!/rahim|Tower A/i.test(text), text);
 		assert.ok(text.includes('<project>') && text.includes('<email>') && text.includes('<home>'), text);
+	});
+
+	test('open-session tracking only flags a crash when a previous session was not removed on shutdown', () => {
+		const first = reconcileOpenSessions([], 's1', 1);
+		assert.strictEqual(first.crashed, false);
+		assert.deepStrictEqual(first.next, ['s1']);
+
+		// Clean reload / folder switch removes s1 before the reloaded window starts.
+		const afterCleanReload = reconcileOpenSessions(removeOpenSession(first.next, 's1'), 's2', 1);
+		assert.strictEqual(afterCleanReload.crashed, false);
+		assert.deepStrictEqual(afterCleanReload.next, ['s2']);
+
+		// Multiple windows: one closes cleanly while another remains open.
+		const secondWindow = reconcileOpenSessions(afterCleanReload.next, 's3', 2);
+		assert.strictEqual(secondWindow.crashed, false);
+		assert.deepStrictEqual(secondWindow.next, ['s2', 's3']);
+		const afterOneCloses = reconcileOpenSessions(removeOpenSession(secondWindow.next, 's2'), 's4', 2);
+		assert.strictEqual(afterOneCloses.crashed, false);
+		assert.deepStrictEqual(afterOneCloses.next, ['s3', 's4']);
+
+		// Unclean exit leaves the previous session behind.
+		const afterCrash = reconcileOpenSessions(afterCleanReload.next, 's3', 1);
+		assert.strictEqual(afterCrash.crashed, true);
+		assert.deepStrictEqual(afterCrash.next, ['s3']);
 	});
 });
