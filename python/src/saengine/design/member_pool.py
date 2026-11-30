@@ -353,7 +353,9 @@ def _share(shipped: Any) -> shared_memory.SharedMemory:
         for (start, length), raw in zip(table, buffers, strict=True):
             view[start : start + length] = raw
         view[at : at + len(listed)] = listed
-        del view
+        buffers.clear()
+        del view, meta, listed
+        stream.close()
     except BaseException:
         block.close()
         raise
@@ -425,6 +427,18 @@ class _Taker(pickle.Unpickler):
 
                 found = self.sections[pid[1]] = RcSection(*pickle.loads(pid[1]))
             return found
+        if kind == "cf":
+            return getattr(self.run.pieces[pid[1]][pid[2]], pid[3])
+        if kind == "cf_cases":
+            return getattr(self.run.pieces[pid[1]][pid[2]], pid[3]).cases
+        if kind == "cf_rs":
+            return getattr(self.run.pieces[pid[1]][pid[2]], pid[3]).rs
+        if kind == "cf_plan":
+            return getattr(self.run.pieces[pid[1]][pid[2]], pid[3]).plan
+        if kind == "cf_gmask":
+            return getattr(self.run.pieces[pid[1]][pid[2]], pid[3]).grade.mask
+        if kind == "cf_gscale":
+            return getattr(self.run.pieces[pid[1]][pid[2]], pid[3]).grade.scale
         raise pickle.UnpicklingError(f"unknown reference {kind!r}")
 
 
@@ -435,9 +449,22 @@ def _refs(run: Any) -> dict[int, tuple[Any, ...]]:
     refs: dict[int, tuple[Any, ...]] = {}
     if not all(hasattr(run, name) for name in ("pieces", "types", "mats", "members")):
         return refs
+    from saengine.design.combined_forces import CombinedForces
+
     for member_id, own in run.pieces.items():
         for k, piece in enumerate(own):
             refs[id(piece)] = ("piece", member_id, k)
+            for attr in _PER_COMBINATION:
+                val = getattr(piece, attr, None)
+                if isinstance(val, CombinedForces):
+                    refs.setdefault(id(val), ("cf", member_id, k, attr))
+                    refs.setdefault(id(val.cases), ("cf_cases", member_id, k, attr))
+                    if val.rs is not None:
+                        refs.setdefault(id(val.rs), ("cf_rs", member_id, k, attr))
+                    refs.setdefault(id(val.plan), ("cf_plan", member_id, k, attr))
+                    if val.grade is not None:
+                        refs.setdefault(id(val.grade.mask), ("cf_gmask", member_id, k, attr))
+                        refs.setdefault(id(val.grade.scale), ("cf_gscale", member_id, k, attr))
     for type_id, value in run.types.items():
         refs[id(value)] = ("type", type_id)
     for material_id, value in run.mats.items():

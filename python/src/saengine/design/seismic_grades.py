@@ -199,6 +199,7 @@ def apply(
     quake = earthquake_indices(extra, len(combinations))
     if not quake:
         return []
+    masks: dict[int, np.ndarray] = {}
     applied: dict[str, tuple[np.ndarray, np.ndarray]] = {}
     for member_id, type_id, _element in members:
         t = types.get(type_id)
@@ -212,17 +213,64 @@ def apply(
             continue
         eta, gamma = vectors
         for piece in pieces.get(member_id, []):
-            _scale(piece, quake, eta, gamma)
+            _scale(piece, quake, eta, gamma, masks)
         applied[member_id] = (eta, gamma)
     _STATE.set({"quake": set(quake), "applied": applied})
     return notes()
 
 
-def _scale(piece: Any, quake: list[int], eta: np.ndarray, gamma: np.ndarray) -> None:
+def _scale(
+    piece: Any,
+    quake: list[int],
+    eta: np.ndarray,
+    gamma: np.ndarray,
+    masks: dict[int, np.ndarray] | None = None,
+) -> None:
     """One piece's forces of the combinations ``quake``: (F + (η - 1) S) γ, its sway η S γ, its
     sustained, live and roof parts × γ (new arrays: the others share none)."""
-    forces = list(piece.forces)
-    sway = list(piece.sway) if piece.sway is not None else None
+    from saengine.design.combined_forces import CombinedForces
+
+    orig_forces = piece.forces
+    orig_sway = piece.sway
+    if isinstance(orig_forces, CombinedForces) and (
+        orig_sway is None or isinstance(orig_sway, CombinedForces)
+    ):
+
+        def _mask(n: int) -> np.ndarray:
+            if masks is not None and n in masks:
+                return masks[n]
+            m = np.zeros(n, dtype=bool)
+            for c in quake:
+                if 0 <= c < n:
+                    m[c] = True
+            m.setflags(write=False)
+            if masks is not None:
+                masks[n] = m
+            return m
+
+        sway_arg = (
+            (orig_sway, (eta - 1.0) * gamma)
+            if isinstance(orig_sway, CombinedForces)
+            and orig_sway.element_shape == orig_forces.element_shape
+            else None
+        )
+        piece.forces = orig_forces.with_grade(_mask(len(orig_forces)), gamma, sway_arg)
+        if isinstance(orig_sway, CombinedForces):
+            piece.sway = orig_sway.with_grade(_mask(len(orig_sway)), eta * gamma)
+        for name in ("sustained", "live", "roof"):
+            val = getattr(piece, name)
+            if isinstance(val, CombinedForces):
+                setattr(piece, name, val.with_grade(_mask(len(val)), gamma))
+            elif val is not None:
+                copied = list(val)
+                for c in quake:
+                    if c < len(copied) and copied[c] is not None:
+                        copied[c] = np.asarray(copied[c], dtype=float) * gamma
+                setattr(piece, name, copied)
+        return
+
+    forces = list(orig_forces)
+    sway = list(orig_sway) if orig_sway is not None else None
     parts = {
         name: list(getattr(piece, name)) if getattr(piece, name) is not None else None
         for name in ("sustained", "live", "roof")

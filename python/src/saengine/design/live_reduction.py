@@ -332,6 +332,8 @@ def reduced(pieces: list[Any], factor: float, part: str = "live") -> list[Any]:
     """Copies of a member's pieces with their live load part (``part``: "live" the floor live
     load, "roof" the roof live load) scaled by ``factor``: each combination's forces less
     (1 - factor) times that part."""
+    from saengine.design.combined_forces import CombinedForces
+
     if factor >= 1.0:
         return pieces
     out = []
@@ -341,6 +343,12 @@ def reduced(pieces: list[Any], factor: float, part: str = "live") -> list[Any]:
             out.append(piece)
             continue
         twin = copy.copy(piece)
+        if isinstance(piece.forces, CombinedForces) and isinstance(parts, CombinedForces):
+            twin.forces = piece.forces.with_subtracted(parts, 1.0 - factor)
+            if piece.sustained is not None and not isinstance(piece.sustained, CombinedForces):
+                twin.sustained = list(piece.sustained)
+            out.append(twin)
+            continue
         # Alpha 9 C19: combinations formed after the parts (fewer parts than forces) keep
         # their forces unreduced instead of being dropped (on the safe side).
         padded = list(parts) + [None] * (len(piece.forces) - len(parts))
