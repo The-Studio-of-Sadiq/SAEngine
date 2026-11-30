@@ -100,6 +100,37 @@ suite('SAEngine - FEM design proposal', () => {
 		});
 	});
 
+	test('slab types without bars are included by default even when omitted from summary.noBars (#402)', () => {
+		const slabBars = { bottomX: { dia: 10, spacing: 150 }, bottomY: { dia: 10, spacing: 150 }, text: 'bottom Ø10 @ 150 X, Ø10 @ 150 Y' };
+		const proposal: IFemDesignProposal = {
+			mode: 'byType',
+			types: [
+				{ ...BY_TYPE.types[0], current: null },
+				{ type: 'S150', kind: 'slab', name: 'Slab 150', current: null, proposed: slabBars, status: 'ok', governingMember: 'S1', members: ['S1', 'S2'], overDesigned: [], tooSmall: null, notes: [] },
+			],
+		};
+		const checks = report([]);
+		const model = new DesignProposalModel();
+		model.setChecks({ ...checks, summary: { ...checks.summary, noBars: ['B1'] }, notes: ['S1: slab not designed (no reinforcement)'] });
+		model.setProposal('byType', proposal);
+		assert.deepStrictEqual(model.rows().map(r => [r.key, r.changed, r.included, r.warnings]), [
+			['type:B1', true, true, []],
+			['type:S150', true, true, []],
+		]);
+		model.mode = 'splitTypes';
+		model.setProposal('splitTypes', {
+			...proposal,
+			mode: 'splitTypes',
+			newTypes: [{ type: 'S150-2', from: 'S150', kind: 'slab', name: 'Slab 150 (2)', proposed: { bottomX: { dia: 10, spacing: 200 }, text: 'bottom Ø10 @ 200 X' }, governingMember: 'S2', members: ['S2'] }],
+			reassign: [{ member: 'S2', from: 'S150', to: 'S150-2' }],
+		});
+		assert.deepStrictEqual(model.rows().map(r => [r.key, r.changed, r.included, r.warnings]), [
+			['type:B1', true, true, []],
+			['type:S150', true, true, []],
+			['new:S150-2', true, true, []],
+		]);
+	});
+
 	test('what still fails: members by their worst check, joints, and what the rows included leave (X4)', () => {
 		const checks = report([{ id: 'B5', type: 'B1', ok: false, check: 'Deflection' }, { id: 'C2', type: 'C1', ok: false, check: 'P-M interaction' }], [
 			{ id: 'J1', ok: false, shear: { Vj: 900, phiVn: 600, utilisation: 1.5 } },

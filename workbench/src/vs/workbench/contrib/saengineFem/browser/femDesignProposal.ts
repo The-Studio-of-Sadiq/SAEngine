@@ -617,8 +617,15 @@ export class DesignProposalModel {
 		this.checkedTypes = report ? new Set([...report.elements.map(e => e.type), ...(report.summary.noBars ?? [])]) : undefined;
 	}
 
-	/** Whether the design checks checked no member of type `type` (false while not known). */
-	private unchecked(type: string): boolean {
+	/**
+	 * Whether the design checks checked no member of type `type` (false while not known, or when
+	 * the type has no bars yet — proposing its first bars is the point, including slabs noted
+	 * as not designed rather than listed in `summary.noBars`).
+	 */
+	private unchecked(type: string, current: DesignBars | undefined): boolean {
+		if (current === null) {
+			return false;
+		}
 		return !!this.checkedTypes && !this.checkedTypes.has(type);
 	}
 
@@ -668,7 +675,7 @@ export class DesignProposalModel {
 		for (const t of proposal.newTypes ?? []) {
 			const source = proposal.types.find(s => s.type === t.from);
 			newRows.push({
-				...this.entry(`new:${t.type}`, 'ok', source?.current ?? null, t.proposed, !this.unchecked(t.from)),
+				...this.entry(`new:${t.type}`, 'ok', source?.current ?? null, t.proposed, !this.unchecked(t.from, source ? source.current ?? null : '')),
 				type: t.type, name: t.name, kind: t.kind ?? source?.kind, from: t.from,
 				governingMember: t.governingMember ?? undefined,
 				members: t.members,
@@ -687,7 +694,7 @@ export class DesignProposalModel {
 			const whole = keptBack.length > 0 && !!t.byType;
 			const blocked = keptBack.length > 0 && !t.byType;
 			const steel = steelProposalOf(t);
-			const unchecked = this.unchecked(t.type);
+			const unchecked = this.unchecked(t.type, t.current ?? null);
 			const steelEntry = steel && this.entry(`type:${t.type}`, steel.proposed ? t.status : 'tooSmall', steel.current, steel.proposed, !unchecked);
 			// Too small for its joints' shear (N-X5 of usability walk 2): its strength bars are on
 			// offer, left out unless the engineer includes them.
