@@ -46,8 +46,12 @@ runner:
   typical storeys, C27.6 / B500DWR, a mat, Dhaka, residential, in three systems: `beam` (RC
   frame, `rcFrame`), `flat` (flat plate, `flatSlab`) and `core` (frame and core walls,
   `rcFrameWithWalls`), at 3, 10, 20 and 30 storeys. They are generated **with the template
-  bars** (`reinforcement: true`): without bars the design step checks nothing (Design mode
-  would propose bars first), and checking every member is the work to measure.
+  bars** (`reinforcement: true`): without bars the design step checks nothing, and checking
+  every member is the work to measure. Before the `design` step the benchmark runs a measured
+  `propose` step, Design Reinforcement's proposal applied over the template bars (#409), so the
+  checks see a realistic design: the placeholders alone failed every member (0 of 630 at 10
+  storeys), the proposed bars pass 588 of 630; types the proposal leaves out keep the
+  placeholders, so every member is still checked.
 - **Each Run All step** runs as `saengine.pipeline.run_all.run_all(project, [step])` (the CLI's
   `run-all --steps <step>`), one after the other in Run All's order, each reading the files
   afresh. Two differences from one Run All that do not change the work measured: `boq` does

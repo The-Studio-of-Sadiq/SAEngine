@@ -20,8 +20,9 @@ python scripts/perf/bench_large_models.py --summary --out <scratch>\gate-291
 ```
 
 - `beam-N` is the 4 × 3 bay RC frame (bays 7/6/8/7 × 6/8/6 m, 4.0 + 3.2 m storeys, C27.6 /
-  B500DWR, mat, Dhaka) **with the generator's template bars**, so the design step checks every
-  member. Add `flat-N` / `core-N` for the flat plate and core-wall towers when time allows.
+  B500DWR, mat, Dhaka) **with the generator's template bars**, then Design Reinforcement's
+  proposal applied over them (the benchmark's `propose` step, #409), so the design step checks
+  every member against a realistic design. Add `flat-N` / `core-N` for the flat plate and core-wall towers when time allows.
 - Record per step: wall time, peak memory (`Peak RSS` and the step's growth), the result
   counts in the step message (members pass/fail, joints, foundations, drawing sheets), and any
   crash or `MemoryError`. The payload table shows what the workbench pays after a run.
