@@ -302,7 +302,13 @@ def _schema_errors(file: Any) -> list[str]:
     import ifcopenshell.validate
 
     log = ifcopenshell.validate.json_logger()
-    ifcopenshell.validate.validate(file, log, express_rules=True)
+    try:
+        ifcopenshell.validate.validate(file, log, express_rules=True)
+    except ModuleNotFoundError:
+        # IfcOpenShell's EXPRESS rule executor needs pytest, which the setup's bundled Python
+        # leaves out: the schema, type, cardinality and inverse checks still run without it.
+        log = ifcopenshell.validate.json_logger()
+        ifcopenshell.validate.validate(file, log, express_rules=False)
     return [
         f"{s.get('attribute') or s.get('instance')}: {s.get('message')}"
         for s in log.statements
