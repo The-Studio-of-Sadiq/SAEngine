@@ -61,6 +61,7 @@ _DERIVED = frozenset(
         REPORT_FILE,
         "design-summary.json",
         "column-interaction.json",
+        "story-response.json",
         "face-forces.json",
         ANALYSIS_INPUTS_FILE,
         CODE_TABLES_FILE,

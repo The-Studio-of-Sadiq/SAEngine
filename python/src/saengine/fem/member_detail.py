@@ -356,14 +356,19 @@ def _diagram(section: Any, surface: Any, points: list[tuple]) -> dict[str, Any]:
     pus = np.linspace(-section.phi_tension, section.phi_pn_max, CURVE_POINTS)
     curves = {}
     for name, angle in (("x", 0.0), ("y", math.pi / 2)):
-        curves[name] = [
-            [float(pu / 1e3), float(surface.moment_capacity(float(pu), angle) / 1e6)] for pu in pus
-        ]
+        # #408: all the curve's capacities on arrays (moment_capacity one at a time took a
+        # second a column).
+        capacities = surface.capacities(pus, np.full(len(pus), angle))
+        curves[name] = [[float(pu / 1e3), float(m / 1e6)] for pu, m in zip(pus, capacities)]
     governing = None
-    for pu, mx, my, combination, where in points:
-        result = surface.check(pu, abs(mx), abs(my))
-        if governing is None or result.utilisation > governing[0]:
-            governing = (result.utilisation, pu, combination, where)
+    if points:
+        # The utilisation of every demand on arrays (as the design checks work them out), the
+        # first of the largest governing, as the per-point checks took it.
+        demands = np.array([[pu, abs(mx), abs(my)] for pu, mx, my, _, _ in points], dtype=float)
+        ratios = surface.utilisations(demands)
+        k = int(np.argmax(ratios))
+        _, _, _, combination, where = points[k]
+        governing = (float(ratios[k]), points[k][0], combination, where)
     contour = None
     if governing is not None:
         ring = surface.contour(governing[1])

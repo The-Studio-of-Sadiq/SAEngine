@@ -531,6 +531,51 @@ def _response_stamp(out_dir: str | Path, project_path: str | Path) -> tuple[Any,
     return tuple(f.stat().st_mtime_ns if f.exists() else None for f in files)
 
 
+#: The storey response kept beside the results (:func:`story_response`), with its stamp.
+RESPONSE_FILE = "story-response.json"
+RESPONSE_SCHEMA = "saengine.storyResponse/1"
+
+
+def _kept_response(out_dir: str | Path, stamp: tuple[Any, ...]) -> dict[str, Any] | None:
+    """The storey response kept beside the results while its stamp (and the engine's version)
+    are the same, else None."""
+    import saengine
+
+    try:
+        kept = json.loads((Path(out_dir) / RESPONSE_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if (
+        not isinstance(kept, dict)
+        or kept.get("schema") != RESPONSE_SCHEMA
+        or kept.get("version") != saengine.__version__
+        or kept.get("stamp") != list(stamp)
+    ):
+        return None
+    response = kept.get("response")
+    return response if isinstance(response, dict) else None
+
+
+def _keep_response(out_dir: str | Path, stamp: tuple[Any, ...], response: dict[str, Any]) -> None:
+    """Writes the storey response beside the results (by a temporary file, so that a reader
+    never sees half of it); a results folder that cannot be written keeps nothing."""
+    import saengine
+
+    path = Path(out_dir) / RESPONSE_FILE
+    temporary = path.with_name(f".{RESPONSE_FILE}.tmp")
+    kept = {
+        "schema": RESPONSE_SCHEMA,
+        "version": saengine.__version__,
+        "stamp": list(stamp),
+        "response": response,
+    }
+    try:
+        temporary.write_text(json.dumps(kept), encoding="utf-8")
+        temporary.replace(path)
+    except (OSError, TypeError, ValueError):
+        temporary.unlink(missing_ok=True)
+
+
 def story_response(out_dir: str | Path, project_path: str | Path) -> dict[str, Any]:
     """:func:`work_out_story_response`, kept while the run and what it is worked out from stay
     the same: the charts are opened again and again (a tall building's takes a minute)."""
@@ -543,7 +588,12 @@ def story_response(out_dir: str | Path, project_path: str | Path) -> dict[str, A
         found = _responses.get(key)
     if found is not None and found[0] == stamp:
         return found[1]
-    response = work_out_story_response(out_dir, project_path)
+    # #408: kept beside the results too, so that the app opened again does not work it out
+    # again (a 30-storey building's took over two minutes).
+    response = _kept_response(out_dir, stamp)
+    if response is None:
+        response = work_out_story_response(out_dir, project_path)
+        _keep_response(out_dir, stamp, response)
     with _responses_lock:
         _responses.clear()  # one run at a time
         _responses[key] = (stamp, response)
