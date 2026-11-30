@@ -243,6 +243,35 @@ def test_not_converged_is_reported():
     assert any("not converged" in w for w in result["warnings"])
 
 
+def test_cancel_stops_between_iterations_and_proposes_nothing():
+    """Issue #406: Cancel stops the run at its next analysis or design; nothing to apply."""
+    span, height, w = 8000.0, 4000.0, 30.0
+    types = [_type("B", "beam", "IPE 600"), _type("C", "column", "HEB 100")]
+    analyse, calls = _portal(w, span, height)
+    asked = iter([False, False, False, True])  # stop after iteration 1, after the 2nd analysis
+    result = sz.size_steel(
+        types, analyse, {"candidates": {"B": IPE, "C": HEB}}, stop=lambda: next(asked)
+    )
+    assert result["cancelled"] and not result["converged"]
+    assert result["iterations"] == 1 and len(calls) == 2
+    assert result["types"] == [] and result["groups"] == []
+    assert "Cancelled after 1 iteration(s)" in result["notes"][0]
+
+
+def test_a_cancelled_engine_request_stops_the_run():
+    from saengine.rpc import jobs
+
+    types = [_type("B", "beam", "IPE 600"), _type("C", "column", "HEB 100")]
+    analyse, calls = _portal(30.0, 8000.0, 4000.0)
+    job, token = jobs.start("design/steelSizing")
+    try:
+        assert jobs.cancel(["design/steelSizing"]) == 1
+        result = sz.size_steel(types, analyse, {"candidates": {"B": IPE, "C": HEB}})
+    finally:
+        jobs.finish(job, token)
+    assert result["cancelled"] and result["iterations"] == 0 and calls == []
+
+
 def test_each_member_on_its_own_splits_types():
     length = 6000.0
 

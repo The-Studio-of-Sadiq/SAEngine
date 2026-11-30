@@ -141,17 +141,21 @@ def size_steel(
     analyse: Analyse,
     options: SizingOptions | dict[str, Any] | None = None,
     report: Callable[[str], None] | None = None,
+    stop: Callable[[], bool] | None = None,
 ) -> dict[str, Any]:
     """The sizing proposal (see the module): ``{"mode": "steelSizing", "converged",
     "iterations", "history", "types", "newTypes", "reassign", "groups", "warnings", "notes"}``.
 
     ``object_types``: 04 Objects types as JSON (only steel beam, column and brace types with a
     profile are sized); ``analyse``: see :data:`Analyse` (its second argument maps each member
-    sized on its own to its type)."""
+    sized on its own to its type); ``stop``: asked before each analysis and each design, true
+    when the engineer cancelled (default: the engine request's cancel, issue #406). A cancelled
+    run answers ``cancelled`` with no proposal, so nothing can be applied."""
     from saengine.design import steel_design
 
     opts = options if isinstance(options, SizingOptions) else SizingOptions.from_dict(options)
     say = report or (lambda _text: None)
+    stopped = stop or _request_cancelled
     types = {
         t["id"]: t
         for t in object_types
@@ -170,11 +174,15 @@ def size_steel(
     converged = False
     iterations = 0
     while iterations < opts.max_iterations:
+        if stopped():
+            return _cancelled(iterations, history, warnings)
         iterations += 1
         say(f"Iteration {iterations}: analysis")
         type_profiles = {k: v for k, v in profiles.items() if k in types}
         member_profiles = {k: v for k, v in profiles.items() if k not in types}
         collected = analyse({**type_profiles, **member_profiles}, dict(member_type))
+        if stopped():
+            return _cancelled(iterations - 1, history, warnings)
         say(f"Iteration {iterations}: design")
         groups_of: dict[str, list[dict[str, Any]]] = {}
         for m in collected:
@@ -256,6 +264,31 @@ def size_steel(
                 "sections stop changing. Nothing is changed until you apply the proposal."
             ),
         ],
+    }
+
+
+def _request_cancelled() -> bool:
+    """Whether the engine request this runs for was cancelled (``saengine/cancelJobs``)."""
+    from saengine.rpc import jobs as rpc_jobs
+
+    job = rpc_jobs.current()
+    return job is not None and job.cancelled
+
+
+def _cancelled(done: int, history: list[dict[str, Any]], warnings: list[str]) -> dict[str, Any]:
+    """The answer of a cancelled run: the iterations done, no proposal (issue #406)."""
+    return {
+        "mode": "steelSizing",
+        "cancelled": True,
+        "converged": False,
+        "iterations": done,
+        "history": history,
+        "types": [],
+        "newTypes": [],
+        "reassign": [],
+        "groups": [],
+        "warnings": warnings,
+        "notes": [f"Cancelled after {done} iteration(s): nothing was proposed or changed."],
     }
 
 
