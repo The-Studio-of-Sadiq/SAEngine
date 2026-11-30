@@ -4,9 +4,11 @@ saengine.fem.member_detail, saengine.fem.table_export)."""
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -101,6 +103,12 @@ def test_column_interaction_is_worked_out_once_per_run(
 
         def check(self, pu: float, mux: float, muy: float) -> rc.ColumnCheck:
             return rc.ColumnCheck(mux / 100e6, 100e6, mux, "")
+
+        def capacities(self, pu: np.ndarray, angle: np.ndarray) -> np.ndarray:
+            return np.array([self.moment_capacity(p, a) for p, a in zip(pu, angle)])
+
+        def utilisations(self, points: np.ndarray) -> np.ndarray:
+            return np.array([self.check(*p).utilisation for p in points])
 
         def contour(self, pu: float) -> np.ndarray:
             return np.array([[100e6, 0], [0, 100e6], [-100e6, 0], [0, -100e6]])
@@ -433,3 +441,29 @@ def test_combination_labels_show_every_case() -> None:
     )
     # A name of the engineer's own is kept.
     assert combination_label(LoadCombination(name="Service", D=1.0, L=1.0), present) == "Service"
+
+
+def test_story_response_is_kept_beside_the_results(tmp_path: Path, monkeypatch: Any) -> None:
+    """#408: the app opened again reads the storey response kept beside the results rather
+    than working it out again; a new run works it out again."""
+    from saengine.fem import story_response as sr
+
+    out = tmp_path / "08 FEM" / "model.results"
+    out.mkdir(parents=True)
+    (out / "manifest.json").write_text("{}", encoding="utf-8")
+    model = tmp_path / "08 FEM" / "model.osmodel"
+    model.write_text("{}", encoding="utf-8")
+    calls = []
+
+    def work_out(out_dir: object, project_path: object) -> dict[str, Any]:
+        calls.append(1)
+        return {"levels": [], "results": [], "run": len(calls)}
+
+    monkeypatch.setattr(sr, "work_out_story_response", work_out)
+    first = sr.story_response(out, model)
+    sr._responses.clear()  # a new process: nothing in memory
+    assert sr.story_response(out, model) == first and len(calls) == 1
+    assert (out / sr.RESPONSE_FILE).is_file()
+    sr._responses.clear()
+    os.utime(out / "manifest.json", ns=(1, 1))  # another run
+    assert sr.story_response(out, model)["run"] == 2

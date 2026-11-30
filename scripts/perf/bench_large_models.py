@@ -566,9 +566,15 @@ def _first_member(model: Path) -> str | None:
         data = json.loads(model.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+    # The member window asks for a column by its member id: the derived elements' name
+    # ("C-A1-L1" in the buildings made here; #408, the first column, not a beam).
     for element in data.get("elements") or []:
-        member = element.get("member") or (element.get("meta") or {}).get("member")
-        if member:
+        member = (
+            element.get("member")
+            or (element.get("meta") or {}).get("member")
+            or element.get("name")
+        )
+        if member and str(member).startswith("C"):
             return str(member)
     return None
 
