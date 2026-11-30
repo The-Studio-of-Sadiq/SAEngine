@@ -11,6 +11,7 @@ import { basename, dirname, joinPath } from '../../../../base/common/resources.j
 import { URI } from '../../../../base/common/uri.js';
 import { displayUnit, isConverted, significantText, toDisplay } from '../../../services/saengineProject/common/displayUnits.js';
 import { formatNumber } from '../../../services/saengineProject/common/formatting.js';
+import { femSettingsStamp, sourceStamp } from '../../../services/saengineProject/common/partSources.js';
 
 /**
  * Desktop command running the reinforced-concrete design checks of an analysed model with the
@@ -690,6 +691,28 @@ export async function writeDesignSummary(fileService: IFileService, model: URI, 
 	await fileService.writeFile(target, VSBuffer.fromString(JSON.stringify(summary, undefined, '\t') + '\n'));
 }
 
+/** Stamp of a `design-summary.json` file's verdict and sources (ignoring its `computed` time); `'-'` when absent. */
+export function designSummaryStamp(text: string | undefined): string {
+	if (text === undefined) {
+		return '-';
+	}
+	try {
+		const { computed: _computed, ...rest } = JSON.parse(text);
+		return sourceStamp(canonicalJson(rest));
+	} catch {
+		return sourceStamp(text);
+	}
+}
+
+/** Stamp of `report`'s design summary as it would be written to `design-summary.json` (ignoring `computed`); `'-'` when absent. */
+export function reportSummaryStamp(report: IFemDesignReport | undefined): string {
+	if (!report?.summary) {
+		return '-';
+	}
+	const { computed: _computed, ...rest } = designSummaryFile(report, new Date(0));
+	return sourceStamp(canonicalJson(rest));
+}
+
 /** `value` as JSON with every object's keys sorted (the Python writer orders them its own way). */
 function canonicalJson(value: unknown): string {
 	return JSON.stringify(value, (_key, v) => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -727,6 +750,20 @@ export function designInputs(model: URI): URI[] {
 		['04 Objects', 'objects.json'],
 		['06 BIM', 'bim.json'],
 	].map(([folder, file]) => joinPath(root, folder, file));
+}
+
+/**
+ * Content stamp of the design input files (`designInputs`: settings without project/drawings
+ * metadata and foundation bearing capacity, materials, objects including bars, and BIM).
+ */
+export function designInputsStamp(texts: readonly (string | undefined)[]): string {
+	const [settings, materials, objects, bim] = texts;
+	return sourceStamp([
+		settings === undefined ? '-' : femSettingsStamp(settings),
+		materials === undefined ? '-' : sourceStamp(materials),
+		objects === undefined ? '-' : sourceStamp(objects),
+		bim === undefined ? '-' : sourceStamp(bim),
+	].join('\n'));
 }
 
 /** A utilisation to two decimals, or three where two would hide which colour band it is in. */

@@ -3,6 +3,7 @@
  *  Licensed under the AGPL-3.0-only license. See LICENSE in the repository root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { URI } from '../../../../base/common/uri.js';
 import { localize } from '../../../../nls.js';
 import { convertText } from '../../../services/saengineProject/common/displayUnits.js';
 import { describeDesignCounts, describeNotChecked, IFemDesignReport } from './femDesign.js';
@@ -638,6 +639,21 @@ export class DesignProposalModel {
 		this.toggled.clear();
 	}
 
+	/** Independent copy of this model's mode, fetched proposals, checks and row toggles. */
+	clone(): DesignProposalModel {
+		const copy = new DesignProposalModel(this._mode);
+		for (const [mode, proposal] of this.proposals) {
+			copy.proposals.set(mode, proposal);
+		}
+		for (const [mode, toggles] of this.toggled) {
+			copy.toggled.set(mode, new Map(toggles));
+		}
+		if (this.checkedTypes) {
+			copy.checkedTypes = new Set(this.checkedTypes);
+		}
+		return copy;
+	}
+
 	private entry(key: string, status: DesignProposalStatus | undefined, current: DesignBars, proposed: DesignBars, byDefault = true): IRowEntry {
 		const tooSmall = status === 'tooSmall' || (status === undefined && (proposed === null || proposed === undefined));
 		const currentText = describeBars(current);
@@ -823,6 +839,73 @@ export class DesignProposalModel {
 			...(proposal.newTypes ? { newTypes: proposal.newTypes.map(t => ({ ...t, apply: included.has(`new:${t.type}`) })) } : {}),
 			...(proposal.reassign ? { reassign: proposal.reassign.map(r => ({ ...r, apply: included.has(`new:${r.to}`) })) } : {}),
 		};
+	}
+}
+
+/** What the last apply did, for the banner over the rows (and its Undo). */
+export interface IAppliedProposalState {
+	readonly before: IFemDesignReport | undefined;
+	after: IFemDesignReport | undefined;
+	readonly changes: readonly string[];
+	/** The files edited, with their models' version right after the edit (Undo needs them unchanged). */
+	readonly edited: readonly { readonly resource: URI; readonly version: number }[];
+	undone: boolean;
+	/** The rows of `mode` are still the proposal applied (until Propose Again). */
+	rowsShown: boolean;
+	readonly mode: DesignProposalMode;
+	/** The apply changed what the analysis reads (a steel section, members moved to new types), not only bars. */
+	readonly analysisChanged?: boolean;
+	problem?: string;
+}
+
+/** The last rendered proposal/apply state of a model, kept across tab switches and reopenings while its inputs stay current. */
+export interface IFemDesignProposalPageState {
+	readonly model: DesignProposalModel;
+	readonly before: IFemDesignReport | undefined;
+	readonly applied: IAppliedProposalState | undefined;
+	readonly problem: string | undefined;
+	readonly stopped: boolean;
+	readonly shownMark: string;
+	readonly diskSummaryMark?: string;
+}
+
+/** Independent copy of `state` so cached entries and panes never share mutable model or apply state. */
+export function clonePageState(state: IFemDesignProposalPageState): IFemDesignProposalPageState {
+	return {
+		...state,
+		model: state.model.clone(),
+		applied: state.applied ? {
+			...state.applied,
+			changes: [...state.applied.changes],
+			edited: state.applied.edited.map(file => ({ ...file })),
+		} : undefined,
+	};
+}
+
+/** Bounded in-memory cache of the last proposal/apply state per analysis model URI. */
+export class DesignProposalStateCache {
+
+	private readonly entries = new Map<string, IFemDesignProposalPageState>();
+
+	constructor(private readonly maxEntries = 8) { }
+
+	get(key: string): IFemDesignProposalPageState | undefined {
+		return this.entries.get(key);
+	}
+
+	set(key: string, state: IFemDesignProposalPageState): void {
+		this.entries.delete(key);
+		if (this.entries.size >= this.maxEntries) {
+			const oldest = this.entries.keys().next().value;
+			if (oldest !== undefined) {
+				this.entries.delete(oldest);
+			}
+		}
+		this.entries.set(key, state);
+	}
+
+	delete(key: string): void {
+		this.entries.delete(key);
 	}
 }
 

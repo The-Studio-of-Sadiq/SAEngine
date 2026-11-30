@@ -189,6 +189,28 @@ export function femObjectsStamp(text: string): string {
 }
 
 /**
+ * The stamp of an analysis model's text without its `meta` (its name and the stamps of the
+ * sources it was derived from): what the solver computes from. The Python side
+ * (`saengine.fem.derive.model_stamp`) computes the same.
+ */
+export function femModelStamp(text: string): string {
+	const document = jsonObject(text);
+	if (!document) {
+		return sourceStamp(text);
+	}
+	return sourceStamp(JSON.stringify(Object.fromEntries(Object.entries(document).filter(([key]) => key !== 'meta'))));
+}
+
+/**
+ * The stamp of what the solver computes from: the model ({@link femModelStamp}) and its side
+ * files by name (the temperature case, the soil springs, the support faces; undefined when
+ * missing). `saengine.pipeline.run_all.analysis_inputs_stamp` computes the same.
+ */
+export function analysisInputsStamp(modelText: string, sideTexts: readonly (readonly [string, string | undefined])[]): string {
+	return sourceStamp([femModelStamp(modelText), ...sideTexts.map(([name, text]) => `${name}=${text === undefined ? '' : sourceStamp(text)}`)].join('\n'));
+}
+
+/**
  * Whether the analysis model's source `part` with `text` is still the one it recorded as
  * `recorded`. The settings count without the project's details and the qa
  * ({@link femSettingsStamp}), the object types without their bars ({@link femObjectsStamp}); a
