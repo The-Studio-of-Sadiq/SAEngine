@@ -262,6 +262,23 @@ suite('SAEngine - ribbon model', () => {
 		assert.deepStrictEqual(labels.filter((label, i) => labels.indexOf(label) !== i), []);
 	});
 
+	test('Floor Plan Loads > Beam, Point, and Wall Load route to floor-plan selection commands instead of generic feature panels', () => {
+		const assignment = CATALOG_GROUPS.find(g => g.tab === 'planLoads' && g.key === 'catPlanLoadsAssignment');
+		assert.ok(assignment);
+		const byLabel = new Map(assignment.buttons.map(b => [b.label, b]));
+		for (const [label, expectedId] of [
+			['Beam Load', 'saengine.floorPlan.loads.beam'],
+			['Point Load', 'saengine.floorPlan.loads.memberPoint'],
+			['Wall Load', 'saengine.floorPlan.loads.wall'],
+		] as const) {
+			const button = byLabel.get(label);
+			assert.ok(button, `Missing button ${label}`);
+			assert.strictEqual(button.id, expectedId);
+			assert.strictEqual(button.planned, false);
+			assert.strictEqual(button.feature, undefined);
+		}
+	});
+
 	test('getVisibleRibbonTabs shows only contextual tabs for soil, floor plan, CAD, FEM and other editors', () => {
 		const visibleIds = (editorId: string, panelPart = '', subView = '') => getVisibleRibbonTabs(contextFor({
 			[ActiveEditorContext.key]: editorId,

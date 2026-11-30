@@ -110239,70 +110239,6 @@
   ]
  },
  {
-  "id": "planLoads.beamLoad",
-  "title": "Beam Load",
-  "part": "floorPlan",
-  "help": "Resolve beam-load resultant and centroid for point, uniform or trapezoidal loading.",
-  "requiresProject": true,
-  "fields": [
-   {
-    "key": "beamId",
-    "label": "Beam id",
-    "type": "text",
-    "default": "B1"
-   },
-   {
-    "key": "shape",
-    "label": "Load shape",
-    "type": "select",
-    "default": "point",
-    "options": [
-     {
-      "value": "point",
-      "label": "Point"
-     },
-     {
-      "value": "uniform",
-      "label": "Uniform"
-     },
-     {
-      "value": "trapezoid",
-      "label": "Trapezoidal"
-     }
-    ]
-   },
-   {
-    "key": "startKnPerM",
-    "label": "Start intensity [kN/m]",
-    "type": "number",
-    "default": 5,
-    "min": 0
-   },
-   {
-    "key": "endKnPerM",
-    "label": "End intensity [kN/m]",
-    "type": "number",
-    "default": 5,
-    "min": 0
-   },
-   {
-    "key": "pointKn",
-    "label": "Point load [kN]",
-    "type": "number",
-    "default": 10,
-    "min": 0
-   },
-   {
-    "key": "positionRatio",
-    "label": "Point position from start",
-    "type": "number",
-    "default": 0.5,
-    "min": 0,
-    "max": 1
-   }
-  ]
- },
- {
   "id": "planLoads.equipmentLoad",
   "title": "Equipment Load",
   "part": "floorPlan",
@@ -110707,63 +110643,6 @@
   ]
  },
  {
-  "id": "planLoads.pointLoad",
-  "title": "Point Load",
-  "part": "floorPlan",
-  "help": "Describe a nodal force and moment vector with its resultant magnitude.",
-  "requiresProject": false,
-  "fields": [
-   {
-    "key": "node",
-    "label": "Grid point",
-    "type": "text",
-    "default": "A-1"
-   },
-   {
-    "key": "verticalKn",
-    "label": "Vertical force [kN]",
-    "type": "number",
-    "default": 10
-   },
-   {
-    "key": "horizontalKn",
-    "label": "Horizontal force [kN]",
-    "type": "number",
-    "default": 0
-   },
-   {
-    "key": "momentKnM",
-    "label": "Plan moment [kN·m]",
-    "type": "number",
-    "default": 0
-   },
-   {
-    "key": "case",
-    "label": "Load case",
-    "type": "select",
-    "default": "D",
-    "options": [
-     {
-      "value": "D",
-      "label": "Dead"
-     },
-     {
-      "value": "SD",
-      "label": "Superimposed dead"
-     },
-     {
-      "value": "L",
-      "label": "Live"
-     },
-     {
-      "value": "Lr",
-      "label": "Roof live"
-     }
-    ]
-   }
-  ]
- },
- {
   "id": "planLoads.projectedLoad",
   "title": "Projected Load",
   "part": "floorPlan",
@@ -110977,44 +110856,6 @@
     "type": "number",
     "default": 10,
     "min": 0
-   }
-  ]
- },
- {
-  "id": "planLoads.wallLoad",
-  "title": "Wall Load",
-  "part": "floorPlan",
-  "help": "Calculate wall line load from masonry volume per metre, with an openings deduction.",
-  "requiresProject": true,
-  "fields": [
-   {
-    "key": "unitWeightKnPerM3",
-    "label": "Wall unit weight [kN/m³]",
-    "type": "number",
-    "default": 18,
-    "min": 0
-   },
-   {
-    "key": "thicknessMm",
-    "label": "Wall thickness [mm]",
-    "type": "number",
-    "default": 150,
-    "min": 1
-   },
-   {
-    "key": "heightMm",
-    "label": "Wall height [mm]",
-    "type": "number",
-    "default": 3000,
-    "min": 1
-   },
-   {
-    "key": "openingsPercent",
-    "label": "Openings [%]",
-    "type": "number",
-    "default": 0,
-    "min": 0,
-    "max": 99
    }
   ]
  },

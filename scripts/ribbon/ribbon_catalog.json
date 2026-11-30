@@ -3480,18 +3480,21 @@
     },
     {
      "label": "Beam Load",
+     "command": "saengine.floorPlan.loads.beam",
      "size": "small",
      "description": "Applies point, uniform or trapezoidal loads to beams.",
      "inspiredBy": "ETABS"
     },
     {
      "label": "Point Load",
+     "command": "saengine.floorPlan.loads.memberPoint",
      "size": "small",
      "description": "Applies nodal forces and moments to joints.",
      "inspiredBy": "SAP2000"
     },
     {
      "label": "Wall Load",
+     "command": "saengine.floorPlan.loads.wall",
      "size": "small",
      "description": "Applies line loads along walls and parapets.",
      "inspiredBy": "ETABS"

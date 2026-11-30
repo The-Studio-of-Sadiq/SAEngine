@@ -472,27 +472,6 @@ def test_plan_loads_area_load_direction() -> None:
     assert res["summary"]["horizontalComponentKpa"] == pytest.approx(2.0, rel=0.01)
 
 
-def test_plan_loads_point_load() -> None:
-    # V = 30 kN, H = 40 kN -> resultant = hypot(30, 40) = 50 kN; atan2(30, 40) = 36.8699 deg.
-    res = features.run(
-        "planLoads.pointLoad",
-        None,
-        {
-            "node": "B-2",
-            "verticalKn": 30.0,
-            "horizontalKn": 40.0,
-            "momentKnM": 15.0,
-            "case": "L",
-        },
-    )
-    assert res["problems"] == []
-    assert res["summary"]["forceResultantKn"] == pytest.approx(50.0, rel=0.01)
-    assert res["summary"]["forceAngleDeg"] == pytest.approx(
-        math.degrees(math.atan2(30.0, 40.0)), rel=0.01
-    )
-    assert res["summary"]["momentKnM"] == pytest.approx(15.0, rel=0.01)
-
-
 def test_plan_loads_slab_load(tmp_path: Path) -> None:
     # Note: planLoads.slabLoad has requires_project=False in the registry, but calls plan_data(ctx)
     # to read slab S1's modelled area (there is no manual area field). Without a project it returns
