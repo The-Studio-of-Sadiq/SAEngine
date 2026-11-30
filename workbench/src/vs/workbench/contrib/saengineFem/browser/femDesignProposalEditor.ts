@@ -22,7 +22,7 @@ import { IResolvedTextEditorModel, ITextModelService } from '../../../../editor/
 import { localize } from '../../../../nls.js';
 import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IEditorOptions } from '../../../../platform/editor/common/editor.js';
-import { IFileService } from '../../../../platform/files/common/files.js';
+import { FileOperationResult, IFileService, toFileOperationResult } from '../../../../platform/files/common/files.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { IStorageService } from '../../../../platform/storage/common/storage.js';
 import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
@@ -39,9 +39,10 @@ import { IWorkingCopyService } from '../../../services/workingCopy/common/workin
 import { EditorFrame, IEditorFrameStatus } from '../../saengineProject/browser/editorFrame.js';
 import { RibbonSelectModel } from '../../saengineRibbon/browser/ribbonControls.js';
 import { saveProjectEdits } from '../../saengineProject/browser/projectEdits.js';
-import { femObjectsStamp } from '../../../services/saengineProject/common/partSources.js';
-import { DESIGN_ANALYSIS_CHANGED_COMMAND, DESIGN_APPLY_COMMAND, DESIGN_CANCEL_PROPOSAL_COMMAND, DESIGN_PROPOSAL_COMMAND,designArguments, IFemDesignReport, runDesign, writeDesignSummary } from './femDesign.js';
-import { HiddenPageMemo, countFailing, describeBeforeAfter, describeChange, describeCheckCounts, describeFailing, describeSteelProposal, describeWaitStep, DesignProposalMode, IDesignWaitStep, DesignProposalModel, IDesignProposalRow, IDesignProposalTexts, IFemDesignApplyResult, IFailingItem, IFemDesignProposal, failingItems, notFixedBy, proposalEdits } from './femDesignProposal.js';
+import { analysisInputsStamp, femObjectsStamp, sourceStamp } from '../../../services/saengineProject/common/partSources.js';
+import { DESIGN_ANALYSIS_CHANGED_COMMAND, DESIGN_APPLY_COMMAND, DESIGN_CANCEL_PROPOSAL_COMMAND, DESIGN_PROPOSAL_COMMAND, DESIGN_SUMMARY_FILE, designArguments, designInputs, designInputsStamp, designSummaryStamp, IFemDesignReport, reportSummaryStamp, resultsFolder, runDesign, writeDesignSummary } from './femDesign.js';
+import { FACES_FILE, SSI_FILE, THERMAL_FILE } from './femDerivationBar.js';
+import { clonePageState, DesignProposalStateCache, HiddenPageMemo, IAppliedProposalState, IFemDesignProposalPageState, countFailing, describeBeforeAfter, describeChange, describeCheckCounts, describeFailing, describeSteelProposal, describeWaitStep, DesignProposalMode, IDesignWaitStep, DesignProposalModel, IDesignProposalRow, IDesignProposalTexts, IFemDesignApplyResult, IFailingItem, IFemDesignProposal, failingItems, notFixedBy, proposalEdits } from './femDesignProposal.js';
 import { FemDesignProposalInput } from './femDesignProposalInput.js';
 import { errorSummary } from './femResultsBar.js';
 import { IJobHandle, ISaengineJobsService } from '../../../services/saengineProject/common/saengineJobs.js';
@@ -63,22 +64,6 @@ function notSavedText(unsaved: readonly URI[]): string {
 	return localize('femProposal.notSaved', "{0} could not be saved: the design checks were not run again. Save the files, then Propose Again.", unsaved.map(file => basename(file)).join(', '));
 }
 
-/** What the last apply did, for the banner over the rows (and its Undo). */
-interface IAppliedState {
-	readonly before: IFemDesignReport | undefined;
-	after: IFemDesignReport | undefined;
-	readonly changes: readonly string[];
-	/** The files edited, with their models' version right after the edit (Undo needs them unchanged). */
-	readonly edited: readonly { readonly resource: URI; readonly version: number }[];
-	undone: boolean;
-	/** The rows of `mode` are still the proposal applied (until Propose Again). */
-	rowsShown: boolean;
-	readonly mode: DesignProposalMode;
-	/** The apply changed what the analysis reads (a steel section, members moved to new types), not only bars. */
-	readonly analysisChanged?: boolean;
-	problem?: string;
-}
-
 /** A step of the work the page waits for, and since when. */
 interface IWaitStep extends IDesignWaitStep {
 	readonly since: number;
@@ -95,18 +80,25 @@ export class FemDesignProposalEditor extends EditorPane {
 
 	static readonly ID = FemDesignProposalInput.EDITOR_ID;
 
+	/** Last completed proposal / applied state per analysis model URI, kept across pane reuse and reopenings. */
+	private static readonly cachedStates = new DesignProposalStateCache();
+	/** Memoised stamps keyed by model URI and file mtime+size signatures, avoiding re-reading large models on tab switches. */
+	private static readonly analysisStampMemo = new Map<string, { readonly signature: string; readonly stamp: string }>();
+	private static readonly designStampMemo = new Map<string, { readonly signature: string; readonly stamp: string }>();
+	private static readonly summaryStampMemo = new Map<string, { readonly signature: string; readonly stamp: string }>();
+
 	private frame!: EditorFrame;
 	private scrollable!: DomScrollableElement;
 	private list!: HTMLElement;
 	private modeControl!: RibbonSelectModel;
-	private readonly model = new DesignProposalModel();
+	private model = new DesignProposalModel();
 	private before: IFemDesignReport | undefined;
 	private loading = false;
 	private applying = false;
 	private problem: string | undefined;
 	/** The engineer stopped waiting: a note, not an error. */
 	private stopped = false;
-	private applied: IAppliedState | undefined;
+	private applied: IAppliedProposalState | undefined;
 	/**
 	 * The input whose page was hidden (another tab shown in the group: the pane's input is
 	 * cleared). Shown again, its proposal, checks and apply stay as they were, and work still
@@ -115,8 +107,10 @@ export class FemDesignProposalEditor extends EditorPane {
 	 */
 	private readonly hidden = new HiddenPageMemo<FemDesignProposalInput>();
 	private request = 0;
-	/** RC4-4: the analysis run the page's proposal was made from (`analysisMark`). */
+	/** RC4-4: the analysis run the page's proposal was made from (`analysisMarks`). */
 	private shownMark: string | undefined;
+	/** Stamp of `design-summary.json` on disk at the time of `reload()` (may differ if propose did not write). */
+	private diskSummaryMark: string | undefined;
 	/** What the page waits for, step k of n, and since when (N-X4 of usability walk 2: minutes of a blank page). */
 	private step: IWaitStep | undefined;
 	private readonly ticker = this._register(new IntervalTimer());
@@ -181,15 +175,31 @@ export class FemDesignProposalEditor extends EditorPane {
 	override async setInput(input: FemDesignProposalInput, options: IEditorOptions | undefined, context: IEditorOpenContext, token: CancellationToken): Promise<void> {
 		// The same tab shown again: its page as it was (a proposal is made on request only).
 		const shownAgain = this.hidden.showAgain(input);
-		const changed = !shownAgain && (!this.input || !input.matches(this.input));
+		const sameInput = shownAgain || (!!this.input && input.matches(this.input));
 		await super.setInput(input, options, context, token);
-		if (shownAgain) {
-			// RC4-4 of the re-check: the analysis ran again while the page was hidden (isolators
-			// unticked, slabs changed, Run All): its proposal is of the old run, so propose again.
+		if (token.isCancellationRequested || this.input !== input) {
+			return;
+		}
+		if (sameInput) {
+			if (this.loading || this.applying) {
+				if (this.step) {
+					this.ticker.cancelAndSet(() => this.frame.setStatus(this.status()), 1000);
+				}
+				this.render();
+				return;
+			}
+			// RC4-4 of the re-check: the analysis or design results changed while the page was
+			// hidden (isolators unticked, slabs changed, Run All): propose again.
 			const model = this.resource;
-			if (model && !this.loading && !this.applying && this.shownMark !== undefined) {
-				const mark = await this.analysisMark(model);
-				if (mark !== this.shownMark && this.input === input) {
+			if (model && this.shownMark !== undefined) {
+				const request = this.request;
+				const marks = await this.analysisMarks(model);
+				if (token.isCancellationRequested || this.input !== input || request !== this.request || this.loading || this.applying) {
+					return;
+				}
+				if (!this.marksMatch(marks, this.shownMark, this.diskSummaryMark)) {
+					this.clearCachedState(model, input);
+					input.clearModelReferences();
 					this.reset();
 					void this.reload();
 					return;
@@ -201,55 +211,256 @@ export class FemDesignProposalEditor extends EditorPane {
 			this.render();
 			return;
 		}
-		if (changed) {
-			this.reset();
-			void this.reload();
+
+		const cached = input.cachedState ?? FemDesignProposalEditor.cachedStates.get(input.model.toString());
+		const keepModels = !!cached && !!cached.applied && !cached.applied.undone
+			&& cached.applied.edited.some(file => this.modelReferences.has(file.resource.toString()));
+		this.reset(keepModels);
+		if (cached) {
+			const request = this.request;
+			const marks = await this.analysisMarks(input.model);
+			if (token.isCancellationRequested || this.input !== input || request !== this.request || this.loading || this.applying) {
+				return;
+			}
+			if (this.marksMatch(marks, cached.shownMark, cached.diskSummaryMark)) {
+				await this.restoreState(cached, input, token);
+				return;
+			}
+			this.clearCachedState(input.model, input);
+			input.clearModelReferences();
+			this.clearModelReferences();
 		}
+		void this.reload();
 	}
 
 	override clearInput(): void {
 		// Hidden behind another tab, or closed: the state is kept for the same input shown again
-		// (a closed tab's input is disposed, and opening the page again starts afresh).
+		// (a closed tab's input is disposed, while the model cache keeps the last completed result).
 		// The group clears it once more, with no input, right before it sets it back: kept.
-		this.hidden.hide(this.input as FemDesignProposalInput | undefined);
+		this.saveCachedState(this.resource);
+		const input = this.input as FemDesignProposalInput | undefined;
+		this.hidden.hide(input);
+		if (input?.isDisposed()) {
+			this.clearModelReferences();
+		}
 		this.ticker.cancel();
 		this.renderStore.clear();
 		super.clearInput();
 	}
 
-	/**
-	 * When the analysis of `model` last ran: the times of the model and of its results'
-	 * manifest. A page shown again whose proposal is of another run proposes again (RC4-4).
-	 */
-	private async analysisMark(model: URI): Promise<string> {
-		const results = joinPath(dirname(model), basename(model).replace(/\.osmodel$/, '.results'), 'manifest.json');
-		const parts: string[] = [];
-		for (const file of [model, results]) {
-			try {
-				const stat = await this.fileService.stat(file);
-				parts.push(String(stat.mtime));
-			} catch {
-				parts.push('-');
+	private static setMemo(memo: Map<string, { readonly signature: string; readonly stamp: string }>, key: string, signature: string, stamp: string): void {
+		memo.delete(key);
+		if (memo.size >= 16) {
+			const oldest = memo.keys().next().value;
+			if (oldest !== undefined) {
+				memo.delete(oldest);
 			}
 		}
-		return parts.join('|');
+		memo.set(key, { signature, stamp });
+	}
+
+	private fileMetaSignature(meta: { readonly mtime?: number; readonly size?: number }): string | undefined {
+		return Number.isFinite(meta.mtime) && Number.isFinite(meta.size)
+			? `${meta.mtime}:${meta.size}`
+			: undefined;
+	}
+
+	private async fileSignature(resource: URI): Promise<string | undefined> {
+		try {
+			return this.fileMetaSignature(await this.fileService.stat(resource));
+		} catch (error) {
+			return toFileOperationResult(error as Error) === FileOperationResult.FILE_NOT_FOUND ? '-' : undefined;
+		}
+	}
+
+	private async readFileWithSignature(resource: URI): Promise<{ readonly text: string | undefined; readonly signature: string | undefined }> {
+		try {
+			const content = await this.fileService.readFile(resource);
+			return { text: content.value.toString(), signature: this.fileMetaSignature(content) };
+		} catch (error) {
+			return {
+				text: undefined,
+				signature: toFileOperationResult(error as Error) === FileOperationResult.FILE_NOT_FOUND ? '-' : undefined,
+			};
+		}
+	}
+
+	private async memoisedMark(
+		memo: Map<string, { readonly signature: string; readonly stamp: string }>,
+		key: string,
+		resources: readonly URI[],
+		compute: (texts: readonly (string | undefined)[]) => string,
+	): Promise<string> {
+		const signatures = await Promise.all(resources.map(r => this.fileSignature(r)));
+		if (signatures.every((s): s is string => s !== undefined)) {
+			const signature = signatures.join('|');
+			const hit = memo.get(key);
+			if (hit?.signature === signature) {
+				return hit.stamp;
+			}
+		}
+		const reads = await Promise.all(resources.map(r => this.readFileWithSignature(r)));
+		const stamp = compute(reads.map(r => r.text));
+		const readSigs = reads.map(r => r.signature);
+		if (readSigs.every((s): s is string => s !== undefined)) {
+			FemDesignProposalEditor.setMemo(memo, key, readSigs.join('|'), stamp);
+		}
+		return stamp;
+	}
+
+	/**
+	 * Content stamp of the analysis model, side files and results manifest (immune to Run All
+	 * rewriting the model or manifest unchanged when bars-only edits left the analysis current),
+	 * memoised by each file's mtime and size so tab switches avoid re-reading large models.
+	 */
+	private async analysisInputsMark(model: URI): Promise<string> {
+		const folder = dirname(model);
+		const results = resultsFolder(model);
+		const sideFiles = [THERMAL_FILE, SSI_FILE, FACES_FILE];
+		const resources = [model, joinPath(results, 'manifest.json'), ...sideFiles.map(name => joinPath(folder, name))];
+		return this.memoisedMark(FemDesignProposalEditor.analysisStampMemo, model.toString(), resources, ([modelText, manifestText, ...sideTexts]) => {
+			const modelStamp = modelText === undefined
+				? '-'
+				: analysisInputsStamp(modelText, sideFiles.map((name, i) => [name, sideTexts[i]] as const));
+			const manifestStamp = manifestText === undefined ? '-' : sourceStamp(manifestText);
+			return `${modelStamp}|${manifestStamp}`;
+		});
+	}
+
+	/**
+	 * Content stamp of the design input files (02 Project Settings, 03 Materials, 04 Objects
+	 * including bars and member types, 06 BIM), memoised by each file's mtime and size.
+	 */
+	private async designInputsMark(model: URI): Promise<string> {
+		return this.memoisedMark(FemDesignProposalEditor.designStampMemo, model.toString(), designInputs(model), texts => designInputsStamp(texts));
+	}
+
+	/** Content stamp of both the analysis inputs and the design inputs `model`'s proposal depends on. */
+	private async inputsMark(model: URI): Promise<string> {
+		const [analysis, design] = await Promise.all([
+			this.analysisInputsMark(model),
+			this.designInputsMark(model),
+		]);
+		return `${analysis}|${design}`;
+	}
+
+	/** Content stamp of the design summary on disk (`design-summary.json`, without `computed`). */
+	private async summaryMark(model: URI): Promise<string> {
+		const target = joinPath(resultsFolder(model), DESIGN_SUMMARY_FILE);
+		return this.memoisedMark(FemDesignProposalEditor.summaryStampMemo, model.toString(), [target], ([text]) => designSummaryStamp(text));
+	}
+
+	/**
+	 * Stamps of the analysis inputs, design inputs and design results `model`'s proposal was
+	 * made (or applied) from.
+	 */
+	private async analysisMarks(model: URI): Promise<{ readonly inputs: string; readonly summary: string }> {
+		const [inputs, summary] = await Promise.all([
+			this.inputsMark(model),
+			this.summaryMark(model),
+		]);
+		return { inputs, summary };
+	}
+
+	private marksMatch(marks: { readonly inputs: string; readonly summary: string }, shownMark: string, diskSummaryMark?: string): boolean {
+		return `${marks.inputs}|${marks.summary}` === shownMark
+			|| (diskSummaryMark !== undefined && marks.summary === diskSummaryMark && shownMark.startsWith(`${marks.inputs}|`));
+	}
+
+	private saveCachedState(model: URI | undefined): void {
+		if (!model || this.loading || this.applying || this.shownMark === undefined || (!this.model.proposal && !this.applied)) {
+			return;
+		}
+		const state: IFemDesignProposalPageState = {
+			model: this.model,
+			before: this.before,
+			applied: this.applied,
+			problem: this.problem,
+			stopped: this.stopped,
+			shownMark: this.shownMark,
+			diskSummaryMark: this.diskSummaryMark,
+		};
+		FemDesignProposalEditor.cachedStates.set(model.toString(), clonePageState(state));
+		if (this.input instanceof FemDesignProposalInput && this.input.model.toString() === model.toString()) {
+			this.input.cachedState = clonePageState(state);
+		}
+	}
+
+	private clearCachedState(model: URI, input?: FemDesignProposalInput): void {
+		FemDesignProposalEditor.cachedStates.delete(model.toString());
+		if (input) {
+			input.cachedState = undefined;
+		} else if (this.input instanceof FemDesignProposalInput && this.input.model.toString() === model.toString()) {
+			this.input.cachedState = undefined;
+		}
+	}
+
+	private async restoreState(state: IFemDesignProposalPageState, input: FemDesignProposalInput, token: CancellationToken): Promise<void> {
+		const copy = clonePageState(state);
+		this.model = copy.model;
+		this.before = copy.before;
+		this.applied = copy.applied;
+		this.problem = copy.problem;
+		this.stopped = copy.stopped;
+		this.shownMark = copy.shownMark;
+		this.diskSummaryMark = copy.diskSummaryMark;
+		input.cachedState = clonePageState(copy);
+		if (copy.applied && !copy.applied.undone && copy.applied.edited.length) {
+			const request = this.request;
+			await Promise.all(copy.applied.edited.map(file => this.textModel(file.resource).catch(() => undefined)));
+			if (token.isCancellationRequested || this.input !== input || request !== this.request || this.loading || this.applying) {
+				return;
+			}
+			await this.holdInputModels(input, copy.applied.edited.map(file => file.resource));
+			if (token.isCancellationRequested || this.input !== input || request !== this.request || this.loading || this.applying) {
+				return;
+			}
+		}
+		this.render();
+	}
+
+	private clearModelReferences(): void {
+		this.references.clear();
+		this.modelReferences.clear();
+	}
+
+	/** Keeps independent model references on `input` so edited text models stay alive while the tab stays open. */
+	private async holdInputModels(input: FemDesignProposalInput | undefined, resources: readonly URI[]): Promise<void> {
+		if (!input || input.isDisposed()) {
+			return;
+		}
+		await Promise.all(resources.map(async resource => {
+			if (input.isDisposed() || input.hasModelReference(resource)) {
+				return;
+			}
+			try {
+				const ref = await this.textModelService.createModelReference(resource);
+				input.holdModelReference(resource, ref);
+			} catch {
+				// Best effort; the pane reference or undo service still handles fallback.
+			}
+		}));
 	}
 
 	/** Forgets the page's proposal, checks and apply (another model, or the page opened afresh). */
-	private reset(): void {
+	private reset(keepModels = false): void {
 		this.request++;
 		this.step = undefined;
 		this.loading = this.applying = false;
 		this.job?.end('cancelled');
 		this.job = undefined;
 		this.ticker.cancel();
-		this.references.clear();
-		this.modelReferences.clear();
+		if (!keepModels) {
+			this.clearModelReferences();
+		}
 		this.renderStore.clear();
-		this.model.clear();
+		this.model = new DesignProposalModel(this.model.mode);
 		this.applied = undefined;
 		this.before = undefined;
 		this.problem = undefined;
+		this.stopped = false;
+		this.shownMark = undefined;
+		this.diskSummaryMark = undefined;
 	}
 
 	override layout(dimension: Dimension): void {
@@ -280,7 +491,8 @@ export class FemDesignProposalEditor extends EditorPane {
 		if (!model) {
 			return;
 		}
-		this.model.clear();
+		this.clearCachedState(model);
+		this.model = new DesignProposalModel(this.model.mode);
 		if (this.applied) {
 			this.applied.rowsShown = false;
 		}
@@ -305,21 +517,28 @@ export class FemDesignProposalEditor extends EditorPane {
 			this.setStep(undefined);
 			return;
 		}
-		this.shownMark = await this.analysisMark(model);
+		const inputsStamp = await this.inputsMark(model);
 		if (request !== this.request) {
 			return;
 		}
 		this.setStep({ index: 2, count: 2, text: localize('femProposal.stepPropose', "Checking the bars now and proposing bars from the required steel") });
 		const [before] = await Promise.all([
 			runDesign(this.commandService, model).catch(() => undefined),
-			this.fetch(this.model.mode, request),
+			this.fetch(model, this.model.mode, request),
 		]);
+		if (request !== this.request) {
+			return;
+		}
+		const diskSummary = await this.summaryMark(model);
 		if (request !== this.request) {
 			return;
 		}
 		this.before = before;
 		this.model.setChecks(before);
+		this.shownMark = `${inputsStamp}|${reportSummaryStamp(before)}`;
+		this.diskSummaryMark = diskSummary;
 		this.loading = false;
+		this.saveCachedState(model);
 		this.setStep(undefined);
 	}
 
@@ -374,8 +593,7 @@ export class FemDesignProposalEditor extends EditorPane {
 	}
 
 	/** Asks for the proposal of `mode` once. */
-	private async fetch(mode: DesignProposalMode, request: number): Promise<void> {
-		const model = this.resource;
+	private async fetch(model: URI | undefined, mode: DesignProposalMode, request: number): Promise<void> {
 		if (!model || this.model.has(mode)) {
 			return;
 		}
@@ -395,6 +613,7 @@ export class FemDesignProposalEditor extends EditorPane {
 		if (mode === this.model.mode) {
 			return;
 		}
+		const model = this.resource;
 		this.model.mode = mode;
 		this.problem = undefined;
 		this.stopped = false;
@@ -402,19 +621,22 @@ export class FemDesignProposalEditor extends EditorPane {
 			const request = ++this.request;
 			this.loading = true;
 			this.setStep({ index: 1, count: 1, text: localize('femProposal.stepMode', "Proposing bars for \"{0}\"", MODES.find(m => m.mode === mode)?.label ?? mode) });
-			await this.fetch(mode, request);
+			await this.fetch(model, mode, request);
 			if (request !== this.request) {
 				return;
 			}
 			this.loading = false;
+			this.saveCachedState(model);
 			this.setStep(undefined);
 			return;
 		}
+		this.saveCachedState(model);
 		this.render();
 	}
 
 	private includeAll(included: boolean): void {
 		this.model.setAllIncluded(included);
+		this.saveCachedState(this.resource);
 		this.render();
 	}
 
@@ -461,6 +683,7 @@ export class FemDesignProposalEditor extends EditorPane {
 	 */
 	private async apply(): Promise<void> {
 		const model = this.resource;
+		const input = this.input instanceof FemDesignProposalInput ? this.input : undefined;
 		const proposal = this.model.applyRequest();
 		if (!model || !proposal || this.applying || !CommandsRegistry.getCommand(DESIGN_APPLY_COMMAND)) {
 			return;
@@ -492,7 +715,7 @@ export class FemDesignProposalEditor extends EditorPane {
 				...(current.floorPlanText !== undefined ? { floorPlanText: current.floorPlanText } : {}),
 				proposal,
 			});
-			if (request !== this.request) {
+			if ((this.input && this.input !== input) || request !== this.request) {
 				// Stopped waiting before anything was edited: the files stay as they were.
 				return;
 			}
@@ -518,6 +741,10 @@ export class FemDesignProposalEditor extends EditorPane {
 			const before = this.before;
 			this.setStep({ index: 2, count: 3, text: localize('femProposal.stepSaveApplied', "Saving the edited files") });
 			const unsaved = await this.save(edited.map(file => file.resource));
+			if (edited.length) {
+				FemDesignProposalEditor.designStampMemo.delete(model.toString());
+				await this.holdInputModels(input, edited.map(file => file.resource));
+			}
 			// Kept even if the engineer stops waiting from here on: the files are edited, Undo stays.
 			// OI-5 / R2-10 of the re-walks: bars alone leave the analysis current (femObjectsStamp);
 			// a steel section or a member moved to a new type does not, and the page says so.
@@ -537,7 +764,10 @@ export class FemDesignProposalEditor extends EditorPane {
 					analysisChanged = told;
 				}
 			}
-			const applied: IAppliedState = { before, after: undefined, changes, edited, undone: false, rowsShown: true, mode: this.model.mode, analysisChanged };
+			if (this.input && this.input !== input) {
+				return;
+			}
+			const applied: IAppliedProposalState = { before, after: undefined, changes, edited, undone: false, rowsShown: true, mode: this.model.mode, analysisChanged };
 			// The other way of sharing types was proposed from the bars before: asked for again.
 			this.model.keepOnly(this.model.mode);
 			this.applied = applied;
@@ -553,31 +783,62 @@ export class FemDesignProposalEditor extends EditorPane {
 			this.setStep({ index: 3, count: 3, text: localize('femProposal.stepCheck', "Checking the members again with the new bars") });
 			const after = edited.length ? await runDesign(this.commandService, model).catch(() => undefined) : before;
 			// The part list follows the checks of the new bars (they read the edited files: R1-2).
-			this.keepSummary(model, edited.length ? after : undefined);
-			if (request !== this.request) {
+			await this.keepSummary(model, edited.length ? after : undefined);
+			if (!await this.recordChecksAfterEdit(model, input, applied, after, edited.length > 0 && !!after) || request !== this.request) {
 				return;
 			}
-			applied.after = after;
-			this.before = after;
 			// The rows stay as the proposal that was applied, Apply off until Propose Again: no
 			// proposal is made unless the engineer asks (B10-20 of usability walk 3: an automatic
 			// one held the engine for half an hour beside Run All).
 		} catch (error) {
-			if (request === this.request) {
+			if (request === this.request && (!this.input || this.input === input)) {
 				this.problem = localize('femProposal.applyFailed', "The proposal could not be applied: {0}", errorSummary(error));
 			}
 		} finally {
-			if (request === this.request) {
+			if (request === this.request && (!this.input || this.input === input)) {
 				this.applying = false;
+				this.saveCachedState(model);
 				this.setStep(undefined);
 			}
 		}
 	}
 
+	/** Records the check report and updated marks after `apply()` or `undo()`, even if the engineer stopped waiting. */
+	private async recordChecksAfterEdit(
+		model: URI,
+		input: FemDesignProposalInput | undefined,
+		applied: IAppliedProposalState,
+		after: IFemDesignReport | undefined,
+		recomputeMarks: boolean,
+	): Promise<boolean> {
+		if (this.input && this.input !== input) {
+			return false;
+		}
+		if (this.applied === applied) {
+			applied.after = after;
+			if (!this.loading && applied.rowsShown) {
+				this.before = after;
+			}
+			if (recomputeMarks) {
+				const marks = await this.analysisMarks(model);
+				if (this.input && this.input !== input) {
+					return false;
+				}
+				if (this.applied === applied && !this.loading && applied.rowsShown) {
+					this.shownMark = `${marks.inputs}|${marks.summary}`;
+					this.diskSummaryMark = undefined;
+				}
+			}
+			this.saveCachedState(model);
+		}
+		return true;
+	}
+
 	/** Writes the design summary of checks run again after an apply or its undo (none: nothing). */
-	private keepSummary(model: URI, report: IFemDesignReport | undefined): void {
+	private async keepSummary(model: URI, report: IFemDesignReport | undefined): Promise<void> {
 		if (report?.summary) {
-			void writeDesignSummary(this.fileService, model, report).catch(() => undefined);
+			await writeDesignSummary(this.fileService, model, report).catch(() => undefined);
+			FemDesignProposalEditor.summaryStampMemo.delete(model.toString());
 		}
 	}
 
@@ -588,16 +849,25 @@ export class FemDesignProposalEditor extends EditorPane {
 	}
 
 	/** Whether the files are as the last apply left them (else Undo would revert later edits too). */
-	private canUndo(applied: IAppliedState): boolean {
+	private canUndo(applied: IAppliedProposalState): boolean {
 		return !applied.undone && applied.edited.length > 0 && applied.edited.every(file => {
 			const reference = this.modelReferences.get(file.resource.toString());
 			return reference?.object.textEditorModel.getAlternativeVersionId() === file.version && this.undoRedoService.canUndo(file.resource);
 		});
 	}
 
+	/** Whether the edited files changed since the apply and still have a live undo stack in 04 Objects. */
+	private canUndoInFiles(applied: IAppliedProposalState): boolean {
+		return !applied.undone && applied.edited.length > 0 && applied.edited.some(file => {
+			const reference = this.modelReferences.get(file.resource.toString());
+			return !!reference && reference.object.textEditorModel.getAlternativeVersionId() !== file.version && this.undoRedoService.canUndo(file.resource);
+		});
+	}
+
 	/** Undoes the last apply in both files, saves them and checks again. */
 	private async undo(): Promise<void> {
 		const model = this.resource;
+		const input = this.input instanceof FemDesignProposalInput ? this.input : undefined;
 		const applied = this.applied;
 		if (!model || !applied || !this.canUndo(applied)) {
 			return;
@@ -609,10 +879,12 @@ export class FemDesignProposalEditor extends EditorPane {
 			// One undo: the group undoes the other file's edit too.
 			await this.undoRedoService.undo(applied.edited[0].resource);
 			const unsaved = await this.save(applied.edited.map(file => file.resource));
-			if (request !== this.request) {
+			FemDesignProposalEditor.designStampMemo.delete(model.toString());
+			if ((this.input && this.input !== input) || request !== this.request) {
 				return;
 			}
 			applied.undone = true;
+			input?.clearModelReferences();
 			if (unsaved.length) {
 				applied.after = undefined;
 				applied.problem = notSavedText(unsaved);
@@ -621,19 +893,20 @@ export class FemDesignProposalEditor extends EditorPane {
 			}
 			this.setStep({ index: 2, count: 2, text: localize('femProposal.stepCheckUndone', "Checking the members again with the bars before") });
 			const after = await runDesign(this.commandService, model).catch(() => undefined);
-			this.keepSummary(model, after);
-			if (request !== this.request) {
+			await this.keepSummary(model, after);
+			if (!await this.recordChecksAfterEdit(model, input, applied, after, true) || request !== this.request) {
 				return;
 			}
-			applied.after = after;
-			this.before = after;
 			this.model.setChecks(after);
 			// The bars are back to those the proposal was made from: its rows can be applied again.
 		} catch (error) {
-			applied.problem = localize('femProposal.undoFailed', "The apply could not be undone: {0}", errorSummary(error));
+			if (request === this.request && (!this.input || this.input === input)) {
+				applied.problem = localize('femProposal.undoFailed', "The apply could not be undone: {0}", errorSummary(error));
+			}
 		} finally {
-			if (request === this.request) {
+			if (request === this.request && (!this.input || this.input === input)) {
 				this.applying = false;
+				this.saveCachedState(model);
 				this.setStep(undefined);
 			}
 		}
@@ -832,7 +1105,7 @@ export class FemDesignProposalEditor extends EditorPane {
 				undo.label = `$(${Codicon.discard.id}) ${localize('femProposal.undo', "Undo Apply")}`;
 				undo.enabled = !this.applying;
 				this.renderStore.add(undo.onDidClick(() => void this.undo()));
-			} else if (applied.edited.length) {
+			} else if (this.canUndoInFiles(applied)) {
 				append(banner, $('.fem-proposal-applied-change', undefined, localize('femProposal.undoInFiles', "The files changed since: undo in 04 Objects (Ctrl+Z) instead.")));
 			}
 		}
@@ -864,6 +1137,7 @@ export class FemDesignProposalEditor extends EditorPane {
 		}
 		this.renderStore.add(checkbox.onChange(() => {
 			this.model.setIncluded(row.key, checkbox.checked);
+			this.saveCachedState(this.resource);
 			this.render();
 		}));
 

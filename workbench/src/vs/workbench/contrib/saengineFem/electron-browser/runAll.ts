@@ -23,7 +23,7 @@ import { IOpenerService } from '../../../../platform/opener/common/opener.js';
 import { IFemSolverService } from '../../../../platform/saengine/common/femSolver.js';
 import { formatDuration, IJobAction, IJobHandle, ISaengineJobsService, JobStepState } from '../../../services/saengineProject/common/saengineJobs.js';
 import { ISaengineProject, ISaengineProjectService, partById } from '../../../services/saengineProject/common/saengineProject.js';
-import { recordedStamp, sourceStamp, upstreamCurrent, upstreamPart } from '../../../services/saengineProject/common/partSources.js';
+import { analysisInputsStamp, femModelStamp, recordedStamp, sourceStamp, upstreamCurrent, upstreamPart } from '../../../services/saengineProject/common/partSources.js';
 import { describeFoundationCounts, foundationCounts } from '../../../services/saengineProject/common/partStatus.js';
 import { ITextFileService } from '../../../services/textfile/common/textfiles.js';
 import { awaitsTankDesigns, BOQ_COMPUTE_COMMAND, BOQ_SOURCES, boqComputeArgs, changedSources, IBoqComputeResult, parseBoq } from '../../saengineBoq/browser/boqDocument.js';
@@ -233,32 +233,7 @@ export function bimMembers(text: string | undefined): number {
 	}
 }
 
-/**
- * The stamp of an analysis model's text without its `meta` (its name and the stamps of the
- * sources it was derived from): what the solver computes from. The Python side
- * (`saengine.fem.derive.model_stamp`) computes the same.
- */
-export function femModelStamp(text: string): string {
-	let document: unknown;
-	try {
-		document = JSON.parse(text);
-	} catch {
-		return sourceStamp(text);
-	}
-	if (typeof document !== 'object' || document === null || Array.isArray(document)) {
-		return sourceStamp(text);
-	}
-	return sourceStamp(JSON.stringify(Object.fromEntries(Object.entries(document).filter(([key]) => key !== 'meta'))));
-}
-
-/**
- * The stamp of what the solver computes from: the model ({@link femModelStamp}) and its side
- * files by name (the temperature case, the soil springs, the support faces; undefined when
- * missing). `saengine.pipeline.run_all.analysis_inputs_stamp` computes the same.
- */
-export function analysisInputsStamp(modelText: string, sideTexts: readonly (readonly [string, string | undefined])[]): string {
-	return sourceStamp([femModelStamp(modelText), ...sideTexts.map(([name, text]) => `${name}=${text === undefined ? '' : sourceStamp(text)}`)].join('\n'));
-}
+export { analysisInputsStamp, femModelStamp };
 
 /** "4:05" of seconds (the Progress view's format, kept here for Run All's callers). */
 export { formatDuration };
