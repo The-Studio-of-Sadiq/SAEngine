@@ -25,10 +25,13 @@ import { IThemeService } from '../../../../platform/theme/common/themeService.js
 import { registerIcon } from '../../../../platform/theme/common/iconRegistry.js';
 import { IViewPaneOptions, ViewPane } from '../../../browser/parts/views/viewPane.js';
 import { ViewPaneContainer } from '../../../browser/parts/views/viewPaneContainer.js';
+import { EditorResourceAccessor } from '../../../common/editor.js';
 import { Extensions as ViewExtensions, IViewContainersRegistry, IViewDescriptorService, IViewsRegistry, ViewContainerLocation } from '../../../common/views.js';
+import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { ISaengineProjectService } from '../../../services/saengineProject/common/saengineProject.js';
 import { IViewsService } from '../../../services/views/common/viewsService.js';
 import { activeTableId, ISaengineTable, ISaengineTableDescriptor, SaengineTableRegistry } from './modelLayoutModel.js';
+import { editorPartId } from './projectParts.js';
 
 /*
  * The Tables panel below the model view: one tab per table of the project (members, storeys,
@@ -78,9 +81,15 @@ export class TablesView extends ViewPane {
 		@IHoverService hoverService: IHoverService,
 		@ISaengineProjectService private readonly projectService: ISaengineProjectService,
 		@IStorageService private readonly storageService: IStorageService,
+		@IEditorService private readonly editorService: IEditorService,
 	) {
 		super(options, keybindingService, contextMenuService, configurationService, contextKeyService, viewDescriptorService, instantiationService, openerService, themeService, hoverService);
 		this._register(toDisposable(() => this.closeTables()));
+	}
+
+	private get activePartId(): string | undefined {
+		const editor = this.editorService.activeEditor;
+		return editorPartId(this.projectService.project, this.projectService.parts, editor, EditorResourceAccessor.getOriginalUri(editor));
 	}
 
 	protected override renderBody(container: HTMLElement): void {
@@ -91,6 +100,7 @@ export class TablesView extends ViewPane {
 		this.empty = append(this.tablesBody, $('.sa-tables-empty'));
 		this._register(addDisposableListener(this.tabs, EventType.KEY_DOWN, e => this.onTabKey(new StandardKeyboardEvent(e))));
 		this._register(SaengineTables.onDidChange(() => this.renderTables()));
+		this._register(this.editorService.onDidActiveEditorChange(() => this.renderTables()));
 		this._register(this.projectService.onDidChangeProject(() => {
 			this.closeTables(); // the tables of another project
 			this.renderTables();
@@ -118,7 +128,7 @@ export class TablesView extends ViewPane {
 
 	/** Shows the tab of table `id` (a part's "Show in Tables"). */
 	showTable(id: string): void {
-		const ids = SaengineTables.tablesOf(this.projectService.project).map(d => d.id);
+		const ids = SaengineTables.tablesOf(this.projectService.project, this.activePartId).map(d => d.id);
 		if (ids.includes(id)) {
 			this.active = id;
 			this.storageService.store(ACTIVE_TAB_KEY, id, StorageScope.WORKSPACE, StorageTarget.MACHINE);
@@ -135,16 +145,16 @@ export class TablesView extends ViewPane {
 		this.tabStore.clear();
 		this.tabButtons.clear();
 		clearNode(tabs);
-		const descriptors = SaengineTables.tablesOf(this.projectService.project);
+		const descriptors = SaengineTables.tablesOf(this.projectService.project, this.activePartId);
 		for (const id of [...this.open.keys()]) {
-			if (!descriptors.some(d => d.id === id)) {
+			if (!SaengineTables.has(id)) {
 				this.closeTable(id);
 			}
 		}
 		this.active = activeTableId(descriptors.map(d => d.id), this.active ?? this.storageService.get(ACTIVE_TAB_KEY, StorageScope.WORKSPACE));
 		this.empty.classList.toggle('visible', !descriptors.length);
 		this.empty.textContent = this.projectService.project
-			? localize('tables.none', "This project has no tables yet.")
+			? localize('tables.noneForPart', "No tables for this part.")
 			: localize('tables.noProject', "Open a project to see its members and storeys as tables.");
 		tabs.classList.toggle('hidden', descriptors.length < 1);
 
@@ -180,7 +190,7 @@ export class TablesView extends ViewPane {
 
 	/** Left and Right (Home, End) move between the tabs, as in a tab list. */
 	private onTabKey(event: StandardKeyboardEvent): void {
-		const descriptors = SaengineTables.tablesOf(this.projectService.project);
+		const descriptors = SaengineTables.tablesOf(this.projectService.project, this.activePartId);
 		const index = descriptors.findIndex(d => d.id === this.active);
 		let next: number | undefined;
 		if (event.equals(KeyCode.RightArrow)) {
