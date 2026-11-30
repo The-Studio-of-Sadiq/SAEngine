@@ -15,7 +15,7 @@ import { IEditorService } from '../../../services/editor/common/editorService.js
 import { IPartSectionOptions } from '../../../services/saengineProject/common/partSections.js';
 import { IPartStatus, PartState } from '../../../services/saengineProject/common/partStatus.js';
 import { IProjectPart, ISaengineProject } from '../../../services/saengineProject/common/saengineProject.js';
-import { ExportsEditorInput } from './exportsEditorInput.js';
+import { ExportsEditorInput, EXPORTS_SCHEME } from './exportsEditorInput.js';
 
 /*
  * The project's parts as the sidebar and the overview show them: numbered in workflow order
@@ -166,6 +166,36 @@ export function isSectionActive(entry: IPartSection, editor: { readonly typeId: 
 /** Whether the active editor is one of a part's own editors without the part's file (results, tables). */
 export function isPartEditor(partId: string, editor: { readonly typeId: string } | undefined): boolean {
 	return !!editor && partSections(partId).some(entry => (entry.command && entry.typeId === editor.typeId) || entry.alsoTypeIds?.includes(editor.typeId));
+}
+
+/**
+ * The id of the project part `editor` belongs to (from its own part editor or a file inside a
+ * part's folder), or undefined when the editor does not belong to a part.
+ */
+export function editorPartId(
+	project: ISaengineProject | undefined,
+	parts: readonly IProjectPart[],
+	editor: { readonly typeId: string } | undefined,
+	resource: URI | undefined,
+): string | undefined {
+	if (!project || !editor) {
+		return undefined;
+	}
+	const own = parts.find(part => isPartEditor(part.id, editor));
+	if (own) {
+		return own.id;
+	}
+	if (!resource) {
+		return undefined;
+	}
+	if (resource.scheme === EXPORTS_SCHEME) {
+		return 'exports';
+	}
+	return parts.find(part => {
+		const main = partResource(project, part);
+		return (main && extUriBiasedIgnorePathCase.isEqual(main, resource))
+			|| extUriBiasedIgnorePathCase.isEqualOrParent(resource, joinPath(project.root, part.folder));
+	})?.id;
 }
 
 const partEditorIds = new Map<string, string>();
