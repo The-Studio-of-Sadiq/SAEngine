@@ -8,7 +8,7 @@ import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/tes
 import { Severity } from '../../../../../platform/notification/common/notification.js';
 import { codeSettingsStamp, femCodeTables, femSettingsStamp, femSourceCurrent, sourceStamp } from '../../../../services/saengineProject/common/partSources.js';
 import { sourcesUnchanged } from '../../../../services/saengineProject/common/partStatus.js';
-import { analysisInputsStamp, bimMembers, femModelStamp, formatDuration, IStepOutcome, outcomeLine, RUN_ALL_STEPS, runSeverity } from '../../electron-browser/runAll.js';
+import { analysisInputsStamp, bimMembers, femModelStamp, formatDuration, IStepOutcome, outcomeLine, RUN_ALL_STEPS, runNeedsAttention, runSeverity } from '../../electron-browser/runAll.js';
 
 function outcome(id: IStepOutcome['id'], status: IStepOutcome['status'], failing?: number): IStepOutcome {
 	return { id, label: id, status, message: status, seconds: 1, failing };
@@ -35,6 +35,13 @@ suite('SAEngine - Run All', () => {
 		assert.strictEqual(runSeverity([outcome('design', 'ok', 0), outcome('substructure', 'warning')]), Severity.Warning);
 		assert.strictEqual(runSeverity([outcome('design', 'ok', 0), outcome('boq', 'skipped')]), Severity.Info);
 		assert.strictEqual(runSeverity([outcome('analysis', 'cancelled'), outcome('design', 'cancelled')]), Severity.Info);
+		assert.strictEqual(runNeedsAttention([outcome('bim', 'ok'), outcome('design', 'failed'), outcome('report', 'notRun')]), true);
+		assert.strictEqual(runNeedsAttention([outcome('design', 'warning', 0)], true), true);
+		assert.strictEqual(runNeedsAttention([outcome('design', 'warning', 2)]), true);
+		assert.strictEqual(runNeedsAttention([outcome('mep', 'ok', 1)]), true);
+		assert.strictEqual(runNeedsAttention([outcome('analysis', 'warning', 0)]), false);
+		assert.strictEqual(runNeedsAttention([outcome('design', 'ok', 0), outcome('boq', 'skipped')]), false);
+		assert.strictEqual(runNeedsAttention([outcome('analysis', 'cancelled'), outcome('design', 'cancelled')]), false);
 	});
 
 	test('the step summary says how each step ended and how long it took', () => {
