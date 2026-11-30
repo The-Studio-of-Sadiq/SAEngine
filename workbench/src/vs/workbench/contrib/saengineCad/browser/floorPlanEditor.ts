@@ -65,7 +65,7 @@ import { FloorPlanDraftProperties } from './floorPlanDraftProperties.js';
 import { storiesOf } from '../../../services/saengineProject/common/floorPlanMembers.js';
 import { floorPlanDrawing, gridsOf, IFloorPlan, IMemberShape, ISlabSplit, MemberGroup, PLAN_ANNOTATION_LAYERS, storyOfSelection, withoutLayers } from './floorPlanDrawing.js';
 import { presenceDrawing } from './floorPlanPresence.js';
-import { basePoint, bayAt, changeMemberType, EditResult, footingsOwnedMessage, notRotatableMessage, IGridNode, moveMember, parseAngle, pickMember, pickMembersAll, placeColumn, placeLinear, placePolygonSlab, placeSlab, PlacementTool, removeMember, rotateMember, setMembersType, snapPoint, snapToGrid, splitSlab, TOOL_GROUP, TOOL_KINDS } from './floorPlanEdits.js';
+import { anchor, basePoint, bayAt, changeMemberType, EditResult, footingsOwnedMessage, notRotatableMessage, IGridNode, moveMember, parseAngle, pickMember, pickMembersAll, placeColumn, placeLinear, placePolygonSlab, placeSlab, PlacementTool, removeMember, rotateMember, setMembersType, snapPoint, snapToGrid, splitSlab, TOOL_GROUP, TOOL_KINDS } from './floorPlanEdits.js';
 import { FloorPlanEditorInput, siblingPartFile, storyDraftingFile } from './floorPlanEditorInput.js';
 import { ISnap, ISnapSegment, nearMisses, SNAP_NAMES, snapLinear, snapMarker, squareMarker, typedEnd, unsupportedBeams } from './floorPlanSnap.js';
 import { alignAngle, calibrated, cloudSlice, DEFAULT_CLOUD_CUT, DEFAULT_CLOUD_SCALE, DEFAULT_CLOUD_THICKNESS, diffLines, diffSummary, firstPdfPlacement, gridCentre, isPdf, isPointCloud, IUnderlayPlacement, IWorkbookImport, moved, placementFields, placementOf, planSegments, readWorkbookImport, rotated, segmentsNear, storyFloor } from './floorPlanUnderlay.js';
@@ -1698,14 +1698,12 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 		const result = moveMember(parse(this.planModel), member.group, member.id, delta);
 		if (result.ok) {
 			this.picked = undefined;
-			if (!this.writeEdit(result.layout, this.storyOfMember(member))) {
-				return;
-			}
-			this.selectionService.setSelection({ kind: 'member', group: member.group, id: member.id }, SELECTION_SOURCE);
-			this.setNotice(localize('floorPlan.moved', "Moved {0} by {1}, {2} mm.", member.id, Math.round(delta[0]), Math.round(delta[1])));
-		} else {
-			this.setNotice(result.error);
 		}
+		const [dx, dy] = [Math.round(delta[0]), Math.round(delta[1])];
+		this.planAction(result, { action: 'member.move', params: { ids: [member.id], dx, dy } }, this.storyOfMember(member), () => {
+			this.selectionService.setSelection({ kind: 'member', group: member.group, id: member.id }, SELECTION_SOURCE);
+			this.setNotice(localize('floorPlan.moved', "Moved {0} by {1}, {2} mm.", member.id, dx, dy));
+		});
 		this.updateToolbar();
 		this.schedulePreview();
 	}
@@ -1715,17 +1713,13 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 			return;
 		}
 		const result = rotateMember(parse(this.planModel), member.group, member.id, degrees);
-		if (result.ok) {
-			if (!this.writeEdit(result.layout, this.storyOfMember(member))) {
-				return;
-			}
+		const rotation = Number((((degrees % 360) + 360) % 360).toFixed(3));
+		this.planAction(result, { action: 'member.set', params: { ids: [member.id], rotation } }, this.storyOfMember(member), () => {
 			if (this.picked) {
 				this.picked = this.plan?.members.find(m => m.group === member.group && m.id === member.id) ?? this.picked;
 			}
 			this.setNotice(localize('floorPlan.rotated', "Rotated {0} to {1}°.", member.id, this.rotationOf(member)));
-		} else {
-			this.setNotice(result.error);
-		}
+		});
 		this.schedulePreview();
 	}
 
@@ -1792,6 +1786,28 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 		this.renderScheduler.cancel();
 		this.renderPlan();
 		return outcome;
+	}
+
+	/**
+	 * A plan edit through a shared action (#280): the editor's own edit `local` is worked out
+	 * first, so a refusal reads as before and nothing is sent; the engine then makes the edit
+	 * (with the typical floor's family) as one undo step. Without the engine `local` is written.
+	 * `done` gets the id the edit made (the engine's, else the editor's).
+	 */
+	private planAction(local: EditResult, step: IActionStep, story: string | undefined, done: (id: string) => void): void {
+		if (!local.ok) {
+			this.setNotice(local.error);
+			return;
+		}
+		void this.memberAction([step], story, () => {
+			if (this.writeEdit(local.layout, story)) {
+				done(local.id);
+			}
+		}).then(outcome => {
+			if (outcome) {
+				done(outcome.results[0]?.created[0] ?? local.id);
+			}
+		});
 	}
 
 	// ───────────────────────────── selection and bulk edits ─────────────────────────────
@@ -2251,13 +2267,10 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 			return;
 		}
 		const result = placePolygonSlab(parse(this.planModel), type, input.story, corners);
-		if (result.ok) {
-			if (this.writeEdit(result.layout, input.story)) {
-				this.setNotice(localize('floorPlan.placed', "Placed {0}.", result.id));
-			}
-		} else {
-			this.setNotice(result.error);
-		}
+		const points = corners.map(c => [Math.round(c[0]), Math.round(c[1])]);
+		this.planAction(result, { action: 'slab.polygon', params: { type, story: input.story, points } }, input.story, id => {
+			this.setNotice(localize('floorPlan.placed', "Placed {0}.", id));
+		});
 		this.schedulePreview();
 	}
 
@@ -2394,9 +2407,14 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 			return;
 		}
 		let result: EditResult | undefined;
+		let step: IActionStep | undefined;
 		if (tool === 'slab') {
 			const bay = bayAt(layout, point);
 			result = bay ? placeSlab(layout, type, story, bay) : { ok: false, error: localize('floorPlan.outsideGrid', "Click inside a bay of the grid.") };
+			if (bay) {
+				const corners = [[bay.x[0], bay.y[0]], [bay.x[1], bay.y[0]], [bay.x[1], bay.y[1]], [bay.x[0], bay.y[1]]].map(([x, y]) => ({ x, y }));
+				step = { action: 'slabs.place', params: { type, panels: [corners], storeys: [story] } };
+			}
 		} else if (tool === 'beam' || tool === 'wall') {
 			this.placeEnd(this.snapEnd(point));
 			return;
@@ -2408,16 +2426,15 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 			}
 			if (tool === 'column') {
 				result = placeColumn(layout, type, story, node);
+				step = { action: 'columns.place', params: { type, points: [{ x: node.x, y: node.y }], storeys: [story] } };
 			} else {
 				this.openPart('substructure'); // footings are placed in 9 Substructure
 				return;
 			}
 		}
-		if (result.ok) {
-			if (this.writeEdit(result.layout, story)) {
-				this.setNotice(localize('floorPlan.placed', "Placed {0}.", result.id));
-			}
-		} else {
+		if (step) {
+			this.planAction(result, step, story, id => this.setNotice(localize('floorPlan.placed', "Placed {0}.", id)));
+		} else if (!result.ok) {
 			this.setNotice(result.error);
 		}
 		this.schedulePreview();
@@ -2491,18 +2508,17 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 			this.schedulePreview();
 			return;
 		}
-		const result = placeLinear(parse(this.planModel), tool, type, story, start, end);
+		const layout = parse(this.planModel);
+		const result = placeLinear(layout, tool, type, story, start, end);
 		if (result.ok || Math.hypot(end.point[0] - start.point[0], end.point[1] - start.point[1]) >= 1) {
 			this.chainStart = end; // keep chaining from the end point
 		}
-		if (result.ok) {
-			if (this.writeEdit(result.layout, story)) {
-				const kind = end.kind === 'free' || end.kind === 'gridLine' ? localize('floorPlan.freeEnd', " (a free end: a cantilever unless something is placed under it)") : '';
-				this.setNotice(localize('floorPlan.placedToChain', "Placed {0} to {1}{2}. Chaining from its end: click the next end, or Esc to stop (Esc again for Select).", result.id, this.snapLabel(end), kind));
-			}
-		} else {
-			this.setNotice(result.error);
-		}
+		const between = [[anchor(layout, start.point, start.exact), anchor(layout, end.point, end.exact)]];
+		const action = tool === 'beam' ? 'beams.place' : 'walls.place';
+		this.planAction(result, { action, params: { type, between, storeys: [story] } }, story, id => {
+			const kind = end.kind === 'free' || end.kind === 'gridLine' ? localize('floorPlan.freeEnd', " (a free end: a cantilever unless something is placed under it)") : '';
+			this.setNotice(localize('floorPlan.placedToChain', "Placed {0} to {1}{2}. Chaining from its end: click the next end, or Esc to stop (Esc again for Select).", id, this.snapLabel(end), kind));
+		});
 		this.updateToolbar();
 		this.schedulePreview();
 	}
@@ -3253,11 +3269,9 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 	/** The quick fix of a slab with a beam or wall across it: two slabs meeting on the member, one undoable edit. */
 	private splitSlabAlong(fix: ISlabSplit): void {
 		const result = splitSlab(parse(this.planModel), fix.slab, fix.member);
-		if (!result.ok) {
-			this.setNotice(result.error);
-		} else if (this.writeEdit(result.layout, this.story)) {
-			this.setNotice(localize('floorPlan.slabSplit', "{0}: {1} and {2} now.", fix.label, fix.slab, result.id));
-		}
+		this.planAction(result, { action: 'slab.split', params: { slab: fix.slab, along: fix.member } }, this.story, id => {
+			this.setNotice(localize('floorPlan.slabSplit', "{0}: {1} and {2} now.", fix.label, fix.slab, id));
+		});
 	}
 
 	/** Type, rotation and position of the selected member, changed as undoable edits. */
