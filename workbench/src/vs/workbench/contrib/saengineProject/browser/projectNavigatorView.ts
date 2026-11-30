@@ -220,6 +220,7 @@ export class ProjectNavigatorView extends ViewPane {
 	static readonly ID = 'saengine.projectNavigator';
 
 	private tree: WorkbenchObjectTree<NavigatorNode, void> | undefined;
+	private treeContainer: HTMLElement | undefined;
 	private activeResource: URI | undefined;
 	private partNodes: IPartNode[] = [];
 	private overviewNode: IOverviewNode | undefined;
@@ -275,7 +276,7 @@ export class ProjectNavigatorView extends ViewPane {
 	protected override renderBody(container: HTMLElement): void {
 		super.renderBody(container);
 		container.classList.add('saengine-project-navigator');
-		const treeContainer = append(container, $('.sa-nav-tree'));
+		const treeContainer = this.treeContainer = append(container, $('.sa-nav-tree'));
 		this.renderVersionsLine(container);
 		this.tree = this._register(this.instantiationService.createInstance(WorkbenchObjectTree<NavigatorNode, void>, 'SaengineProjectNavigator', treeContainer, new Delegate(), [
 			new OverviewRenderer(() => this.editorService.activeEditor instanceof ProjectOverviewInput),
@@ -326,6 +327,9 @@ export class ProjectNavigatorView extends ViewPane {
 			}
 		}));
 		this._register(this.editorService.onDidActiveEditorChange(() => this.updateActive()));
+		// Issue #403: a fade at the bottom of the list while more rows hide below the fold.
+		this._register(this.tree.onDidScroll(() => this.updateOverflowHint()));
+		this._register(this.tree.onDidChangeContentHeight(() => this.updateOverflowHint()));
 		this.updateActive();
 		void this.refresh();
 	}
@@ -335,6 +339,17 @@ export class ProjectNavigatorView extends ViewPane {
 		this.bodySize = { height, width };
 		const line = this.versionsLine && !this.versionsLine.classList.contains('hidden') ? VERSIONS_LINE_HEIGHT : 0;
 		this.tree?.layout(Math.max(0, height - line), width);
+		this.updateOverflowHint();
+	}
+
+	/** Issue #403: shows the bottom fade while the list has more rows below, hides it at its end. */
+	private updateOverflowHint(): void {
+		if (!this.tree || !this.treeContainer) {
+			return;
+		}
+		const overflows = this.tree.scrollHeight > this.tree.renderHeight + 1;
+		this.treeContainer.classList.toggle('sa-nav-overflows', overflows);
+		this.treeContainer.classList.toggle('sa-nav-at-bottom', this.tree.scrollTop + this.tree.renderHeight >= this.tree.scrollHeight - 1);
 	}
 
 	/** The line under the parts that says what changed since the latest version. */

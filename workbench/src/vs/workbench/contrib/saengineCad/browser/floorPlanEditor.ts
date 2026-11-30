@@ -2735,7 +2735,8 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 		const loose = unsupportedBeams(layout, input.story ?? '').map(id => localize('floorPlan.beamUnsupported', "{0}: nothing supports it (no column, wall or beam at either end).", id));
 		this.plan = { ...plan, warnings: [...outside, ...plan.warnings, ...nearMisses(layout, input.story ?? ''), ...loose] };
 		this.selected = prune(this.selected, this.plan.members);
-		const loads = loadsDrawing(this.loadsFile.read().loads, layout, input.story ?? '', parse(this.objects));
+		// The loads' labels keep clear of the plan's labels already placed (issue #403).
+		const loads = loadsDrawing(this.loadsFile.read().loads, layout, input.story ?? '', parse(this.objects), this.plan.labelBoxes);
 		const presence = presenceDrawing(this.plan.members, this.presenceService.colleagues(input.resource));
 		this.editor.setGenerated(forCanvas({
 			layers: [...this.plan.drawing.layers, ...LOAD_LAYER_SPECS, ...presence.layers],
