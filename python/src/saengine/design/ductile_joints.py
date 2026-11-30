@@ -1035,11 +1035,15 @@ class SeismicDemands:
     doubled_e_shear_x: float = 0.0
 
 
-def stacked_parts(parts: list[Any] | None, combinations: list[int]) -> np.ndarray | None:
+def stacked_parts(parts: Any, combinations: list[int]) -> np.ndarray | None:
     """The arrays ``parts[c]`` of ``combinations`` stacked (combination first), or None when
     they are not all arrays of one shape (the caller then goes one by one)."""
+    from saengine.design.combined_forces import CombinedForces
+
     if not parts or not combinations or any(c >= len(parts) for c in combinations):
         return None
+    if isinstance(parts, CombinedForces):
+        return parts.stacked(combinations)
     chosen = [parts[c] for c in combinations]
     if not all(isinstance(a, np.ndarray) for a in chosen):
         return None

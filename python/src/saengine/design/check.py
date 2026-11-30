@@ -27,7 +27,7 @@ import dataclasses
 import itertools
 import json
 import math
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -58,6 +58,11 @@ from saengine.design import deflection as deflection_design
 from saengine.design import slender as slenderness_design
 from saengine.design import torsion as torsion_design
 from saengine.design.clauses import Own, clause, method_basis
+from saengine.design.combined_forces import (
+    CombinedForces,
+    WeightPlan,
+    build_case_tables,
+)
 from saengine.design.rc import (
     DesignError,
     InteractionSurface,
@@ -240,20 +245,20 @@ class _Piece:
     length: float  # m
     depth_along_z: bool
     axes: np.ndarray  # rows: local x, y, z (global)
-    forces: list[np.ndarray]  # per combination: (stations, 6) N, Vy, Vz, T, My, Mz [N, N·m]
+    forces: Sequence[np.ndarray]  # per combination: (stations, 6) N, Vy, Vz, T, My, Mz [N, N·m]
     start: np.ndarray | None = None  # end coordinates [m]
     end: np.ndarray | None = None
     #: Per combination, the part of ``forces`` from its lateral load cases (wind, earthquake,
     #: response spectrum: the sway moments Ms of slenderness) and from its sustained ones (D,
     #: SD: βdns); None when not formed.
-    sway: list[np.ndarray] | None = None
-    sustained: list[np.ndarray] | None = None
+    sway: Sequence[np.ndarray] | None = None
+    sustained: Sequence[np.ndarray] | None = None
     #: Per combination, the part of ``forces`` from the floor live load cases (L, LP1, ...),
     #: for the live load reduction (:mod:`saengine.design.live_reduction`); None when not formed.
-    live: list[np.ndarray] | None = None
+    live: Sequence[np.ndarray] | None = None
     #: Per combination, the part of ``forces`` from the roof live load case Lr, for the roof
     #: live load reduction; None when not formed.
-    roof: list[np.ndarray] | None = None
+    roof: Sequence[np.ndarray] | None = None
 
 
 def design_report(out_dir: str | Path, project_path: str | Path) -> dict[str, Any]:
@@ -349,7 +354,7 @@ class _ArrayList(list):  # type: ignore[type-arg]
 
 
 #: What a kept dict may hold and still be copied flat.
-_FLAT = frozenset({np.ndarray, str, int, float, bool, type(None)})
+_FLAT = frozenset({np.ndarray, CombinedForces, str, int, float, bool, type(None)})
 
 
 def _shared_copy(value: Any) -> Any:
@@ -357,6 +362,8 @@ def _shared_copy(value: Any) -> Any:
     arrays shared and made read-only (the checks replace a combination's array, never write
     into one; a write would raise rather than change the other call's forces). Containers of
     arrays alone are marked when kept and copied flat when handed out (plain dict, list)."""
+    if isinstance(value, CombinedForces):
+        return value
     if isinstance(value, np.ndarray):
         value.setflags(write=False)
         return value
@@ -703,7 +710,10 @@ def _design_run(
                 found = _demands(project, out_dir, settings, inner)
                 static.update(
                     names=list(found[0]),
-                    shells={i: list(rows) for i, rows in found[3].items()},
+                    shells={
+                        i: rows if isinstance(rows, CombinedForces) else list(rows)
+                        for i, rows in found[3].items()
+                    },
                     inner=inner if inner is not None else {},
                 )
                 return found
@@ -736,6 +746,9 @@ def _design_run(
             )
             if "shellSway" not in extra and static:
                 extra["shellSway"] = _spectrum_shell_sway(static, combinations, shell_forces)
+            static.pop("shells", None)
+            if isinstance(static.get("inner"), dict):
+                static["inner"] = {"service": static["inner"].get("service")}
             problem = _SEISMIC_PROBLEMS.pop(str(Path(out_dir)), None)
             if problem:
                 notes.append(
@@ -1381,6 +1394,7 @@ def _design_run(
                 m["detailing"] = d.entry.get("detailing")
                 m["seismicContext"] = d.context
                 m["element"] = d.element
+    del designed
 
     timber_seen = False
     if timber_todo:
@@ -4045,7 +4059,7 @@ def _demands(
     out_dir: str | Path,
     settings: ProjectSettings,
     extra: dict[str, Any] | None = None,
-) -> tuple[list[str], dict[str, list[_Piece]], list[str], dict[int, list[np.ndarray]]]:
+) -> tuple[list[str], dict[str, list[_Piece]], list[str], dict[int, Any]]:
     """The combinations formed, each member's pieces with their section forces per combination,
     notes on what could not be formed, and each shell's forces per combination (one row of
     N11 N22 N12 M11 M22 M12 Q13 Q23 per integration point, shell axes, N/m and N·m/m).
@@ -4170,44 +4184,124 @@ def _demands(
     ]
     live = [{c: f for c, f in factors.items() if is_live_case(c)} for factors in factors_of]
     roof = [{c: f for c, f in factors.items() if is_roof_case(c)} for factors in factors_of]
+    frame_ids = [e.id for e in elements]
+    frame_tables, frame_fallback = build_case_tables(by_case, frame_ids)
+    shell_tables, shell_fallback = build_case_tables(shell_case, shell_ids)
+    frame_cases = tuple(by_case.keys())
+    shell_cases = tuple(shell_case.keys())
+    frame_case_index = {c: j for j, c in enumerate(frame_cases)}
+    shell_case_index = {c: j for j, c in enumerate(shell_cases)}
+
+    def _case_views(
+        cases: dict[str, dict[int, np.ndarray]],
+        tables: dict[int, tuple[Any, int]],
+        fallback_ids: list[int],
+        all_ids: list[int],
+        case_index: dict[str, int],
+        wanted: tuple[str, ...],
+    ) -> dict[str, dict[int, np.ndarray]]:
+        out: dict[str, dict[int, np.ndarray]] = {}
+        for c in wanted:
+            if c not in cases:
+                continue
+            j = case_index[c]
+            per: dict[int, np.ndarray] = {
+                i: tables[i][0].data[tables[i][1], j] for i in all_ids if i in tables
+            }
+            if fallback_ids:
+                src = cases[c]
+                for i in fallback_ids:
+                    if i in src:
+                        per[i] = src[i]
+            out[c] = per
+        return out
+
     if extra is not None:
         extra["factors"] = factors_of
         stacks = _displacement_stacks(displacements)
-        extra["lateralDisplacements"] = [
-            _combined_displacements(displacements, part, stacks) for part in lateral
-        ]
+        disp_cache: dict[tuple[tuple[str, float], ...], dict[int, np.ndarray]] = {}
+        lateral_disps: list[dict[int, np.ndarray]] = []
+        for part in lateral:
+            dkey = tuple(sorted(part.items()))
+            cached_disp = disp_cache.get(dkey)
+            if cached_disp is None:
+                cached_disp = _combined_displacements(displacements, part, stacks)
+                for arr in cached_disp.values():
+                    if isinstance(arr, np.ndarray) and arr.flags.writeable:
+                        arr.setflags(write=False)
+                disp_cache[dkey] = cached_disp
+            lateral_disps.append(cached_disp)
+        extra["lateralDisplacements"] = lateral_disps
         # The unfactored gravity cases, for the deflection checks (saengine.design.deflection).
         extra["service"] = {
-            "forces": {c: by_case[c] for c in SERVICE_CASES if c in by_case},
+            "forces": _case_views(
+                by_case, frame_tables, frame_fallback, frame_ids, frame_case_index, SERVICE_CASES
+            ),
             "displacements": {c: displacements[c] for c in SERVICE_CASES if c in displacements},
             # T45: the wind and earthquake cases' forces, for the allowable stress
             # combinations of timber (saengine.design.timber).
-            "lateralForces": {
-                c: by_case[c] for c in (*LATERAL_CASES, *OTHER_CASES) if c in by_case
-            },
+            "lateralForces": _case_views(
+                by_case,
+                frame_tables,
+                frame_fallback,
+                frame_ids,
+                frame_case_index,
+                (*LATERAL_CASES, *OTHER_CASES),
+            ),
             # B9: the wind cases' displacements, for the members' wind deflection limits.
             "windDisplacements": {c: displacements[c] for c in WIND_CASES if c in displacements},
             # #302: the shells' forces of the gravity cases, for the cracked long-term
             # deflection and crack widths of the slabs (saengine.design.slab_service).
-            "shellForces": {c: shell_case[c] for c in SERVICE_CASES if c in shell_case},
+            "shellForces": _case_views(
+                shell_case, shell_tables, shell_fallback, shell_ids, shell_case_index, SERVICE_CASES
+            ),
         }
 
-    # Each combination of all the elements of one shape at once: the same sums element by
-    # element, in the same order (sum over the factors), on stacked arrays.
-    forces_of = _combined_stacks(by_case, [e.id for e in elements], factors_of)
+    # Grouped elements share one CaseTable + WeightPlan and evaluate combinations on demand.
+    slack_indices: dict[str, list[int]] = {}
     for k, slack in enumerate(slack_of):
-        for e in elements:
-            if e.name in slack:
-                forces_of[e.id][k] = np.zeros_like(np.asarray(forces_of[e.id][k]))
-    sway_of = _combined_stacks(by_case, [e.id for e in elements], lateral, parts=True)
-    sustained_of = _combined_stacks(by_case, [e.id for e in elements], sustained, parts=True)
-    live_of = _combined_stacks(by_case, [e.id for e in elements], live, parts=True)
-    roof_of = _combined_stacks(by_case, [e.id for e in elements], roof, parts=True)
+        for name in slack:
+            slack_indices.setdefault(name, []).append(k)
+    if frame_tables:
+        forces_plan = WeightPlan.from_factors(frame_cases, factors_of)
+        sway_plan = WeightPlan.from_factors(frame_cases, lateral)
+        sustained_plan = WeightPlan.from_factors(frame_cases, sustained)
+        live_plan = WeightPlan.from_factors(frame_cases, live)
+        roof_plan = WeightPlan.from_factors(frame_cases, roof)
+    fb_forces: dict[str, Any] | dict[int, list[Any]] = {}
+    fb_sway: dict[int, list[Any]] = {}
+    fb_sustained: dict[int, list[Any]] = {}
+    fb_live: dict[int, list[Any]] = {}
+    fb_roof: dict[int, list[Any]] = {}
+    if frame_fallback:
+        fb_forces = _combined_stacks(by_case, frame_fallback, factors_of)
+        for k, slack in enumerate(slack_of):
+            for e in elements:
+                if e.id not in frame_tables and e.name in slack:
+                    fb_forces[e.id][k] = np.zeros_like(np.asarray(fb_forces[e.id][k]))
+        fb_sway = _combined_stacks(by_case, frame_fallback, lateral, parts=True)
+        fb_sustained = _combined_stacks(by_case, frame_fallback, sustained, parts=True)
+        fb_live = _combined_stacks(by_case, frame_fallback, live, parts=True)
+        fb_roof = _combined_stacks(by_case, frame_fallback, roof, parts=True)
     pieces: dict[str, list[_Piece]] = {}
     for e in elements:
         a, b = coords[e.i], coords[e.j]
         axis = b - a
         vertical = abs(axis[2]) > abs(axis[0])
+        if e.id in frame_tables:
+            table, row = frame_tables[e.id]
+            zeroed = frozenset(slack_indices.get(e.name, ()))
+            f_val: Any = CombinedForces(table, row, forces_plan, zeroed=zeroed)
+            sw_val: Any = CombinedForces(table, row, sway_plan)
+            su_val: Any = CombinedForces(table, row, sustained_plan)
+            lv_val: Any = CombinedForces(table, row, live_plan)
+            rf_val: Any = CombinedForces(table, row, roof_plan)
+        else:
+            f_val = fb_forces[e.id]
+            sw_val = fb_sway[e.id]
+            su_val = fb_sustained[e.id]
+            lv_val = fb_live[e.id]
+            rf_val = fb_roof[e.id]
         pieces.setdefault(e.name.split("#")[0], []).append(
             _Piece(
                 name=e.name,
@@ -4215,30 +4309,41 @@ def _demands(
                 length=e.length,
                 depth_along_z=not vertical,  # quarter turns are applied by the caller
                 axes=e.axes,
-                forces=forces_of[e.id],
+                forces=f_val,
                 start=a,
                 end=b,
-                sway=sway_of[e.id],
-                sustained=sustained_of[e.id],
-                live=live_of[e.id],
-                roof=roof_of[e.id],
+                sway=sw_val,
+                sustained=su_val,
+                live=lv_val,
+                roof=rf_val,
             )
         )
 
     # Shells: N11 ... Q23 at each integration point of the last step, per combination.
-    shells: dict[int, list[np.ndarray]] = _combined_stacks(shell_case, shell_ids, factors_of)
+    shells: dict[int, Any] = {}
+    if shell_tables:
+        sh_forces_plan = WeightPlan.from_factors(shell_cases, factors_of)
+        sh_sway_plan = WeightPlan.from_factors(shell_cases, lateral)
+        for i, (table, row) in shell_tables.items():
+            shells[i] = CombinedForces(table, row, sh_forces_plan)
+    if shell_fallback:
+        shells.update(_combined_stacks(shell_case, shell_fallback, factors_of))
     if extra is not None:
         # The shells' lateral parts, for the walls' share of the storey shear (slenderness).
-        extra["shellSway"] = {
-            i: [
+        shell_sway: dict[int, Any] = {}
+        if shell_tables:
+            for i, (table, row) in shell_tables.items():
+                shell_sway[i] = CombinedForces(table, row, sh_sway_plan)
+        for i in shell_fallback:
+            shell_sway[i] = [
                 sum(
                     (f * shell_case[case][i] for case, f in part.items() if case in shell_case),
                     np.zeros_like(shells[i][c]) if c < len(shells[i]) else np.zeros((1, 8)),
                 )
                 for c, part in enumerate(lateral)
             ]
-            for i in shell_ids
-        }
+        extra["shellSway"] = shell_sway
+    del by_case, shell_case
     return names, pieces, notes, shells
 
 
@@ -4510,6 +4615,9 @@ def _without(pieces: list[_Piece], indices: list[int]) -> list[_Piece]:
             parts = getattr(piece, name)
             if parts is None:
                 continue
+            if isinstance(parts, CombinedForces):
+                changes[name] = parts.with_zeroed(indices)
+                continue
             parts = list(parts)
             for c in indices:
                 if c < len(parts) and parts[c] is not None:
@@ -4521,7 +4629,7 @@ def _without(pieces: list[_Piece], indices: list[int]) -> list[_Piece]:
 
 def _drop_combinations(
     pieces: dict[str, list[_Piece]],
-    shells: dict[int, list[np.ndarray]],
+    shells: dict[int, Any],
     indices: list[int],
     keep: set[str],
     keep_shells: set[int] | None = None,
@@ -4533,14 +4641,21 @@ def _drop_combinations(
         if member_id in keep:
             continue
         for piece in own:
-            for parts in (piece.forces, piece.sway, piece.sustained, piece.live):
+            for attr in ("forces", "sway", "sustained", "live"):
+                parts = getattr(piece, attr)
                 if parts is None:
+                    continue
+                if isinstance(parts, CombinedForces):
+                    setattr(piece, attr, parts.with_zeroed(indices))
                     continue
                 for c in indices:
                     if c < len(parts) and parts[c] is not None:
                         parts[c] = np.zeros_like(parts[c])
     for shell, rows in shells.items():
         if keep_shells and shell in keep_shells:
+            continue
+        if isinstance(rows, CombinedForces):
+            shells[shell] = rows.with_zeroed(indices)
             continue
         for c in indices:
             if c < len(rows):
@@ -4659,6 +4774,12 @@ def _profile_blocks(
     without stations are left out."""
     parts = piece.forces
     if not parts:
+        return []
+    if isinstance(parts, CombinedForces):
+        shape = parts.element_shape
+        if len(shape) == 2 and shape[0]:
+            stacked = parts.stacked()
+            return [(0, stacked, _profile_forces(piece, turned, stacked))]
         return []
     shape = np.shape(parts[0])
     if len(shape) == 2 and shape[0] and all(np.shape(f) == shape for f in parts):
@@ -5089,6 +5210,28 @@ def _column_checks(
     else:
         points = []
         for piece in pieces:
+            if isinstance(piece.forces, CombinedForces):
+                stacked = piece.forces.stacked()
+                if stacked.ndim == 3 and stacked.shape[1] > 0:
+                    values = _profile_forces(piece, turned, stacked)
+                    p_arr = np.asarray(values["P"], dtype=float)
+                    mx_arr = np.abs(np.asarray(values["Mx"], dtype=float))
+                    my_arr = np.abs(np.asarray(values["My"], dtype=float))
+                    count = stacked.shape[1]
+                    wheres = [_where(piece, k, count) for k in range(count)]
+                    for c, combo in enumerate(combinations[: len(stacked)]):
+                        p_row, mx_row, my_row = p_arr[c], mx_arr[c], my_arr[c]
+                        for k in range(count):
+                            points.append(
+                                (
+                                    float(p_row[k]),
+                                    float(mx_row[k]),
+                                    float(my_row[k]),
+                                    combo,
+                                    wheres[k],
+                                )
+                            )
+                continue
             for c, forces in enumerate(piece.forces):
                 values = _profile_forces(piece, turned, forces)
                 count = len(forces)
@@ -5186,6 +5329,18 @@ def _shear_points(
     pu, vx, vy, blocks = [], [], [], []
     start = 0
     for piece in pieces:
+        if isinstance(piece.forces, CombinedForces):
+            if len(piece.forces) and piece.forces.element_shape[0]:
+                stacked = piece.forces.stacked()
+                n_comb, count = stacked.shape[:2]
+                values = _profile_forces(piece, turned, stacked)
+                pu.append(np.asarray(values["P"], dtype=float).reshape(-1))
+                vx.append(np.asarray(values["Vx"], dtype=float).reshape(-1))
+                vy.append(np.asarray(values["Vy"], dtype=float).reshape(-1))
+                for c in range(n_comb):
+                    blocks.append((start, piece, c, count))
+                    start += count
+            continue
         for c, forces in enumerate(piece.forces):
             values = _profile_forces(piece, turned, forces)
             count = len(forces)

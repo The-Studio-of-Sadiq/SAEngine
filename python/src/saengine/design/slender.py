@@ -502,21 +502,48 @@ def storeys(
         cut = [w for w in walls if _crosses([p[2] for p in w[0]], mid)]
         on = {lv: [n for n, z in z_of.items() if abs(z - lv) <= 1e-3] for lv in (z0, z1)}
         # Per combination: ΣPu, and the lateral cases' storey shear of the frames and walls.
-        pu_of, frame_v, wall_v = [], [], []
-        for c in range(n_comb):
-            pu, fv, wv = 0.0, np.zeros(3), np.zeros(3)
-            for p in crossing:
-                pu -= float(_global_force(p, p.forces[c])[2])
-                if p.sway is not None:
-                    fv = fv + _global_force(p, p.sway[c])
-            for points, total, sway, geometry in cut:
-                if c < len(total):
-                    pu -= float(_shell_cut(points, total[c], geometry)[2])
-                if c < len(sway):
-                    wv = wv + _shell_cut(points, sway[c], geometry)
-            pu_of.append(pu)
-            frame_v.append(fv)
-            wall_v.append(wv)
+        from saengine.design.combined_forces import CombinedForces
+
+        pu_arr = np.zeros(n_comb, dtype=float)
+        fv_arr = np.zeros((n_comb, 3), dtype=float)
+        wv_arr = np.zeros((n_comb, 3), dtype=float)
+        for p in crossing:
+            up = 1.0 if p.axes[0][2] >= 0 else -1.0
+            if isinstance(p.forces, CombinedForces):
+                f_all = p.forces.stacked()
+                if len(f_all):
+                    gf = up * (f_all[:, :, :3].mean(axis=1) @ p.axes)
+                    pu_arr[: len(gf)] -= gf[:n_comb, 2]
+            else:
+                for c in range(n_comb):
+                    pu_arr[c] -= float(_global_force(p, p.forces[c])[2])
+            if p.sway is not None:
+                if isinstance(p.sway, CombinedForces):
+                    s_all = p.sway.stacked()
+                    if len(s_all):
+                        gs = up * (s_all[:, :, :3].mean(axis=1) @ p.axes)
+                        fv_arr[: len(gs)] += gs[:n_comb]
+                else:
+                    for c in range(n_comb):
+                        fv_arr[c] += _global_force(p, p.sway[c])
+        for points, total, sway, geometry in cut:
+            if isinstance(total, CombinedForces):
+                t_all = total.stacked()
+                for c in range(min(n_comb, len(t_all))):
+                    pu_arr[c] -= float(_shell_cut(points, t_all[c], geometry)[2])
+            else:
+                for c in range(min(n_comb, len(total))):
+                    pu_arr[c] -= float(_shell_cut(points, total[c], geometry)[2])
+            if isinstance(sway, CombinedForces):
+                sw_all = sway.stacked()
+                for c in range(min(n_comb, len(sw_all))):
+                    wv_arr[c] += _shell_cut(points, sw_all[c], geometry)
+            else:
+                for c in range(min(n_comb, len(sway))):
+                    wv_arr[c] += _shell_cut(points, sway[c], geometry)
+        pu_of = pu_arr.tolist()
+        frame_v = list(fv_arr)
+        wall_v = list(wv_arr)
         # The storey shear of each combination's lateral part (global): the members' sum, or a
         # response spectrum combination's own storey shear.
         total_v = []
@@ -1351,16 +1378,37 @@ class SlenderContext:
                         else UNFRAMED_SWAY_K
                     )
                     lu_seg = lu_given if lu_given is not None else seg.lu
+                    from saengine.design.combined_forces import CombinedForces
+
+                    piece_pu = [
+                        _profile_forces(p, turned, p.forces.stacked())["P"].max(axis=1)
+                        if isinstance(p.forces, CombinedForces) and len(p.forces)
+                        else [
+                            float(_profile_forces(p, turned, p.forces[c])["P"].max())
+                            for c in range(n)
+                        ]
+                        for p in seg.pieces
+                    ]
+                    piece_psus = [
+                        _profile_forces(p, turned, p.sustained.stacked())["P"].max(axis=1)
+                        if isinstance(p.sustained, CombinedForces) and len(p.sustained)
+                        else (
+                            [
+                                float(_profile_forces(p, turned, p.sustained[c])["P"].max())
+                                for c in range(n)
+                            ]
+                            if p.sustained is not None
+                            else None
+                        )
+                        for p in seg.pieces
+                    ]
                     pcs = []
                     for c in range(n):
-                        pu = p_sus = 0.0
-                        for p in seg.pieces:
-                            pu = max(pu, float(_profile_forces(p, turned, p.forces[c])["P"].max()))
-                            if p.sustained is not None:
-                                p_sus = max(
-                                    p_sus,
-                                    float(_profile_forces(p, turned, p.sustained[c])["P"].max()),
-                                )
+                        pu = max((float(arr[c]) for arr in piece_pu), default=0.0)
+                        p_sus = max(
+                            (float(arr[c]) for arr in piece_psus if arr is not None),
+                            default=0.0,
+                        )
                         beta = min(max(p_sus / pu, 0.0), 1.0) if pu > 0 else 0.0
                         ei = effective_ei(
                             ec,
@@ -1429,16 +1477,18 @@ class SlenderContext:
                 self._axis(member, segs, axis, direction, h, ig, ise, ec, section, turned)
             )
 
+        from saengine.design.combined_forces import CombinedForces
+
         points: list[tuple[float, float, float, str, str]] = []
         by_axis = {r.axis: r for r in results}
         for piece in face_pieces if face_pieces is not None else own:
-            for c, forces in enumerate(piece.forces):
+            f_iter = (
+                piece.forces.stacked() if isinstance(piece.forces, CombinedForces) else piece.forces
+            )
+            sw_iter = piece.sway.stacked() if isinstance(piece.sway, CombinedForces) else piece.sway
+            for c, forces in enumerate(f_iter):
                 values = _profile_forces(piece, turned, forces)
-                sway = (
-                    _profile_forces(piece, turned, piece.sway[c])
-                    if piece.sway is not None
-                    else None
-                )
+                sway = _profile_forces(piece, turned, sw_iter[c]) if sw_iter is not None else None
                 count = len(forces)
                 mx, my = values["Mx"].copy(), values["My"].copy()
                 if sway is not None:
@@ -1457,8 +1507,19 @@ class SlenderContext:
                         )
                     )
         rx, ry = by_axis["x"], by_axis["y"]
+        own_pu = [
+            _profile_forces(p, turned, p.forces.stacked())["P"].max(axis=1)
+            if isinstance(p.forces, CombinedForces) and len(p.forces)
+            else None
+            for p in own
+        ]
         for c in range(len(combos)):
-            pu = max(float(_profile_forces(p, turned, p.forces[c])["P"].max()) for p in own)
+            pu = max(
+                float(arr[c])
+                if arr is not None
+                else float(_profile_forces(p, turned, p.forces[c])["P"].max())
+                for p, arr in zip(own, own_pu, strict=True)
+            )
             # Only where slenderness is designed for (about either axis): a column whose
             # slenderness is neglected is checked at its stations alone.
             if pu <= 0 or not (rx.magnified[c] or ry.magnified[c]):
@@ -1557,14 +1618,32 @@ class SlenderContext:
             slender = k_used * lu / r
             reversed_ = [p.start[2] > p.end[2] for p in seg.pieces]
             consistent = len(set(reversed_)) == 1
+            from saengine.design.combined_forces import CombinedForces
+
+            seg_forces = [
+                p.forces.stacked() if isinstance(p.forces, CombinedForces) else p.forces
+                for p in seg.pieces
+            ]
+            seg_sway = [
+                p.sway.stacked() if isinstance(p.sway, CombinedForces) else p.sway
+                for p in seg.pieces
+            ]
+            seg_sus = [
+                p.sustained.stacked() if isinstance(p.sustained, CombinedForces) else p.sustained
+                for p in seg.pieces
+            ]
             for c in range(n):
                 rows = []
-                for p, flip in zip(seg.pieces, reversed_, strict=True):
-                    total = _profile_forces(p, turned, p.forces[c])
-                    sway = _profile_forces(p, turned, p.sway[c]) if p.sway is not None else None
+                for idx_p, (p, flip) in enumerate(zip(seg.pieces, reversed_, strict=True)):
+                    total = _profile_forces(p, turned, seg_forces[idx_p][c])
+                    sway = (
+                        _profile_forces(p, turned, seg_sway[idx_p][c])
+                        if seg_sway[idx_p] is not None
+                        else None
+                    )
                     sustained = (
-                        _profile_forces(p, turned, p.sustained[c])
-                        if p.sustained is not None
+                        _profile_forces(p, turned, seg_sus[idx_p][c])
+                        if seg_sus[idx_p] is not None
                         else None
                     )
                     order = slice(None, None, -1) if flip else slice(None)
