@@ -1720,13 +1720,23 @@ export class SettingsEditor extends JsonDocumentEditor implements IPartSectionPa
 	 * table, so it is never empty; the project's own patterns follow (the Add button appends them).
 	 */
 	private renderBuiltInPatterns(form: HTMLElement): void {
-		const table = form.querySelector('.form-table');
-		if (!isHTMLElement(table)) {
+		// The schema form's patterns table (rendered just above), found by walking its elements.
+		const stack: Element[] = [form];
+		let table: HTMLElement | undefined;
+		while (stack.length && !table) {
+			const element = stack.pop()!;
+			if (isHTMLElement(element) && element.classList.contains('form-table')) {
+				table = element;
+			} else {
+				stack.push(...Array.from(element.children).reverse());
+			}
+		}
+		if (!table) {
 			return;
 		}
-		const headers = table.querySelectorAll('.form-table-header');
+		const headers = Array.from(table.children).filter(child => child.classList.contains('form-table-header'));
 		const anchor = headers.length ? headers[headers.length - 1] : null;
-		const headings = Array.from(headers, header => header.textContent ?? '');
+		const headings = headers.map(header => header.textContent ?? '');
 		let cursor = anchor;
 		for (const pattern of BUILT_IN_PATTERNS) {
 			const row = $('.settings-built-in-row');
