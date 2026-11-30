@@ -143,6 +143,8 @@
 .saengine-new-building .row .control > .monaco-select-box {
 	flex: 1;
 	min-width: 0;
+	text-overflow: ellipsis;
+	padding-right: 22px;
 }
 
 .saengine-new-building .row .control > .monaco-button {
@@ -186,7 +188,7 @@
 .saengine-new-building .hint.indented {
 	padding-left: 152px;
 	min-height: 16px;
-	word-break: break-all;
+	overflow-wrap: break-word;
 }
 
 .saengine-new-building .error {

@@ -66,6 +66,27 @@
 	letter-spacing: 0.02em;
 }
 
+/* Issue #403: while the parts run below the fold (1366×768), a fade hints that more rows
+   follow; it goes once the list is scrolled to its end. */
+.saengine-project-navigator .sa-nav-tree {
+	position: relative;
+}
+
+.saengine-project-navigator .sa-nav-tree.sa-nav-overflows::after {
+	content: '';
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 28px;
+	pointer-events: none;
+	background: linear-gradient(to bottom, transparent, var(--vscode-sideBar-background));
+}
+
+.saengine-project-navigator .sa-nav-tree.sa-nav-overflows.sa-nav-at-bottom::after {
+	display: none;
+}
+
 .saengine-project-navigator .sa-nav-part {
 	position: relative;
 	display: flex;

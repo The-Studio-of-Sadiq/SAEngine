@@ -3,7 +3,7 @@
  *  Licensed under the AGPL-3.0-only license. See LICENSE in the repository root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { $, addDisposableListener, append, clearNode, EventType } from '../../../../base/browser/dom.js';
+import { $, addDisposableListener, append, clearNode, EventType, isHTMLElement } from '../../../../base/browser/dom.js';
 import { StandardKeyboardEvent } from '../../../../base/browser/keyboardEvent.js';
 import { Button } from '../../../../base/browser/ui/button/button.js';
 import { InputBox, MessageType } from '../../../../base/browser/ui/inputbox/inputBox.js';
@@ -51,7 +51,7 @@ import { applyHazardValues, HAZARD_OFFERS_COMMAND, hazardOffers, hazardSourceSum
 import { clone, IDocumentFrameActions, IShapeError, isObject, JsonDocumentEditor } from './jsonDocumentEditor.js';
 import { LibraryEditorInput } from './libraryEditorInput.js';
 import { humanize, JsonObject, JsonValue, SchemaForm, titleCase } from './schemaForm.js';
-import { patternIdProblem, userPatterns } from '../../../services/saengineProject/common/loadPatterns.js';
+import { BUILT_IN_PATTERNS, LoadPatternType, patternIdProblem, userPatterns } from '../../../services/saengineProject/common/loadPatterns.js';
 
 const SETTINGS_SCHEMA_ID = 'saengine.projectSettings/1';
 /** The fields that choose from a list of the code pack (field path → the list of `saengine.codes.choices`). */
@@ -328,6 +328,17 @@ const SECTION_OF: { readonly [key: string]: string } = {
 
 /** The Code Values page lists at most this many values of a table at once (the filter finds the rest). */
 const MAX_CODE_VALUE_ROWS = 300;
+
+/** A pattern type's readable label, as the schema's enum descriptions write them. */
+const PATTERN_TYPE_LABELS: { readonly [type in LoadPatternType]: string } = {
+	Dead: localize('settings.patternType.dead', "Dead"),
+	SuperDead: localize('settings.patternType.superDead', "Superimposed dead"),
+	Live: localize('settings.patternType.live', "Live"),
+	RoofLive: localize('settings.patternType.roofLive', "Roof live"),
+	Wind: localize('settings.patternType.wind', "Wind"),
+	Seismic: localize('settings.patternType.seismic', "Seismic"),
+	Other: localize('settings.patternType.other', "Other"),
+};
 
 /** Settings edited in the toolbar rather than in a section: the design code (code pack). */
 const TOOLBAR_KEYS: ReadonlySet<string> = new Set(['codePack']);
@@ -1675,6 +1686,9 @@ export class SettingsEditor extends JsonDocumentEditor implements IPartSectionPa
 		const skip = Object.keys(SETTINGS_SCHEMA.properties ?? {}).filter(key => !section.keys.includes(key));
 		const form = append(this.page, $('.library-form'));
 		this.form.render(form, SETTINGS_SCHEMA, this.document, skip, { flat: true });
+		if (section.id === 'loadPatterns') {
+			this.renderBuiltInPatterns(form);
+		}
 		// Where the site class and qa come from: read-only rows below their own fields.
 		this.siteSourceCell = section.keys.includes('site')
 			? this.sourceRow(form, fieldTitle('Site', 'siteClassSource'), this.siteClassFromSoil ? localize('settings.siteClass', "Site class") : localize('settings.siteClassUsed', "Site class used"))
@@ -1699,6 +1713,39 @@ export class SettingsEditor extends JsonDocumentEditor implements IPartSectionPa
 			this.renderHazardSource(this.sourceRow(form, fieldTitle('Site', 'spectral'), localize('settings.hazardRow', "Hazard values")));
 		}
 		this.renderSources();
+	}
+
+	/**
+	 * Issue #403: the built-in D, SD, L and Lr as read-only rows at the top of the Load Patterns
+	 * table, so it is never empty; the project's own patterns follow (the Add button appends them).
+	 */
+	private renderBuiltInPatterns(form: HTMLElement): void {
+		const table = form.querySelector('.form-table');
+		if (!isHTMLElement(table)) {
+			return;
+		}
+		const headers = table.querySelectorAll('.form-table-header');
+		const anchor = headers.length ? headers[headers.length - 1] : null;
+		const headings = Array.from(headers, header => header.textContent ?? '');
+		let cursor = anchor;
+		for (const pattern of BUILT_IN_PATTERNS) {
+			const row = $('.settings-built-in-row');
+			const values = [pattern.id, pattern.name, PATTERN_TYPE_LABELS[pattern.type], String(pattern.selfWeight)];
+			values.forEach((value, i) => {
+				const cell = append(row, $('.form-control.form-cell'));
+				if (headings[i]) {
+					append(cell, $('span.form-cell-label', { 'aria-hidden': 'true' }, headings[i]));
+				}
+				append(cell, $('span', undefined, value));
+			});
+			append(row, $('.form-table-actions'));
+			if (cursor) {
+				cursor = cursor.insertAdjacentElement('afterend', row) ?? cursor;
+			} else {
+				table.prepend(row);
+				cursor = row;
+			}
+		}
 	}
 
 	/**

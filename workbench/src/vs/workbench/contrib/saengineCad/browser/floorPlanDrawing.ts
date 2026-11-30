@@ -130,6 +130,8 @@ export interface IFloorPlan {
 	readonly warnings: readonly string[];
 	/** Quick fixes for the warnings: split a slab along the beam or wall across it. */
 	readonly fixes?: readonly ISlabSplit[];
+	/** The boxes of the labels and bubbles drawn, which the loads' labels keep clear of (issue #403). */
+	readonly labelBoxes: readonly LabelBox[];
 }
 
 /** A slab with a beam or structural wall across it, to split along it. */
@@ -320,14 +322,14 @@ export function sectionLabel(type: Json | undefined): string | undefined {
 }
 
 /** A label's extent on the plan: centred on its position, about 0.84 text heights per character. */
-interface LabelBox { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }
+export interface LabelBox { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }
 
 function labelBox(position: CadPoint, value: string): LabelBox {
 	const [halfWidth, halfHeight] = [value.length * LABEL_TEXT * 0.42, LABEL_TEXT * 0.6];
 	return { x0: position[0] - halfWidth, x1: position[0] + halfWidth, y0: position[1] - halfHeight, y1: position[1] + halfHeight };
 }
 
-function boxesOverlap(a: LabelBox, b: LabelBox): boolean {
+export function boxesOverlap(a: LabelBox, b: LabelBox): boolean {
 	return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 }
 
@@ -438,7 +440,7 @@ export function floorPlanDrawing(layout: unknown, objects: unknown, storyId: str
 		}
 	}
 	if (level === undefined) {
-		return { drawing: { layers: LAYERS, entities }, drafts, members, problems, warnings };
+		return { drawing: { layers: LAYERS, entities }, labelBoxes: bubbles, drafts, members, problems, warnings };
 	}
 
 	// ── members ──
@@ -625,7 +627,7 @@ export function floorPlanDrawing(layout: unknown, objects: unknown, storyId: str
 		shape('footings', footing, { kind: 'polygon', points });
 		text(at, labelOf(footing));
 	}
-	return { drawing: { layers: LAYERS, entities }, drafts, members, problems, warnings, fixes };
+	return { drawing: { layers: LAYERS, entities }, labelBoxes: placed, drafts, members, problems, warnings, fixes };
 }
 
 /**

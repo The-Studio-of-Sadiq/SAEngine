@@ -722,6 +722,16 @@
 	justify-self: start;
 }
 
+/* Issue #403: the built-in load patterns (D, SD, L, Lr) sit read-only atop the table; the row
+   wrapper gives its cells to the table's grid. */
+.saengine-library-editor .settings-built-in-row {
+	display: contents;
+}
+
+.saengine-library-editor .settings-built-in-row .form-cell {
+	color: var(--sa-muted, var(--vscode-descriptionForeground));
+}
+
 /* SL-11: a value that follows another (E from f'c) is shown muted, not like a typed one. */
 .saengine-library-editor .sa-derived input {
 	color: var(--sa-muted, var(--vscode-descriptionForeground));

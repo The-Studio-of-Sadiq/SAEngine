@@ -26,7 +26,7 @@ import { propertyLink } from '../../saengineModel/browser/propertySheetView.js';
 import { appendPropertyHeading, appendPropertyRow, appendPropertyNote, applyPropertyOnCommit } from '../../saengineProject/browser/editorFrame.js';
 import { storiesOf } from '../../../services/saengineProject/common/floorPlanMembers.js';
 import { allPatterns, BUILT_IN_PATTERNS, ILoadPattern, PATTERN_ID, patternLabel, reservedPatternId } from '../../../services/saengineProject/common/loadPatterns.js';
-import { gridsOf, MemberGroup } from './floorPlanDrawing.js';
+import { boxesOverlap, gridsOf, LabelBox, MemberGroup } from './floorPlanDrawing.js';
 import { familyOf, masterOf } from './floorPlanTypical.js';
 
 /*
@@ -696,8 +696,18 @@ function labelSide(a: CadPoint, b: CadPoint, length: number): CadPoint {
 	return ny < -1e-9 || (Math.abs(ny) <= 1e-9 && nx > 0) ? [-nx, -ny] : [nx, ny];
 }
 
-/** The loads on the plan of `story`: a line beside each loaded beam with ticks to it and its value, a circled cross at each point load. */
-export function loadsDrawing(loads: IMemberLoads, layout: unknown, story: string, objects?: unknown): CadEntitySpec[] {
+/** Whether a load label at `position` would cover one of the plan's labels (`avoid`, issue #403): floorPlanDrawing's box. */
+function coversLabel(position: CadPoint, value: string, avoid: readonly LabelBox[]): boolean {
+	const [halfWidth, halfHeight] = [value.length * LABEL_TEXT * 0.42, LABEL_TEXT * 0.6];
+	const box: LabelBox = { x0: position[0] - halfWidth, x1: position[0] + halfWidth, y0: position[1] - halfHeight, y1: position[1] + halfHeight };
+	return avoid.some(other => boxesOverlap(box, other));
+}
+
+/**
+ * The loads on the plan of `story`: a line beside each loaded beam with ticks to it and its value, a circled cross at each point load.
+ * A line load's value moves along its line, away from the ends, to keep clear of the plan's labels (`avoid`, issue #403).
+ */
+export function loadsDrawing(loads: IMemberLoads, layout: unknown, story: string, objects?: unknown, avoid: readonly LabelBox[] = []): CadEntitySpec[] {
 	const entities: CadEntitySpec[] = [];
 	const stacked = new Map<string, number>();
 	for (const { load, member } of loadsOnStory(loads, layout, story)) {
@@ -766,8 +776,13 @@ export function loadsDrawing(loads: IMemberLoads, layout: unknown, story: string
 			entities.push({ kind: 'line', layer: LOAD_LAYERS.loads, start: top, end: shift(top, -offset * 0.55) });
 		}
 		// Centred text: across a vertical beam it also needs half its width of room.
-		const mid: CadPoint = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-		entities.push({ kind: 'text', layer: LOAD_LAYERS.labels, position: shift(mid, LABEL_TEXT * 1.2 + Math.abs(nx) * label.length * LABEL_TEXT * 0.32), height: LABEL_TEXT, text: label });
+		// It moves along the line until it covers no plan label; at the middle when none is clear,
+		// so the value never goes missing (issue #403).
+		const lift = LABEL_TEXT * 1.2 + Math.abs(nx) * label.length * LABEL_TEXT * 0.32;
+		const along = (t: number): CadPoint => shift([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], lift);
+		const spots = [0.5, 0.35, 0.65, 0.2, 0.8].map(along);
+		const spot = spots.find(position => !coversLabel(position, label, avoid)) ?? spots[0];
+		entities.push({ kind: 'text', layer: LOAD_LAYERS.labels, position: spot, height: LABEL_TEXT, text: label });
 	}
 	return entities;
 }
