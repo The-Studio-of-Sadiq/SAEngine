@@ -438,7 +438,6 @@ def result_view(
     ``{"id", "name", "nodes", "stress"}`` carry s11 s22 s33 s12 s23 s13 (global axes) and the
     von Mises stress [Pa], except for mode shapes and spectrum results.
     """
-    from opensees_studio.services.result_store import load_results
     from opensees_studio.services.results import (
         ModalResults,
         PushoverResults,
@@ -446,6 +445,8 @@ def result_view(
         StaticResults,
         TransientResults,
     )
+
+    from saengine.fem.story_response import load_cached
 
     manifest = _manifest(out_dir)
     if manifest is None:
@@ -476,7 +477,7 @@ def result_view(
     label = ""
     if key in entries:
         entry = entries[key]
-        loaded = load_results(entry, out_dir)
+        loaded = load_cached(entry, out_dir)
         label = entry["case_name"]
         if isinstance(loaded, StaticResults):
             if loaded.stage_names and frame is not None:
@@ -535,7 +536,7 @@ def result_view(
             entry = by_code.get(code)
             if entry is None:
                 raise ValueError(f"{label}: case {code} has no results")
-            parts.append((factor, load_results(entry, out_dir), int(entry["case_id"])))
+            parts.append((factor, load_cached(entry, out_dir), int(entry["case_id"])))
     else:
         raise ValueError(f"unknown result {key}")
 

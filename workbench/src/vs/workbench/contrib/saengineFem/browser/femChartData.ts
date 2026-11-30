@@ -596,6 +596,8 @@ export interface IFemColumnDiagram {
 export interface IFemColumnInteraction {
 	readonly columns: { readonly [member: string]: IFemColumnDiagram };
 	readonly notes: readonly string[];
+	/** The run has no design checks (no design report): nothing worked out (#408). */
+	readonly notDesigned?: boolean;
 }
 
 /** A table as the tables panel shows it and the export writes it. */

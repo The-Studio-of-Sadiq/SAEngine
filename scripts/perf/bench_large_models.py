@@ -412,6 +412,7 @@ def _plain(value: Any) -> Any:
 def payloads(root: Path, profiles: Path | None, trace: bool, log: Any) -> list[dict[str, Any]]:
     """The backend calls the workbench makes to show a finished run, each timed with the size of
     its JSON answer (and the time ``json.dumps`` takes, as the RPC server serialises it)."""
+    from saengine.fem import result_tables
     from saengine.rpc import handlers as H
 
     model = root / "08 FEM" / "model.osmodel"
@@ -419,13 +420,27 @@ def payloads(root: Path, profiles: Path | None, trace: bool, log: Any) -> list[d
     if not (out / "manifest.json").exists():
         return []
     project, folder = str(model), str(out)
+    member = _first_member(model)
+
+    def first_table() -> Any:
+        # The tables panel (#408): the index, then the one table shown, as the workbench asks
+        # (fem/tableIndex, fem/table). results/tables (every table of every case at once) has
+        # no caller in the workbench.
+        index = result_tables.table_index(folder, project)
+        for item in index.get("results", []):
+            for table in item.get("tables", []):
+                return result_tables.result_table(folder, project, item["key"], table["id"])
+        return None
+
     calls: list[tuple[str, Any]] = [
         ("results/list", lambda: H.result_list(folder, project)),
-        ("results/tables", lambda: H.results_tables(folder, project)),
+        ("fem/tableIndex", lambda: result_tables.table_index(folder, project)),
+        ("fem/table (the first)", first_table),
         ("fem/storyResponse", lambda: H.story_response(folder, project)),
         ("fem/seismicDesign", lambda: H.seismic_design(folder, project)),
         ("fem/secondOrder", lambda: H.second_order_summary(folder, project)),
-        ("fem/columnInteraction", lambda: H.column_interaction(folder, project, None)),
+        # The member window asks for its own column only (#408).
+        ("fem/columnInteraction", lambda: H.column_interaction(folder, project, member)),
         ("design/required", lambda: H.design_required(folder, project)),
         ("drawings/list", lambda: H.drawings_list(str(root))),
     ]
@@ -464,7 +479,6 @@ def payloads(root: Path, profiles: Path | None, trace: bool, log: Any) -> list[d
         )
         log(f"  results/view x{len(views)}: {records[-1]['seconds']:.1f} s")
     # A member's detail window: the first column of the model.
-    member = _first_member(model)
     if member:
         _, record = _payload(
             "fem/memberForces", lambda: H.member_forces(folder, project, member), profiles, trace
