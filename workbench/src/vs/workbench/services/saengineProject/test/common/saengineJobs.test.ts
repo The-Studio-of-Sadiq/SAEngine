@@ -5,7 +5,7 @@
 
 import assert from 'assert';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
-import { FINISHED_JOBS_KEPT, formatDuration, runningStep, SaengineJobs } from '../../common/saengineJobs.js';
+import { FINISHED_JOBS_KEPT, FINISHED_SHOWN_MS, formatDuration, runningStep, SaengineJobs, statusJob } from '../../common/saengineJobs.js';
 
 suite('SAEngine jobs', () => {
 	const store = ensureNoDisposablesAreLeakedInTestSuite();
@@ -73,5 +73,62 @@ suite('SAEngine jobs', () => {
 
 	test('durations', () => {
 		assert.deepStrictEqual([formatDuration(5), formatDuration(125), formatDuration(3730)], ['0:05', '2:05', '1:02:10']);
+	});
+
+	test('status bar keeps sticky attention jobs across newer done jobs until dismissed; other jobs hide after timeout', () => {
+		const { model, tick } = jobs();
+		let changes = 0;
+		store.add(model.onDidChange(() => changes++));
+
+		const doneJob = model.start({ title: 'Build' });
+		doneJob.end('done');
+		assert.deepStrictEqual(statusJob(model.jobs, 1_000)?.hideInMs, FINISHED_SHOWN_MS);
+		tick(FINISHED_SHOWN_MS);
+		assert.strictEqual(statusJob(model.jobs, 1_000 + FINISHED_SHOWN_MS), undefined);
+
+		// Non-sticky failed job keeps the 15 s timeout behaviour.
+		const plainFail = model.start({ title: 'Report' });
+		plainFail.end('failed', 'no LaTeX');
+		assert.strictEqual(statusJob(model.jobs, 1_000 + FINISHED_SHOWN_MS)?.hideInMs, FINISHED_SHOWN_MS);
+		tick(FINISHED_SHOWN_MS);
+		assert.strictEqual(statusJob(model.jobs, 1_000 + FINISHED_SHOWN_MS * 2), undefined);
+
+		// Sticky failed job stays indefinitely until dismissed.
+		const stickyFail = model.start({ title: 'Run All' });
+		assert.strictEqual(statusJob(model.jobs, 1_000 + FINISHED_SHOWN_MS * 2)?.job.id, stickyFail.id);
+		stickyFail.end('failed', 'step 6 failed', undefined, { needsAttention: true });
+		tick(FINISHED_SHOWN_MS * 10);
+		const sticky = statusJob(model.jobs, 1_000 + FINISHED_SHOWN_MS * 12);
+		assert.strictEqual(sticky?.job.id, stickyFail.id);
+		assert.strictEqual(sticky?.hideInMs, undefined);
+
+		// A newer done job (drawings, export, report) runs on top, then the undismissed sticky failure stays.
+		const drawings = model.start({ title: 'Drawings' });
+		assert.strictEqual(statusJob(model.jobs, 1_000 + FINISHED_SHOWN_MS * 12)?.job.id, drawings.id);
+		drawings.end('done');
+		assert.strictEqual(statusJob(model.jobs, 1_000 + FINISHED_SHOWN_MS * 12)?.job.id, stickyFail.id);
+		tick(FINISHED_SHOWN_MS / 2);
+		assert.strictEqual(statusJob(model.jobs, 1_000 + FINISHED_SHOWN_MS * 12.5)?.job.id, stickyFail.id);
+
+		// Dismissing the sticky job falls back to the remaining timed display of the newer job, then hides.
+		const beforeDismiss = changes;
+		model.dismiss(stickyFail.id);
+		assert.strictEqual(changes, beforeDismiss + 1);
+		assert.strictEqual(statusJob(model.jobs, 1_000 + FINISHED_SHOWN_MS * 12.5)?.job.id, drawings.id);
+		assert.strictEqual(statusJob(model.jobs, 1_000 + FINISHED_SHOWN_MS * 12.5)?.hideInMs, FINISHED_SHOWN_MS / 2);
+		tick(FINISHED_SHOWN_MS / 2);
+		assert.strictEqual(statusJob(model.jobs, 1_000 + FINISHED_SHOWN_MS * 13), undefined);
+
+		// Warning-with-attention (e.g. noBars or failing checks) is also sticky until dismissed.
+		const warningJob = model.start({ title: 'Run All' });
+		warningJob.end('warning', 'design 3 pass, 1 fail', undefined, { needsAttention: true });
+		const exportJob = model.start({ title: 'Export' });
+		exportJob.end('done');
+		tick(FINISHED_SHOWN_MS * 2);
+		const stickyWarning = statusJob(model.jobs, 1_000 + FINISHED_SHOWN_MS * 15);
+		assert.strictEqual(stickyWarning?.job.id, warningJob.id);
+		assert.strictEqual(stickyWarning?.hideInMs, undefined);
+		model.dismiss(warningJob.id);
+		assert.strictEqual(statusJob(model.jobs, 1_000 + FINISHED_SHOWN_MS * 15), undefined);
 	});
 });

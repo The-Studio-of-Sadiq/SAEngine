@@ -28,22 +28,21 @@ import { IViewPaneOptions, ViewPane } from '../../../browser/parts/views/viewPan
 import { ViewPaneContainer } from '../../../browser/parts/views/viewPaneContainer.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { Extensions as ViewExtensions, IViewContainersRegistry, IViewDescriptorService, IViewsRegistry, ViewContainerLocation } from '../../../common/views.js';
-import { formatDuration, IJobHandle, IJobOptions, ISaengineJob, ISaengineJobsService, JobState, JobStepState, runningStep, SaengineJobs } from '../../../services/saengineProject/common/saengineJobs.js';
-import { IStatusbarEntry, IStatusbarEntryAccessor, IStatusbarService, StatusbarAlignment } from '../../../services/statusbar/browser/statusbar.js';
+import { FINISHED_SHOWN_MS, formatDuration, IJobAction, IJobHandle, IJobOptions, ISaengineJob, ISaengineJobsService, JobState, JobStepState, runningStep, SaengineJobs, statusJob } from '../../../services/saengineProject/common/saengineJobs.js';
+import { IStatusbarEntry, IStatusbarEntryAccessor, IStatusbarService, ITooltipWithCommands, StatusbarAlignment } from '../../../services/statusbar/browser/statusbar.js';
 import { IViewsService } from '../../../services/views/common/viewsService.js';
 
 /*
  * The one progress place of SAEngine's long jobs (saengineJobs.ts): one status bar item for the
- * job going (and, for a while, how the last one ended) and the Progress view in the panel with
- * the jobs, their steps and the follow-ups of the finished ones.
+ * job going (and, for a while — or until dismissed when a run needs attention — how the last one ended) and the
+ * Progress view in the panel with the jobs, their steps and the follow-ups of the finished ones.
  */
 
 export const PROGRESS_VIEW_CONTAINER_ID = 'workbench.panel.saengineProgress';
 export const PROGRESS_VIEW_ID = 'saengine.progress';
 export const SHOW_PROGRESS_COMMAND = 'saengine.showProgress';
+export const DISMISS_JOB_STATUS_COMMAND = 'saengine.jobs.dismissStatus';
 const STATUS_ENTRY_ID = 'saengine.jobs.status';
-/** How long the status bar item shows how the last job ended [ms]. */
-const FINISHED_SHOWN_MS = 15_000;
 
 //#region Service
 
@@ -71,6 +70,10 @@ class SaengineJobsService extends Disposable implements ISaengineJobsService {
 
 	cancel(id: number): void {
 		this.model.cancel(id);
+	}
+
+	dismiss(id: number): void {
+		this.model.dismiss(id);
 	}
 
 	async show(id?: number): Promise<void> {
@@ -161,12 +164,10 @@ class JobsStatusContribution extends Disposable implements IWorkbenchContributio
 
 	private update(): void {
 		const now = Date.now();
-		const jobs = this.jobsService.jobs;
-		const running = jobs.filter(job => job.state === 'running');
-		const last = jobs.find(job => job.state !== 'running');
+		const status = statusJob(this.jobsService.jobs, now);
 		let entry: IStatusbarEntry | undefined;
-		if (running.length) {
-			const job = running[running.length - 1];
+		if (status?.runningCount) {
+			const { job, runningCount } = status;
 			const step = runningStep(job);
 			const planned = job.planned ? job.steps.length : undefined;
 			let text = job.title;
@@ -178,8 +179,8 @@ class JobsStatusContribution extends Disposable implements IWorkbenchContributio
 					: localize('jobs.statusMessage', "{0}: {1}", job.title, step.step.label);
 			}
 			text = `${text} · ${jobTime(job, now)}`;
-			if (running.length > 1) {
-				text += ` (+${running.length - 1})`;
+			if (runningCount > 1) {
+				text += ` (+${runningCount - 1})`;
 			}
 			const lines = [text];
 			if (step?.step.detail) {
@@ -197,16 +198,30 @@ class JobsStatusContribution extends Disposable implements IWorkbenchContributio
 			this.hide.cancel();
 		} else {
 			this.ticker.cancel();
-			if (last?.ended !== undefined && now - last.ended < FINISHED_SHOWN_MS) {
-				const text = localize('jobs.statusEnded', "{0}: {1}", last.title, jobStateLabel(last.state));
+			if (status) {
+				const { job, hideInMs } = status;
+				const text = localize('jobs.statusEnded', "{0}: {1}", job.title, jobStateLabel(job.state));
+				const tooltipText = [text, job.message, localize('jobs.statusClick', "Click to show the progress and the steps.")].filter(Boolean).join('\n');
+				const tooltip: string | ITooltipWithCommands = job.needsAttention && !job.dismissed
+					? {
+						content: tooltipText,
+						commands: [{ id: DISMISS_JOB_STATUS_COMMAND, title: localize('jobs.dismiss', "Dismiss"), arguments: [job.id] }],
+					}
+					: tooltipText;
 				entry = {
 					name: localize('jobs.statusName', "SAEngine Progress"),
-					text: `$(${jobIcon(last.state).id}) ${text}`,
-					ariaLabel: last.message ? `${text}. ${last.message}` : text,
-					tooltip: [text, last.message, localize('jobs.statusClick', "Click to show the progress and the steps.")].filter(Boolean).join('\n'),
+					text: `$(${jobIcon(job.state).id}) ${text}`,
+					ariaLabel: job.message ? `${text}. ${job.message}` : text,
+					tooltip,
 					command: SHOW_PROGRESS_COMMAND,
 				};
-				this.hide.schedule(FINISHED_SHOWN_MS - (now - last.ended));
+				if (hideInMs !== undefined) {
+					this.hide.schedule(hideInMs);
+				} else {
+					this.hide.cancel();
+				}
+			} else {
+				this.hide.cancel();
 			}
 		}
 		if (!entry) {
@@ -316,9 +331,12 @@ export class ProgressView extends ViewPane {
 		if (message) {
 			append(item, $('.sa-progress-message', undefined, message));
 		}
-		if (job.actions.length) {
+		const jobActions: readonly IJobAction[] = job.needsAttention && !job.dismissed
+			? [...job.actions, { label: localize('progress.dismiss', "Dismiss"), run: () => this.jobsService.dismiss(job.id) }]
+			: job.actions;
+		if (jobActions.length) {
 			const actions = append(item, $('.sa-progress-actions'));
-			for (const action of job.actions) {
+			for (const action of jobActions) {
 				const link = append(actions, $('a.sa-progress-link', { role: 'button', tabindex: '0' }, action.label));
 				this.rendered.add(addDisposableListener(link, EventType.CLICK, () => action.run()));
 				this.rendered.add(addDisposableListener(link, EventType.KEY_DOWN, e => {
@@ -381,6 +399,25 @@ registerAction2(class extends Action2 {
 
 	override run(accessor: ServicesAccessor): Promise<void> {
 		return accessor.get(ISaengineJobsService).show();
+	}
+});
+
+registerAction2(class extends Action2 {
+	constructor() {
+		super({
+			id: DISMISS_JOB_STATUS_COMMAND,
+			title: localize2('saengine.dismissJobStatus', "Dismiss Job Status"),
+			category: localize2('saengine.category', "SAEngine"),
+			f1: false,
+		});
+	}
+
+	override run(accessor: ServicesAccessor, id?: number): void {
+		const jobsService = accessor.get(ISaengineJobsService);
+		const target = id !== undefined ? id : jobsService.jobs.find(j => j.needsAttention && !j.dismissed)?.id;
+		if (target !== undefined) {
+			jobsService.dismiss(target);
+		}
 	}
 });
 
