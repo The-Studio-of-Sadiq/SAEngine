@@ -765,7 +765,7 @@ def derive_fem(
                     f"{label}: {e['msg'].removeprefix('Value error, ')}" for e in exc.errors()
                 ]
             }
-    if not parsed["bim"].elements:
+    if not parsed["bim"].elements and not parsed["bim"].additions.members:
         # FD-4: an empty building model (not built yet) is a failure, not "0 nodes, up to date".
         return {
             "problems": [
@@ -843,22 +843,30 @@ def derive_fem(
         if soil_text is not None:
             stamps["soil"] = stamp(soil_text)
     from saengine.codes.registry import recording_tables
-    from saengine.fem.derive import CODE_TABLES_KEY, code_tables_text, sources_description
+    from saengine.fem.derive import (
+        CODE_TABLES_KEY,
+        MechanismError,
+        code_tables_text,
+        sources_description,
+    )
 
-    with recording_tables() as tables_read:
-        derivation = derive(
-            parsed["bim"],
-            parsed["objects"],
-            parsed["materials"],
-            settings,
-            stamps,
-            model_folder,
-            mep=mep if _has_content(mep) else None,
-            substructure=substructure,
-            soil_text=soil_text,
-            member_loads=member_loads if member_loads.loads else None,
-            architecture=architecture if has_loads(architecture) else False,
-        )
+    try:
+        with recording_tables() as tables_read:
+            derivation = derive(
+                parsed["bim"],
+                parsed["objects"],
+                parsed["materials"],
+                settings,
+                stamps,
+                model_folder,
+                mep=mep if _has_content(mep) else None,
+                substructure=substructure,
+                soil_text=soil_text,
+                member_loads=member_loads if member_loads.loads else None,
+                architecture=architecture if has_loads(architecture) else False,
+            )
+    except MechanismError as exc:  # #303: end releases that leave part of the model free
+        return {"problems": [f"Building model: {exc}"]}
     # The settings' stamp with the overrides of the code tables the derivation read only, and
     # those tables: a project override the analysis never reads (a ramp slope, φ) leaves the
     # model current (B10-32 of usability walk 3).
@@ -2542,6 +2550,15 @@ def design_required(
     from saengine.pipeline.design_mode import required
 
     return required(out_dir, project_path, options)
+
+
+def steel_sizing(project_root: str, options: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Size Steel Members (issue #286, ``saengine.design.steel_sizing.size_project``): the
+    lightest catalogue section per group, analysis and design iterated; nothing is written."""
+    from saengine.design.steel_sizing import size_project
+    from saengine.pipeline.design_mode import _plain
+
+    return _plain(size_project(project_root, options))
 
 
 def design_proposal(

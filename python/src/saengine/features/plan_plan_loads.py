@@ -26,6 +26,15 @@ from saengine.features.plan_common import (
 _CASES = [("D", "Dead"), ("SD", "Superimposed dead"), ("L", "Live"), ("Lr", "Roof live")]
 
 
+def _case_ids(ctx: FeatureContext) -> set[str]:
+    """The load cases a member load may be in: the built-in ones and, with a project, its own
+    load patterns (issue #301; the ribbon's case pickers list them too)."""
+    from saengine.library.load_patterns import pattern_ids
+
+    built_in = {case for case, _ in _CASES}
+    return built_in | pattern_ids(ctx.settings()) if ctx.root else built_in
+
+
 @feature(
     "planLoads.slabLoad",
     "Slab Load",
@@ -55,102 +64,6 @@ def slab_load(ctx: FeatureContext, values: dict) -> dict:
         notes=[
             "Uniform vertical pressure; total force is intensity multiplied by the floor-plan polygon area."
         ],
-    )
-
-
-@feature(
-    "planLoads.beamLoad",
-    "Beam Load",
-    part="floorPlan",
-    fields=[
-        text("beamId", "Beam id", "B1"),
-        select(
-            "shape",
-            "Load shape",
-            [("point", "Point"), ("uniform", "Uniform"), ("trapezoid", "Trapezoidal")],
-        ),
-        number("startKnPerM", "Start intensity", 5, unit="kN/m", min=0),
-        number("endKnPerM", "End intensity", 5, unit="kN/m", min=0),
-        number("pointKn", "Point load", 10, unit="kN", min=0),
-        number("positionRatio", "Point position from start", 0.5, min=0, max=1),
-    ],
-)
-def beam_load(ctx: FeatureContext, values: dict) -> dict:
-    """Resolve beam-load resultant and centroid for point, uniform or trapezoidal loading."""
-    _, rows = profile(ctx)
-    beam = next((r for r in rows if r["id"] == values["beamId"] and r["category"] == "beam"), None)
-    if beam is None:
-        raise FeatureInputError("Choose an existing beam id.")
-    length = beam["lengthM"]
-    if values["shape"] == "point":
-        force, centroid = values["pointKn"], values["positionRatio"] * length
-    else:
-        w0, w1 = (
-            values["startKnPerM"],
-            values["endKnPerM"] if values["shape"] == "trapezoid" else values["startKnPerM"],
-        )
-        force = (w0 + w1) * length / 2
-        centroid = length * (w0 + 2 * w1) / (3 * (w0 + w1)) if w0 + w1 else length / 2
-    return result(
-        summary={
-            "beamId": beam["id"],
-            "spanM": length,
-            "resultantKn": force,
-            "centroidFromStartM": centroid,
-            "shape": values["shape"],
-        },
-        notes=["Load resultant and centroid are for the entered positive downward load only."],
-    )
-
-
-@feature(
-    "planLoads.pointLoad",
-    "Point Load",
-    part="floorPlan",
-    fields=[
-        text("node", "Grid point", "A-1"),
-        number("verticalKn", "Vertical force", 10, unit="kN"),
-        number("horizontalKn", "Horizontal force", 0, unit="kN"),
-        number("momentKnM", "Plan moment", 0, unit="kN·m"),
-        select("case", "Load case", _CASES, "D"),
-    ],
-    requires_project=False,
-)
-def point_load(ctx: FeatureContext, values: dict) -> dict:
-    """Describe a nodal force and moment vector with its resultant magnitude."""
-    force = math.hypot(values["verticalKn"], values["horizontalKn"])
-    return result(
-        summary={
-            "node": values["node"],
-            "forceResultantKn": force,
-            "forceAngleDeg": math.degrees(math.atan2(values["verticalKn"], values["horizontalKn"])),
-            "momentKnM": values["momentKnM"],
-            "case": values["case"],
-        }
-    )
-
-
-@feature(
-    "planLoads.wallLoad",
-    "Wall Load",
-    part="floorPlan",
-    fields=[
-        number("unitWeightKnPerM3", "Wall unit weight", 18, unit="kN/m³", min=0),
-        number("thicknessMm", "Wall thickness", 150, unit="mm", min=1),
-        number("heightMm", "Wall height", 3000, unit="mm", min=1),
-        number("openingsPercent", "Openings", 0, unit="%", min=0, max=99),
-    ],
-)
-def wall_load(ctx: FeatureContext, values: dict) -> dict:
-    """Calculate wall line load from masonry volume per metre, with an openings deduction."""
-    gross = values["unitWeightKnPerM3"] * values["thicknessMm"] * values["heightMm"] / 1_000_000
-    return result(
-        summary={
-            "grossLineLoadKnPerM": gross,
-            "netLineLoadKnPerM": gross * (1 - values["openingsPercent"] / 100),
-            "openingsPercent": values["openingsPercent"],
-        },
-        notes=["Plaster and finishes are excluded unless included in the entered unit weight."],
     )
 
 
@@ -263,7 +176,7 @@ def pattern_ranges(ctx: FeatureContext, values: dict) -> dict:
 def load_groups(ctx: FeatureContext, values: dict) -> dict:
     """Validate a named load group against the load cases supported by the member-load model."""
     cases = [item.strip() for item in values["cases"].split(",") if item.strip()]
-    allowed = {case for case, _ in _CASES}
+    allowed = _case_ids(ctx)
     unknown = sorted(set(cases) - allowed)
     if not cases or unknown:
         raise FeatureInputError(
@@ -431,7 +344,7 @@ def load_check(ctx: FeatureContext, values: dict) -> dict:
     """Find stored loads with deleted member references, unsupported cases or negligible values."""
     plan, data = plan_data(ctx), loads_data(ctx)
     known = {row["id"] for row in member_rows(plan)}
-    cases = {case for case, _ in _CASES}
+    cases = _case_ids(ctx)
     issues = []
     for item in data.get("loads", []):
         if values["checkMemberExists"] and item.get("member") not in known:

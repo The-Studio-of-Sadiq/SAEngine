@@ -11,6 +11,7 @@ import { Action2, MenuId, MenuRegistry, registerAction2 } from '../../../../plat
 import { ContextKeyExpr, ContextKeyExpression } from '../../../../platform/contextkey/common/contextkey.js';
 import { ProjectStageBar } from '../../saengineProject/browser/projectStageBar.js';
 import {
+	catalogTabMenu,
 	registerRibbonCustomGroup,
 	registerRibbonGroupLabel,
 	registerRibbonGroupPriority,
@@ -176,6 +177,7 @@ const GROUP_LABELS: readonly [string, string][] = [
 	['Solver', localize('ribbon.grp.solver', "Solver")],
 	['Advanced', localize('ribbon.grp.advanced', "Advanced")],
 	['MeshAndView', localize('ribbon.grp.meshView', "Mesh & View")],
+	['Assign', localize('ribbon.grp.assign', "Assign")],
 	['Display', localize('ribbon.grp.display', "Display")],
 	['ChartsAndTables', localize('ribbon.grp.chartsTables', "Charts & Tables")],
 	['Inspect3D', localize('ribbon.grp.inspect3d', "3D Inspect")],
@@ -644,6 +646,11 @@ addItem(RibbonMenus.Settings, '3_Packages', 3, 'saengine.codePacks.install', loc
 addItem(RibbonMenus.SettingsLoads, '1_AreaAndChoices', 1, 'saengine.settings.areaLoads', localize('set.rib.areaLoads', "Area Loads Audit"), Codicon.layers, 'large', { precondition: projectOpen });
 addItem(RibbonMenus.SettingsLoads, '1_AreaAndChoices', 2, 'saengine.settings.packChoices', localize('set.rib.choices', "Occupancies & Systems"), Codicon.listFlat, 'large', { precondition: projectOpen });
 
+// Issue #301: the project's own load patterns (load cases), edited in Project Settings › Load Patterns.
+addItem(RibbonMenus.SettingsLoads, '1_AreaAndChoices', 3, 'saengine.settings.loadPatterns', localize('set.rib.loadPatterns', "Load Patterns..."), Codicon.symbolEnum, 'large', { precondition: projectOpen });
+addItem(RibbonMenus.FemLoads, '1_LoadPattern', 0, 'saengine.settings.loadPatterns', localize('u6e.rib.fem.loadPatterns', "Load Patterns..."), Codicon.symbolEnum, 'large', { precondition: projectOpen });
+addItem(catalogTabMenu('planLoads'), '61_catPlanLoadsPatterns', 0, 'saengine.settings.loadPatterns', localize('plan.rib.loadPatterns', "Load Patterns..."), Codicon.symbolEnum, 'large', { precondition: projectOpen });
+
 addItem(RibbonMenus.SettingsLoads, '2_Combinations', 1, 'saengine.settings.combinationsPreview', localize('set.rib.combos', "Load Combinations"), Codicon.symbolOperator, 'large', { precondition: projectOpen });
 addItem(RibbonMenus.SettingsLoads, '2_Combinations', 2, 'saengine.settings.resetDefaults', localize('rib.set.reset', "Reset to Defaults"), Codicon.discard, 'small', { precondition: projectOpen });
 
@@ -805,6 +812,10 @@ addItem(RibbonMenus.Analyze, '3_MeshAndView', 2, 'saengine.fem.fitView', localiz
 addItem(RibbonMenus.Analyze, '3_MeshAndView', 3, 'saengine.fem.showLog', localize('rib.analyze.log', "Analysis Log"), Codicon.output, 'small', { precondition: projectOpen });
 addItem(RibbonMenus.Analyze, '3_MeshAndView', 4, 'saengine.runAll.showSteps', localize('rib.analyze.steps', "Run All Steps"), Codicon.listFlat, 'small', { precondition: projectOpen });
 
+// #303: the picked member's end releases and the picked joint's point spring (Properties panel).
+addItem(RibbonMenus.Analyze, '4_Assign', 1, 'saengine.fem.endReleases', localize('rib.analyze.endReleases', "End Releases…"), Codicon.debugDisconnect, 'small', { precondition: projectOpen });
+addItem(RibbonMenus.Analyze, '4_Assign', 2, 'saengine.fem.pointSpring', localize('rib.analyze.pointSpring', "Point Spring…"), Codicon.pinned, 'small', { precondition: projectOpen });
+
 //#endregion
 
 //#region Tab 13: Results
@@ -955,6 +966,7 @@ addItem(RibbonMenus.ExportsArchive, '3_FormatValidation', 2, 'saengine.settings.
 addItem(RibbonMenus.ExportsExchange, '1_AnalysisFormats', 1, 'saengine.export.e2kOptions', localize('rib.out.e2kOptions', "ETABS .e2k Options..."), Codicon.export, 'large', { precondition: projectOpen });
 addItem(RibbonMenus.ExportsExchange, '1_AnalysisFormats', 2, 'saengine.export.s2k', localize('rib.out.s2k', "SAP2000 .s2k"), Codicon.export, 'small', { precondition: projectOpen });
 addItem(RibbonMenus.ExportsExchange, '1_AnalysisFormats', 3, 'saengine.export.std', localize('rib.out.std', "STAAD .std"), Codicon.export, 'small', { precondition: projectOpen });
+addItem(RibbonMenus.ExportsExchange, '1_AnalysisFormats', 4, 'saengine.export.f2k', localize('rib.out.f2k', "SAFE .f2k"), Codicon.export, 'small', { precondition: projectOpen });
 addItem(RibbonMenus.ExportsExchange, '2_ExchangeFormats', 1, 'saengine.export.saf', localize('rib.out.saf', "SAF (.xlsx)"), Codicon.table, 'small', { precondition: projectOpen });
 addItem(RibbonMenus.ExportsExchange, '2_ExchangeFormats', 2, 'saengine.export.cis2', localize('rib.out.cis2', "CIS/2"), Codicon.symbolStructure, 'small', { precondition: projectOpen });
 addItem(RibbonMenus.ExportsExchange, '2_ExchangeFormats', 3, 'saengine.export.sdnf', localize('rib.out.sdnf', "SDNF Steel"), Codicon.tools, 'small', { precondition: projectOpen });

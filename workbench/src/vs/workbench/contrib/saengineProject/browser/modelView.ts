@@ -19,7 +19,7 @@ import { IViewsService } from '../../../services/views/common/viewsService.js';
 import { openPart } from './projectParts.js';
 import { PROPERTIES_VIEW_ID } from './propertiesDock.js';
 import { TABLES_VIEW_ID } from './tablesView.js';
-import { MODEL_LAYOUT_VERSION, ModelViewKind, modelViewPart, needsModelLayout } from './modelLayoutModel.js';
+import { MODEL_LAYOUT_VERSION, ModelViewKind, modelViewPart, needsModelLayout, shouldOpenTablesInitially } from './modelLayoutModel.js';
 
 /*
  * The model view: the building model in the centre of the window, as plan, 3D or analysis model
@@ -76,8 +76,9 @@ const TABLES_HEIGHT = 240;
 
 /**
  * The first time a project opens after this layout came in, the Properties panel opens on the
- * right and the Tables below the model view; after that the window keeps what the engineer made
- * of it (a closed panel stays closed).
+ * right and, on tall windows (>= 900 px), the Tables panel opens below the model view (on shorter
+ * windows such as 1366×768 Tables starts closed so editors keep room); after that the window
+ * keeps what the engineer made of it (a closed panel stays closed).
  */
 export class ModelLayoutContribution extends Disposable implements IWorkbenchContribution {
 
@@ -100,10 +101,12 @@ export class ModelLayoutContribution extends Disposable implements IWorkbenchCon
 		}
 		this.storageService.store(MODEL_LAYOUT_KEY, MODEL_LAYOUT_VERSION, StorageScope.PROFILE, StorageTarget.USER);
 		await this.viewsService.openView(PROPERTIES_VIEW_ID, false);
-		await this.viewsService.openView(TABLES_VIEW_ID, false);
 		const window = this.layoutService.mainContainerDimension;
 		this.layoutService.setSize(Parts.AUXILIARYBAR_PART, { width: Math.min(PROPERTIES_WIDTH, Math.round(window.width * 0.25)), height: this.layoutService.getSize(Parts.AUXILIARYBAR_PART).height });
-		this.layoutService.setSize(Parts.PANEL_PART, { width: this.layoutService.getSize(Parts.PANEL_PART).width, height: Math.min(TABLES_HEIGHT, Math.round(window.height * 0.32)) });
+		if (shouldOpenTablesInitially(window.height)) {
+			await this.viewsService.openView(TABLES_VIEW_ID, false);
+			this.layoutService.setSize(Parts.PANEL_PART, { width: this.layoutService.getSize(Parts.PANEL_PART).width, height: Math.min(TABLES_HEIGHT, Math.round(window.height * 0.32)) });
+		}
 	}
 }
 

@@ -11,6 +11,7 @@ import { basename, dirname, joinPath } from '../../../../base/common/resources.j
 import { URI } from '../../../../base/common/uri.js';
 import { displayUnit, isConverted, significantText, toDisplay } from '../../../services/saengineProject/common/displayUnits.js';
 import { formatNumber } from '../../../services/saengineProject/common/formatting.js';
+import { femSettingsStamp, sourceStamp } from '../../../services/saengineProject/common/partSources.js';
 
 /**
  * Desktop command running the reinforced-concrete design checks of an analysed model with the
@@ -117,6 +118,52 @@ export interface IFemDesignElement {
 	 * strength only, without the minimum steel).
 	 */
 	readonly rebar?: { readonly [shellId: string]: readonly number[] };
+	/**
+	 * #302: a slab's cracked long-term deflection and crack widths (saengine.design.slab_service),
+	 * per design strip bay, with the per-shell contours; absent for slabs not analysed as shells.
+	 */
+	readonly service?: IFemSlabService;
+}
+
+/** One check of a bay's deflection: its value and limit [mm]. */
+export interface IFemSlabServiceCheck {
+	readonly name: string;
+	readonly value: number;
+	readonly limit: number;
+	readonly ok: boolean;
+	readonly note: string;
+}
+
+/** A slab's cracked deflection and crack widths (#302). Lengths in mm, moments in kN·m/m. */
+export interface IFemSlabService {
+	/** The code pack's methods: ids, and the names the panels show ("not provided by this code"). */
+	readonly deflectionMethod: string | null;
+	readonly crackMethod: string | null;
+	readonly deflectionMethodName: string;
+	readonly crackMethodName: string;
+	/** The crack contour: crack widths [mm], or (a code with the bar spacing rule only) the service steel stress [MPa]. */
+	readonly crackQuantity: 'width' | 'stress';
+	readonly spans: readonly {
+		readonly strip: string;
+		readonly span: number;
+		readonly immediate: number;
+		readonly longTerm: number;
+		readonly total: number;
+		readonly after: number;
+		readonly checks: readonly IFemSlabServiceCheck[];
+	}[];
+	readonly cracks: readonly {
+		readonly strip: string;
+		readonly at: string;
+		readonly face: string;
+		readonly moment: number;
+		readonly value: number;
+		readonly limit: number;
+		readonly ok: boolean;
+	}[];
+	/** Per analysis shell id: the long-term deflection [mm] and the crack contour's value. */
+	readonly deflection: { readonly [shellId: string]: number };
+	readonly crack: { readonly [shellId: string]: number };
 }
 
 /** One bay of a slab's design strip (ACI 318-19 8.4.1.5: column and middle strips). */
@@ -644,6 +691,28 @@ export async function writeDesignSummary(fileService: IFileService, model: URI, 
 	await fileService.writeFile(target, VSBuffer.fromString(JSON.stringify(summary, undefined, '\t') + '\n'));
 }
 
+/** Stamp of a `design-summary.json` file's verdict and sources (ignoring its `computed` time); `'-'` when absent. */
+export function designSummaryStamp(text: string | undefined): string {
+	if (text === undefined) {
+		return '-';
+	}
+	try {
+		const { computed: _computed, ...rest } = JSON.parse(text);
+		return sourceStamp(canonicalJson(rest));
+	} catch {
+		return sourceStamp(text);
+	}
+}
+
+/** Stamp of `report`'s design summary as it would be written to `design-summary.json` (ignoring `computed`); `'-'` when absent. */
+export function reportSummaryStamp(report: IFemDesignReport | undefined): string {
+	if (!report?.summary) {
+		return '-';
+	}
+	const { computed: _computed, ...rest } = designSummaryFile(report, new Date(0));
+	return sourceStamp(canonicalJson(rest));
+}
+
 /** `value` as JSON with every object's keys sorted (the Python writer orders them its own way). */
 function canonicalJson(value: unknown): string {
 	return JSON.stringify(value, (_key, v) => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -683,6 +752,20 @@ export function designInputs(model: URI): URI[] {
 	].map(([folder, file]) => joinPath(root, folder, file));
 }
 
+/**
+ * Content stamp of the design input files (`designInputs`: settings without project/drawings
+ * metadata and foundation bearing capacity, materials, objects including bars, and BIM).
+ */
+export function designInputsStamp(texts: readonly (string | undefined)[]): string {
+	const [settings, materials, objects, bim] = texts;
+	return sourceStamp([
+		settings === undefined ? '-' : femSettingsStamp(settings),
+		materials === undefined ? '-' : sourceStamp(materials),
+		objects === undefined ? '-' : sourceStamp(objects),
+		bim === undefined ? '-' : sourceStamp(bim),
+	].join('\n'));
+}
+
 /** A utilisation to two decimals, or three where two would hide which colour band it is in. */
 export function formatUtilisation(value: number): string {
 	// A check without any capacity (no bars, a zero section) reports 99: never a utilisation
@@ -720,6 +803,31 @@ export function slabRebar(report: IFemDesignReport, layer: number): { [elementId
 		}
 	}
 	return result;
+}
+
+/**
+ * #302: the slabs' long-term cracked deflection [m] (`deflection`), or their crack widths [m]
+ * (stresses [Pa] where the code gives the bar spacing rule only), by analysis shell id: the
+ * contours in the model's SI units.
+ */
+export function slabServiceValues(report: IFemDesignReport, kind: 'deflection' | 'crack'): { [elementId: number]: number } {
+	const result: { [elementId: number]: number } = {};
+	for (const element of report.elements) {
+		const service = element.service;
+		if (!service) {
+			continue;
+		}
+		const scale = kind === 'crack' && service.crackQuantity === 'stress' ? 1e6 : 1e-3;
+		for (const [id, value] of Object.entries(kind === 'deflection' ? service.deflection : service.crack)) {
+			result[Number(id)] = value * scale;
+		}
+	}
+	return result;
+}
+
+/** Whether the report's slab crack contour is a stress (the bar spacing rule) rather than widths. */
+export function slabCrackIsStress(report: IFemDesignReport): boolean {
+	return report.elements.some(e => e.service?.crackQuantity === 'stress');
 }
 
 /** The checked member an analysis element belongs to. */

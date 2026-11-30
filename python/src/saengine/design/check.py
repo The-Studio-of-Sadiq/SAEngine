@@ -27,7 +27,7 @@ import dataclasses
 import itertools
 import json
 import math
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -58,6 +58,11 @@ from saengine.design import deflection as deflection_design
 from saengine.design import slender as slenderness_design
 from saengine.design import torsion as torsion_design
 from saengine.design.clauses import Own, clause, method_basis
+from saengine.design.combined_forces import (
+    CombinedForces,
+    WeightPlan,
+    build_case_tables,
+)
 from saengine.design.rc import (
     DesignError,
     InteractionSurface,
@@ -240,20 +245,20 @@ class _Piece:
     length: float  # m
     depth_along_z: bool
     axes: np.ndarray  # rows: local x, y, z (global)
-    forces: list[np.ndarray]  # per combination: (stations, 6) N, Vy, Vz, T, My, Mz [N, N·m]
+    forces: Sequence[np.ndarray]  # per combination: (stations, 6) N, Vy, Vz, T, My, Mz [N, N·m]
     start: np.ndarray | None = None  # end coordinates [m]
     end: np.ndarray | None = None
     #: Per combination, the part of ``forces`` from its lateral load cases (wind, earthquake,
     #: response spectrum: the sway moments Ms of slenderness) and from its sustained ones (D,
     #: SD: βdns); None when not formed.
-    sway: list[np.ndarray] | None = None
-    sustained: list[np.ndarray] | None = None
+    sway: Sequence[np.ndarray] | None = None
+    sustained: Sequence[np.ndarray] | None = None
     #: Per combination, the part of ``forces`` from the floor live load cases (L, LP1, ...),
     #: for the live load reduction (:mod:`saengine.design.live_reduction`); None when not formed.
-    live: list[np.ndarray] | None = None
+    live: Sequence[np.ndarray] | None = None
     #: Per combination, the part of ``forces`` from the roof live load case Lr, for the roof
     #: live load reduction; None when not formed.
-    roof: list[np.ndarray] | None = None
+    roof: Sequence[np.ndarray] | None = None
 
 
 def design_report(out_dir: str | Path, project_path: str | Path) -> dict[str, Any]:
@@ -349,7 +354,7 @@ class _ArrayList(list):  # type: ignore[type-arg]
 
 
 #: What a kept dict may hold and still be copied flat.
-_FLAT = frozenset({np.ndarray, str, int, float, bool, type(None)})
+_FLAT = frozenset({np.ndarray, CombinedForces, str, int, float, bool, type(None)})
 
 
 def _shared_copy(value: Any) -> Any:
@@ -357,6 +362,8 @@ def _shared_copy(value: Any) -> Any:
     arrays shared and made read-only (the checks replace a combination's array, never write
     into one; a write would raise rather than change the other call's forces). Containers of
     arrays alone are marked when kept and copied flat when handed out (plain dict, list)."""
+    if isinstance(value, CombinedForces):
+        return value
     if isinstance(value, np.ndarray):
         value.setflags(write=False)
         return value
@@ -614,14 +621,25 @@ def _design_run(
             + (", Case 4 (0.563 in both with both torsions)" if {"WTX", "WTY"} <= present else "")
         )
         formed = by_wind
-    by_pattern = pattern_live_combinations(formed, present)
+    from saengine.library.load_patterns import arranged_patterns
+
+    arranged = arranged_patterns(settings)
+    not_arranged: list[str] = []
+    by_pattern = pattern_live_combinations(formed, present, arranged, not_arranged)
     if by_pattern is not None and len(by_pattern) > len(formed):
         count = len([c for c in present if c.startswith("LP") and c[2:].isdigit()])
         pre_notes.append(
             f"live load arrangements: each gravity combination with live load is also checked "
             f"with L on the {count} arrangements LP1-LP{count} ({clause('check', 'patternLive')})"
+            + (f"; the Live-type load patterns {', '.join(arranged)} with L" if arranged else "")
         )
         formed = by_pattern
+    if not_arranged:
+        pre_notes.append(
+            "live load arrangements: not checked for "
+            + ", ".join(not_arranged)
+            + " (a Live-type load pattern has a factor other than L's there)"
+        )
     # The moving crane load cases (saengine.fem.cranes), by the code pack's crane rule.
     from saengine.fem.combinations import crane_combinations
 
@@ -692,7 +710,10 @@ def _design_run(
                 found = _demands(project, out_dir, settings, inner)
                 static.update(
                     names=list(found[0]),
-                    shells={i: list(rows) for i, rows in found[3].items()},
+                    shells={
+                        i: rows if isinstance(rows, CombinedForces) else list(rows)
+                        for i, rows in found[3].items()
+                    },
                     inner=inner if inner is not None else {},
                 )
                 return found
@@ -725,6 +746,9 @@ def _design_run(
             )
             if "shellSway" not in extra and static:
                 extra["shellSway"] = _spectrum_shell_sway(static, combinations, shell_forces)
+            static.pop("shells", None)
+            if isinstance(static.get("inner"), dict):
+                static["inner"] = {"service": static["inner"].get("service")}
             problem = _SEISMIC_PROBLEMS.pop(str(Path(out_dir)), None)
             if problem:
                 notes.append(
@@ -1370,6 +1394,7 @@ def _design_run(
                 m["detailing"] = d.entry.get("detailing")
                 m["seismicContext"] = d.context
                 m["element"] = d.element
+    del designed
 
     timber_seen = False
     if timber_todo:
@@ -1420,6 +1445,7 @@ def _design_run(
         collect["slabs"] if collect is not None else None,
         settings,
         plain,
+        service,
     )
     # Integrator glue: stairs (saengine.design.stairs: hand methods, not in the analysis model)
     # and structural walls (saengine.design.wall_design: wall_forces' piers, walls' checks).
@@ -2997,6 +3023,7 @@ def _design_slabs(
     collect: list[dict[str, Any]] | None = None,
     settings: ProjectSettings | None = None,
     plain: _Plain | None = None,
+    service: dict[str, Any] | None = None,
 ) -> set[str]:
     """Checks the slabs of the building model (see :mod:`saengine.design.slab`), adding them to
     ``checked`` or ``skipped`` (and what they were checked from to ``collect``, see
@@ -3328,6 +3355,13 @@ def _design_slabs(
             slab_entry, object_type, elements_by_id.get(slab_id), outline, axes, level,
             top_level, concrete, settings, notes,
         )  # fmt: skip
+        # #302: cracked long-term deflection and crack widths (saengine.design.slab_service).
+        if not designs and context.ribs is None:
+            _slab_service(
+                slab_entry, slab_id, own, coords, project, service, settings, context,
+                reinforcement, object_type.thickness, fc, fy, es,
+                slenderness_design.concrete_modulus(concrete), level >= top_level - 1.0, notes,
+            )  # fmt: skip
         checked.append(slab_entry)
         notes += [f"{slab_id}: {note}" for note in context.notes]
     if plain is not None and start is not None:
@@ -3335,6 +3369,128 @@ def _design_slabs(
     return ({"shells"} if shells_seen else set()) | (
         {"coefficients"} if coefficient_seen else set()
     )
+
+
+def _slab_service(
+    entry: dict[str, Any],
+    slab_id: str,
+    own: list[dict[str, Any]],
+    coords: dict[int, np.ndarray],
+    project: dict[str, Any],
+    service: dict[str, Any] | None,
+    settings: ProjectSettings | None,
+    context: slab.SlabContext,
+    reinforcement: Any,
+    h: float,
+    fc: float,
+    fy: float,
+    es: float,
+    ec: float,
+    roof: bool,
+    notes: list[str],
+) -> None:
+    """#302: the slab's cracked long-term deflection and crack widths
+    (:mod:`saengine.design.slab_service`) from the gravity cases' shell forces and
+    displacements: the governing rows added to its checks, the rest kept in ``entry["service"]``
+    (the inputs, what was collected and the results) for the panels and the report."""
+    from saengine.design import slab_service
+
+    service = service or {}
+    shell_forces = service.get("shellForces") or {}
+    moved = service.get("displacements") or {}
+    if "D" not in shell_forces or "D" not in moved or not context.strips:
+        return
+    mode = getattr(getattr(settings, "analysis", None), "deflection", "sensitive") or "sensitive"
+    inputs = slab_service.Inputs(
+        sustained=float(getattr(getattr(settings, "analysis", None), "sustainedLive", 0.25)),
+        sensitive=mode == "sensitive",
+    )
+    dead_cases = [c for c in ("D", "SD") if c in shell_forces]
+    live_cases = [c for c in ("L", "Lr") if c in shell_forces]
+    sections = {s["id"]: s for s in project.get("sections", [])}
+    stiffness: dict[float, int] = {}
+    shells: list[slab.ShellPoint] = []
+    for e in own:
+        points = [coords[n] for n in e["nodes"]]
+
+        def rows_of(cases: list[str], shell: int = e["id"]) -> np.ndarray | None:
+            found = [
+                np.asarray(shell_forces[c][shell], dtype=float)
+                for c in cases
+                if shell_forces[c].get(shell) is not None
+            ]
+            return sum(found[1:], found[0].copy()) if found else None
+
+        dead, live = rows_of(dead_cases), rows_of(live_cases)
+        if dead is None:
+            continue
+        if live is None or live.shape != dead.shape:
+            live = np.zeros_like(dead)
+        rows = [dead, live]
+        shell_axes = slab.shell_axes(points)
+        shells.append(
+            slab.ShellPoint(
+                id=e["id"],
+                name=e.get("name") or str(e["id"]),
+                points=slab.integration_points(points, len(rows[0])),
+                forces=[slab.slab_forces(r, shell_axes, context.axes) for r in rows],
+                areas=slab.integration_areas(points, len(rows[0])),
+            )
+        )
+        sec = sections.get(e.get("section_id"), {})
+        if sec.get("E") and sec.get("h"):
+            # The analysis's plate bending stiffness per metre width [N·mm²].
+            ei = float(sec["E"]) / 1e6 * float(sec.get("Ep_mod", 1.0)) * 1000.0
+            ei *= (float(sec["h"]) * 1e3) ** 3 / 12.0
+            stiffness[ei] = stiffness.get(ei, 0) + 1
+    if not shells or not stiffness:
+        return
+
+    def summed(cases: list[str]) -> dict[int, np.ndarray]:
+        out: dict[int, np.ndarray] = {}
+        for c in cases:
+            for node, row in (moved.get(c) or {}).items():
+                out[node] = out.get(node, np.zeros(6)) + np.asarray(row, dtype=float)[:6]
+        return out
+
+    try:
+        data = slab_service.collect(
+            slab_id,
+            context,
+            shells,
+            {e["id"]: e["nodes"] for e in own},
+            coords,
+            {
+                "D": summed([c for c in ("D", "SD") if c in moved]),
+                "L": summed([c for c in ("L", "Lr") if c in moved]),
+            },
+            h,
+            fc,
+            fy,
+            es,
+            ec,
+            max(stiffness, key=lambda k: stiffness[k]),
+            slab.layers_of(reinforcement, float(h)),
+            roof,
+        )
+        result = slab_service.evaluate(data, inputs, deflection=mode != "off")
+    except (ValueError, ZeroDivisionError, DesignError) as error:
+        notes.append(f"{slab_id}: cracked deflection and crack widths not computed: {error}")
+        return
+    entry["checks"] = entry["checks"] + result.checks
+    if any(not c["ok"] for c in result.checks):
+        entry["ok"] = False
+    entry["utilisation"] = max([entry["utilisation"], *(c["utilisation"] for c in result.checks)])
+    entry["service"] = {
+        "inputs": {
+            "sustained": inputs.sustained,
+            "months": inputs.months,
+            "sensitive": inputs.sensitive,
+        },
+        "data": data.to_dict(),
+        **result.to_json(),
+    }
+    notes += result.notes
 
 
 def _coefficient_slab(
@@ -3630,6 +3786,75 @@ def _tendon_designs(
     return designs
 
 
+def tendon_designs(
+    building: BuildingModel,
+    types: dict[str, Any],
+    mats: dict[str, Any],
+    settings: ProjectSettings | None,
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """#285: every tendon group of the building designed on its own strip, as the design run
+    does (:func:`_tendon_designs`), without the analysis: rows of ``slab``, ``tendon``,
+    ``direction``, ``design`` (:class:`saengine.design.prestress.TendonDesign`), ``h``, ``fc``,
+    ``fy`` and ``level`` [mm]; and the notes. Call it under the project's code pack."""
+    rows: list[dict[str, Any]] = []
+    notes: list[str] = []
+    hosts = {t.host for t in building.additions.slabTendons}
+    if not hosts:
+        return rows, notes
+    stories = [float(s.elevation) for s in building.stories]
+    top_level = max(stories) if stories else math.inf
+    for element in building.elements:
+        if element.id not in hosts:
+            continue
+        if isinstance(element, SlabElement):
+            outline = [(float(x), float(y)) for x, y in element.boundary]
+            axes, level = slab.plan_axes(), float(element.elevation)
+        elif isinstance(element, AreaElement):
+            outline = [(float(p[0]), float(p[1])) for p in element.outline]
+            axes = slab.outline_axes(element.outline)
+            level = sum(float(p[2]) for p in element.outline) / len(element.outline)
+        else:
+            continue
+        object_type = types.get(element.type)
+        if not isinstance(object_type, Slab):
+            notes.append(f"{element.id}: tendons not designed (its type is not a slab)")
+            continue
+        concrete = mats.get(object_type.material)
+        if concrete is None or concrete.category != Category.CONCRETE or not concrete.concrete:
+            notes.append(f"{element.id}: tendons not designed (not a concrete slab)")
+            continue
+        if object_type.reinforcement is None or axes is None:
+            notes.append(
+                f"{element.id}: tendons not designed ("
+                + ("no reinforcement" if axes is not None else "not a horizontal slab")
+                + ")"
+            )
+            continue
+        bars = mats.get(object_type.reinforcement.material)
+        if bars is None or bars.steel is None:
+            notes.append(f"{element.id}: tendons not designed (unknown reinforcement material)")
+            continue
+        fc, fy = float(concrete.concrete.fc), float(bars.steel.fy)
+        tendons = [t for t in building.additions.slabTendons if t.host == element.id]
+        for tendon, direction, design in _tendon_designs(
+            element.id, tendons, element, object_type, concrete, fc, fy, settings, outline,
+            axes, level >= top_level - 1.0, notes,
+        ):  # fmt: skip
+            rows.append(
+                {
+                    "slab": element.id,
+                    "tendon": tendon,
+                    "direction": direction,
+                    "design": design,
+                    "h": float(object_type.thickness),
+                    "fc": fc,
+                    "fy": fy,
+                    "level": level,
+                }
+            )
+    return rows, notes
+
+
 def _precompression(
     designs: list[tuple[Any, str, Any]], h: float, outline: list[tuple[float, float]], axes: Any
 ) -> tuple[float, float] | None:
@@ -3834,7 +4059,7 @@ def _demands(
     out_dir: str | Path,
     settings: ProjectSettings,
     extra: dict[str, Any] | None = None,
-) -> tuple[list[str], dict[str, list[_Piece]], list[str], dict[int, list[np.ndarray]]]:
+) -> tuple[list[str], dict[str, list[_Piece]], list[str], dict[int, Any]]:
     """The combinations formed, each member's pieces with their section forces per combination,
     notes on what could not be formed, and each shell's forces per combination (one row of
     N11 N22 N12 M11 M22 M12 Q13 Q23 per integration point, shell axes, N/m and N·m/m).
@@ -3959,41 +4184,124 @@ def _demands(
     ]
     live = [{c: f for c, f in factors.items() if is_live_case(c)} for factors in factors_of]
     roof = [{c: f for c, f in factors.items() if is_roof_case(c)} for factors in factors_of]
+    frame_ids = [e.id for e in elements]
+    frame_tables, frame_fallback = build_case_tables(by_case, frame_ids)
+    shell_tables, shell_fallback = build_case_tables(shell_case, shell_ids)
+    frame_cases = tuple(by_case.keys())
+    shell_cases = tuple(shell_case.keys())
+    frame_case_index = {c: j for j, c in enumerate(frame_cases)}
+    shell_case_index = {c: j for j, c in enumerate(shell_cases)}
+
+    def _case_views(
+        cases: dict[str, dict[int, np.ndarray]],
+        tables: dict[int, tuple[Any, int]],
+        fallback_ids: list[int],
+        all_ids: list[int],
+        case_index: dict[str, int],
+        wanted: tuple[str, ...],
+    ) -> dict[str, dict[int, np.ndarray]]:
+        out: dict[str, dict[int, np.ndarray]] = {}
+        for c in wanted:
+            if c not in cases:
+                continue
+            j = case_index[c]
+            per: dict[int, np.ndarray] = {
+                i: tables[i][0].data[tables[i][1], j] for i in all_ids if i in tables
+            }
+            if fallback_ids:
+                src = cases[c]
+                for i in fallback_ids:
+                    if i in src:
+                        per[i] = src[i]
+            out[c] = per
+        return out
+
     if extra is not None:
         extra["factors"] = factors_of
         stacks = _displacement_stacks(displacements)
-        extra["lateralDisplacements"] = [
-            _combined_displacements(displacements, part, stacks) for part in lateral
-        ]
+        disp_cache: dict[tuple[tuple[str, float], ...], dict[int, np.ndarray]] = {}
+        lateral_disps: list[dict[int, np.ndarray]] = []
+        for part in lateral:
+            dkey = tuple(sorted(part.items()))
+            cached_disp = disp_cache.get(dkey)
+            if cached_disp is None:
+                cached_disp = _combined_displacements(displacements, part, stacks)
+                for arr in cached_disp.values():
+                    if isinstance(arr, np.ndarray) and arr.flags.writeable:
+                        arr.setflags(write=False)
+                disp_cache[dkey] = cached_disp
+            lateral_disps.append(cached_disp)
+        extra["lateralDisplacements"] = lateral_disps
         # The unfactored gravity cases, for the deflection checks (saengine.design.deflection).
         extra["service"] = {
-            "forces": {c: by_case[c] for c in SERVICE_CASES if c in by_case},
+            "forces": _case_views(
+                by_case, frame_tables, frame_fallback, frame_ids, frame_case_index, SERVICE_CASES
+            ),
             "displacements": {c: displacements[c] for c in SERVICE_CASES if c in displacements},
             # T45: the wind and earthquake cases' forces, for the allowable stress
             # combinations of timber (saengine.design.timber).
-            "lateralForces": {
-                c: by_case[c] for c in (*LATERAL_CASES, *OTHER_CASES) if c in by_case
-            },
+            "lateralForces": _case_views(
+                by_case,
+                frame_tables,
+                frame_fallback,
+                frame_ids,
+                frame_case_index,
+                (*LATERAL_CASES, *OTHER_CASES),
+            ),
             # B9: the wind cases' displacements, for the members' wind deflection limits.
             "windDisplacements": {c: displacements[c] for c in WIND_CASES if c in displacements},
+            # #302: the shells' forces of the gravity cases, for the cracked long-term
+            # deflection and crack widths of the slabs (saengine.design.slab_service).
+            "shellForces": _case_views(
+                shell_case, shell_tables, shell_fallback, shell_ids, shell_case_index, SERVICE_CASES
+            ),
         }
 
-    # Each combination of all the elements of one shape at once: the same sums element by
-    # element, in the same order (sum over the factors), on stacked arrays.
-    forces_of = _combined_stacks(by_case, [e.id for e in elements], factors_of)
+    # Grouped elements share one CaseTable + WeightPlan and evaluate combinations on demand.
+    slack_indices: dict[str, list[int]] = {}
     for k, slack in enumerate(slack_of):
-        for e in elements:
-            if e.name in slack:
-                forces_of[e.id][k] = np.zeros_like(np.asarray(forces_of[e.id][k]))
-    sway_of = _combined_stacks(by_case, [e.id for e in elements], lateral, parts=True)
-    sustained_of = _combined_stacks(by_case, [e.id for e in elements], sustained, parts=True)
-    live_of = _combined_stacks(by_case, [e.id for e in elements], live, parts=True)
-    roof_of = _combined_stacks(by_case, [e.id for e in elements], roof, parts=True)
+        for name in slack:
+            slack_indices.setdefault(name, []).append(k)
+    if frame_tables:
+        forces_plan = WeightPlan.from_factors(frame_cases, factors_of)
+        sway_plan = WeightPlan.from_factors(frame_cases, lateral)
+        sustained_plan = WeightPlan.from_factors(frame_cases, sustained)
+        live_plan = WeightPlan.from_factors(frame_cases, live)
+        roof_plan = WeightPlan.from_factors(frame_cases, roof)
+    fb_forces: dict[str, Any] | dict[int, list[Any]] = {}
+    fb_sway: dict[int, list[Any]] = {}
+    fb_sustained: dict[int, list[Any]] = {}
+    fb_live: dict[int, list[Any]] = {}
+    fb_roof: dict[int, list[Any]] = {}
+    if frame_fallback:
+        fb_forces = _combined_stacks(by_case, frame_fallback, factors_of)
+        for k, slack in enumerate(slack_of):
+            for e in elements:
+                if e.id not in frame_tables and e.name in slack:
+                    fb_forces[e.id][k] = np.zeros_like(np.asarray(fb_forces[e.id][k]))
+        fb_sway = _combined_stacks(by_case, frame_fallback, lateral, parts=True)
+        fb_sustained = _combined_stacks(by_case, frame_fallback, sustained, parts=True)
+        fb_live = _combined_stacks(by_case, frame_fallback, live, parts=True)
+        fb_roof = _combined_stacks(by_case, frame_fallback, roof, parts=True)
     pieces: dict[str, list[_Piece]] = {}
     for e in elements:
         a, b = coords[e.i], coords[e.j]
         axis = b - a
         vertical = abs(axis[2]) > abs(axis[0])
+        if e.id in frame_tables:
+            table, row = frame_tables[e.id]
+            zeroed = frozenset(slack_indices.get(e.name, ()))
+            f_val: Any = CombinedForces(table, row, forces_plan, zeroed=zeroed)
+            sw_val: Any = CombinedForces(table, row, sway_plan)
+            su_val: Any = CombinedForces(table, row, sustained_plan)
+            lv_val: Any = CombinedForces(table, row, live_plan)
+            rf_val: Any = CombinedForces(table, row, roof_plan)
+        else:
+            f_val = fb_forces[e.id]
+            sw_val = fb_sway[e.id]
+            su_val = fb_sustained[e.id]
+            lv_val = fb_live[e.id]
+            rf_val = fb_roof[e.id]
         pieces.setdefault(e.name.split("#")[0], []).append(
             _Piece(
                 name=e.name,
@@ -4001,30 +4309,41 @@ def _demands(
                 length=e.length,
                 depth_along_z=not vertical,  # quarter turns are applied by the caller
                 axes=e.axes,
-                forces=forces_of[e.id],
+                forces=f_val,
                 start=a,
                 end=b,
-                sway=sway_of[e.id],
-                sustained=sustained_of[e.id],
-                live=live_of[e.id],
-                roof=roof_of[e.id],
+                sway=sw_val,
+                sustained=su_val,
+                live=lv_val,
+                roof=rf_val,
             )
         )
 
     # Shells: N11 ... Q23 at each integration point of the last step, per combination.
-    shells: dict[int, list[np.ndarray]] = _combined_stacks(shell_case, shell_ids, factors_of)
+    shells: dict[int, Any] = {}
+    if shell_tables:
+        sh_forces_plan = WeightPlan.from_factors(shell_cases, factors_of)
+        sh_sway_plan = WeightPlan.from_factors(shell_cases, lateral)
+        for i, (table, row) in shell_tables.items():
+            shells[i] = CombinedForces(table, row, sh_forces_plan)
+    if shell_fallback:
+        shells.update(_combined_stacks(shell_case, shell_fallback, factors_of))
     if extra is not None:
         # The shells' lateral parts, for the walls' share of the storey shear (slenderness).
-        extra["shellSway"] = {
-            i: [
+        shell_sway: dict[int, Any] = {}
+        if shell_tables:
+            for i, (table, row) in shell_tables.items():
+                shell_sway[i] = CombinedForces(table, row, sh_sway_plan)
+        for i in shell_fallback:
+            shell_sway[i] = [
                 sum(
                     (f * shell_case[case][i] for case, f in part.items() if case in shell_case),
                     np.zeros_like(shells[i][c]) if c < len(shells[i]) else np.zeros((1, 8)),
                 )
                 for c, part in enumerate(lateral)
             ]
-            for i in shell_ids
-        }
+        extra["shellSway"] = shell_sway
+    del by_case, shell_case
     return names, pieces, notes, shells
 
 
@@ -4296,6 +4615,9 @@ def _without(pieces: list[_Piece], indices: list[int]) -> list[_Piece]:
             parts = getattr(piece, name)
             if parts is None:
                 continue
+            if isinstance(parts, CombinedForces):
+                changes[name] = parts.with_zeroed(indices)
+                continue
             parts = list(parts)
             for c in indices:
                 if c < len(parts) and parts[c] is not None:
@@ -4307,7 +4629,7 @@ def _without(pieces: list[_Piece], indices: list[int]) -> list[_Piece]:
 
 def _drop_combinations(
     pieces: dict[str, list[_Piece]],
-    shells: dict[int, list[np.ndarray]],
+    shells: dict[int, Any],
     indices: list[int],
     keep: set[str],
     keep_shells: set[int] | None = None,
@@ -4319,14 +4641,21 @@ def _drop_combinations(
         if member_id in keep:
             continue
         for piece in own:
-            for parts in (piece.forces, piece.sway, piece.sustained, piece.live):
+            for attr in ("forces", "sway", "sustained", "live"):
+                parts = getattr(piece, attr)
                 if parts is None:
+                    continue
+                if isinstance(parts, CombinedForces):
+                    setattr(piece, attr, parts.with_zeroed(indices))
                     continue
                 for c in indices:
                     if c < len(parts) and parts[c] is not None:
                         parts[c] = np.zeros_like(parts[c])
     for shell, rows in shells.items():
         if keep_shells and shell in keep_shells:
+            continue
+        if isinstance(rows, CombinedForces):
+            shells[shell] = rows.with_zeroed(indices)
             continue
         for c in indices:
             if c < len(rows):
@@ -4445,6 +4774,12 @@ def _profile_blocks(
     without stations are left out."""
     parts = piece.forces
     if not parts:
+        return []
+    if isinstance(parts, CombinedForces):
+        shape = parts.element_shape
+        if len(shape) == 2 and shape[0]:
+            stacked = parts.stacked()
+            return [(0, stacked, _profile_forces(piece, turned, stacked))]
         return []
     shape = np.shape(parts[0])
     if len(shape) == 2 and shape[0] and all(np.shape(f) == shape for f in parts):
@@ -4875,6 +5210,28 @@ def _column_checks(
     else:
         points = []
         for piece in pieces:
+            if isinstance(piece.forces, CombinedForces):
+                stacked = piece.forces.stacked()
+                if stacked.ndim == 3 and stacked.shape[1] > 0:
+                    values = _profile_forces(piece, turned, stacked)
+                    p_arr = np.asarray(values["P"], dtype=float)
+                    mx_arr = np.abs(np.asarray(values["Mx"], dtype=float))
+                    my_arr = np.abs(np.asarray(values["My"], dtype=float))
+                    count = stacked.shape[1]
+                    wheres = [_where(piece, k, count) for k in range(count)]
+                    for c, combo in enumerate(combinations[: len(stacked)]):
+                        p_row, mx_row, my_row = p_arr[c], mx_arr[c], my_arr[c]
+                        for k in range(count):
+                            points.append(
+                                (
+                                    float(p_row[k]),
+                                    float(mx_row[k]),
+                                    float(my_row[k]),
+                                    combo,
+                                    wheres[k],
+                                )
+                            )
+                continue
             for c, forces in enumerate(piece.forces):
                 values = _profile_forces(piece, turned, forces)
                 count = len(forces)
@@ -4972,6 +5329,18 @@ def _shear_points(
     pu, vx, vy, blocks = [], [], [], []
     start = 0
     for piece in pieces:
+        if isinstance(piece.forces, CombinedForces):
+            if len(piece.forces) and piece.forces.element_shape[0]:
+                stacked = piece.forces.stacked()
+                n_comb, count = stacked.shape[:2]
+                values = _profile_forces(piece, turned, stacked)
+                pu.append(np.asarray(values["P"], dtype=float).reshape(-1))
+                vx.append(np.asarray(values["Vx"], dtype=float).reshape(-1))
+                vy.append(np.asarray(values["Vy"], dtype=float).reshape(-1))
+                for c in range(n_comb):
+                    blocks.append((start, piece, c, count))
+                    start += count
+            continue
         for c, forces in enumerate(piece.forces):
             values = _profile_forces(piece, turned, forces)
             count = len(forces)

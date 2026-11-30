@@ -233,6 +233,9 @@ class StoreysTab extends Disposable implements ISaengineTable {
 	}
 }
 
+/** Project parts where the floor plan's tables (Members, Storeys) apply. */
+const FLOOR_PLAN_TABLE_PARTS = new Set(['floorPlan', 'bim', 'fem']);
+
 /** Registers the floor plan's tables with the Tables panel. */
 class FloorPlanTablesContribution extends Disposable implements IWorkbenchContribution {
 
@@ -240,7 +243,8 @@ class FloorPlanTablesContribution extends Disposable implements IWorkbenchContri
 
 	constructor() {
 		super();
-		const building = (project: ISaengineProject) => project.type !== 'structure';
+		const building = (project: ISaengineProject, activePartId: string | undefined) =>
+			project.type !== 'structure' && !!activePartId && FLOOR_PLAN_TABLE_PARTS.has(activePartId);
 		this._register(SaengineTables.register({
 			id: 'members', order: 10, when: building,
 			label: () => localize('tables.members', "Members"),

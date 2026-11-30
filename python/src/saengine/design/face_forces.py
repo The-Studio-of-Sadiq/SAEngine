@@ -612,6 +612,90 @@ def _moved_together(
     return rows
 
 
+class _BatchCombined:
+    """Evaluates ``_Curve`` operations on ``(S, B, 6)`` arrays per piece (cases or RS parts)."""
+
+    def __init__(self, curves: list[_Curve]) -> None:
+        self.curves = curves
+        self._from_node: dict[int, np.ndarray] = {}
+        self._readings: dict[tuple[int, float], np.ndarray] = {}
+
+    def from_node(self, k: int) -> np.ndarray:
+        if k not in self._from_node:
+            self._from_node[k] = np.moveaxis(self.curves[k].from_node(), 1, 0)
+        return self._from_node[k]
+
+    def read_all(self, k: int, x: float) -> np.ndarray:
+        if (k, x) not in self._readings:
+            self._readings[(k, x)] = self.curves[k].at(x)
+        return self._readings[(k, x)]
+
+
+def _can_factor_chain(chain: list[Any]) -> bool:
+    from saengine.design.combined_forces import CombinedForces
+
+    if not chain:
+        return False
+    p0 = chain[0]
+    f0 = getattr(p0, "forces", None)
+    if not isinstance(f0, CombinedForces):
+        return False
+    if len(f0.element_shape) != 2 or f0.element_shape[0] <= 0 or not f0.cases.cases:
+        return False
+    cases_names = f0.cases.cases
+    has_rs = f0.rs is not None
+    rs_parts = f0.rs.parts if f0.rs is not None else ()
+
+    def _sub_sig(cf: CombinedForces) -> tuple[Any, ...]:
+        return tuple((scale, other.plan, other.zeroed) for other, scale in cf.subtractions)
+
+    sig0 = _sub_sig(f0)
+    for p in chain:
+        f = getattr(p, "forces", None)
+        if not isinstance(f, CombinedForces):
+            return False
+        if len(f.element_shape) != 2 or f.element_shape[0] <= 0:
+            return False
+        if f.cases.cases != cases_names or f.grade is not None or f.zeroed != f0.zeroed:
+            return False
+        if (f.rs is not None) != has_rs or (f.rs is not None and f.rs.parts != rs_parts):
+            return False
+        if _sub_sig(f) != sig0:
+            return False
+        for other, _ in f.subtractions:
+            if (
+                other.cases is not f.cases
+                or other.row != f.row
+                or other.grade is not None
+                or other.subtractions
+                or (other.rs is not None and (other.rs is not f.rs or other.rs_row != f.rs_row))
+            ):
+                return False
+
+    for kind in ("sway", "sustained"):
+        k0 = getattr(p0, kind, None)
+        if k0 is None:
+            if any(getattr(p, kind, None) is not None for p in chain):
+                return False
+            continue
+        if not isinstance(k0, CombinedForces):
+            return False
+        for p in chain:
+            kf = getattr(p, kind, None)
+            f = p.forces
+            if (
+                not isinstance(kf, CombinedForces)
+                or kf.cases is not f.cases
+                or kf.row != f.row
+                or kf.grade is not None
+                or kf.subtractions
+                or kf.zeroed != k0.zeroed
+                or (kf.rs is not None and (kf.rs is not f.rs or kf.rs_row != f.rs_row))
+            ):
+                return False
+    return True
+
+
 def at_faces(
     pieces: list[Any],
     project: dict[str, Any],
@@ -639,6 +723,8 @@ def at_faces(
     depth = shear_depth if shear_depth and shear_depth > 0 else 0.0
     faces = _faces(chain, offsets, face_rows, depth, notes)
 
+    from saengine.design.combined_forces import CaseTable, CombinedForces, RsTable
+
     def curves(kind: str) -> list[list[_Curve | None] | None]:
         found: list[list[_Curve | None] | None] = []
         for p in chain:
@@ -647,12 +733,13 @@ def at_faces(
                 found.append(None)
                 continue
             ri, rj = rigid.get(p.id, (0.0, 0.0))
+            rows_iter = parts.stacked() if isinstance(parts, CombinedForces) else parts
             found.append(
                 [
                     _Curve(np.asarray(rows, dtype=float), float(p.length), ri, rj)
                     if rows is not None and len(rows)
                     else None
-                    for rows in parts
+                    for rows in rows_iter
                 ]
             )
         return found
@@ -661,9 +748,83 @@ def at_faces(
     touched |= {k for k, p in enumerate(chain) if any(rigid.get(p.id, (0.0, 0.0)))}
     moved_of: dict[int, set[int]] = {k: set() for k in touched}
     shear_of: dict[int, set[int]] = {k: set() for k in touched}
-    new_parts: dict[tuple[int, str], list[Any]] = {}
+    new_parts: dict[tuple[int, str], Any] = {}
     cols, shears = list(_AT_FACE), list(_SHEARS)
+
+    has_given = any(f.given for f in faces)
+    factored_kinds: tuple[str, ...] = ()
+    if touched and _can_factor_chain(chain):
+        cases_names = chain[0].forces.cases.cases
+        case_curves = [
+            _Curve(
+                np.moveaxis(p.forces.cases.data[p.forces.row], 0, 1),
+                float(p.length),
+                *rigid.get(p.id, (0.0, 0.0)),
+            )
+            for p in chain
+        ]
+        cases_combined = _BatchCombined(case_curves)
+        rs0 = chain[0].forces.rs
+        rs_combined = (
+            _BatchCombined(
+                [
+                    _Curve(
+                        np.moveaxis(p.forces.rs.data[p.forces.rs_row], 0, 1),
+                        float(p.length),
+                        *rigid.get(p.id, (0.0, 0.0)),
+                    )
+                    for p in chain
+                ]
+            )
+            if rs0 is not None and len(rs0.parts) > 0
+            else None
+        )
+        factored_kinds = ("sway", "sustained") if has_given else ("forces", "sway", "sustained")
+        for k in touched:
+            mine = [f for f in faces if k == f.land or k in f.inside]
+            all_case_rows = cases_combined.from_node(k)
+            moved_cases = _moved_together(
+                all_case_rows.copy(),
+                float(chain[k].length),
+                mine,
+                cases_combined,  # type: ignore[arg-type]
+                "cases",
+                k,
+                cols,
+                shears,
+                moved_of[k],
+                shear_of[k],
+            )
+            faced_cases = CaseTable(moved_cases[None], cases_names)
+            faced_rs = None
+            if rs_combined is not None and rs0 is not None:
+                all_rs_rows = rs_combined.from_node(k)
+                moved_rs = _moved_together(
+                    all_rs_rows.copy(),
+                    float(chain[k].length),
+                    mine,
+                    rs_combined,  # type: ignore[arg-type]
+                    "cases",
+                    k,
+                    cols,
+                    shears,
+                    set(),
+                    set(),
+                )
+                faced_rs = RsTable(moved_rs[None], rs0.parts)
+            for kind in factored_kinds:
+                cf = getattr(chain[k], kind, None)
+                if cf is not None:
+                    new_parts[(k, kind)] = cf.with_tables(
+                        faced_cases,
+                        0,
+                        faced_rs,
+                        0 if (faced_rs is not None and cf.rs is not None) else None,
+                    )
+
     for kind in ("forces", "sway", "sustained"):
+        if kind in factored_kinds:
+            continue
         of_kind = curves(kind)
         combined = _Combined(of_kind)
         for k in touched:
@@ -742,7 +903,11 @@ def at_faces(
         for kind in ("forces", "sway", "sustained"):
             if (k, kind) in new_parts:
                 setattr(copied, kind, new_parts[(k, kind)])
-        count = len(piece.forces[0]) if piece.forces else 0
+        count = (
+            piece.forces.element_shape[0]
+            if isinstance(piece.forces, CombinedForces)
+            else (len(piece.forces[0]) if piece.forces else 0)
+        )
         length = float(piece.length)
         labels: dict[int, str] = {}
         for s in sorted(moved_of[k]):

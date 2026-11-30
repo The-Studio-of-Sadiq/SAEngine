@@ -50,6 +50,15 @@ export interface ISaengineJob {
 	readonly actions: readonly IJobAction[];
 	/** Whether Stop can end it (while it runs). */
 	readonly cancellable: boolean;
+	/** Whether a finished job stays in the status bar until dismissed (runs needing attention). */
+	readonly needsAttention?: boolean;
+	/** Whether a sticky finished status in the status bar was dismissed by the user. */
+	readonly dismissed?: boolean;
+}
+
+export interface IJobEndOptions {
+	/** Keeps the finished job's status in the status bar until dismissed (e.g. Run All needing attention). */
+	readonly needsAttention?: boolean;
 }
 
 export interface IJobOptions {
@@ -72,7 +81,7 @@ export interface IJobHandle {
 	/** Ends step `index` as `state`. */
 	endStep(index: number, state: JobStepState, detail?: string, seconds?: number): void;
 	/** Ends the job; a running step ends as the job does. */
-	end(state: Exclude<JobState, 'running'>, message?: string, actions?: readonly IJobAction[]): void;
+	end(state: Exclude<JobState, 'running'>, message?: string, actions?: readonly IJobAction[], options?: IJobEndOptions): void;
 }
 
 export const ISaengineJobsService = createDecorator<ISaengineJobsService>('saengineJobsService');
@@ -95,12 +104,17 @@ export interface ISaengineJobsService {
 
 	cancel(id: number): void;
 
+	/** Dismisses a finished job's persistent status in the status bar. */
+	dismiss(id: number): void;
+
 	/** Opens the Progress view, on job `id` if given. */
 	show(id?: number): Promise<void>;
 }
 
 /** How many finished jobs the list keeps. */
 export const FINISHED_JOBS_KEPT = 10;
+/** How long the status bar item shows how a non-sticky finished job ended [ms]. */
+export const FINISHED_SHOWN_MS = 15_000;
 
 interface IMutableJob {
 	id: number;
@@ -115,6 +129,8 @@ interface IMutableJob {
 	actions: readonly IJobAction[];
 	cancel?: () => void;
 	readonly cancellable: boolean;
+	needsAttention?: boolean;
+	dismissed?: boolean;
 }
 
 /** The jobs and their steps, without the UI (the service and the tests share it). */
@@ -203,7 +219,7 @@ export class SaengineJobs extends Disposable {
 					set(index, { label: job.steps[index].label, state, detail, seconds });
 				}
 			},
-			end: (state, message, actions) => {
+			end: (state, message, actions, endOptions) => {
 				if (job.state !== 'running') {
 					return;
 				}
@@ -217,6 +233,9 @@ export class SaengineJobs extends Disposable {
 				job.message = message;
 				job.actions = actions ?? [];
 				job.cancel = undefined;
+				if (endOptions?.needsAttention) {
+					job.needsAttention = true;
+				}
 				this.prune();
 				this._onDidChange.fire();
 			},
@@ -243,6 +262,14 @@ export class SaengineJobs extends Disposable {
 		}
 	}
 
+	dismiss(id: number): void {
+		const job = this.list.find(j => j.id === id);
+		if (job && job.state !== 'running' && !job.dismissed) {
+			job.dismissed = true;
+			this._onDidChange.fire();
+		}
+	}
+
 	/** Drops the oldest finished jobs beyond {@link FINISHED_JOBS_KEPT}. */
 	private prune(): void {
 		let finished = 0;
@@ -252,6 +279,34 @@ export class SaengineJobs extends Disposable {
 			}
 		}
 	}
+}
+
+export interface IJobsStatus {
+	readonly job: ISaengineJob;
+	readonly runningCount: number;
+	/** When set, the status hides after this delay [ms]; undefined for running or sticky jobs. */
+	readonly hideInMs?: number;
+}
+
+/**
+ * The job the status bar shows: the oldest running one while any runs, else the newest
+ * non-dismissed sticky job (until dismissed), else the newest finished one for `finishedShownMs`.
+ */
+export function statusJob(jobs: readonly ISaengineJob[], now: number, finishedShownMs = FINISHED_SHOWN_MS): IJobsStatus | undefined {
+	const running = jobs.filter(job => job.state === 'running');
+	if (running.length) {
+		return { job: running[running.length - 1], runningCount: running.length };
+	}
+	const sticky = jobs.find(job => job.state !== 'running' && job.ended !== undefined && job.needsAttention && !job.dismissed);
+	if (sticky) {
+		return { job: sticky, runningCount: 0 };
+	}
+	const last = jobs.find(job => job.state !== 'running');
+	if (!last || last.ended === undefined || last.dismissed) {
+		return undefined;
+	}
+	const remaining = finishedShownMs - (now - last.ended);
+	return remaining > 0 ? { job: last, runningCount: 0, hideInMs: remaining } : undefined;
 }
 
 /** The running step of `job`, with its number (1-based) among the planned steps. */

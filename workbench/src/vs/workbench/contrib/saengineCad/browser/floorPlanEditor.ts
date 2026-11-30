@@ -27,6 +27,7 @@ import { IEditorOptions } from '../../../../platform/editor/common/editor.js';
 import { IFileService } from '../../../../platform/files/common/files.js';
 import { INotificationService, Severity } from '../../../../platform/notification/common/notification.js';
 import { IQuickInputService, IQuickPickItem, IQuickPickSeparator } from '../../../../platform/quickinput/common/quickInput.js';
+import { newGridSystem } from '../../../services/saengineProject/common/gridSystems.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
@@ -73,6 +74,7 @@ import { FloorPlanLoadsFile, FloorPlanLoadsPanel, ILoadsWrite, IMemberLoads, LOA
 import { copyStory, familyDiffersMessage, familyNote, familyOf, inSync, masterOf, repeatFamily, setSimilar, typicalLosses } from './floorPlanTypical.js';
 import { BulkResult, bulkNotice, BulkVerb, COMMAND_HELP, copyMembers, copyToClipboard, copyToStories, deleteMembers, fill, FillDirection, FillKind, FloorPlanCommand, IFloorPlanClipboard, mirrorMembers, moveMembers, parseCommand, paste, rotateMembers } from './floorPlanBulk.js';
 import { combine, commonFields, countByGroup, groupCount, IMemberRef, IRect, prune, rectOf, sameMember, selectAll, selectByType, isFreehandLasso, lassoMode, selectInPolygon, selectInWindow, selectionSummary, typesOnPlan, windowMode } from './floorPlanSelection.js';
+import { SelectionCyclePopup } from './floorPlanSelectionCycle.js';
 import { conversionSteps } from './floorPlanDrafting.js';
 
 /** W4A-30: a story's level as the story lists show it: "+3658" (mm) in SI, `+12'-0"` in US units. */
@@ -329,8 +331,8 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 	private lastClickPos: { readonly x: number; readonly y: number } | undefined;
 	private cycleIndex = 0;
 	private selectionCyclingActive = false;
-	/** Whether the selection-cycling list is open beside the cursor. */
-	private cycleMenuShown = false;
+	/** Floating pick list beside the cursor for overlapping members/drafting entities. */
+	private selectionCyclePopup: SelectionCyclePopup | undefined;
 	/** Members copied with Ctrl+C, with their outlines for the paste preview. */
 	private clipboard: { readonly data: IFloorPlanClipboard; readonly shapes: readonly IMemberShape[] } | undefined;
 	/** Set by Ctrl+V until the base point is clicked. */
@@ -392,8 +394,8 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 		@IThemeService themeService: IThemeService,
 		@IStorageService storageService: IStorageService,
 		@ITextModelService private readonly textModelService: ITextModelService,
-		@IEditorService private readonly editorService: IEditorService,
 		@IContextViewService private readonly contextViewService: IContextViewService,
+		@IEditorService private readonly editorService: IEditorService,
 		@IFileService private readonly fileService: IFileService,
 		@ISaengineModelSelectionService private readonly selectionService: ISaengineModelSelectionService,
 		@IFileDialogService private readonly fileDialogService: IFileDialogService,
@@ -432,6 +434,11 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 			}
 			this.schedulePreview();
 			this.renderProperties();
+		}));
+		this._register(this.editorService.onDidActiveEditorChange(() => {
+			if (this.editorService.activeEditorPane !== this) {
+				this.selectionCyclePopup?.close();
+			}
 		}));
 	}
 
@@ -521,6 +528,7 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 		this.message = append(this.cad, $('.cad-message'));
 		this.emptyState = append(this.cad, $('.floor-plan-empty.hidden'));
 		this.cadBar = this._register(this.instantiationService.createInstance(FloorPlanCadBar, this.cad));
+		this.selectionCyclePopup = this._register(new SelectionCyclePopup(this.cad));
 		this.registerMouse();
 		this._register(addDisposableListener(frame.element, EventType.KEY_DOWN, e => this.onKey(e)));
 		// The floor plan's own commands typed on the CAD command line (select, fill, copy, ...).
@@ -764,6 +772,13 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 		}
 	}
 
+	protected override setEditorVisible(visible: boolean): void {
+		super.setEditorVisible(visible);
+		if (!visible) {
+			this.selectionCyclePopup?.close();
+		}
+	}
+
 	override clearInput(): void {
 		this.release();
 		super.clearInput();
@@ -981,9 +996,6 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 	private onKey(e: KeyboardEvent): void {
 		const ctrl = e.ctrlKey || e.metaKey;
 		const hasDraftSelection = (this.editor?.selection.get().length ?? 0) > 0;
-		if (e.key === 'Escape' && this.cycleMenuShown) {
-			this.contextViewService.hideContextView();
-		}
 		if (this.drag && this.drag.points && (e.code === 'Space' || e.key === ' ')) {
 			e.preventDefault();
 			e.stopPropagation();
@@ -1118,6 +1130,7 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 
 	/** Drops a half-done gesture: a beam's first point, a picked member, a polygon's corners. */
 	private resetGesture(): void {
+		this.selectionCyclePopup?.close();
 		this.chainStart = undefined;
 		this.picked = undefined;
 		this.polygon = [];
@@ -1553,6 +1566,7 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 
 	/** The right-click menu of a member: the properties panel's actions for it (and the selection it is in). */
 	private showMemberMenu(shape: IMemberShape, e: MouseEvent): void {
+		this.selectionCyclePopup?.close();
 		const ref = { group: shape.group, id: shape.id };
 		if (!this.selected.some(r => sameMember(r, ref))) {
 			this.setTool('select');
@@ -1795,6 +1809,7 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 
 	/** A window dragged from `start` to `end`: selects (Select) or fills (Fill). */
 	private finishWindow(start: CadPoint, end: CadPoint, modifiers: { readonly ctrlKey: boolean; readonly metaKey: boolean; readonly shiftKey: boolean }): void {
+		this.selectionCyclePopup?.close();
 		if (this.tool === 'fill') {
 			const choice = FILL_CHOICES[this.fillChoice];
 			this.runFill(choice.kind, choice.direction, rectOf(start, end));
@@ -1841,6 +1856,7 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 
 	/** A freehand lasso dragged across the canvas: selects members and drafting entities. */
 	private finishLasso(points: CadPoint[], mode: 'window' | 'crossing' | 'fence', modifiers: { readonly ctrlKey: boolean; readonly metaKey: boolean; readonly shiftKey: boolean }): void {
+		this.selectionCyclePopup?.close();
 		if (this.tool === 'fill') {
 			const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
 			const min: CadPoint = [Math.min(...xs), Math.min(...ys)];
@@ -2294,36 +2310,17 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 
 			if (cycleList.length > 0) {
 				const pickedItem = cycleList[this.cycleIndex];
-				if (pickedItem.kind === 'drafting') {
-					const currentDraftIds = this.editor?.selection.get() ?? [];
-					let newDraftIds: string[];
-					if (mode === 'replace') {
-						newDraftIds = [pickedItem.id];
-					} else if (mode === 'add') {
-						newDraftIds = currentDraftIds.includes(pickedItem.id) ? [...currentDraftIds] : [...currentDraftIds, pickedItem.id];
-					} else { // toggle
-						newDraftIds = currentDraftIds.includes(pickedItem.id)
-							? currentDraftIds.filter(id => id !== pickedItem.id)
-							: [...currentDraftIds, pickedItem.id];
-					}
-					this.editor?.selection.set(newDraftIds);
-					this.select([]);
-				} else {
-					this.editor?.selection.set([]);
-					this.select(combine(this.selected, [{ group: pickedItem.group, id: pickedItem.id }], mode));
-				}
+				this.applyCyclePick(pickedItem, mode);
 
 				if (sysvarCycling === 2 && cycleList.length > 1 && modifiers?.clientX !== undefined && modifiers?.clientY !== undefined) {
 					this.showSelectionCycleMenu(cycleList, modifiers.clientX, modifiers.clientY, mode);
-				} else if (this.cycleMenuShown) {
-					this.contextViewService.hideContextView();
+				} else {
+					this.selectionCyclePopup?.close();
 				}
 				return;
 			}
 
-			if (this.cycleMenuShown) {
-				this.contextViewService.hideContextView();
-			}
+			this.selectionCyclePopup?.close();
 			this.editor?.selection.set([]);
 			this.select([]);
 			return;
@@ -2426,72 +2423,32 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 		this.schedulePreview();
 	}
 
+	private applyCyclePick(
+		item: { kind: 'drafting'; id: string; label: string } | { kind: 'member'; group: MemberGroup; id: string; label: string },
+		mode: 'replace' | 'add' | 'toggle',
+	): void {
+		if (item.kind === 'drafting') {
+			const currentDraftIds = this.editor?.selection.get() ?? [];
+			const newDraftIds = mode === 'replace' ? [item.id]
+				: mode === 'add' ? (currentDraftIds.includes(item.id) ? [...currentDraftIds] : [...currentDraftIds, item.id])
+					: (currentDraftIds.includes(item.id) ? currentDraftIds.filter(id => id !== item.id) : [...currentDraftIds, item.id]);
+			this.editor?.selection.set(newDraftIds);
+			this.select([]);
+		} else {
+			this.editor?.selection.set([]);
+			this.select(combine(this.selected, [{ group: item.group, id: item.id }], mode));
+		}
+	}
+
 	private showSelectionCycleMenu(
 		cycleList: Array<{ kind: 'drafting'; id: string; label: string } | { kind: 'member'; group: MemberGroup; id: string; label: string }>,
 		clientX: number,
 		clientY: number,
 		mode: 'replace' | 'add' | 'toggle',
 	): void {
-		this.cycleMenuShown = true;
-		this.contextViewService.showContextView({
-			getAnchor: () => ({ x: clientX + 12, y: clientY + 12 }),
-			onHide: () => { this.cycleMenuShown = false; },
-			render: (container: HTMLElement) => {
-				const list = document.createElement('div');
-				list.className = 'floor-plan-selection-cycle-list';
-				list.style.padding = '4px 0';
-				list.style.background = 'var(--vscode-menu-background, #252526)';
-				list.style.color = 'var(--vscode-menu-foreground, #cccccc)';
-				list.style.border = '1px solid var(--vscode-menu-border, #454545)';
-				list.style.borderRadius = '3px';
-				list.style.boxShadow = '0 2px 8px rgba(0,0,0,0.3)';
-				list.style.fontSize = '12px';
-				list.style.minWidth = '140px';
-				list.style.cursor = 'pointer';
-
-				cycleList.forEach((item, idx) => {
-					const row = document.createElement('div');
-					row.style.padding = '4px 10px';
-					row.style.whiteSpace = 'nowrap';
-					if (idx === this.cycleIndex) {
-						row.style.background = 'var(--vscode-menu-selectionBackground, #094771)';
-						row.style.color = 'var(--vscode-menu-selectionForeground, #ffffff)';
-						row.style.fontWeight = 'bold';
-					}
-					row.textContent = item.label;
-					row.addEventListener('mouseenter', () => {
-						row.style.background = 'var(--vscode-menu-selectionBackground, #094771)';
-						row.style.color = 'var(--vscode-menu-selectionForeground, #ffffff)';
-					});
-					row.addEventListener('mouseleave', () => {
-						if (idx !== this.cycleIndex) {
-							row.style.background = 'transparent';
-							row.style.color = 'var(--vscode-menu-foreground, #cccccc)';
-						}
-					});
-					row.addEventListener('click', (e) => {
-						e.stopPropagation();
-						this.cycleIndex = idx;
-						if (item.kind === 'drafting') {
-							const currentDraftIds = this.editor?.selection.get() ?? [];
-							const newDraftIds = mode === 'replace' ? [item.id]
-								: mode === 'add' ? (currentDraftIds.includes(item.id) ? currentDraftIds : [...currentDraftIds, item.id])
-								: (currentDraftIds.includes(item.id) ? currentDraftIds.filter(id => id !== item.id) : [...currentDraftIds, item.id]);
-							this.editor?.selection.set(newDraftIds);
-							this.select([]);
-						} else {
-							this.editor?.selection.set([]);
-							this.select(combine(this.selected, [{ group: item.group, id: item.id }], mode));
-						}
-						this.contextViewService.hideContextView();
-					});
-					list.appendChild(row);
-				});
-				container.appendChild(list);
-				return toDisposable(() => {
-					container.textContent = '';
-				});
-			},
+		this.selectionCyclePopup?.show(cycleList, this.cycleIndex, clientX, clientY, (item, idx) => {
+			this.cycleIndex = idx;
+			this.applyCyclePick(item, mode);
 		});
 	}
 
@@ -2778,7 +2735,8 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 		const loose = unsupportedBeams(layout, input.story ?? '').map(id => localize('floorPlan.beamUnsupported', "{0}: nothing supports it (no column, wall or beam at either end).", id));
 		this.plan = { ...plan, warnings: [...outside, ...plan.warnings, ...nearMisses(layout, input.story ?? ''), ...loose] };
 		this.selected = prune(this.selected, this.plan.members);
-		const loads = loadsDrawing(this.loadsFile.read().loads, layout, input.story ?? '', parse(this.objects));
+		// The loads' labels keep clear of the plan's labels already placed (issue #403).
+		const loads = loadsDrawing(this.loadsFile.read().loads, layout, input.story ?? '', parse(this.objects), this.plan.labelBoxes);
 		const presence = presenceDrawing(this.plan.members, this.presenceService.colleagues(input.resource));
 		this.editor.setGenerated(forCanvas({
 			layers: [...this.plan.drawing.layers, ...LOAD_LAYER_SPECS, ...presence.layers],
@@ -3522,6 +3480,85 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 		if (this.input === input) {
 			this.fitPending = true;
 			this.write(newFloorPlan(legacy));
+		}
+	}
+
+	/**
+	 * Grid Systems: adds a rotated orthogonal grid, a radial grid or a single angled line (by two
+	 * points, or a point and an angle) to the floor plan, then opens Grids & Stories, where every
+	 * system's lines are edited. One flow: the type, then its numbers, then the plan draws it.
+	 */
+	async openGridSystems(): Promise<void> {
+		type Kind = 'orthogonal' | 'radial' | 'twoPoints' | 'pointAngle' | 'edit';
+		const items: (IQuickPickItem & { kind: Kind })[] = [
+			{ kind: 'orthogonal', label: localize('gridSys.orthogonal', "Rotated Orthogonal Grid"), detail: localize('gridSys.orthogonalDetail', "X and Y lines at an angle about an origin (a skewed wing of the building).") },
+			{ kind: 'radial', label: localize('gridSys.radial', "Radial Grid"), detail: localize('gridSys.radialDetail', "Rays at angles and rings at radii about a centre (a curved or circular plan).") },
+			{ kind: 'twoPoints', label: localize('gridSys.twoPoints', "Angled Grid Line by Two Points"), detail: localize('gridSys.twoPointsDetail', "One grid line through two points of the plan.") },
+			{ kind: 'pointAngle', label: localize('gridSys.pointAngle', "Angled Grid Line by Point and Angle"), detail: localize('gridSys.pointAngleDetail', "One grid line from a point at an angle.") },
+			{ kind: 'edit', label: localize('gridSys.edit', "Edit Grid Systems..."), detail: localize('gridSys.editDetail', "Open Grids & Stories: every grid system, its type, origin, angle and lines.") },
+		];
+		const picked = await this.quickInputService.pick(items, { placeHolder: localize('gridSys.placeholder', "Add a grid system to the floor plan") });
+		if (!picked) {
+			return;
+		}
+		if (picked.kind === 'edit') {
+			this.openGrids();
+			return;
+		}
+		const numbers = async (prompt: string, value: string, count?: number): Promise<number[] | undefined> => {
+			const text = await this.quickInputService.input({
+				prompt,
+				value,
+				validateInput: async v => {
+					const parts = v.split(',').map(p => Number(p.trim()));
+					return parts.some(p => !Number.isFinite(p)) || (count !== undefined && parts.length !== count) || !v.trim()
+						? (count === 2 ? localize('gridSys.twoNumbers', "Enter two numbers separated by a comma.") : localize('gridSys.numbers', "Enter numbers separated by commas."))
+						: undefined;
+				},
+			});
+			return text === undefined ? undefined : text.split(',').map(p => Number(p.trim()));
+		};
+		const origin = await numbers(picked.kind === 'radial' ? localize('gridSys.centre', "Centre X, Y (mm)") : picked.kind === 'orthogonal' ? localize('gridSys.origin', "Origin X, Y (mm): where the first X and Y lines cross") : localize('gridSys.start', "First point X, Y (mm)"), '0, 0', 2);
+		if (!origin) {
+			return;
+		}
+		const layout = parse(this.planModel) as Record<string, unknown>;
+		const grids = (typeof layout.grids === 'object' && layout.grids !== null ? layout.grids : {}) as Record<string, unknown>;
+		let system: Record<string, unknown> | undefined;
+		const [originX, originY] = origin;
+		if (picked.kind === 'orthogonal') {
+			const angle = await numbers(localize('gridSys.angle', "Angle of the system's X axis (°, anticlockwise from X)"), '30', 1);
+			const xs = angle && await numbers(localize('gridSys.xSpacings', "X bay spacings (mm)"), '6000, 6000');
+			const ys = xs && await numbers(localize('gridSys.ySpacings', "Y bay spacings (mm)"), '5000, 5000');
+			system = angle && xs && ys ? newGridSystem(grids, { kind: 'orthogonal', originX, originY, angle: angle[0], xSpacings: xs, ySpacings: ys }) : undefined;
+		} else if (picked.kind === 'radial') {
+			const rays = await numbers(localize('gridSys.rays', "Ray angles (°, anticlockwise from X)"), '0, 30, 60, 90');
+			const rings = rays && await numbers(localize('gridSys.rings', "Ring radii (mm)"), '6000, 12000');
+			system = rays && rings ? newGridSystem(grids, { kind: 'radial', originX, originY, rayAngles: rays, ringRadii: rings.filter(r => r > 0) }) : undefined;
+		} else if (picked.kind === 'twoPoints') {
+			const end = await numbers(localize('gridSys.end', "Second point X, Y (mm)"), `${originX + 10000}, ${originY + 10000}`, 2);
+			system = end && (end[0] !== originX || end[1] !== originY) ? newGridSystem(grids, { kind: 'lines', originX, originY, x2: end[0], y2: end[1] }) : undefined;
+		} else {
+			const angle = await numbers(localize('gridSys.lineAngle', "Direction of the line (°, anticlockwise from X)"), '45', 1);
+			system = angle ? newGridSystem(grids, { kind: 'lines', originX, originY, lineAngle: angle[0] }) : undefined;
+		}
+		if (!system) {
+			return;
+		}
+		// The shared action (`grid.system.add`, #280): the engine checks the system and adds it,
+		// as the terminal's `saengine grid system add` and the assistant do.
+		const added = system;
+		const done = () => {
+			this.setNotice(localize('gridSys.added', "Grid system {0} added; edit its lines in Grids & Stories.", String(added.id)));
+			this.openGrids();
+		};
+		const outcome = await this.memberAction([{ action: 'grid.system.add', params: added }], undefined, () => {
+			const systems = Array.isArray(grids.systems) ? grids.systems : [];
+			this.write({ ...layout, grids: { ...grids, systems: [...systems, added] } });
+			done();
+		});
+		if (outcome) {
+			done();
 		}
 	}
 

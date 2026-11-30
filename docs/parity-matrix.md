@@ -43,7 +43,7 @@ scope by decision. The gaps and the first verifications to do are tracked on the
 | Feature | ETABS | SAP2000 | STAAD.Pro | SAFE | Robot | SAEngine status | Evidence | Part | Benchmark that would prove it |
 |---|---|---|---|---|---|---|---|---|---|
 | Cartesian grid lines | ✓ | ✓ | ✓ | ✓ | ✓ | Built, untested | python/src/saengine/library/floorplan.py (Grids); workbench/src/vs/workbench/contrib/saengineLibrary/browser/gridsEditor.ts | 5 | Coordinates of an imported published example building, round trip |
-| Skew / cylindrical / non-orthogonal grids | ✓ | ✓ | ✓ | ✓ | ✓ | Missing. Searched angle, radial, cylindr, skew. GridLine has only `position` (floorplan.py:43) | – | 5 | Radial frame statics by hand |
+| Skew / cylindrical / non-orthogonal grids | ✓ | ✓ | ✓ | ✓ | ✓ | Built (#300): `grids.systems` (rotated orthogonal, radial, angled lines) in floorplan.py, one geometry helper (grid_geometry.py, gridGeometry.ts), Floor Plan > Grid Systems..., drawn and snapped; columns turn with their system. New Project wizard makes rotated and radial grids (grid_placement.py); Substructure, MEP plans and FEM elevations show every system; Revit arc grids | python/tests/test_grid_systems.py (30° frame = 0° frame), python/tests/test_grid_wizard.py | 5 | Radial frame statics by hand |
 | Storeys / levels | ✓ | – | ? | – | ✓ | Built, untested | python/src/saengine/library/floorplan.py | 5 | Storey heights against a published example |
 | Typical (similar) floors | ✓ | – | ? | – | ? | Built, untested | `similarTo` in python/src/saengine/library/floorplan.py; workbench/src/vs/workbench/contrib/saengineCad/browser/floorPlanTypical.ts; python/tests/test_floorplan.py | 5 | Typical-floor model gives the same results as the explicit model |
 | Building generator / templates | ✓ | ✓ | ✓ | ✓ | ? | Verified (DX4) | python/src/saengine/verification/cases/beta.py; python/src/saengine/library/generator.py | 5 | Gravity takedown of the generated building by hand |
@@ -74,7 +74,7 @@ scope by decision. The gaps and the first verifications to do are tracked on the
 
 | Feature | ETABS | SAP2000 | STAAD.Pro | SAFE | Robot | SAEngine status | Evidence | Part | Benchmark that would prove it |
 |---|---|---|---|---|---|---|---|---|---|
-| User-defined load patterns / cases | ✓ | ✓ | ✓ | ✓ | ✓ | Partial. The set of cases is fixed; member loads can only be D, SD, L or Lr; the manual says the user does not define cases | python/src/saengine/library/line_loads.py:40; docs/manual/08-fem.md (Load cases) | 2/5 | – (feature gap) |
+| User-defined load patterns / cases | ✓ | ✓ | ✓ | ✓ | ✓ | Built (#301, not walked yet): Project Settings › Load Patterns (id, name, type, self-weight multiplier); member, point and area loads take any pattern; one analysis case per pattern; combinations by type plus a factor table | python/src/saengine/library/load_patterns.py; python/tests/test_load_patterns.py; docs/manual/08-fem.md (Load cases) | 2 | M_mid = 1.2wL²/8 + 1.6PL/4 by hand |
 | Self-weight | ✓ | ✓ | ✓ | ✓ | ✓ | Verified (A1, A2) | python/src/saengine/verification/cases/analysis.py | 8 | wL²/8 and 5wL⁴/384EI |
 | Area loads by occupancy | ✓ | ✓ | ✓ | ✓ | ✓ | Verified (load totals; values of the code table) | python/tests/test_fem_shells.py; python/tests/test_live_loads_combinations.py | 2 | Load total by hand |
 | One-way / two-way slab load to beams | ✓ | ✓ | ✓ | ✓ | ✓ | Verified (AN1) | python/src/saengine/verification/cases/correctness.py; python/tests/test_fem_slab_load_shapes.py; python/src/saengine/fem/slab_load_shapes.py | 8 | 45° tributary area by hand |
@@ -129,7 +129,7 @@ scope by decision. The gaps and the first verifications to do are tracked on the
 | Floor vibration | ? | ? | ? | ? | ? | Built, untested | python/src/saengine/fem/floor_vibration.py | 8 | AISC DG11 example |
 | Floor response spectra | ? | ? | ? | – | ? | Built, untested | python/src/saengine/fem/floor_spectra.py | 8 | Code formula by hand |
 | Wind comfort (top-floor acceleration) | ? | – | ? | – | ? | Built, untested | python/src/saengine/fem/wind_comfort.py | 8 | Hand calculation |
-| Cracked nonlinear slab analysis | ? | – | – | ✓ | ✓ | Missing (planned as `fem.crackedSlabDeflection`) | workbench/src/vs/workbench/contrib/saengineFem/browser/femPlannedFeatures.ts | 8 | Published long-term slab deflection |
+| Cracked nonlinear slab analysis | ? | – | – | ✓ | ✓ | Missing. The long-term cracked deflection of FE slabs scales the linear analysis per design strip (#302); there is no nonlinear reanalysis with cracked shells | python/src/saengine/design/slab_service.py | 8 | Published long-term slab deflection |
 | CFD wind | – | – | – | – | ✓ | Built, untested (optional OpenFOAM) | python/src/saengine/fem/cfd_wind/ | 8 | CAARC standard tall building |
 
 ### 4. Reinforced concrete design
@@ -155,8 +155,8 @@ scope by decision. The gaps and the first verifications to do are tracked on the
 | Two-way coefficient method | – | – | – | – | ? | Verified (DN1) | python/src/saengine/verification/cases/correctness.py | 8 | Code table values |
 | Punching shear (moment transfer, studs, openings) | ✓ | – | add-on | ✓ | ✓ | Verified (D5, DX1) | python/src/saengine/verification/cases/design.py, python/src/saengine/verification/cases/beta.py; python/tests/test_design_punching.py | 8 | Textbook |
 | Beam deflection (Ie, long term) | ? | – | ? | ✓ | ✓ | Verified (DN3) | python/src/saengine/verification/cases/correctness.py; python/tests/test_design_deflection.py | 8 | Branson by hand |
-| Long-term cracked FE slab deflection | ? | – | – | ✓ | ✓ | Missing (planned) | workbench/src/vs/workbench/contrib/saengineFem/browser/femPlannedFeatures.ts | 8 | Published flat-plate long-term deflection |
-| Crack width | – | – | – | ? | ✓ | Partial. Built and checked for a tank wall (DK2); crack widths of FE slabs are planned | python/src/saengine/design/crack_control.py; python/src/saengine/verification/cases/tanks.py | 8 | EN 1992 crack-width example |
+| Long-term cracked FE slab deflection | ? | – | – | ✓ | ✓ | Built, untested (#302; known-answer hand cases only): per design strip, Ie from the bars provided and the code pack's long-term method | python/src/saengine/design/slab_service.py; python/tests/test_slab_service.py | 8 | Published flat-plate long-term deflection |
+| Crack width | – | – | – | ? | ✓ | Partial. Checked for a tank wall (DK2); FE slabs per design strip and shell by the code pack's method (#302), checked by hand cases only; beams and walls not yet | python/src/saengine/design/crack_control.py; python/src/saengine/verification/cases/tanks.py; python/src/saengine/design/slab_service.py; python/tests/test_slab_service.py | 8 | EN 1992 crack-width example |
 | Required reinforcement output | ✓ | ✓ | ✓ | ✓ | ✓ | Verified (DR1–DR5) | python/src/saengine/verification/cases/design_mode.py; python/src/saengine/design/required.py | 8 | Hand calculation |
 | Proposed bar layout | add-on | – | add-on | ✓ | ✓ | Verified (bars proposed in DR1, DR4) | python/src/saengine/design/proposal.py, python/src/saengine/design/bars.py | 8 | Hand bar selection |
 | Stairs | – | – | ? | – | ? | Verified (flight by hand) | python/tests/test_design_stairs.py; python/src/saengine/design/stairs.py | 8 | Textbook stair |
@@ -239,11 +239,11 @@ scope by decision. The gaps and the first verifications to do are tracked on the
 
 | Feature | ETABS | SAP2000 | STAAD.Pro | SAFE | Robot | SAEngine status | Evidence | Part | Benchmark that would prove it |
 |---|---|---|---|---|---|---|---|---|---|
-| ETABS .e2k import | ✓ | ? | ? | ? | – | Built, untested (parser tests only) | python/src/saengine/importers/etabs.py; python/tests/test_import_etabs*.py | 11 | Round trip of verified cases with identical results |
-| ETABS .e2k export | ✓ | – | – | – | – | Built, untested | python/src/saengine/exporters/etabs.py; python/tests/test_export_etabs.py | 11 | Same |
-| SAP2000 .s2k import / export | ✓ | ✓ | ? | ? | ? | Built, untested | python/src/saengine/importers/sap2000.py, python/src/saengine/exporters/s2k.py | 11 | Same |
-| STAAD .std import / export | ✓ | ✓ | ✓ | – | ? | Built, untested | python/src/saengine/importers/staad.py, python/src/saengine/exporters/std.py | 11 | Same |
-| SAFE .f2k | ✓ | ? | – | ✓ | – | Missing. Searched f2k, fdb | – | 11 | – |
+| ETABS .e2k import | ✓ | ? | ? | ? | – | Built; round trip tested | python/src/saengine/importers/etabs.py; python/tests/test_import_etabs*.py; python/tests/test_exchange_round_trip.py (A3, AP3, DQ1: same counts, coordinates, sections, loads; member forces within 0.1 %); python/tests/test_exchange_public_examples.py | 11 | Open the export in a licensed ETABS |
+| ETABS .e2k export | ✓ | – | – | – | – | Built; round trip tested | python/src/saengine/exporters/etabs.py; python/tests/test_export_etabs.py; python/tests/test_exchange_round_trip.py (A3, AP3, DQ1: same counts, coordinates, sections, loads; member forces within 0.1 %) | 11 | Same |
+| SAP2000 .s2k import / export | ✓ | ✓ | ? | ? | ? | Built; round trip tested | python/src/saengine/importers/sap2000.py, python/src/saengine/exporters/s2k.py; python/tests/test_exchange_round_trip.py (A3, AP3, DQ1: same counts, coordinates, sections, loads; member forces within 0.1 %) | 11 | Open the export in a licensed SAP2000 |
+| STAAD .std import / export | ✓ | ✓ | ✓ | – | ? | Built; round trip tested | python/src/saengine/importers/staad.py, python/src/saengine/exporters/std.py; python/tests/test_exchange_round_trip.py (A3, AP3, DQ1: same counts, coordinates, sections, loads; member forces within 0.1 %) | 11 | Open the export in a licensed STAAD.Pro |
+| SAFE .f2k import / export | ✓ | ? | – | ✓ | – | Built; round trip tested (#305); frame/wall tables unverified | python/src/saengine/importers/safe.py, python/src/saengine/exporters/f2k.py; python/tests/test_exchange_f2k.py; python/tests/test_exchange_round_trip.py (A3, AP3, DQ1: same counts, coordinates, sections, loads; member forces within 0.1 %) | 11 | Open the export in a licensed SAFE |
 | Robot .rtd / .str | – | – | – | – | ✓ | Missing. Searched rtd, robot | – | 11 | – |
 | IFC export / import, including rebar | ✓ | ✓ | ? | ? | ✓ | Built, untested | python/src/saengine/library/ifc.py, python/src/saengine/library/architecture_ifc.py, python/src/saengine/library/ifc_rebar.py; python/tests/test_ifc.py | 6 | IFC validation of a sample |
 | DXF / DWG / PDF import as underlay | ✓ | ✓ | ✓ | ✓ | ✓ | Built, untested | python/src/saengine/library/architecture_dxf.py, python/src/saengine/library/dwg.py, python/src/saengine/library/pdf_underlay.py; workbench/src/vs/workbench/contrib/saengineCad/browser/floorPlanUnderlay.ts | 5 | – |
@@ -280,24 +280,23 @@ scope by decision. The gaps and the first verifications to do are tracked on the
 | Status | Rows |
 |---|---|
 | Verified | 76 |
-| Built, untested | 92 |
+| Built, untested | 93 |
 | Partial | 14 |
-| Missing | 8 |
+| Missing | 7 |
 
-The 8 Missing rows are:
+The 7 Missing rows are:
 - non-orthogonal grids
 - user point springs
 - Ritz vectors
 - cracked nonlinear slab analysis
-- long-term cracked FE slab deflection
 - moment end-plate connections
 - SAFE .f2k exchange
 - Robot exchange
 
 **The 15 most important gaps for a practising RC building engineer in Bangladesh, in order:**
-1. **Non-orthogonal grids are missing.** Irregular Dhaka plots need skewed or angled grids.
+1. ~~**Non-orthogonal grids are missing.**~~ Built in #300 (rotated, radial and angled grid systems), including the New Project wizard's rotated and radial grids.
 2. **Load cases cannot be defined by the user.** The case set is fixed, member loads are limited to D/SD/L/Lr, and joint loads are restricted.
-3. **Long-term cracked deflection of FE slabs is missing.** Flat plates are common, and SAFE does this.
+3. **Long-term cracked deflection of FE slabs is built but unverified (#302).** It is checked by hand cases only; it needs a published flat-plate benchmark. SAFE does this.
 4. **P-Delta is unverified** against a closed-form amplification.
 5. **Response spectrum and modal checks cover only single-mass models.** There is no multi-storey CQC or modal-mass benchmark, and Ritz vectors are missing.
 6. **Rigid and semi-rigid diaphragms are unverified.** This includes the torsional response.
@@ -305,11 +304,11 @@ The 8 Missing rows are:
 8. **General member end releases and user point springs are missing.**
 9. **Strong-column/weak-beam and capacity-shear design are unverified.**
 10. **Auto-meshing and FE slab design are unverified on a whole slab.** The only evidence is a cross-check against other solvers.
-11. **ETABS/SAP/STAAD exchange has no result-level round-trip proof.** Consultants swap e2k files.
-12. **SAFE .f2k exchange is missing.**
+11. **ETABS/SAP/STAAD exchange is proved only by SAEngine's own round trips (#305).** The exports are not yet opened in the target programs.
+12. **SAFE .f2k exchange is built (#305), but its frame and wall tables are unverified.** Public SAFE samples hold no frame connectivity tables.
 13. **Retaining and basement wall design is unverified.** Only the earth-pressure coefficients are tested.
 14. **Drawings and schedules are not checked against a hand-detailed sheet.** The only check is the bar bending schedule unit tests.
-15. **Crack widths of FE slabs are planned.** Water-tank walls are covered by DK2.
+15. **Crack widths of FE slabs are built but unverified (#302).** They are checked by hand cases only; water-tank walls are covered by DK2.
 
 **The 10 cheapest high-value verifications to do first:**
 1. **P-Delta:** cantilever column under axial and lateral load, against the closed-form amplification.
@@ -360,7 +359,7 @@ Verification case IDs (such as DM1) are in the `Case(...)` entries of the files 
 | Family editor | ✓ | – | – | Out of scope (decision) | architecture.py docstring ("no family editor"); owner decision (architecture layer plan) | 4 | – |
 | Conceptual massing, in-place elements | ✓ | add-on | – | Verified | python/src/saengine/library/massing.py (ConceptualMass, InPlaceElement, prismoid loft volume, FAR check, IFC proxy); python/tests/test_architecture_r2.py::test_mass_extrusion_floors_gfa_far_and_create_floors, ::test_loft_volume_by_hand_prismoid_formula | 6 | 10-storey extrusion GFA/FAR and prismoid loft volume by hand |
 | Topography surface (DEM, XYZ, DXF contours as a TIN) | ✓ | add-on | – | Built, untested | python/src/saengine/gis/terrain.py; python/tests/test_l11_office_tools.py::test_xyz_reader_skips_headers | 1 | Compare TIN spot heights with survey points |
-| Phases (existing, new, demolished, temporary), bill by phase | ✓ | – | – | Built, untested | python/src/saengine/project/phasing.py; python/tests/test_l11_office_tools.py::test_phase_status_and_bill (unit); docs/engineering-decisions.md "Phasing and design options" | 6 | Hand split of a two-phase toy bill |
+| Phases (existing, new, demolished, temporary), bill by phase | ✓ | – | – | Verified (bill by phase) | python/src/saengine/project/phasing.py; python/tests/test_l11_office_tools.py::test_phase_status_and_bill (unit); python/src/saengine/verification/cases/bim_mep.py DI5 (two-phase bill split by hand); docs/engineering-decisions.md "Phasing and design options" | 6 | Hand split of a two-phase toy bill |
 | Design options | ✓ | – | – | Built, untested | phasing.compare_options over saved versions (python/src/saengine/project/versions.py) | 6 | Two versions with a known concrete difference; check the comparison |
 | Worksets | ✓ | – | – | Out of scope (decision) | architecture.py docstring; part locks replace them (docs/collaboration.md) | Shell | – |
 | Groups and typical floors (copy to storeys) | ✓ | ✓ (blocks) | – | Built, untested | workbench/src/vs/workbench/contrib/saengineCad/browser/floorPlanTypical.ts (+ workbench/src/vs/workbench/contrib/saengineCad/test/browser/floorPlanTypical.test.ts) | 5 | – |
@@ -406,7 +405,7 @@ Verification case IDs (such as DM1) are in the `Case(...)` entries of the files 
 | Layer, linetype, lineweight and text standards (office standard) | ✓ | ✓ | – | Verified | docs/drawings-layers.md, python/src/saengine/drawings/sheets/standards.py; python/tests/test_drawings_cad.py (ISO plot text heights, linetype paper lengths) | 11 | ISO plot text heights and linetype lengths (already present) |
 | Hatches on sheets | ✓ | ✓ | – | Built, untested | layout.py add_hatch; python/tests/test_drawings_cad.py::test_hatch_patterns_plot_at_their_paper_size | 11 | – |
 | PDF set and PNG previews | ✓ | ✓ | – | Built, untested | python/src/saengine/drawings/sheets/render.py (Typst); python/tests/test_drawings_sheets.py::test_drawing_set_sheets_dxf_round_trip_and_pdf | 11 | – |
-| DWG export of sheets | ✓ | ✓ | – | Built, untested | python/src/saengine/library/dwg.py write_dwg (LibreDWG dxf2dwg); only python/tests/test_drawing_revisions.py::test_write_dwg_without_the_writer | 11 | Round trip: write DWG, read back, compare entity counts per layer |
+| DWG export of sheets | ✓ | ✓ | – | Verified (round trip) | python/src/saengine/library/dwg.py write_dwg (LibreDWG dxf2dwg); python/src/saengine/verification/cases/bim_mep.py DI2: every sheet written and read back with the same entities per layer and type (fixed in #299: LibreDWG 0.14 refused rotated MTEXT); without LibreDWG only the copy handed to dxf2dwg is checked | 11 | Open in AutoCAD |
 | Drawing automation (auto-dimension, auto-tag, auto-arrange, label placement) | add-on | add-on | – | Built, untested | python/src/saengine/drawings/automation.py; python/tests/test_drawings_sheets.py::test_labels_keep_off_lines_and_leaders_off_texts | 11 | – |
 
 ### D. CAD drafting
@@ -445,14 +444,14 @@ Verification case IDs (such as DM1) are in the `Case(...)` entries of the files 
 | IFC4 export of the structure (openings, stairs, inclined members) | ✓ | add-on | – | Verified (round trip) | python/src/saengine/library/ifc.py; python/tests/test_ifc.py | 6 | ifcopenshell validate, then open in an independent viewer |
 | IFC4 export of the architecture (IfcWall, IfcDoor, IfcWindow, IfcSpace, IfcCovering) | ✓ | – | – | Verified (round trip) | python/src/saengine/library/architecture_ifc.py; python/tests/test_architecture.py::test_ifc_round_trip | 6 | – |
 | IFC export of MEP (IfcTank, IfcPipeSegment, IfcDuctSegment, IfcCableCarrierSegment) | ✓ | – | ✓ | Built, untested | python/src/saengine/library/ifc.py (around lines 496–729); used in python/tests/test_mep_clash.py and python/tests/test_services_integration.py | 7 | – |
-| IFC import of an architect's model (adopted into architecture.json) | ✓ | – | – | Verified (synthetic round trip) | python/tests/test_architecture.py::test_import_of_an_architects_ifc | 5 | A public Revit- or ArchiCAD-exported IFC sample |
+| IFC import of an architect's model (adopted into architecture.json) | ✓ | – | – | Verified (third-party sample) | python/tests/test_architecture.py::test_import_of_an_architects_ifc; python/src/saengine/verification/cases/bim_mep.py DI1: buildingSMART's Building-Architecture.ifc (IFC2X3, SketchUp, CC BY 4.0) adopted with its Qto wall lengths and widths | 5 | A public Revit- or ArchiCAD-exported IFC sample (none openly licensed found, #299) |
 | Import of MEP consultants' IFC models (discipline detected) | ✓ | – | ✓ | Built, untested | python/src/saengine/mep/ifc_import.py; python/tests/test_mep_clash.py::test_import_ifc_guesses_the_discipline | 7 | – |
 | IFC structural analysis view | ✓ | – | – | Built, untested | python/src/saengine/library/ifc_structural.py (IfcStructuralAnalysisModel, curve/surface members, point supports with IfcBoundaryNodeCondition, load groups/actions, IfcRelAssignsToProduct); python/tests/test_ifc_r9.py::test_structural_analysis_view_two_bay_frame | 11 | Round-trip in structural viewer |
-| IFC2x3 export | ✓ | – | – | Built, untested | python/src/saengine/library/ifc.py (`schema="IFC2X3"` with entity/PredefinedType mappings, ProjectSettings.ifc, export.ifc, CLI `--schema`); python/tests/test_ifc_r9.py::test_ifc2x3_two_bay_frame_counts_and_validates | 6 | Third-party IFC2x3 reader |
+| IFC2x3 export | ✓ | – | – | Verified (schema) | python/src/saengine/library/ifc.py (`schema="IFC2X3"` with entity/PredefinedType mappings, ProjectSettings.ifc, export.ifc, CLI `--schema`); python/tests/test_ifc_r9.py::test_ifc2x3_two_bay_frame_counts_and_validates; python/src/saengine/verification/cases/bim_mep.py DI1 with the EXPRESS rules (IfcStair.ShapeType fixed in #299) | 6 | Third-party IFC2x3 reader |
 | IDS checks | add-on | – | – | Built, untested | python/src/saengine/mep/ids.py; only python/tests/test_mep_coordination.py::test_ids_without_ifctester_says_so | 7 | buildingSMART IDS sample, pass and fail cases |
 | Model diff between revisions | add-on | ✓ (DWG compare) | – | Built, untested | python/src/saengine/library/ifc_diff.py (`diff_ifc`) + python/src/saengine/project/diff.py (`.ifc` revision diff JSON & colour-coded summary); python/tests/test_ifc_r9.py::test_ifc_diff_self_is_empty_and_moved_beam_reported | Shell | – |
 | BCF 3.0 and 2.1 export and import | add-on | – | add-on | Verified (round trip) | python/src/saengine/mep/bcf.py; python/tests/test_mep_coordination.py::test_bcf_round_trip, ::test_bcf_import_updates_and_adds, ::test_bcf_statuses_of_other_tools | 7 | A BCF file from another tool |
-| Multi-model clash detection (hard and clearance) and issue workflow | ✓ (interference check); add-on (Navisworks) | – | add-on | Built, untested | python/src/saengine/mep/coordination.py, python/src/saengine/mep/clash.py; python/tests/test_mep_coordination.py (unit tests on synthetic geometry) | 7 | Boxes with known overlap and clearance, worked by hand |
+| Multi-model clash detection (hard and clearance) and issue workflow | ✓ (interference check); add-on (Navisworks) | – | add-on | Verified (benchmark) | python/src/saengine/mep/coordination.py, python/src/saengine/mep/clash.py; python/tests/test_mep_coordination.py; python/src/saengine/verification/cases/bim_mep.py DI3: a pipe through a beam (300 mm overlap) and a duct 50 mm off a beam (100 mm clearance), then BCF 3.0 out and in | 7 | – |
 | Revit link (structural exchange file, preview, apply) | ✓ | – | – | Partial | python/src/saengine/exporters/revit_link.py; python/tests/test_revit_link.py; revit-addin/ (MIT Revit 2027 add-in, `SAEngine.RevitLink.Core` builds on .NET 8; `SAEngine.RevitLink` untested in live Revit) | 11 | Round trip through the add-in in Revit |
 | Native RVT or RFA read and write | ✓ | – | ? | Out of scope (decision) | Owner decision: AGPL must not link RevitAPI.dll; add-in later (architecture layer plan) | 11 | – |
 | Analysis exchange (SAF, CIS/2, SDNF, .s2k, .std, .e2k) | add-on | – | – | Partial | python/src/saengine/exporters/*; python/tests/test_exchange_exports.py (SAEngine reads back its own files only); docs/exchange.md "Not verified" | 11 | Open in the target program or a format validator |
@@ -463,7 +462,7 @@ Verification case IDs (such as DM1) are in the `Case(...)` entries of the files 
 
 | Feature | Revit | AutoCAD | Typical MEP tools | SAEngine status | Evidence | Part | Benchmark that would prove it |
 |---|---|---|---|---|---|---|---|
-| Cooling load calculation | ✓ | – | ✓ | Verified (per-room & per-storey fallback; EnergyPlus optional) | Room-by-room and per-storey CLTD/CLF-style fallback and EnergyPlus epJSON; python/src/saengine/verification/cases/hvac_loads.py DH1, DH2, AH1 (AH1 needs EnergyPlus); python/tests/test_hvac_r6.py; python/src/saengine/hvac/geometry.py, gains.py, fallback.py, energyplus.py, report.py | 7 | ASHRAE-style worked load example for a single room |
+| Cooling load calculation | ✓ | – | ✓ | Verified (per-room & per-storey fallback; EnergyPlus optional) | Room-by-room and per-storey CLTD/CLF-style fallback and EnergyPlus epJSON; python/src/saengine/verification/cases/hvac_loads.py DH1, DH2, AH1 (AH1 needs EnergyPlus); python/tests/test_hvac_r6.py; python/src/saengine/hvac/geometry.py, gains.py, fallback.py, energyplus.py, report.py; python/src/saengine/verification/cases/bim_mep.py DI6 against NPTEL's one-room worked example (the components computed alike; the whole room 1.40 times the example's, on the safe side) | 7 | – |
 | Heating load | ✓ | – | ✓ | Verified (fallback; EnergyPlus setpoint & winter day) | Envelope conduction + infiltration + outdoor air in python/src/saengine/hvac/fallback.py, winter design DB & infiltration in code pack hvac.json, heating setpoint & WinterDesignDay in python/src/saengine/hvac/energyplus.py; hand-checked in python/tests/test_hvac_r6.py | 7 | Hand envelope + infiltration calculation for one room |
 | Ventilation and outdoor-air load | ✓ | – | ✓ | Verified | python/src/saengine/verification/cases/hvac_loads.py DH1 | 7 | – |
 | Supply airflow and duct sizing (equal friction) | ✓ | – | ✓ | Verified | python/src/saengine/hvac/air.py; python/src/saengine/verification/cases/hvac_air.py DA1 | 7 | – |
@@ -483,7 +482,7 @@ Verification case IDs (such as DM1) are in the `Case(...)` entries of the files 
 | Branch pipe routing through rooms, beam crossings | ✓ | – | ✓ | Built, untested | python/src/saengine/plumbing/branches.py, python/src/saengine/mep/routing.py; python/tests/test_mep_rooms.py::test_branch_runs_and_the_beams_they_cross | 7 | – |
 | Gas and medical gas | ✓ | – | ✓ | Verified | python/src/saengine/plumbing/gas.py (natural gas / LPG diversity, Pole's formula, meter checks, medical gas outlets & pipes); python/tests/test_r7_revit_mep.py::test_gas_pipe_sizing_by_hand, ::test_lpg_basement_check_and_medical_gas | 7 | – |
 | Sprinkler layout and pipe schedule | ✓ | – | ✓ | Verified | python/src/saengine/fire/sprinklers.py (room grid head placement, RoomGraph branch/cross-main routing, pipe schedule); python/src/saengine/fire/network.py (placed_sprinkler_network); python/tests/test_r7_revit_mep.py::test_sprinkler_room_grid_by_hand, ::test_sprinkler_placed_network_routing_and_hydraulics | 7 | – |
-| Sprinkler hydraulic calculation | add-on | – | ✓ | Verified, with a caveat | python/src/saengine/fire/network.py (EPANET); python/src/saengine/verification/cases/fire.py DF3, DF4; the NFPA design area and density are marked "from memory, to be checked" | 7 | Published sprinkler hydraulic worked example |
+| Sprinkler hydraulic calculation | add-on | – | ✓ | Verified, with a caveat | python/src/saengine/fire/network.py (EPANET); python/src/saengine/verification/cases/fire.py DF3, DF4; the NFPA design area, density and hose allowance checked against secondary sources quoting NFPA 13 (2022) (#299), not the printed standard | 7 | Published sprinkler hydraulic worked example |
 | Standpipes, fire pump, fire-water reservoir | add-on | – | ✓ | Verified | python/src/saengine/fire/supply.py, network.py; python/src/saengine/verification/cases/fire.py DF1, DF2 | 7 | – |
 | Fire alarm and detection | ✓ | – | ✓ | Verified | python/src/saengine/fire/alarm.py (smoke/heat detector grid per room, MCPs at exits, sounders, panel, battery Ah calculation); python/tests/test_r7_revit_mep.py::test_fire_alarm_battery_by_hand, ::test_fire_alarm_device_layout | 7 | – |
 | Connected load and maximum demand | ✓ | – | ✓ | Verified | Per storey from unit load densities; python/src/saengine/electrical/demand.py; python/src/saengine/verification/cases/electrical.py DE1 | 7 | – |
@@ -494,7 +493,7 @@ Verification case IDs (such as DM1) are in the `Case(...)` entries of the files 
 | Transformer, standby generator and fuel, UPS, room checks | – | – | ✓ | Verified | python/src/saengine/electrical/supply.py, rooms.py; python/src/saengine/verification/cases/electrical.py DE1, DE2 | 7 | – |
 | Lighting design (lux levels, luminaire layout) | add-on | – | ✓ | Verified | python/src/saengine/electrical/lighting.py (lumen method, UF table, luminaire library, grid layout, HVAC/electrical feedback); python/tests/test_r7_revit_mep.py::test_lumen_method_office_by_hand | 7 | Lumen-method hand calculation |
 | Lightning protection and earthing | – | – | ✓ | Verified | python/src/saengine/electrical/lightning.py; python/src/saengine/verification/cases/electrical.py DE4 | 7 | – |
-| Cable trays: fill and openings | ✓ | – | ✓ | Verified (openings) | risers.py; python/src/saengine/verification/cases/electrical.py DE3; the 40 % tray fill is marked "from memory" | 7 | – |
+| Cable trays: fill and openings | ✓ | – | ✓ | Verified (openings) | risers.py; python/src/saengine/verification/cases/electrical.py DE3; the 40 % tray fill could not be traced to a standard (#299) and stays marked "to be checked" | 7 | – |
 | MEP equipment loads on the structure (SD and F cases) | – | – | – | Verified | python/src/saengine/mep/loads.py; python/src/saengine/verification/cases/mep.py DM1; python/src/saengine/verification/cases/tanks.py DK3 | 7 | – |
 | Sleeves and web openings in beams (checks) | add-on | – | – | Verified | python/src/saengine/mep/openings.py, python/src/saengine/hvac/openings.py; python/src/saengine/verification/cases/mep.py DM2, AM1; python/src/saengine/verification/cases/hvac_air.py DA3 | 7 | – |
 | Slab openings near columns (punching perimeter) | – | – | – | Verified | python/src/saengine/verification/cases/mep.py DM3 | 7 | – |
@@ -506,7 +505,7 @@ Verification case IDs (such as DM1) are in the `Case(...)` entries of the files 
 
 | Feature | Revit | AutoCAD | Typical MEP tools | SAEngine status | Evidence | Part | Benchmark that would prove it |
 |---|---|---|---|---|---|---|---|
-| Concrete, formwork and excavation from the model | ✓ | ✓ (data extraction) | – | Built, untested | python/src/saengine/boq/quantities.py; python/tests/test_boq.py (unit, no hand values) | 10 | Hand take-off of a two-bay sample frame |
+| Concrete, formwork and excavation from the model | ✓ | ✓ (data extraction) | – | Verified | python/src/saengine/boq/quantities.py; python/tests/test_boq.py; python/src/saengine/verification/cases/bim_mep.py DI4 (hand take-off of a two-bay frame on footings) | 10 | – |
 | Rebar quantities from the detailed bars (agree with the BBS) | ✓ | – | – | Built, untested | python/src/saengine/boq/schedule.py; python/tests/test_boq.py::test_the_bill_takes_the_detailed_bars | 10 | – |
 | Cement (kg and bags), sand and stone (cft) from mixes | – | – | – | Verified | python/tests/test_boq_materials.py (by hand) | 10 | – |
 | Brickwork, plaster, finishes, doors and windows | ✓ | – | – | Verified | python/src/saengine/boq/architecture.py; python/tests/test_architecture_loads.py, python/tests/test_architecture_extras.py::test_boq_of_the_extras_by_hand | 10 | – |
@@ -543,12 +542,12 @@ Verification case IDs (such as DM1) are in the `Case(...)` entries of the files 
 
 ### Summary
 
-**Counts (158 rows; CAD drafting rows updated 19 November 2026 after the CAD parity and AutoCAD-gaps rounds):**
+**Counts (158 rows; CAD drafting rows updated 19 November 2026 after the CAD parity and AutoCAD-gaps rounds; BIM and MEP depth tests of #299, 27 November 2026):**
 
 | Status | Rows |
 |---|---|
-| Verified | 78 |
-| Built, untested | 68 |
+| Verified | 83 |
+| Built, untested | 63 |
 | Partial | 6 |
 | Missing | 0 |
 | Out of scope (decision) | 6 |
@@ -565,18 +564,18 @@ Verification is concentrated where the structure meets MEP (equipment loads, sle
 **12 most important gaps for a Bangladeshi structural engineer coordinating architecture and MEP:**
 1. **Electrical circuits (now built and unit-verified in R5, pack tables to be checked).** Distribution-board schedules, circuiting, cable sizing with derating, voltage drop and short-circuit checks are implemented in `saengine/electrical/` with IEC 60364 / IEC 60909 data in `bnbc2020/data/electrical.json` (marked "to be checked" against printed editions); workbench UI controls for editing circuits are not yet added.
 2. **Revit round trip.** The Revit link has no add-in in the repo, so it cannot work end to end.
-3. **No third-party IFC tested.** IFC4 and IFC2x3 outputs validate with `ifcopenshell.validate`, though they are tested only on SAEngine's own synthetic files rather than third-party viewers.
+3. **Third-party IFC.** IFC4 and IFC2x3 outputs validate with `ifcopenshell.validate` (EXPRESS rules included, DI1), and a third-party sample (buildingSMART, SketchUp-exported) is adopted (DI1); no Revit- or ArchiCAD-exported sample and no third-party viewer has been tried.
 4. **3D view app walks.** Section box, single section planes, 3D measure with snapping, and temporary/permanent hide/isolate were added in `@saengine/fem-viewer` and the workbench 3D viewers (R3 parity, November 2026, math unit-tested), but have not yet been walked end-to-end in the desktop app.
 5. **Ceiling void.** There are no ceiling elements, so duct and tray clearance under false ceilings cannot be checked.
 6. **Cooling loads per storey only.** The zone-per-storey model makes duct sizes, and so the beam openings, coarse.
-7. **Clash detection has no benchmark** against hand-placed cases.
-8. **Sprinkler inputs unconfirmed.** The design area and density, and the 40 % tray fill, are marked "from memory, to be checked".
+7. **Clash detection benchmarked** (DI3, #299): one hard and one clearance clash placed by hand, then BCF out and in.
+8. **Sprinkler inputs checked, tray fill not.** The NFPA 13 design areas and densities agree with secondary sources quoting the 2022 edition (#299); the 40 % tray fill could not be traced to a standard and stays marked "to be checked".
 9. **Bengali text and app walks in the CAD editor.** The floor plan's CAD editor now covers AutoCAD 2D drafting (CAD parity and AutoCAD-gaps rounds, November 2026), but Bengali text shaping is still incomplete, and lasso, cycling, block editing and constraints have not yet been walked in the app.
 10. **Schedules and views.** There are no user-defined schedules, callouts, legends or keynotes, so non-standard submissions need manual CAD work.
-11. **Sheet DWG export is untested** (LibreDWG dxf2dwg). Bangladeshi consultants usually exchange DWG.
+11. **Sheet DWG export round-trips** (DI2, #299, after a fix for LibreDWG 0.14 refusing rotated MTEXT); not yet opened in AutoCAD. Bangladeshi consultants usually exchange DWG.
 12. **Duct pressure.** There is no fan static pressure or duct pressure drop, so AHU and fan selection (and so plant weights) rest on typical values.
 
-**8 cheapest high-value verifications to do first:**
+**8 cheapest high-value verifications to do first** (all done in #299, 27 November 2026: cases DI1-DI6 of the verification pack and the checked sources of DF3 and DE3; see docs/verification/README.md):
 1. **Run the existing verification pack** (`python -m saengine.verification --fast` from `python/`) and record the results of DM1–3, AM1, DB1–5, DW1–3, AK1, DK1–3, DF1–4, DE1–4, DA1–3 and DH1–2. No new code is needed.
 2. **Validate the sample project's IFC.** Run ifcopenshell validate on the exported IFC and import one public Revit- or ArchiCAD-exported IFC sample through the architect-IFC adopt path.
 3. **DWG round trip.** Write sheets with write_dwg, read them back with dwg2dxf, and compare entity counts per layer. The fixture tooling is already in python/tests/test_dwg.py.

@@ -29,9 +29,17 @@ export function modelViewPart(kind: ModelViewKind, project: Pick<ISaengineProjec
 /** Bumped when the layout a project opens on changes, so it is set up once more for everyone. */
 export const MODEL_LAYOUT_VERSION = 1;
 
+/** Below this window height [px], the Tables panel starts closed on first open so editors keep room. */
+export const MIN_TABLES_WINDOW_HEIGHT = 900;
+
 /** Whether the model layout (Properties on the right, Tables below) still has to be set up for a profile at `stored`. */
 export function needsModelLayout(stored: number): boolean {
 	return stored < MODEL_LAYOUT_VERSION;
+}
+
+/** Whether the Tables panel opens automatically on first project open for `windowHeight` [px]. */
+export function shouldOpenTablesInitially(windowHeight: number): boolean {
+	return windowHeight >= MIN_TABLES_WINDOW_HEIGHT;
 }
 
 // ───────────────────────────── Properties panel ─────────────────────────────
@@ -64,8 +72,8 @@ export interface ISaengineTableDescriptor {
 	readonly label: () => string;
 	/** Tabs are ordered by it, lowest first. */
 	readonly order: number;
-	/** Whether the open project has this table (a special structure has no floor plan); default: yes. */
-	readonly when?: (project: ISaengineProject) => boolean;
+	/** Whether this table applies to `project` and `activePartId` (default: yes). */
+	readonly when?: (project: ISaengineProject, activePartId: string | undefined) => boolean;
 	/** Creates the table into `container` (shown in the tab, filling it). */
 	create(container: HTMLElement, instantiationService: IInstantiationService): ISaengineTable;
 }
@@ -91,9 +99,14 @@ export class SaengineTableRegistry extends Disposable {
 		});
 	}
 
-	/** The tables of `project`, in order (none without a project). */
-	tablesOf(project: ISaengineProject | undefined): readonly ISaengineTableDescriptor[] {
-		return project ? this.descriptors.filter(d => !d.when || d.when(project)) : [];
+	/** Whether a table with `id` is registered (even if `when` hides it for the active part). */
+	has(id: string): boolean {
+		return this.descriptors.some(d => d.id === id);
+	}
+
+	/** The tables of `project` for `activePartId`, in order (none without a project). */
+	tablesOf(project: ISaengineProject | undefined, activePartId?: string): readonly ISaengineTableDescriptor[] {
+		return project ? this.descriptors.filter(d => !d.when || d.when(project, activePartId)) : [];
 	}
 }
 

@@ -32,11 +32,26 @@ import numpy as np
 from saengine.fem.story_response import _finite
 
 CACHE_FILE = "column-interaction.json"
-CACHE_SCHEMA = "saengine.columnInteraction/1"
+CACHE_SCHEMA = "saengine.columnInteraction/2"
 #: Axial forces the P-M curves are sampled at, from pure tension to φPn,max.
 CURVE_POINTS = 41
 
 _lock = threading.Lock()
+#: The interaction surfaces of the run's column types, by type (one run at a time): a member
+#: window asked for column after column reuses its type's surface.
+_SURFACES: dict[str, dict[str, Any]] = {}
+INTERACTION_NOTE = (
+    "φ-factored capacities (the code pack's concrete design); "
+    "slender columns' demands carry their magnified moments."
+)
+NOT_DESIGNED_NOTE = "Not designed: run the design checks (Run All) to see the interaction diagrams."
+
+
+def _surfaces_of(stamp: str) -> dict[str, Any]:
+    if stamp not in _SURFACES:
+        _SURFACES.clear()
+        _SURFACES[stamp] = {}
+    return _SURFACES[stamp]
 
 
 def member_of(name: str) -> str:
@@ -341,14 +356,19 @@ def _diagram(section: Any, surface: Any, points: list[tuple]) -> dict[str, Any]:
     pus = np.linspace(-section.phi_tension, section.phi_pn_max, CURVE_POINTS)
     curves = {}
     for name, angle in (("x", 0.0), ("y", math.pi / 2)):
-        curves[name] = [
-            [float(pu / 1e3), float(surface.moment_capacity(float(pu), angle) / 1e6)] for pu in pus
-        ]
+        # #408: all the curve's capacities on arrays (moment_capacity one at a time took a
+        # second a column).
+        capacities = surface.capacities(pus, np.full(len(pus), angle))
+        curves[name] = [[float(pu / 1e3), float(m / 1e6)] for pu, m in zip(pus, capacities)]
     governing = None
-    for pu, mx, my, combination, where in points:
-        result = surface.check(pu, abs(mx), abs(my))
-        if governing is None or result.utilisation > governing[0]:
-            governing = (result.utilisation, pu, combination, where)
+    if points:
+        # The utilisation of every demand on arrays (as the design checks work them out), the
+        # first of the largest governing, as the per-point checks took it.
+        demands = np.array([[pu, abs(mx), abs(my)] for pu, mx, my, _, _ in points], dtype=float)
+        ratios = surface.utilisations(demands)
+        k = int(np.argmax(ratios))
+        _, _, _, combination, where = points[k]
+        governing = (float(ratios[k]), points[k][0], combination, where)
     contour = None
     if governing is not None:
         ring = surface.contour(governing[1])
@@ -385,6 +405,10 @@ def column_interaction(
     from saengine.rpc import jobs
 
     out_dir, project_path = Path(out_dir), Path(project_path)
+    # #408: without the design step's report there is nothing to draw: answered at once, not
+    # after gathering (designing) every member of the building.
+    if not (out_dir / design_mode.REPORT_FILE).is_file():
+        return {"columns": {}, "notDesigned": True, "notes": [NOT_DESIGNED_NOTE]}
     cache = out_dir / CACHE_FILE
     if not _lock.acquire(blocking=False):
         jobs.note("Waiting for the interaction diagrams another request is working out")
@@ -396,41 +420,45 @@ def column_interaction(
         except (OSError, ValueError):
             cached = None
         if not cached or cached.get("schema") != CACHE_SCHEMA or cached.get("stamp") != stamp:
+            cached = {"schema": CACHE_SCHEMA, "stamp": stamp, "columns": {}, "complete": False,
+                      "notes": [INTERACTION_NOTE]}  # fmt: skip
+        known = cached["columns"]
+        # #408: the column asked for only (the member window asks for one); all of them only
+        # when no member is named. Kept in the run's cache file as they are worked out.
+        wanted = (
+            (member not in known and not cached.get("complete"))
+            if member is not None
+            else not cached.get("complete")
+        )
+        if wanted:
             # Run All's design step's checks while they are current (design_mode.gathered).
             gathered = design_mode.gathered(out_dir, project_path, substructure=False)
-            surfaces: dict[str, Any] = {}
-            columns: dict[str, Any] = {}
             entries = [
                 e
                 for e in gathered.collect.get("members", [])
-                if e.get("kind") == "column" and e.get("points")
+                if e.get("kind") == "column"
+                and e.get("points")
+                and (member is None or e.get("id") == member)
+                and e["id"] not in known
             ]
+            surfaces = _surfaces_of(stamp)
             # The capacities read the pack's factors: recorded for the stamps (design_mode).
             with design_mode.recording(out_dir):
                 for k, entry in enumerate(entries):
-                    if k % 20 == 0:
+                    if k % 20 == 0 and len(entries) > 1:
                         jobs.note(f"Interaction diagrams: column {k + 1} of {len(entries)}")
                     type_id = entry["type"]
                     if type_id not in surfaces:
                         surfaces[type_id] = InteractionSurface(entry["section"])
-                    columns[entry["id"]] = {
-                        "type": type_id,
-                        "assumedBars": type_id in gathered.assumed,
-                        **_diagram(entry["section"], surfaces[type_id], entry["points"]),
-                    }
-            cached = _finite(
-                {
-                    "schema": CACHE_SCHEMA,
-                    "stamp": stamp,
-                    "columns": columns,
-                    "notes": [
-                        (
-                            "φ-factored capacities (the code pack's concrete design); "
-                            "slender columns' demands carry their magnified moments."
-                        )
-                    ],
-                }
-            )
+                    known[entry["id"]] = _finite(
+                        {
+                            "type": type_id,
+                            "assumedBars": type_id in gathered.assumed,
+                            **_diagram(entry["section"], surfaces[type_id], entry["points"]),
+                        }
+                    )
+            if member is None:
+                cached["complete"] = True
             try:
                 cache.write_text(json.dumps(cached), encoding="utf-8")
             except OSError:

@@ -82,8 +82,10 @@ def spec(system: str, storeys: int) -> dict[str, Any]:
         "footing": "mat",
         "location": "dhaka",
         "occupancy": "residential",
-        # The template bars: without bars the design step checks nothing (Design mode would
-        # propose them first), and the checks of every member are the work to measure.
+        # The template bars, then Design Reinforcement's bars over them (the ``propose`` step
+        # before ``design``, #409): the placeholders alone failed every member (0 of 630 at 10
+        # storeys); types the proposal leaves out (too small for their demand) keep them, so
+        # every member is still checked (588 of 630 pass at 10 storeys).
         "reinforcement": True,
     }
 
@@ -359,6 +361,53 @@ def generate(case: str, folder: Path, profiles: Path | None, trace: bool) -> tup
     return Path(result["root"]), record
 
 
+def propose_bars(
+    root: Path,
+    profiles: Path | None,
+    trace: bool,
+    log: Any,
+    records: list[dict[str, Any]],
+    save: Any,
+) -> None:
+    """Design Reinforcement before the design step (#409), as an engineer does on a new
+    building: the bars proposed from the analysis (``saengine.design.design_proposal``, its
+    default "keep shared types") applied to the part files (``saengine.design.apply_proposal``,
+    pure), measured as the record ``propose``. Run All itself never writes bars; this is the
+    engineer's Apply. Skipped when the analysis has not run."""
+    from saengine.codes import context as code_context
+    from saengine.design import apply_proposal, design_proposal
+
+    model = root / "08 FEM" / "model.osmodel"
+    out = model.parent / "model.results"
+    if not (out / "manifest.json").exists():
+        return
+    objects, bim = root / "04 Objects" / "objects.json", root / "06 BIM" / "bim.json"
+    log("  step propose (Design Reinforcement, Apply) ...")
+
+    def call() -> Any:
+        with code_context.project(root):
+            proposal = json.loads(
+                json.dumps(design_proposal(str(out), str(model), None), default=str)
+            )
+        applied = apply_proposal(
+            objects.read_text(encoding="utf-8"),
+            bim.read_text(encoding="utf-8") if bim.exists() else "{}",
+            proposal,
+        )
+        objects.write_text(applied["objectsText"], encoding="utf-8")
+        if bim.exists():
+            bim.write_text(applied["bimText"], encoding="utf-8")
+        return applied["changes"]
+
+    changes, record = measure("propose", call, profiles, trace, root)
+    record.update(step="propose", status="ok" if changes is not None else "failed",
+                  message=f"{len(changes or [])} changes applied")  # fmt: skip
+    records.append(record)
+    save()
+    log(f"    {record['status']} {record['seconds']:.1f} s, peak {record.get('peakTotalRssMB')} MB: "
+        f"{record['message']}")  # fmt: skip
+
+
 def run_steps(
     root: Path,
     steps: list[str],
@@ -375,6 +424,8 @@ def run_steps(
     from saengine.pipeline.run_all import run_all
 
     for step in steps:
+        if step == "design":
+            propose_bars(root, profiles, trace, log, records, save)
         log(f"  step {step} ...")
         project = open_project(root)  # each step reads the files afresh, as a new run would
 
@@ -412,6 +463,7 @@ def _plain(value: Any) -> Any:
 def payloads(root: Path, profiles: Path | None, trace: bool, log: Any) -> list[dict[str, Any]]:
     """The backend calls the workbench makes to show a finished run, each timed with the size of
     its JSON answer (and the time ``json.dumps`` takes, as the RPC server serialises it)."""
+    from saengine.fem import result_tables
     from saengine.rpc import handlers as H
 
     model = root / "08 FEM" / "model.osmodel"
@@ -419,13 +471,27 @@ def payloads(root: Path, profiles: Path | None, trace: bool, log: Any) -> list[d
     if not (out / "manifest.json").exists():
         return []
     project, folder = str(model), str(out)
+    member = _first_member(model)
+
+    def first_table() -> Any:
+        # The tables panel (#408): the index, then the one table shown, as the workbench asks
+        # (fem/tableIndex, fem/table). results/tables (every table of every case at once) has
+        # no caller in the workbench.
+        index = result_tables.table_index(folder, project)
+        for item in index.get("results", []):
+            for table in item.get("tables", []):
+                return result_tables.result_table(folder, project, item["key"], table["id"])
+        return None
+
     calls: list[tuple[str, Any]] = [
         ("results/list", lambda: H.result_list(folder, project)),
-        ("results/tables", lambda: H.results_tables(folder, project)),
+        ("fem/tableIndex", lambda: result_tables.table_index(folder, project)),
+        ("fem/table (the first)", first_table),
         ("fem/storyResponse", lambda: H.story_response(folder, project)),
         ("fem/seismicDesign", lambda: H.seismic_design(folder, project)),
         ("fem/secondOrder", lambda: H.second_order_summary(folder, project)),
-        ("fem/columnInteraction", lambda: H.column_interaction(folder, project, None)),
+        # The member window asks for its own column only (#408).
+        ("fem/columnInteraction", lambda: H.column_interaction(folder, project, member)),
         ("design/required", lambda: H.design_required(folder, project)),
         ("drawings/list", lambda: H.drawings_list(str(root))),
     ]
@@ -464,7 +530,6 @@ def payloads(root: Path, profiles: Path | None, trace: bool, log: Any) -> list[d
         )
         log(f"  results/view x{len(views)}: {records[-1]['seconds']:.1f} s")
     # A member's detail window: the first column of the model.
-    member = _first_member(model)
     if member:
         _, record = _payload(
             "fem/memberForces", lambda: H.member_forces(folder, project, member), profiles, trace
@@ -501,9 +566,15 @@ def _first_member(model: Path) -> str | None:
         data = json.loads(model.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+    # The member window asks for a column by its member id: the derived elements' name
+    # ("C-A1-L1" in the buildings made here; #408, the first column, not a beam).
     for element in data.get("elements") or []:
-        member = element.get("member") or (element.get("meta") or {}).get("member")
-        if member:
+        member = (
+            element.get("member")
+            or (element.get("meta") or {}).get("member")
+            or element.get("name")
+        )
+        if member and str(member).startswith("C"):
             return str(member)
     return None
 

@@ -355,6 +355,35 @@ async function activeArchitectureEditor(accessor: ServicesAccessor): Promise<Arc
 	return editorService.activeEditorPane instanceof ArchitectureEditor ? editorService.activeEditorPane : undefined;
 }
 
+function registerPlanAction(
+	id: string,
+	title: ReturnType<typeof localize2>,
+	icon: ThemeIcon,
+	runWithEditor: (editor: FloorPlanEditor) => Promise<void> | void,
+	menu?: { readonly id: MenuId; readonly group: string; readonly order: number },
+): void {
+	registerAction2(class extends Action2 {
+		constructor() {
+			super({
+				id,
+				title,
+				category: localize2('floorPlan.category', "Floor Plan"),
+				icon,
+				f1: false,
+				precondition: projectOpen,
+				...(menu ? { menu } : {}),
+			});
+		}
+
+		override async run(accessor: ServicesAccessor): Promise<void> {
+			const editor = await activeFloorPlanEditor(accessor);
+			if (editor) {
+				await runWithEditor(editor);
+			}
+		}
+	});
+}
+
 function registerPlanCommand(
 	id: string,
 	title: ReturnType<typeof localize2>,
@@ -366,26 +395,7 @@ function registerPlanCommand(
 	size: RibbonButtonSize | undefined,
 	runWithEditor: (editor: FloorPlanEditor) => Promise<void> | void,
 ): void {
-	registerAction2(class extends Action2 {
-		constructor() {
-			super({
-				id,
-				title,
-				category: localize2('floorPlan.category', "Floor Plan"),
-				icon,
-				f1: false,
-				precondition: projectOpen,
-				menu: { id: menuId, group, order },
-			});
-		}
-
-		override async run(accessor: ServicesAccessor): Promise<void> {
-			const editor = await activeFloorPlanEditor(accessor);
-			if (editor) {
-				await runWithEditor(editor);
-			}
-		}
-	});
+	registerPlanAction(id, title, icon, runWithEditor, { id: menuId, group, order });
 	if (size) {
 		registerRibbonItemHint(id, { size, label: shortLabel }, menuId);
 	}
@@ -411,6 +421,7 @@ for (const [order, tool, title, shortLabel, icon] of [
 ] as readonly [number, FloorPlanTool, ReturnType<typeof localize2>, string, ThemeIcon][]) {
 	registerPlanCommand(`saengine.floorPlan.tool.${tool}`, title, shortLabel, icon, RibbonMenus.Plan, '2_Edit', order, 'small', e => e.selectTool(tool));
 }
+registerPlanCommand('saengine.floorPlan.gridSystems', localize2('plan.rib.gridSystemsTitle', "Grid Systems..."), localize('plan.rib.gridSystems', "Grid Systems..."), Codicon.compass, RibbonMenus.Plan, '2_Edit', 5, 'large', e => e.openGridSystems());
 registerPlanCommand('saengine.floorPlan.typicalFloors', localize2('plan.rib.typicalTitle', "Configure Typical Floors"), localize('plan.rib.typical', "Typical Floors"), Codicon.layers, RibbonMenus.Plan, '2_Edit', 4, 'large', e => e.openTypicalFloors());
 
 const FloorPlanConvertSubmenu = MenuId.for('saengine.ribbon.plan.convert');
@@ -428,6 +439,9 @@ registerPlanCommand('saengine.floorPlan.convert.slab', localize2('plan.rib.convS
 
 registerPlanCommand('saengine.floorPlan.loads.line', localize2('plan.rib.lineLoadTitle', "Add Line Load on Selected Beams"), localize('plan.rib.lineLoad', "Line Load"), Codicon.arrowDown, RibbonMenus.Plan, '3_Loads', 1, 'small', e => e.openMemberLineLoad());
 registerPlanCommand('saengine.floorPlan.loads.point', localize2('plan.rib.pointLoadTitle', "Add Point Load on Selected Member"), localize('plan.rib.pointLoad', "Point Load"), Codicon.arrowSmallDown, RibbonMenus.Plan, '3_Loads', 2, 'small', e => e.openMemberPointLoad());
+registerPlanAction('saengine.floorPlan.loads.beam', localize2('plan.rib.beamLoadTitle', "Add Beam Load on Selected Beams"), Codicon.symbolStructure, e => e.openMemberLineLoad());
+registerPlanAction('saengine.floorPlan.loads.memberPoint', localize2('plan.rib.memberPointLoadTitle', "Add Point Load on Selected Member"), Codicon.location, e => e.openMemberPointLoad());
+registerPlanAction('saengine.floorPlan.loads.wall', localize2('plan.rib.wallLoadTitle', "Add Wall Load on Selected Beams"), Codicon.symbolStructure, e => e.openMemberLineLoad());
 registerPlanCommand('saengine.floorPlan.zoomExtents', localize2('plan.rib.zoomTitle', "Zoom Floor Plan to Extents"), localize('plan.rib.zoom', "Zoom Extents"), Codicon.screenFull, RibbonMenus.Plan, '3_Loads', 3, 'small', e => e.zoomToExtents());
 
 registerPlanCommand('saengine.floorPlan.underlay.attach', localize2('plan.rib.attachUnderlayTitle', "Attach Architectural Underlay..."), localize('plan.rib.attachUnderlay', "Attach Underlay"), Codicon.fileMedia, RibbonMenus.Plan, '4_Underlay', 1, 'large', e => e.attachUnderlayFile());

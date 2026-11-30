@@ -6,8 +6,9 @@
 import assert from 'assert';
 import { URI } from '../../../../../base/common/uri.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
-import { describeDesignCounts, describeEngineError, describeNotChecked, describeSteel, describeSteelRatio, designArguments, IFemDesignReport, IFemDesignRequired, IFemSteelRequirement, isOtherFailure, otherFailureElements, requiredSteelOf, shortElements, tooSmallElements } from '../../browser/femDesign.js';
-import { countFailing, describeBars, describeBeforeAfter, describeChange, describeFailing, describeTransverseSpacing, describeWaitStep, DesignProposalModel, failingItems, HiddenPageMemo, IFemDesignProposal, notFixedBy, proposalEdits } from '../../browser/femDesignProposal.js';
+import { sourceStamp } from '../../../../services/saengineProject/common/partSources.js';
+import { describeDesignCounts, describeEngineError, describeNotChecked, describeSteel, describeSteelRatio, designArguments, designInputsStamp, designSummaryFile, designSummaryStamp, IFemDesignReport, IFemDesignRequired, IFemSteelRequirement, isOtherFailure, otherFailureElements, reportSummaryStamp, requiredSteelOf, shortElements, tooSmallElements } from '../../browser/femDesign.js';
+import { clonePageState, countFailing, describeBars, describeBeforeAfter, describeChange, describeFailing, describeTransverseSpacing, describeWaitStep, DesignProposalModel, DesignProposalStateCache, failingItems, HiddenPageMemo, IFemDesignProposal, notFixedBy, proposalEdits } from '../../browser/femDesignProposal.js';
 
 const B1_CURRENT = { material: 'B500', cover: 40, longitudinal: [{ position: 'top' as const, count: 3, dia: 16 }, { position: 'bottom' as const, count: 3, dia: 16 }], transverse: { type: 'stirrup' as const, dia: 10, spacing: 200, legs: 2 } };
 const B1_PROPOSED = { material: 'B500', cover: 40, longitudinal: [{ position: 'top' as const, count: 4, dia: 20 }, { position: 'bottom' as const, count: 3, dia: 16 }], transverse: { type: 'stirrup' as const, dia: 10, spacing: 150, legs: 2 }, text: '4 Ø20 top, 3 Ø16 bottom, Ø10 @ 150' };
@@ -98,6 +99,37 @@ suite('SAEngine - FEM design proposal', () => {
 			left: [false, ['The design checks checked none of its members: left out unless you include it.']],
 			ticked: true,
 		});
+	});
+
+	test('slab types without bars are included by default even when omitted from summary.noBars (#402)', () => {
+		const slabBars = { bottomX: { dia: 10, spacing: 150 }, bottomY: { dia: 10, spacing: 150 }, text: 'bottom Ø10 @ 150 X, Ø10 @ 150 Y' };
+		const proposal: IFemDesignProposal = {
+			mode: 'byType',
+			types: [
+				{ ...BY_TYPE.types[0], current: null },
+				{ type: 'S150', kind: 'slab', name: 'Slab 150', current: null, proposed: slabBars, status: 'ok', governingMember: 'S1', members: ['S1', 'S2'], overDesigned: [], tooSmall: null, notes: [] },
+			],
+		};
+		const checks = report([]);
+		const model = new DesignProposalModel();
+		model.setChecks({ ...checks, summary: { ...checks.summary, noBars: ['B1'] }, notes: ['S1: slab not designed (no reinforcement)'] });
+		model.setProposal('byType', proposal);
+		assert.deepStrictEqual(model.rows().map(r => [r.key, r.changed, r.included, r.warnings]), [
+			['type:B1', true, true, []],
+			['type:S150', true, true, []],
+		]);
+		model.mode = 'splitTypes';
+		model.setProposal('splitTypes', {
+			...proposal,
+			mode: 'splitTypes',
+			newTypes: [{ type: 'S150-2', from: 'S150', kind: 'slab', name: 'Slab 150 (2)', proposed: { bottomX: { dia: 10, spacing: 200 }, text: 'bottom Ø10 @ 200 X' }, governingMember: 'S2', members: ['S2'] }],
+			reassign: [{ member: 'S2', from: 'S150', to: 'S150-2' }],
+		});
+		assert.deepStrictEqual(model.rows().map(r => [r.key, r.changed, r.included, r.warnings]), [
+			['type:B1', true, true, []],
+			['type:S150', true, true, []],
+			['new:S150-2', true, true, []],
+		]);
 	});
 
 	test('what still fails: members by their worst check, joints, and what the rows included leave (X4)', () => {
@@ -395,6 +427,106 @@ suite('SAEngine - FEM design proposal', () => {
 		memo.hide(page);
 		page.disposed = true;
 		assert.strictEqual(memo.showAgain(new Input('model.osmodel')), false);
+	});
+
+	test('issue #398: designSummaryStamp ignores computed time and key order, detects real changes', () => {
+		assert.strictEqual(designSummaryStamp(undefined), '-');
+		const a = JSON.stringify({ checked: 10, passed: 10, failed: 0, maxUtilisation: 0.8, governing: 'B1', computed: '2026-11-30T00:00:00Z', source: { objects: 'abc' } });
+		const b = JSON.stringify({ source: { objects: 'abc' }, computed: '2026-11-30T01:00:00Z', governing: 'B1', maxUtilisation: 0.8, failed: 0, passed: 10, checked: 10 });
+		assert.strictEqual(designSummaryStamp(a), designSummaryStamp(b));
+		const changed = JSON.stringify({ checked: 10, passed: 9, failed: 1, maxUtilisation: 1.1, governing: 'B2', computed: '2026-11-30T01:00:00Z', source: { objects: 'def' } });
+		assert.notStrictEqual(designSummaryStamp(a), designSummaryStamp(changed));
+		assert.strictEqual(designSummaryStamp('not json'), sourceStamp('not json'));
+	});
+
+	test('issue #398: DesignProposalStateCache keeps the last state per model and evicts oldest', () => {
+		const cache = new DesignProposalStateCache(2);
+		const make = (mark: string) => ({
+			model: new DesignProposalModel(),
+			before: undefined,
+			applied: undefined,
+			problem: undefined,
+			stopped: false,
+			shownMark: mark,
+		});
+		const s1 = make('m1');
+		const s2 = make('m2');
+		const s3 = make('m3');
+		cache.set('a', s1);
+		cache.set('b', s2);
+		assert.strictEqual(cache.get('a'), s1);
+		cache.set('c', s3);
+		assert.strictEqual(cache.get('a'), undefined, 'oldest entry evicted when over capacity');
+		assert.strictEqual(cache.get('b'), s2);
+		assert.strictEqual(cache.get('c'), s3);
+		cache.delete('b');
+		assert.strictEqual(cache.get('b'), undefined);
+	});
+
+	test('issue #398: reportSummaryStamp matches designSummaryStamp without writing to disk', () => {
+		assert.strictEqual(reportSummaryStamp(undefined), '-');
+		const rep = report([{ id: 'B1', type: 'B1', ok: true }, { id: 'B2', type: 'B1', ok: false }]);
+		const written = JSON.stringify(designSummaryFile(rep, new Date('2026-11-30T05:00:00Z')));
+		assert.strictEqual(reportSummaryStamp(rep), designSummaryStamp(written));
+	});
+
+	test('issue #398: clonePageState isolates DesignProposalModel and applied state between panes', () => {
+		const model = new DesignProposalModel('splitTypes');
+		model.setProposal('splitTypes', BY_TYPE);
+		model.setIncluded('type:B1', false);
+		const original = {
+			model,
+			before: undefined,
+			applied: {
+				before: undefined,
+				after: undefined,
+				changes: ['B1 updated'],
+				edited: [{ resource: URI.file('/p/04 Objects/objects.json'), version: 3 }],
+				undone: false,
+				rowsShown: true,
+				mode: 'splitTypes' as const,
+			},
+			problem: undefined,
+			stopped: false,
+			shownMark: 'mark1',
+			diskSummaryMark: '-',
+		};
+		const copy = clonePageState(original);
+		copy.model.setIncluded('type:B1', true);
+		copy.model.mode = 'byType';
+		copy.applied!.undone = true;
+		copy.applied!.rowsShown = false;
+
+		assert.strictEqual(original.model.mode, 'splitTypes');
+		assert.strictEqual(original.model.includedRows().length, 0);
+		assert.strictEqual(original.applied.undone, false);
+		assert.strictEqual(original.applied.rowsShown, true);
+		assert.strictEqual(copy.diskSummaryMark, '-');
+	});
+
+	test('issue #398: designInputsStamp tracks bars, materials, BIM and design settings while ignoring project metadata', () => {
+		const settings = JSON.stringify({ project: { engineer: 'A' }, foundation: { allowableBearing: 150 }, seismic: { Sds: 0.5 } });
+		const materials = JSON.stringify({ concrete: [{ id: 'C30', fc: 30 }] });
+		const objects = JSON.stringify({ objects: [{ id: 'B1', reinforcement: { top: '3D16' } }] });
+		const bim = JSON.stringify({ elements: [{ id: 'B1', type: 'B1' }] });
+		const base = designInputsStamp([settings, materials, objects, bim]);
+
+		assert.strictEqual(designInputsStamp([
+			JSON.stringify({ project: { engineer: 'B' }, foundation: { allowableBearing: 200 }, seismic: { Sds: 0.5 } }),
+			materials,
+			objects,
+			bim,
+		]), base);
+		assert.notStrictEqual(designInputsStamp([
+			JSON.stringify({ project: { engineer: 'A' }, foundation: { allowableBearing: 150 }, seismic: { Sds: 0.6 } }),
+			materials,
+			objects,
+			bim,
+		]), base);
+		assert.notStrictEqual(designInputsStamp([settings, JSON.stringify({ concrete: [{ id: 'C35', fc: 35 }] }), objects, bim]), base);
+		assert.notStrictEqual(designInputsStamp([settings, materials, JSON.stringify({ objects: [{ id: 'B1', reinforcement: { top: '4D20' } }] }), bim]), base);
+		assert.notStrictEqual(designInputsStamp([settings, materials, objects, JSON.stringify({ elements: [{ id: 'B1', type: 'B2' }] })]), base);
+		assert.notStrictEqual(designInputsStamp([settings, materials, objects, undefined]), base);
 	});
 });
 

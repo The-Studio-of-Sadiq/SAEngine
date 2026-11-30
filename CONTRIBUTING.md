@@ -38,6 +38,19 @@ publicrelations@thestudioofsadiq.tech instead (see [SECURITY.md](SECURITY.md)).
 
 Make one change per branch, branched from `beta`. The branch is deleted after it is merged.
 
+## Claiming an issue (mandatory)
+
+Before you start work on an issue, assign it, so that two people never work on the same thing:
+
+- **Assign yourself** (or ask in the issue to be assigned) before you start, and leave a short
+  comment saying what you will do.
+- **AI agents working for the maintainer** (Claude Code and the other assistants it delegates
+  to) assign every issue they take on, or are working on, to the maintainer's account
+  [@princekhan7748](https://github.com/princekhan7748), at the moment they start.
+- **An assigned issue is taken.** Pick an unassigned one instead, or ask the assignee in the
+  issue before you help.
+- **Unassign yourself** with a comment if you stop, so that someone else can take it.
+
 ## House rules
 
 1. **Code independence.** The engine and the UI never ask which building code is in use (no

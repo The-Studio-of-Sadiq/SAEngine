@@ -10,7 +10,7 @@ import { VSBuffer } from '../../../../base/common/buffer.js';
 import { Event } from '../../../../base/common/event.js';
 import { dirname, joinPath } from '../../../../base/common/resources.js';
 import { URI } from '../../../../base/common/uri.js';
-import { IReference } from '../../../../base/common/lifecycle.js';
+import { Disposable, IReference, MutableDisposable } from '../../../../base/common/lifecycle.js';
 import { IResolvedTextEditorModel, ITextModelService } from '../../../../editor/common/services/resolverService.js';
 import { localize } from '../../../../nls.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
@@ -18,12 +18,12 @@ import { IContextKey, IContextKeyService, RawContextKey } from '../../../../plat
 import { IFileService } from '../../../../platform/files/common/files.js';
 import { createDecorator, IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { ILogService } from '../../../../platform/log/common/log.js';
-import { INotificationService, IPromptChoice, Severity } from '../../../../platform/notification/common/notification.js';
+import { INotificationHandle, INotificationService, IPromptChoice, Severity } from '../../../../platform/notification/common/notification.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
 import { IFemSolverService } from '../../../../platform/saengine/common/femSolver.js';
 import { formatDuration, IJobAction, IJobHandle, ISaengineJobsService, JobStepState } from '../../../services/saengineProject/common/saengineJobs.js';
 import { ISaengineProject, ISaengineProjectService, partById } from '../../../services/saengineProject/common/saengineProject.js';
-import { recordedStamp, sourceStamp, upstreamCurrent, upstreamPart } from '../../../services/saengineProject/common/partSources.js';
+import { analysisInputsStamp, femModelStamp, recordedStamp, sourceStamp, upstreamCurrent, upstreamPart } from '../../../services/saengineProject/common/partSources.js';
 import { describeFoundationCounts, foundationCounts } from '../../../services/saengineProject/common/partStatus.js';
 import { ITextFileService } from '../../../services/textfile/common/textfiles.js';
 import { awaitsTankDesigns, BOQ_COMPUTE_COMMAND, BOQ_SOURCES, boqComputeArgs, changedSources, IBoqComputeResult, parseBoq } from '../../saengineBoq/browser/boqDocument.js';
@@ -233,32 +233,7 @@ export function bimMembers(text: string | undefined): number {
 	}
 }
 
-/**
- * The stamp of an analysis model's text without its `meta` (its name and the stamps of the
- * sources it was derived from): what the solver computes from. The Python side
- * (`saengine.fem.derive.model_stamp`) computes the same.
- */
-export function femModelStamp(text: string): string {
-	let document: unknown;
-	try {
-		document = JSON.parse(text);
-	} catch {
-		return sourceStamp(text);
-	}
-	if (typeof document !== 'object' || document === null || Array.isArray(document)) {
-		return sourceStamp(text);
-	}
-	return sourceStamp(JSON.stringify(Object.fromEntries(Object.entries(document).filter(([key]) => key !== 'meta'))));
-}
-
-/**
- * The stamp of what the solver computes from: the model ({@link femModelStamp}) and its side
- * files by name (the temperature case, the soil springs, the support faces; undefined when
- * missing). `saengine.pipeline.run_all.analysis_inputs_stamp` computes the same.
- */
-export function analysisInputsStamp(modelText: string, sideTexts: readonly (readonly [string, string | undefined])[]): string {
-	return sourceStamp([femModelStamp(modelText), ...sideTexts.map(([name, text]) => `${name}=${text === undefined ? '' : sourceStamp(text)}`)].join('\n'));
-}
+export { analysisInputsStamp, femModelStamp };
 
 /** "4:05" of seconds (the Progress view's format, kept here for Run All's callers). */
 export { formatDuration };
@@ -309,6 +284,20 @@ export function runSeverity(outcomes: readonly IStepOutcome[]): Severity {
 	return outcomes.some(o => o.status === 'warning' || (o.failing ?? 0) > 0) ? Severity.Warning : Severity.Info;
 }
 
+/**
+ * Whether a run's toast and status bar entry stay until dismissed: when a step failed,
+ * any element type has no bars, or any check failed (unless stopped without missing bars).
+ */
+export function runNeedsAttention(outcomes: readonly IStepOutcome[], noBars = false): boolean {
+	if (runSeverity(outcomes) === Severity.Error) {
+		return true;
+	}
+	if (outcomes.some(o => o.status === 'cancelled')) {
+		return noBars;
+	}
+	return noBars || outcomes.some(o => (o.failing ?? 0) > 0);
+}
+
 export const IRunAllService = createDecorator<IRunAllService>('saengineRunAllService');
 
 /**
@@ -352,7 +341,7 @@ const JOB_STEP_STATES: Record<IStepOutcome['status'], JobStepState> = {
 	ok: 'done', warning: 'warning', skipped: 'done', failed: 'failed', notRun: 'skipped', cancelled: 'cancelled',
 };
 
-export class RunAllService implements IRunAllService {
+export class RunAllService extends Disposable implements IRunAllService {
 
 	declare readonly _serviceBrand: undefined;
 
@@ -360,8 +349,11 @@ export class RunAllService implements IRunAllService {
 	private job: IJobHandle | undefined;
 	/** The job of the last run, for Show Steps. */
 	private lastJob: number | undefined;
+	private summaryNotification: INotificationHandle | undefined;
+	private summaryJobId: number | undefined;
+	private readonly summaryCloseListener = this._register(new MutableDisposable());
 	private readonly runningKey: IContextKey<boolean>;
-	private readonly ticker = new IntervalTimer();
+	private readonly ticker = this._register(new IntervalTimer());
 	/** The step going: its index, when it started, what it reports and whether the backend is doing it. */
 	private current: { index: number; started: number; detail?: string; backend: boolean } | undefined;
 	private runStarted = 0;
@@ -383,7 +375,13 @@ export class RunAllService implements IRunAllService {
 		@ILogService private readonly logService: ILogService,
 		@IContextKeyService contextKeyService: IContextKeyService,
 	) {
+		super();
 		this.runningKey = RunAllRunningContext.bindTo(contextKeyService);
+		this._register(jobsService.onDidChange(() => {
+			if (this.summaryJobId !== undefined && jobsService.jobs.find(job => job.id === this.summaryJobId)?.dismissed) {
+				this.summaryNotification?.close();
+			}
+		}));
 	}
 
 	get running(): boolean {
@@ -459,6 +457,14 @@ export class RunAllService implements IRunAllService {
 					run: () => this.cancel(),
 				}]);
 			return;
+		}
+		const previousNotification = this.summaryNotification;
+		this.summaryNotification = undefined;
+		this.summaryJobId = undefined;
+		this.summaryCloseListener.clear();
+		previousNotification?.close();
+		if (this.lastJob !== undefined) {
+			this.jobsService.dismiss(this.lastJob);
 		}
 		const cancellation = this.cancellation = new CancellationTokenSource();
 		this.runningKey.set(true);
@@ -1309,14 +1315,44 @@ export class RunAllService implements IRunAllService {
 		}
 		// One progress place: the job ends with the message and the follow-ups; only a run that
 		// failed or needs a decision (checks fail, members without bars) notifies as well.
+		const needsAttention = runNeedsAttention(outcomes, !!context.noBars);
 		const actions: IJobAction[] = choices.filter(choice => choice.label !== showStepsLabel).map(choice => ({ label: choice.label, run: () => choice.run() }));
-		this.job?.end(cancelled && !failed.length ? 'cancelled' : severity === Severity.Error ? 'failed' : severity === Severity.Warning ? 'warning' : 'done', message, actions);
+		this.job?.end(
+			cancelled && !failed.length ? 'cancelled' : severity === Severity.Error ? 'failed' : severity === Severity.Warning ? 'warning' : 'done',
+			message,
+			actions,
+			needsAttention ? { needsAttention: true } : undefined,
+		);
 		if (severity === Severity.Info && !context.noBars) {
 			return;
 		}
-		// N-G6: the toast leaves after its time and the outcome stays in the notification center, so
-		// it never covers the forms for good (an error with actions would otherwise stay).
-		this.notificationService.prompt(severity, message, choices, { sticky: false });
+		// N-G6: non-sticky toasts leave for the notification center so they never cover the forms for good;
+		// runs needing attention stay until dismissed or replaced by the next run so the reason and actions remain visible.
+		// Track non-keepOpen action clicks so closing the toast via X (even after Show Steps) dismisses the status bar entry,
+		// while opening a log/report/results view keeps the status until explicitly dismissed or re-run.
+		let closedByAction = false;
+		const promptChoices = choices.map(choice => choice.keepOpen ? choice : {
+			...choice,
+			run: () => {
+				closedByAction = true;
+				choice.run();
+			},
+		});
+		const jobId = this.job?.id;
+		const handle = this.notificationService.prompt(severity, message, promptChoices, {
+			sticky: needsAttention,
+		});
+		this.summaryNotification = handle;
+		this.summaryJobId = jobId;
+		this.summaryCloseListener.value = Event.once(handle.onDidClose)(() => {
+			if (this.summaryNotification === handle) {
+				this.summaryNotification = undefined;
+				this.summaryJobId = undefined;
+				if (needsAttention && jobId !== undefined && !closedByAction) {
+					this.jobsService.dismiss(jobId);
+				}
+			}
+		});
 	}
 
 	/** Opens the analysis model's results in the 3D view (the FEM editor picks a design combination). */

@@ -322,7 +322,17 @@ def beam_demand(member: dict[str, Any], combinations: list[str]) -> BeamDemand:
         # (combination by combination, station by station) that is above the one before.
         by_count: dict[int, tuple[list[int], Any, Any]] = {}
         parts = piece.forces
-        if _alike(parts):
+        from saengine.design.combined_forces import CombinedForces
+
+        if isinstance(parts, CombinedForces):
+            if len(parts) and len(parts.element_shape) == 2 and parts.element_shape[0] > 0:
+                values = _profile_forces(piece, member["turned"], parts.stacked())
+                by_count[parts.element_shape[0]] = (
+                    list(range(len(parts))),
+                    values["Mx"],
+                    values["Vy"],
+                )
+        elif _alike(parts):
             # All the combinations at once (the same values: element by element).
             values = _profile_forces(piece, member["turned"], np.stack(parts))
             by_count[len(parts[0])] = (list(range(len(parts))), values["Mx"], values["Vy"])

@@ -1077,6 +1077,11 @@ class InteractionSurface:
             out[rows] = np.where(caps > 0, mu[rows] / np.where(caps > 0, caps, 1.0), math.inf)
         return out
 
+    def capacities(self, pu: Any, angle: Any) -> np.ndarray:
+        """:meth:`moment_capacity` of each (``pu``, ``angle``) [N, rad] on arrays (the P-M
+        curves of the member window, #408)."""
+        return self._capacities(np.asarray(pu, dtype=float), np.asarray(angle, dtype=float))
+
     def _capacities(self, pu: np.ndarray, angle: np.ndarray) -> np.ndarray:
         """:meth:`moment_capacity` of each (``pu``, ``angle``), on arrays."""
         # The contour depends on Pu alone: worked out once per distinct Pu (the stations of a

@@ -219,3 +219,19 @@ export function diagnosticsBundle(input: IDiagnosticsInput, context: IAnonymiseC
 export function projectStatusSummary(statuses: readonly { readonly part: string; readonly state: string }[]): string {
 	return statuses.map(s => `${s.part}: ${s.state}`).join('\n');
 }
+
+/**
+ * Reconciles persisted open-window sessions when a window starts: more previously open sessions
+ * than the other windows currently open means at least one ended without closing.
+ */
+export function reconcileOpenSessions(stored: readonly string[], session: string, windowCount: number): { readonly crashed: boolean; readonly next: string[] } {
+	const others = Math.max(0, windowCount - 1);
+	const crashed = stored.length > others;
+	const kept = others ? stored.slice(-others) : [];
+	return { crashed, next: [...kept, session] };
+}
+
+/** Removes a cleanly closing window's session from the persisted open-window list. */
+export function removeOpenSession(stored: readonly string[], session: string): string[] {
+	return stored.filter(s => s !== session);
+}

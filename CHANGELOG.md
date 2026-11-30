@@ -4,6 +4,36 @@ What changed in each release, for engineers. Each release's full notes and setup
 [Releases](https://github.com/The-Studio-of-Sadiq/SAEngine/releases). SAEngine is alpha:
 check every result independently.
 
+## Alpha 4 — 0.0.53 (30 Nov 2026)
+
+- **Large buildings:** the design step's memory stays flat as storeys are added (#407).
+  Column interaction diagrams are worked out per column on request, 0.1 s each (#408). The
+  storey response is kept beside the results, so it opens at once after a restart.
+- **New engineering:**
+  - user-defined load patterns (#301);
+  - member end releases and point springs (#303);
+  - rotated, radial and angled grid systems (#300);
+  - post-tensioned slab design (#285);
+  - Size Steel Members with fuller section tables (#286);
+  - cracked long-term deflection and crack widths of FE slabs (#302).
+- **Exchange:** SAFE .f2k files and result-level round trips with other analysis programs
+  (#305).
+- **Terminal and actions:** `saengine <noun> <verb>` commands, the missing shared edits, and
+  undo (#280).
+- **FEM results:** continuous member diagrams and smoothed shell contours; the 3D view shows
+  the Results tab.
+- **Fixes from the walkthroughs:**
+  - Floor Plan: Beam, Point and Wall Load act on the selected members (#396); the member
+    pick list closes properly (#397); load values keep clear of member labels (#403).
+  - Design Reinforcement keeps its proposal when the tab is shown again (#398); types without
+    bars, slabs included, are ticked (#402).
+  - Run All keeps a failed run's message until it is dismissed (#401).
+  - No false "closed unexpectedly" prompt after opening a project (#400).
+  - The Tables panel fits short windows and shows only the active part's tables (#399).
+  - Wizard site class, built-in load patterns and the parts list layout (#403).
+- **Verification pack:** structural, advanced analysis, and BIM and MEP depth tests (#298,
+  #290, #299).
+
 ## Alpha 3 — 0.0.52 (25 Nov 2026)
 
 - **Start page:** no ribbon until a project is open; a translucent (acrylic) backdrop on

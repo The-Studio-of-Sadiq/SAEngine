@@ -3,6 +3,7 @@
  *  Licensed under the AGPL-3.0-only license. See LICENSE in the repository root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { URI } from '../../../../base/common/uri.js';
 import { localize } from '../../../../nls.js';
 import { convertText } from '../../../services/saengineProject/common/displayUnits.js';
 import { describeDesignCounts, describeNotChecked, IFemDesignReport } from './femDesign.js';
@@ -146,6 +147,11 @@ export interface IDesignProposalType {
 	 */
 	readonly family?: string | null;
 	readonly utilisation?: { readonly [check: string]: number } | null;
+	/** Issue #286: the current section's utilisation under the same forces (before). */
+	readonly currentUtilisation?: number | null;
+	/** Issue #286: the proposed section's largest utilisation and the check that governs it. */
+	readonly proposedUtilisation?: number | null;
+	readonly governingCheck?: string | null;
 	/** False: left out of the apply (set by this page). */
 	readonly apply?: boolean;
 }
@@ -269,9 +275,9 @@ export function steelProposalOf(t: IDesignProposalType): IDesignSteelProposal | 
 		proposed: proposed ? proposed.section ?? proposed.text ?? null : null,
 		currentMass: current?.mass,
 		proposedMass: proposed?.mass,
-		currentUtilisation: undefined,
-		proposedUtilisation: proposed && byCheck.length ? byCheck[0][1] : undefined,
-		governingCheck: proposed && byCheck.length ? byCheck[0][0] : undefined,
+		currentUtilisation: typeof t.currentUtilisation === 'number' ? t.currentUtilisation : undefined,
+		proposedUtilisation: proposed ? (typeof t.proposedUtilisation === 'number' ? t.proposedUtilisation : byCheck.length ? byCheck[0][1] : undefined) : undefined,
+		governingCheck: proposed ? (t.governingCheck ?? (byCheck.length ? byCheck[0][0] : undefined)) : undefined,
 	};
 }
 
@@ -612,8 +618,15 @@ export class DesignProposalModel {
 		this.checkedTypes = report ? new Set([...report.elements.map(e => e.type), ...(report.summary.noBars ?? [])]) : undefined;
 	}
 
-	/** Whether the design checks checked no member of type `type` (false while not known). */
-	private unchecked(type: string): boolean {
+	/**
+	 * Whether the design checks checked no member of type `type` (false while not known, or when
+	 * the type has no bars yet — proposing its first bars is the point, including slabs noted
+	 * as not designed rather than listed in `summary.noBars`).
+	 */
+	private unchecked(type: string, current: DesignBars | undefined): boolean {
+		if (current === null) {
+			return false;
+		}
 		return !!this.checkedTypes && !this.checkedTypes.has(type);
 	}
 
@@ -631,6 +644,21 @@ export class DesignProposalModel {
 	clear(): void {
 		this.proposals.clear();
 		this.toggled.clear();
+	}
+
+	/** Independent copy of this model's mode, fetched proposals, checks and row toggles. */
+	clone(): DesignProposalModel {
+		const copy = new DesignProposalModel(this._mode);
+		for (const [mode, proposal] of this.proposals) {
+			copy.proposals.set(mode, proposal);
+		}
+		for (const [mode, toggles] of this.toggled) {
+			copy.toggled.set(mode, new Map(toggles));
+		}
+		if (this.checkedTypes) {
+			copy.checkedTypes = new Set(this.checkedTypes);
+		}
+		return copy;
 	}
 
 	private entry(key: string, status: DesignProposalStatus | undefined, current: DesignBars, proposed: DesignBars, byDefault = true): IRowEntry {
@@ -663,7 +691,7 @@ export class DesignProposalModel {
 		for (const t of proposal.newTypes ?? []) {
 			const source = proposal.types.find(s => s.type === t.from);
 			newRows.push({
-				...this.entry(`new:${t.type}`, 'ok', source?.current ?? null, t.proposed, !this.unchecked(t.from)),
+				...this.entry(`new:${t.type}`, 'ok', source?.current ?? null, t.proposed, !this.unchecked(t.from, source ? source.current ?? null : '')),
 				type: t.type, name: t.name, kind: t.kind ?? source?.kind, from: t.from,
 				governingMember: t.governingMember ?? undefined,
 				members: t.members,
@@ -682,7 +710,7 @@ export class DesignProposalModel {
 			const whole = keptBack.length > 0 && !!t.byType;
 			const blocked = keptBack.length > 0 && !t.byType;
 			const steel = steelProposalOf(t);
-			const unchecked = this.unchecked(t.type);
+			const unchecked = this.unchecked(t.type, t.current ?? null);
 			const steelEntry = steel && this.entry(`type:${t.type}`, steel.proposed ? t.status : 'tooSmall', steel.current, steel.proposed, !unchecked);
 			// Too small for its joints' shear (N-X5 of usability walk 2): its strength bars are on
 			// offer, left out unless the engineer includes them.
@@ -818,6 +846,73 @@ export class DesignProposalModel {
 			...(proposal.newTypes ? { newTypes: proposal.newTypes.map(t => ({ ...t, apply: included.has(`new:${t.type}`) })) } : {}),
 			...(proposal.reassign ? { reassign: proposal.reassign.map(r => ({ ...r, apply: included.has(`new:${r.to}`) })) } : {}),
 		};
+	}
+}
+
+/** What the last apply did, for the banner over the rows (and its Undo). */
+export interface IAppliedProposalState {
+	readonly before: IFemDesignReport | undefined;
+	after: IFemDesignReport | undefined;
+	readonly changes: readonly string[];
+	/** The files edited, with their models' version right after the edit (Undo needs them unchanged). */
+	readonly edited: readonly { readonly resource: URI; readonly version: number }[];
+	undone: boolean;
+	/** The rows of `mode` are still the proposal applied (until Propose Again). */
+	rowsShown: boolean;
+	readonly mode: DesignProposalMode;
+	/** The apply changed what the analysis reads (a steel section, members moved to new types), not only bars. */
+	readonly analysisChanged?: boolean;
+	problem?: string;
+}
+
+/** The last rendered proposal/apply state of a model, kept across tab switches and reopenings while its inputs stay current. */
+export interface IFemDesignProposalPageState {
+	readonly model: DesignProposalModel;
+	readonly before: IFemDesignReport | undefined;
+	readonly applied: IAppliedProposalState | undefined;
+	readonly problem: string | undefined;
+	readonly stopped: boolean;
+	readonly shownMark: string;
+	readonly diskSummaryMark?: string;
+}
+
+/** Independent copy of `state` so cached entries and panes never share mutable model or apply state. */
+export function clonePageState(state: IFemDesignProposalPageState): IFemDesignProposalPageState {
+	return {
+		...state,
+		model: state.model.clone(),
+		applied: state.applied ? {
+			...state.applied,
+			changes: [...state.applied.changes],
+			edited: state.applied.edited.map(file => ({ ...file })),
+		} : undefined,
+	};
+}
+
+/** Bounded in-memory cache of the last proposal/apply state per analysis model URI. */
+export class DesignProposalStateCache {
+
+	private readonly entries = new Map<string, IFemDesignProposalPageState>();
+
+	constructor(private readonly maxEntries = 8) { }
+
+	get(key: string): IFemDesignProposalPageState | undefined {
+		return this.entries.get(key);
+	}
+
+	set(key: string, state: IFemDesignProposalPageState): void {
+		this.entries.delete(key);
+		if (this.entries.size >= this.maxEntries) {
+			const oldest = this.entries.keys().next().value;
+			if (oldest !== undefined) {
+				this.entries.delete(oldest);
+			}
+		}
+		this.entries.set(key, state);
+	}
+
+	delete(key: string): void {
+		this.entries.delete(key);
 	}
 }
 

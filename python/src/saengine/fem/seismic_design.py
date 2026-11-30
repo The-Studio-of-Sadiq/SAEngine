@@ -104,6 +104,7 @@ import numpy as np
 
 from saengine.codes import context as code_context
 from saengine.codes.registry import CodePackError
+from saengine.library.load_patterns import pattern_factors
 
 #: Folder of the modal-force run inside the analysis results folder.
 RS_FOLDER = "rs-design"
@@ -1776,10 +1777,16 @@ def seismic_combinations(
         for label, envelope in directions:
             live_text = f" + {live_factor:.1f}L" if live_factor else ""
             factored = envelope if fe == 1.0 else {k: round(fe * v, 4) for k, v in envelope.items()}
+            loads: dict[str, Any] = {"D": dead, "L": live_factor} if has_live else {"D": dead}
+            # Issue #301: the project's own gravity patterns take D's and L's factors (a Wind or
+            # Seismic pattern is not combined with the response spectrum).
+            own = pattern_factors(loads, settings, positive_lateral=False)
+            if own:
+                loads["patterns"] = own
             result.append(
                 {
                     "name": f"{dead:g}D{live_text} ± {fe:.1f}E(RS {label})",
-                    "loads": {"D": dead, "L": live_factor} if has_live else {"D": dead},
+                    "loads": loads,
                     "envelope": factored,
                     "clause": f"{CLAUSES['combinations']} no. {number}, {part}",
                 }
@@ -2389,6 +2396,7 @@ def design_demands(
     :meth:`SeismicForces.storey_shear`. Without an available summary or a modal-force run with
     every RS part the combinations name, ``base`` (``check._demands``), with a note when a
     summary was there but could not be used."""
+    from saengine.design.combined_forces import CombinedForces, RsTable, WeightPlan
     from saengine.fem.combinations import (
         EARTHQUAKE_CASES,
         DesignCombination,
@@ -2465,35 +2473,214 @@ def design_demands(
             plan.append((index, combination, pattern))
             new_names.append(f"{name} [{label}]")
 
+    rs_parts = tuple(forces.parts)
+    rs_indices = {index for index, combination, _ in plan if combination is not None}
+
+    def _can_factor_piece(piece: Any) -> bool:
+        f = piece.forces
+        if (
+            not isinstance(f, CombinedForces)
+            or f.rs is not None
+            or f.subtractions
+            or f.grade is not None
+        ):
+            return False
+        if any(idx in f.zeroed for idx in rs_indices):
+            return False
+        sw = piece.sway
+        if sw is not None and (
+            not isinstance(sw, CombinedForces)
+            or sw.rs is not None
+            or sw.zeroed
+            or sw.subtractions
+            or sw.grade is not None
+            or sw.cases is not f.cases
+        ):
+            return False
+        su = piece.sustained
+        return not (
+            su is not None
+            and (
+                not isinstance(su, CombinedForces)
+                or su.rs is not None
+                or su.zeroed
+                or su.subtractions
+                or su.grade is not None
+                or su.cases is not f.cases
+            )
+        )
+
+    factored_groups: dict[tuple[Any, ...], list[Any]] = {}
+    fallback_pieces: list[Any] = []
     for member in pieces.values():
         for piece in member:
+            if _can_factor_piece(piece):
+                gkey = (
+                    piece.forces.cases,
+                    piece.forces.plan,
+                    piece.sway.plan if piece.sway is not None else None,
+                    piece.sustained.plan if piece.sustained is not None else None,
+                )
+                factored_groups.setdefault(gkey, []).append(piece)
+            else:
+                fallback_pieces.append(piece)
+
+    frame_comp_dim = len(frame_patterns[0][1]) if frame_patterns else 6
+    for (cases_tbl, f_plan, sw_plan, su_plan), group_pieces in factored_groups.items():
+        shape = group_pieces[0].forces.element_shape
+        rs_data = np.zeros((len(group_pieces), len(rs_parts), *shape), dtype=np.float64)
+        cache = getattr(forces, "_cache", None)
+        for rs_row, piece in enumerate(group_pieces):
             element = by_id.get(piece.id)
-            per: dict[str, np.ndarray | None] = {}
-            new_forces, new_sway, new_sustained = [], [], []
-            for index, combination, pattern in plan:
-                s = piece.forces[index]
-                sway = piece.sway[index] if piece.sway is not None else None
-                if combination is None:
-                    new_forces.append(s)
-                    new_sway.append(sway)
-                    new_sustained.append(piece.sustained[index] if piece.sustained else None)
-                    continue
-                if combination.name not in per:
-                    per[combination.name] = (
-                        total(forces.frame(element), combination) if element else None
-                    )
-                env = per[combination.name]
-                sign = frame_patterns[pattern][1]
-                e = sign * env if env is not None else np.zeros_like(s)
-                new_forces.append(s + e)
-                new_sway.append((sway if sway is not None else np.zeros_like(s)) + e)
+            if element is not None:
+                env = forces.frame(element)
+                for p_i, p_name in enumerate(rs_parts):
+                    if p_name in env and env[p_name].shape == shape:
+                        rs_data[rs_row, p_i] = np.abs(env[p_name])
+                if cache is not None:
+                    cache.pop(("frame", "", element.id), None)
+        rs_table = RsTable(rs_data, rs_parts)
+        n_cases = len(cases_tbl.cases)
+        new_f_plan = WeightPlan.expand_rs(
+            f_plan, plan, rs_parts, frame_patterns, True, n_cases, frame_comp_dim
+        )
+        new_sw_plan = (
+            WeightPlan.expand_rs(
+                sw_plan, plan, rs_parts, frame_patterns, True, n_cases, frame_comp_dim
+            )
+            if sw_plan is not None
+            else None
+        )
+        new_su_plan = (
+            WeightPlan.expand_rs(
+                su_plan, plan, rs_parts, frame_patterns, False, n_cases, frame_comp_dim
+            )
+            if su_plan is not None
+            else None
+        )
+        for rs_row, piece in enumerate(group_pieces):
+            old_f = piece.forces
+            mapped_zeroed = (
+                frozenset(
+                    out_c
+                    for out_c, (idx, comb, _) in enumerate(plan)
+                    if comb is None and idx in old_f.zeroed
+                )
+                if old_f.zeroed
+                else frozenset()
+            )
+            piece.forces = CombinedForces(
+                cases_tbl, old_f.row, new_f_plan, rs_table, rs_row, zeroed=mapped_zeroed
+            )
+            if new_sw_plan is not None and piece.sway is not None:
+                piece.sway = CombinedForces(
+                    cases_tbl, piece.sway.row, new_sw_plan, rs_table, rs_row
+                )
+            if new_su_plan is not None and piece.sustained is not None:
+                piece.sustained = CombinedForces(cases_tbl, piece.sustained.row, new_su_plan)
+
+    for piece in fallback_pieces:
+        element = by_id.get(piece.id)
+        per: dict[str, np.ndarray | None] = {}
+        new_forces, new_sway, new_sustained = [], [], []
+        for index, combination, pattern in plan:
+            s = piece.forces[index]
+            sway = piece.sway[index] if piece.sway is not None else None
+            if combination is None:
+                new_forces.append(s)
+                new_sway.append(sway)
                 new_sustained.append(piece.sustained[index] if piece.sustained else None)
-            piece.forces = new_forces
-            if piece.sway is not None:
-                piece.sway = new_sway
-            if piece.sustained is not None:
-                piece.sustained = new_sustained
+                continue
+            if combination.name not in per:
+                per[combination.name] = (
+                    total(forces.frame(element), combination) if element else None
+                )
+            env = per[combination.name]
+            sign = frame_patterns[pattern][1]
+            e = sign * env if env is not None else np.zeros_like(s)
+            new_forces.append(s + e)
+            new_sway.append((sway if sway is not None else np.zeros_like(s)) + e)
+            new_sustained.append(piece.sustained[index] if piece.sustained else None)
+        piece.forces = new_forces
+        if piece.sway is not None:
+            piece.sway = new_sway
+        if piece.sustained is not None:
+            piece.sustained = new_sustained
+
+    shell_comp_dim = len(shell_patterns[0][1]) if shell_patterns else 8
+    inner_shell_sway = inner.get("shellSway") if extra is not None else None
+    factored_shells: dict[tuple[Any, ...], list[int]] = {}
+    fallback_shells: list[int] = []
     for shell_id, rows in shells.items():
+        sw_rows = inner_shell_sway.get(shell_id) if isinstance(inner_shell_sway, dict) else None
+        sw_ok = sw_rows is None or (
+            isinstance(sw_rows, CombinedForces)
+            and sw_rows.rs is None
+            and not sw_rows.zeroed
+            and not sw_rows.subtractions
+            and sw_rows.grade is None
+            and sw_rows.cases is getattr(rows, "cases", None)
+        )
+        if (
+            isinstance(rows, CombinedForces)
+            and rows.rs is None
+            and not rows.zeroed
+            and not rows.subtractions
+            and rows.grade is None
+            and sw_ok
+        ):
+            skey = (rows.cases, rows.plan, sw_rows.plan if sw_rows is not None else None)
+            factored_shells.setdefault(skey, []).append(shell_id)
+        else:
+            fallback_shells.append(shell_id)
+
+    shell_sway_out: dict[int, Any] | None = (
+        {}
+        if extra is not None and isinstance(inner_shell_sway, dict) and not fallback_shells
+        else None
+    )
+    for (s_cases_tbl, s_plan, s_sw_plan), s_ids in factored_shells.items():
+        shape = shells[s_ids[0]].element_shape
+        s_rs_data = np.zeros((len(s_ids), len(rs_parts), *shape), dtype=np.float64)
+        cache = getattr(forces, "_cache", None)
+        for rs_row, shell_id in enumerate(s_ids):
+            env = forces.shell(shell_id)
+            for p_i, p_name in enumerate(rs_parts):
+                if p_name in env and env[p_name].shape == shape:
+                    s_rs_data[rs_row, p_i] = np.abs(env[p_name])
+            if cache is not None:
+                cache.pop(("shell", "", shell_id), None)
+        s_rs_table = RsTable(s_rs_data, rs_parts)
+        n_cases = len(s_cases_tbl.cases)
+        new_s_plan = WeightPlan.expand_rs(
+            s_plan, plan, rs_parts, shell_patterns, True, n_cases, shell_comp_dim
+        )
+        new_s_sw_plan = (
+            WeightPlan.expand_rs(
+                s_sw_plan, plan, rs_parts, shell_patterns, True, n_cases, shell_comp_dim
+            )
+            if shell_sway_out is not None and s_sw_plan is not None
+            else None
+        )
+        for rs_row, shell_id in enumerate(s_ids):
+            old_s = shells[shell_id]
+            shells[shell_id] = CombinedForces(
+                s_cases_tbl, old_s.row, new_s_plan, s_rs_table, rs_row
+            )
+            if (
+                shell_sway_out is not None
+                and new_s_sw_plan is not None
+                and inner_shell_sway is not None
+            ):
+                old_sw = inner_shell_sway[shell_id]
+                shell_sway_out[shell_id] = CombinedForces(
+                    s_cases_tbl, old_sw.row, new_s_sw_plan, s_rs_table, rs_row
+                )
+    if shell_sway_out is not None:
+        extra["shellSway"] = shell_sway_out  # type: ignore[index]
+
+    for shell_id in fallback_shells:
+        rows = shells[shell_id]
         per = {}
         new_rows = []
         for index, combination, pattern in plan:
@@ -2530,9 +2717,22 @@ def design_demands(
         extra["lateralDisplacements"] = new_lateral
         extra["envelope"] = [dict(c.envelope) if c else {} for _, c, _ in plan]
 
+        shear_forces = (
+            SeismicForces(
+                scale=forces.scale,
+                rules=forces.rules,
+                modal={},
+                torsion={},
+                loads=forces.loads,
+                heights=forces.heights,
+            )
+            if isinstance(forces, SeismicForces)
+            else forces
+        )
+
         def shear_of(combination: DesignCombination) -> Any:
             def shear(cut: float) -> np.ndarray:
-                parts = forces.storey_shear(cut)
+                parts = shear_forces.storey_shear(cut)
                 found = [abs(f) * parts[p] for p, f in combination.envelope.items() if p in parts]
                 return sum(found[1:], found[0]) if found else np.zeros(3)
 
@@ -2541,6 +2741,8 @@ def design_demands(
         # Per combination the storey shear of its earthquake (a function of the cut height),
         # None for the others: the stability index's Vus (saengine.design.slender.storeys).
         extra["storeyShear"] = [shear_of(c) if c else None for _, c, _ in plan]
+    if hasattr(forces, "_cache"):
+        forces._cache.clear()
     history = summary.get("timeHistory") or {}
     if history.get("use"):
         notes = [*notes, *[n for n in history.get("notes", []) if n.startswith("earthquake from")]]

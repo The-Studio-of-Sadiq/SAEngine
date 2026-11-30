@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 from saengine.verification.cases import (
+    advanced,
     analysis,
     beta,
+    bim_mep,
     correctness,
+    depth,
     design,
     design_mode,
     electrical,
@@ -33,6 +36,7 @@ from saengine.verification.cases.common import Case
 
 CASES: list[Case] = [
     *analysis.CASES,
+    *advanced.CASES,
     *parity.CASES,
     *thermal.CASES,
     *ssi.CASES,
@@ -44,6 +48,7 @@ CASES: list[Case] = [
     *seismic_detailing.CASES,
     *walls.CASES,
     *correctness.CASES,
+    *depth.CASES,
     *beta.CASES,
     *masonry.CASES,
     *soil.CASES,
@@ -57,6 +62,7 @@ CASES: list[Case] = [
     *fire.CASES,
     *hvac_air.CASES,
     *hvac_loads.CASES,
+    *bim_mep.CASES,
 ]
 BY_ID: dict[str, Case] = {case.id: case for case in CASES}
 

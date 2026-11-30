@@ -226,7 +226,7 @@ export class FemResultsEditor extends EditorPane {
 	private interaction: IFemColumnDiagram | undefined;
 	/** The model and member (`<model>#<member>`) whose diagrams the engine is working out. */
 	private interactionPending: string | undefined;
-	private interactionState: 'idle' | 'loading' | 'none' | 'failed' = 'idle';
+	private interactionState: 'idle' | 'loading' | 'none' | 'notDesigned' | 'failed' = 'idle';
 	private interactionProblem: string | undefined;
 	private required: readonly IFemSteelRequirement[] | undefined;
 	private requiredState: 'idle' | 'loading' | 'failed' = 'idle';
@@ -540,7 +540,7 @@ export class FemResultsEditor extends EditorPane {
 				return;
 			}
 			this.interaction = answer?.columns[member];
-			this.interactionState = this.interaction ? 'idle' : 'none';
+			this.interactionState = this.interaction ? 'idle' : answer?.notDesigned ? 'notDesigned' : 'none';
 		} catch (error) {
 			if (this.interactionPending === pending) {
 				this.interactionPending = undefined;
@@ -1952,12 +1952,14 @@ export class FemResultsEditor extends EditorPane {
 		const diagram = this.interaction;
 		if (!diagram) {
 			const note = this.interactionState === 'loading'
-				? localize('femResults.pmLoadingNote', "Working out the interaction diagrams of the run's columns with the design checks (a few minutes the first time after a run; then they are kept beside the results). The status bar's engine entry says what the engine is doing...")
-				: this.interactionState === 'none'
+				? localize('femResults.pmLoadingNote', "Working out this column's interaction diagram from the design checks (kept beside the results for the next time). The status bar's engine entry says what the engine is doing...")
+				: this.interactionState === 'notDesigned'
+					? localize('femResults.pmNotDesigned', "The design checks have not run on these results: run Run All (its design step) to see the interaction diagram.")
+					: this.interactionState === 'none'
 					? localize('femResults.pmNone', "{0} is not designed as a concrete column (no bars, steel, or not in the design checks).", member)
 					: this.interactionState === 'failed'
 						? localize('femResults.pmFailed', "The interaction diagram could not be worked out: {0}", this.interactionProblem ?? '')
-						: localize('femResults.pmIdle', "The design checks work out the diagrams of all the columns at once: a few minutes the first time after a run.");
+						: localize('femResults.pmIdle', "The interaction diagram of this column is worked out from the design checks on request.");
 			append(section, $('.fem-results-note', undefined, note));
 			if (this.interactionState === 'idle' || this.interactionState === 'failed') {
 				const button = this.renderStore.add(new Button(section, { ...defaultButtonStyles, supportIcons: true }));

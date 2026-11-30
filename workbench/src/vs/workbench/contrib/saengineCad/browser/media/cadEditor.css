@@ -384,6 +384,41 @@
 	left: 0 !important;
 }
 
+/* Selection cycling pick list for overlapping members/drafting entities. */
+.saengine-cad-editor .floor-plan-selection-cycle-list {
+	position: absolute;
+	z-index: 15;
+	min-width: 140px;
+	max-width: min(320px, calc(100% - 16px));
+	max-height: min(260px, calc(100% - 16px));
+	overflow-y: auto;
+	padding: 4px 0;
+	background: var(--vscode-menu-background, #252526);
+	color: var(--vscode-menu-foreground, #cccccc);
+	border: 1px solid var(--vscode-menu-border, #454545);
+	border-radius: 3px;
+	box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.3));
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.saengine-cad-editor .floor-plan-selection-cycle-item {
+	padding: 4px 10px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.saengine-cad-editor .floor-plan-selection-cycle-item:hover,
+.saengine-cad-editor .floor-plan-selection-cycle-item.selected {
+	background: var(--vscode-menu-selectionBackground, #094771);
+	color: var(--vscode-menu-selectionForeground, #ffffff);
+}
+
+.saengine-cad-editor .floor-plan-selection-cycle-item.selected {
+	font-weight: bold;
+}
+
 /* The empty plan: how to start, over the grid. */
 .saengine-floor-plan .floor-plan-empty {
 	position: absolute;

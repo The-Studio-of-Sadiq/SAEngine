@@ -8,6 +8,7 @@ import { localize } from '../../../../nls.js';
 import { centroid } from '../../../../platform/saengine/common/geometry.js';
 import { sizeText } from '../../../services/saengineProject/common/displayUnits.js';
 import { storiesOf } from '../../../services/saengineProject/common/floorPlanMembers.js';
+import { GridGeometry, gridShapes } from '../../../services/saengineProject/common/gridGeometry.js';
 import { MemberGroup, ModelSelection } from '../../../services/saengineProject/common/modelSelection.js';
 import type { IDraftShape } from './floorPlanDrafting.js';
 
@@ -64,7 +65,6 @@ const BEAM_LINETYPE_SCALE = 100;
 // every field is checked where it is used and bad members are reported, not thrown.
 type Json = { readonly [key: string]: unknown };
 
-interface IGridPoint { readonly x: string; readonly y: string; readonly dx?: number; readonly dy?: number }
 
 
 /** Characters a member id may have (`saengine.library.materials.Id`). */
@@ -130,6 +130,8 @@ export interface IFloorPlan {
 	readonly warnings: readonly string[];
 	/** Quick fixes for the warnings: split a slab along the beam or wall across it. */
 	readonly fixes?: readonly ISlabSplit[];
+	/** The boxes of the labels and bubbles drawn, which the loads' labels keep clear of (issue #403). */
+	readonly labelBoxes: readonly LabelBox[];
 }
 
 /** A slab with a beam or structural wall across it, to split along it. */
@@ -320,14 +322,14 @@ export function sectionLabel(type: Json | undefined): string | undefined {
 }
 
 /** A label's extent on the plan: centred on its position, about 0.84 text heights per character. */
-interface LabelBox { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }
+export interface LabelBox { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }
 
 function labelBox(position: CadPoint, value: string): LabelBox {
 	const [halfWidth, halfHeight] = [value.length * LABEL_TEXT * 0.42, LABEL_TEXT * 0.6];
 	return { x0: position[0] - halfWidth, x1: position[0] + halfWidth, y0: position[1] - halfHeight, y1: position[1] + halfHeight };
 }
 
-function boxesOverlap(a: LabelBox, b: LabelBox): boolean {
+export function boxesOverlap(a: LabelBox, b: LabelBox): boolean {
 	return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 }
 
@@ -382,6 +384,7 @@ interface ISupport {
 export function floorPlanDrawing(layout: unknown, objects: unknown, storyId: string, underlay?: IPlotUnderlay, options?: IFloorPlanOptions): IFloorPlan {
 	const model = isObject(layout) ? layout : {};
 	const { x: xLines, y: yLines } = gridsOf(model);
+	const geometry = GridGeometry.ofPlan(model);
 	const elevation = new Map(storiesOf(model).map(s => [s.id, s.elevation]));
 	const level = elevation.get(storyId);
 	const types = new Map(list(isObject(objects) ? objects.objects : undefined).filter(o => typeof o.id === 'string').map(o => [o.id as string, o]));
@@ -423,18 +426,29 @@ export function floorPlanDrawing(layout: unknown, objects: unknown, storyId: str
 			bubble(label, [x0 - BUBBLE_RADIUS, y]);
 			bubble(label, [x1 + BUBBLE_RADIUS, y]);
 		}
+		// The other grid systems (rotated, radial, angled lines), at their own angle: a bubble past
+		// each end along the line (a ray's only at its outer end), a ring's outside it between the rays.
+		for (const shape of gridShapes(geometry.axes.filter(a => a.system), BUBBLE_RADIUS)) {
+			if (shape.circle) {
+				entities.push({ kind: 'circle', layer: FLOOR_PLAN_LAYERS.grid, center: shape.circle.center, radius: shape.circle.radius, linetypeScale: GRID_LINETYPE_SCALE });
+			} else if (shape.segment) {
+				entities.push({ kind: 'line', layer: FLOOR_PLAN_LAYERS.grid, start: shape.segment[0], end: shape.segment[1], linetypeScale: GRID_LINETYPE_SCALE });
+			}
+			for (const at of shape.bubbles) {
+				bubble(shape.label, at);
+			}
+		}
 	}
 	if (level === undefined) {
-		return { drawing: { layers: LAYERS, entities }, drafts, members, problems, warnings };
+		return { drawing: { layers: LAYERS, entities }, labelBoxes: bubbles, drafts, members, problems, warnings };
 	}
 
 	// ── members ──
 	const resolve = (value: unknown): CadPoint | undefined => {
-		const p = isObject(value) ? value as unknown as IGridPoint : undefined;
-		const x = p && xLines.get(p.x);
-		const y = p && yLines.get(p.y);
-		return x === undefined || y === undefined ? undefined : [x + (num(p!.dx) ?? 0), y + (num(p!.dy) ?? 0)];
+		return geometry.point(value);
 	};
+	/** A column or footing turns with the grid system of its first line (0 on the main grid). */
+	const turn = (value: unknown): number => isObject(value) && typeof value.x === 'string' ? geometry.orientation(value.x) : 0;
 	const point = (member: Json, value: unknown): CadPoint | undefined => {
 		const at = resolve(value);
 		if (!at) {
@@ -587,7 +601,7 @@ export function floorPlanDrawing(layout: unknown, objects: unknown, storyId: str
 			shape('columns', column, { kind: 'circle', center: at, radius: outline.radius });
 			corner = [at[0] + outline.radius, at[1] + outline.radius];
 		} else {
-			const points = translate(outline.points, at, num(column.rotation) ?? 0);
+			const points = translate(outline.points, at, (num(column.rotation) ?? 0) + turn(column.at));
 			entities.push({ kind: 'polyline', layer: FLOOR_PLAN_LAYERS.columns, points, closed: true });
 			shape('columns', column, { kind: 'polygon', points });
 			corner = [Math.max(...points.map(p => p[0])), Math.max(...points.map(p => p[1]))];
@@ -608,12 +622,12 @@ export function floorPlanDrawing(layout: unknown, objects: unknown, storyId: str
 		if (!at || !length || !width) {
 			continue;
 		}
-		const points = translate(rectangle(length, width), at, num(footing.rotation) ?? 0);
+		const points = translate(rectangle(length, width), at, (num(footing.rotation) ?? 0) + turn(footing.at));
 		entities.push({ kind: 'polyline', layer: FLOOR_PLAN_LAYERS.footings, points, closed: true });
 		shape('footings', footing, { kind: 'polygon', points });
 		text(at, labelOf(footing));
 	}
-	return { drawing: { layers: LAYERS, entities }, drafts, members, problems, warnings, fixes };
+	return { drawing: { layers: LAYERS, entities }, labelBoxes: placed, drafts, members, problems, warnings, fixes };
 }
 
 /**

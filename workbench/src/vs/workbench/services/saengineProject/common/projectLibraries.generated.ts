@@ -11211,6 +11211,26 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 					title: 'Partitions',
 					type: 'number',
 				},
+				otherLoad: {
+					default: 0,
+					description: 'A further area load [kN/m²] in a load pattern of the project\'s own (Load Patterns); 0: none.',
+					minimum: 0,
+					title: 'Other load',
+					type: 'number',
+				},
+				otherPattern: {
+					anyOf: [
+						{
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'The load pattern of the other load (the id of one of the project\'s own load patterns).',
+					title: 'Other load pattern',
+				},
 			},
 			required: ['id', 'name', 'live'],
 			title: 'AreaLoad',
@@ -14030,9 +14050,54 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 					title: 'S',
 					type: 'number',
 				},
+				patterns: {
+					additionalProperties: {
+						type: 'number',
+					},
+					description: 'Factors on the project\'s own load patterns (Load Patterns), by id.',
+					formHidden: true,
+					title: 'Load patterns',
+					type: 'object',
+				},
 			},
 			required: ['name'],
 			title: 'LoadCombination',
+			type: 'object',
+		},
+		LoadPattern: {
+			additionalProperties: false,
+			description: 'A load pattern of the project\'s own (issue #301; :mod:`saengine.library.load_patterns`):\na load case beside the built-in D, SD, L and Lr, for construction, equipment or special\nloads. Its type says which factor of the code\'s combinations it takes.',
+			properties: {
+				id: {
+					description: 'Its code in the analysis model, the combinations and the tables (letters, digits and _; up to 16 characters; not a code the program uses, such as D, L or WX).',
+					pattern: '^[A-Za-z][A-Za-z0-9_]{0,15}$',
+					title: 'Id',
+					type: 'string',
+				},
+				name: {
+					description: 'What it is (equipment, construction load, ...).',
+					minLength: 1,
+					title: 'Name',
+					type: 'string',
+				},
+				type: {
+					default: 'Other',
+					description: 'How it combines: the code\'s combinations give it the factor of its type (Dead and Superimposed dead: D\'s; Live: L\'s; Roof live: Lr\'s; Wind and Seismic: the wind\'s and the earthquake\'s, as entered); Other: only the factors you give it. The type also sets its share in the seismic weight.',
+					enum: ['Dead', 'SuperDead', 'Live', 'RoofLive', 'Wind', 'Seismic', 'Other'],
+					enumDescriptions: ['Dead', 'Superimposed dead', 'Live', 'Roof live', 'Wind', 'Seismic', 'Other'],
+					title: 'Type',
+					type: 'string',
+				},
+				selfWeight: {
+					default: 0,
+					description: 'That many times the structure\'s self-weight is added to the pattern (0: none; the built-in D carries it once). It adds load, not mass.',
+					minimum: 0,
+					title: 'Self-weight multiplier',
+					type: 'number',
+				},
+			},
+			required: ['id', 'name'],
+			title: 'LoadPattern',
 			type: 'object',
 		},
 		MassSource: {
@@ -16726,6 +16791,14 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 			pattern: '^[A-Za-z0-9._-]+$',
 			title: 'Roof',
 			type: 'string',
+		},
+		loadPatterns: {
+			description: 'The project\'s own load patterns (load cases) beside the built-in D, SD, L and Lr: construction, equipment or special loads. Member, point and area loads go to them; the combinations give them factors.',
+			items: {
+				$ref: '#/$defs/LoadPattern',
+			},
+			title: 'Load patterns',
+			type: 'array',
 		},
 		combinations: {
 			items: {
@@ -20255,6 +20328,80 @@ export const FLOOR_PLAN_SCHEMA: IJSONSchema = {
 			title: 'FrameModifiers',
 			type: 'object',
 		},
+		FreeGridLine: {
+			additionalProperties: false,
+			description: 'A single angled grid line: through two points, or from a point at an angle.',
+			properties: {
+				label: {
+					maxLength: 8,
+					minLength: 1,
+					pattern: '^[A-Za-z0-9.\'-]+$',
+					title: 'Label',
+					type: 'string',
+				},
+				x1: {
+					description: 'First point [mm]; its bubble is here.',
+					title: 'Start X',
+					type: 'number',
+				},
+				y1: {
+					description: 'First point [mm].',
+					title: 'Start Y',
+					type: 'number',
+				},
+				x2: {
+					anyOf: [
+						{
+							description: '[mm]',
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Second point [mm].',
+					title: 'End X',
+				},
+				y2: {
+					anyOf: [
+						{
+							description: '[mm]',
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Second point [mm].',
+					title: 'End Y',
+				},
+				angle: {
+					anyOf: [
+						{
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Instead of an end point: the line\'s direction, anticlockwise from X [°].',
+					title: 'Angle',
+				},
+				length: {
+					default: 20000,
+					description: 'Drawn length with an angle [mm].',
+					exclusiveMinimum: 0,
+					title: 'Length',
+					type: 'number',
+				},
+			},
+			required: ['label', 'x1', 'y1'],
+			title: 'FreeGridLine',
+			type: 'object',
+		},
 		GridLine: {
 			additionalProperties: false,
 			description: 'One grid line (IfcGridAxis): X lines are vertical in plan, Y lines horizontal.',
@@ -20278,10 +20425,10 @@ export const FLOOR_PLAN_SCHEMA: IJSONSchema = {
 		},
 		GridPoint: {
 			additionalProperties: false,
-			description: 'A grid intersection, optionally offset; follows the grid lines when they move.',
+			description: 'A grid intersection, optionally offset; follows the grid lines when they move.\n\n``x`` and ``y`` name the two lines that cross: an X and a Y line of one orthogonal system,\na ray and a ring of a radial one, or any two lines of different directions. The offsets are\nalong the plan\'s X and Y axes.',
 			properties: {
 				x: {
-					description: 'X grid line label, e.g. A.',
+					description: 'First grid line label, e.g. A (an X line, a ray).',
 					maxLength: 8,
 					minLength: 1,
 					pattern: '^[A-Za-z0-9.\'-]+$',
@@ -20289,7 +20436,7 @@ export const FLOOR_PLAN_SCHEMA: IJSONSchema = {
 					type: 'string',
 				},
 				y: {
-					description: 'Y grid line label, e.g. 1.',
+					description: 'Second grid line label, e.g. 1 (a Y line, a ring).',
 					maxLength: 8,
 					minLength: 1,
 					pattern: '^[A-Za-z0-9.\'-]+$',
@@ -20313,6 +20460,91 @@ export const FLOOR_PLAN_SCHEMA: IJSONSchema = {
 			title: 'GridPoint',
 			type: 'object',
 		},
+		GridSystem: {
+			additionalProperties: false,
+			description: 'A grid system beyond the main orthogonal one (IfcGrid with its own placement).\n\n``orthogonal``: X and Y lines like the main grid, in the system\'s own axes, turned by\n``angle`` about the origin. ``radial``: rays at angles and rings at radii about the origin\n(the centre), the rays measured from ``angle``. ``lines``: single angled lines, each\nthrough two points of the plan or from a point at an angle.',
+			properties: {
+				id: {
+					maxLength: 64,
+					minLength: 1,
+					pattern: '^[A-Za-z0-9._-]+$',
+					title: 'ID',
+					type: 'string',
+				},
+				name: {
+					default: '',
+					description: 'A name for the system, e.g. \'Wing B\'.',
+					title: 'Name',
+					type: 'string',
+				},
+				kind: {
+					enum: ['orthogonal', 'radial', 'lines'],
+					title: 'System type',
+					type: 'string',
+				},
+				originX: {
+					default: 0,
+					description: 'Origin, or a radial centre [mm].',
+					title: 'Origin X',
+					type: 'number',
+				},
+				originY: {
+					default: 0,
+					description: 'Origin, or a radial centre [mm].',
+					title: 'Origin Y',
+					type: 'number',
+				},
+				angle: {
+					default: 0.0,
+					description: 'Rotation of the system\'s axes, anticlockwise from X [°].',
+					title: 'Angle',
+					type: 'number',
+				},
+				x: {
+					description: 'Orthogonal: local x lines.',
+					items: {
+						$ref: '#/$defs/GridLine',
+					},
+					title: 'X grid lines',
+					type: 'array',
+				},
+				y: {
+					description: 'Orthogonal: local y lines.',
+					items: {
+						$ref: '#/$defs/GridLine',
+					},
+					title: 'Y grid lines',
+					type: 'array',
+				},
+				rays: {
+					description: 'Radial: the rays.',
+					items: {
+						$ref: '#/$defs/RadialRay',
+					},
+					title: 'Rays',
+					type: 'array',
+				},
+				rings: {
+					description: 'Radial: the rings.',
+					items: {
+						$ref: '#/$defs/RadialRing',
+					},
+					title: 'Rings',
+					type: 'array',
+				},
+				lines: {
+					description: 'Lines: the lines.',
+					items: {
+						$ref: '#/$defs/FreeGridLine',
+					},
+					title: 'Lines',
+					type: 'array',
+				},
+			},
+			required: ['id', 'kind'],
+			title: 'GridSystem',
+			type: 'object',
+		},
 		Grids: {
 			additionalProperties: false,
 			properties: {
@@ -20330,6 +20562,14 @@ export const FLOOR_PLAN_SCHEMA: IJSONSchema = {
 						$ref: '#/$defs/GridLine',
 					},
 					title: 'Y grid lines',
+					type: 'array',
+				},
+				systems: {
+					description: 'More grid systems: rotated orthogonal, radial or single angled lines. Labels are unique across every system, so a grid point names any two lines that cross.',
+					items: {
+						$ref: '#/$defs/GridSystem',
+					},
+					title: 'Grid systems',
 					type: 'array',
 				},
 			},
@@ -20704,6 +20944,49 @@ export const FLOOR_PLAN_SCHEMA: IJSONSchema = {
 			},
 			required: ['id', 'type', 'base', 'top', 'start', 'end'],
 			title: 'PlacedWall',
+			type: 'object',
+		},
+		RadialRay: {
+			additionalProperties: false,
+			description: 'A straight grid line of a radial system, from the centre out at an angle.',
+			properties: {
+				label: {
+					maxLength: 8,
+					minLength: 1,
+					pattern: '^[A-Za-z0-9.\'-]+$',
+					title: 'Label',
+					type: 'string',
+				},
+				angle: {
+					description: 'Angle from the system\'s 0° direction, anticlockwise [°].',
+					title: 'Angle',
+					type: 'number',
+				},
+			},
+			required: ['label', 'angle'],
+			title: 'RadialRay',
+			type: 'object',
+		},
+		RadialRing: {
+			additionalProperties: false,
+			description: 'A circular grid line of a radial system.',
+			properties: {
+				label: {
+					maxLength: 8,
+					minLength: 1,
+					pattern: '^[A-Za-z0-9.\'-]+$',
+					title: 'Label',
+					type: 'string',
+				},
+				radius: {
+					description: 'Radius about the centre [mm].',
+					exclusiveMinimum: 0,
+					title: 'Radius',
+					type: 'number',
+				},
+			},
+			required: ['label', 'radius'],
+			title: 'RadialRing',
 			type: 'object',
 		},
 		ShellModifiers: {
@@ -21098,6 +21381,7 @@ export const DEFAULT_FLOOR_PLAN: object = {
 				position: 5000.0,
 			},
 		],
+		systems: [],
 	},
 	stories: [
 		{
@@ -21630,6 +21914,22 @@ export const BIM_SCHEMA: IJSONSchema = {
 						$ref: '#/$defs/SlabTendon',
 					},
 					title: 'Slab tendons',
+					type: 'array',
+				},
+				endReleases: {
+					description: 'Member end releases and partial fixity (analysis only).',
+					items: {
+						$ref: '#/$defs/EndRelease',
+					},
+					title: 'End releases',
+					type: 'array',
+				},
+				pointSprings: {
+					description: 'Springs from joints to the ground, with optional supports (analysis only).',
+					items: {
+						$ref: '#/$defs/PointSpring',
+					},
+					title: 'Point springs',
 					type: 'array',
 				},
 			},
@@ -22580,6 +22880,38 @@ export const BIM_SCHEMA: IJSONSchema = {
 			title: 'DesignOverwrites',
 			type: 'object',
 		},
+		EndRelease: {
+			additionalProperties: false,
+			description: 'The end releases of one member (#303): the actions its start and end do not pass, or\npass through a spring. The start is the member\'s first point (a column\'s bottom).',
+			properties: {
+				id: {
+					maxLength: 64,
+					minLength: 1,
+					pattern: '^[A-Za-z0-9._-]+$',
+					title: 'ID',
+					type: 'string',
+				},
+				member: {
+					description: 'Id of the beam, column, member element or inclined member it applies to.',
+					maxLength: 64,
+					minLength: 1,
+					pattern: '^[A-Za-z0-9._-]+$',
+					title: 'Member',
+					type: 'string',
+				},
+				start: {
+					$ref: '#/$defs/MemberEndRelease',
+					title: 'Start (i)',
+				},
+				end: {
+					$ref: '#/$defs/MemberEndRelease',
+					title: 'End (j)',
+				},
+			},
+			required: ['id', 'member'],
+			title: 'EndRelease',
+			type: 'object',
+		},
 		FootingElement: {
 			additionalProperties: false,
 			description: 'A footing or pile cap with its top at ``elevation``.',
@@ -22893,6 +23225,98 @@ export const BIM_SCHEMA: IJSONSchema = {
 			title: 'MemberElement',
 			type: 'object',
 		},
+		MemberEndRelease: {
+			additionalProperties: false,
+			description: 'What one end of a member passes to its joint (#303): each action fixed, released or\npartly fixed by a spring (partial fixity).',
+			properties: {
+				P: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Empty: fixed (passed in full); 0: released (not passed); a value: a spring of that stiffness [kN/m].',
+					title: 'Axial P',
+				},
+				V2: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Empty: fixed (passed in full); 0: released (not passed); a value: a spring of that stiffness [kN/m].',
+					title: 'Shear V2',
+				},
+				V3: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Empty: fixed (passed in full); 0: released (not passed); a value: a spring of that stiffness [kN/m].',
+					title: 'Shear V3',
+				},
+				T: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Empty: fixed (passed in full); 0: released (not passed); a value: a spring of that stiffness [kN·m/rad].',
+					title: 'Torsion T',
+				},
+				M2: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Empty: fixed (passed in full); 0: released (not passed); a value: a spring of that stiffness [kN·m/rad].',
+					title: 'Moment M2',
+				},
+				M3: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Empty: fixed (passed in full); 0: released (not passed); a value: a spring of that stiffness [kN·m/rad].',
+					title: 'Moment M3',
+				},
+			},
+			title: 'MemberEndRelease',
+			type: 'object',
+		},
 		MomentMagnifiers: {
 			additionalProperties: false,
 			description: 'Moment magnification factors given instead of worked out (RC columns, the default pack\'s 6.3.10).',
@@ -22942,6 +23366,123 @@ export const BIM_SCHEMA: IJSONSchema = {
 				},
 			},
 			title: 'MomentMagnifiers',
+			type: 'object',
+		},
+		PointSpring: {
+			additionalProperties: false,
+			description: 'A spring from a joint of the model to the ground (#303), in the global axes, and\noptionally a support at that joint (a supported direction takes no spring).',
+			properties: {
+				id: {
+					maxLength: 64,
+					minLength: 1,
+					pattern: '^[A-Za-z0-9._-]+$',
+					title: 'ID',
+					type: 'string',
+				},
+				at: {
+					description: '[x, y, z] in mm.',
+					items: {
+						type: 'number',
+					},
+					maxItems: 3,
+					minItems: 3,
+					title: 'At',
+					type: 'array',
+				},
+				UX: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Empty or 0: no spring; a value [kN/m].',
+					title: 'Spring X',
+				},
+				UY: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Empty or 0: no spring; a value [kN/m].',
+					title: 'Spring Y',
+				},
+				UZ: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Empty or 0: no spring; a value [kN/m].',
+					title: 'Spring Z',
+				},
+				RX: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Empty or 0: no spring; a value [kN·m/rad].',
+					title: 'Spring about X',
+				},
+				RY: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Empty or 0: no spring; a value [kN·m/rad].',
+					title: 'Spring about Y',
+				},
+				RZ: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Empty or 0: no spring; a value [kN·m/rad].',
+					title: 'Spring about Z',
+				},
+				support: {
+					default: 'none',
+					description: 'A support at the joint as well: pinned holds the translations, fixed all six.',
+					enum: ['none', 'pinned', 'fixed'],
+					title: 'Support',
+					type: 'string',
+				},
+			},
+			required: ['id', 'at'],
+			title: 'PointSpring',
 			type: 'object',
 		},
 		ShellModifiers: {
@@ -23762,6 +24303,8 @@ export const DEFAULT_BIM: object = {
 		stairs: [],
 		members: [],
 		slabTendons: [],
+		endReleases: [],
+		pointSprings: [],
 	},
 	supports: [],
 	towers: [],
@@ -24988,6 +25531,21 @@ export const TEMPLATES: { readonly [defName: string]: object } = {
 		x2: 6000,
 		y2: 0,
 		z2: 3200,
+	},
+	EndRelease: {
+		id: 'ER1',
+		member: 'B1',
+		start: {},
+		end: {
+			M2: 0,
+			M3: 0,
+		},
+	},
+	MemberEndRelease: {},
+	PointSpring: {
+		id: 'PS1',
+		at: [0, 0, 0],
+		UZ: 10000,
 	},
 	ColumnElement: {
 		id: 'C1',

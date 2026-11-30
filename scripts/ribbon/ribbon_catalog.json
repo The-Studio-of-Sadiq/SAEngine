@@ -954,7 +954,7 @@
   "femWind": "fem.model",
   "femMesh": "fem.model",
   "femModel": "fem.model",
-  "results": "fem.charts",
+  "results": "fem.results",
   "femServiceability": "fem.charts",
   "femCharts": "fem.charts",
   "femTables": "fem.charts",
@@ -2884,6 +2884,13 @@
    "group": "Steel Sections",
    "buttons": [
     {
+     "label": "Steel Section Table",
+     "size": "large",
+     "description": "Searches the steel section tables and assigns a section to a member type.",
+     "inspiredBy": "Tekla Structural Designer",
+     "command": "saengine.library.steelCatalogue"
+    },
+    {
      "label": "I-Section",
      "size": "small",
      "description": "Defines a rolled or welded I-section.",
@@ -3473,18 +3480,21 @@
     },
     {
      "label": "Beam Load",
+     "command": "saengine.floorPlan.loads.beam",
      "size": "small",
      "description": "Applies point, uniform or trapezoidal loads to beams.",
      "inspiredBy": "ETABS"
     },
     {
      "label": "Point Load",
+     "command": "saengine.floorPlan.loads.memberPoint",
      "size": "small",
      "description": "Applies nodal forces and moments to joints.",
      "inspiredBy": "SAP2000"
     },
     {
      "label": "Wall Load",
+     "command": "saengine.floorPlan.loads.wall",
      "size": "small",
      "description": "Applies line loads along walls and parapets.",
      "inspiredBy": "ETABS"
@@ -15099,6 +15109,13 @@
    "tab": "femDesignOptimisation",
    "group": "Sizing",
    "buttons": [
+    {
+     "label": "Size Steel Members",
+     "size": "large",
+     "description": "Proposes the lightest catalogue section per steel type, analysis and design iterated; apply all or selected.",
+     "inspiredBy": "Tekla Structural Designer",
+     "command": "saengine.fem.sizeSteelMembers"
+    },
     {
      "label": "Target Ratio",
      "size": "large",
@@ -29504,6 +29521,48 @@
      "size": "small",
      "description": "Verify bar spacing and stress for crack width control.",
      "inspiredBy": ""
+    },
+    {
+     "label": "Cracked Deflection",
+     "size": "small",
+     "description": "Long-term cracked deflection of the FE slabs per design strip, against the code's span limits.",
+     "inspiredBy": "SAFE"
+    },
+    {
+     "label": "Crack Widths",
+     "size": "small",
+     "description": "Crack widths of the FE slabs at mid-span and supports per design strip, against the exposure's limit.",
+     "inspiredBy": "SAFE"
+    }
+   ]
+  },
+  {
+   "tab": "design",
+   "group": "Post-Tensioning",
+   "buttons": [
+    {
+     "label": "Tendon Layout",
+     "size": "large",
+     "description": "Reviews the tendon groups: profile, drape and the balanced load of each span.",
+     "inspiredBy": "ADAPT-PT"
+    },
+    {
+     "label": "PT Losses",
+     "size": "large",
+     "description": "Works out friction, anchor set, elastic shortening and long-term losses.",
+     "inspiredBy": "ADAPT-PT"
+    },
+    {
+     "label": "PT Stresses",
+     "size": "small",
+     "description": "Checks the concrete stresses at transfer and service against the code limits.",
+     "inspiredBy": "SAFE"
+    },
+    {
+     "label": "PT Ultimate",
+     "size": "small",
+     "description": "Checks the flexural strength with fps and the hyperstatic moments.",
+     "inspiredBy": "SAFE"
     }
    ]
   },
