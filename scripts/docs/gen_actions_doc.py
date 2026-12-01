@@ -39,8 +39,9 @@ SECTIONS = [
     ("Materials and object types", ("material.", "type.")),
     ("Members", ("columns.", "beams.", "slabs.", "walls.", "member.", "members.")),
     ("Drafting", ("drafting.",)),
-    ("Loads", ("load.",)),
-    ("Foundations", ("foundations.", "footing.")),
+    ("Loads", ("load.", "combination.")),
+    ("Foundations", ("foundations.", "footing.", "pile.")),
+    ("Building model additions", ("opening.", "stair.", "member.inclined.", "tendon.")),
     ("Analysis model", ("release.", "spring.")),
     ("Run and export", ("run.", "design.", "export.")),
     ("Undo", ("edit.",)),
@@ -157,10 +158,14 @@ def action_section(info: Any) -> str:
 
 
 def _section_of(name: str) -> str:
-    for title, prefixes in SECTIONS:
-        if any(name == p or (p.endswith(".") and name.startswith(p)) for p in prefixes):
-            return title
-    return "Other"
+    """The section of the longest prefix ``name`` has (member.inclined. before member.)."""
+    found = [
+        (len(p), title)
+        for title, prefixes in SECTIONS
+        for p in prefixes
+        if name == p or (p.endswith(".") and name.startswith(p))
+    ]
+    return max(found)[1] if found else "Other"
 
 
 def generate() -> str:
