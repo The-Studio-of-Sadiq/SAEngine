@@ -160,17 +160,28 @@ def combination_set(view: ProjectView, p: CombinationSetParams) -> ActionResult:
         if any(c.get("name") == p.newName for c in _combinations(settings)):
             refuse(f"There is a load combination '{p.newName}' already.", "newName", p.newName)
         changed["name"] = p.newName
+    warnings = []
     if p.factors:
-        # A factor the model worked out (F, H) follows the new D and L unless it is given.
-        for derived in ("F", "H"):
-            if derived not in p.factors and any(k in p.factors for k in ("D", "L")):
-                changed.pop(derived, None)
+        # F and H are the code pack's factors when set: they stay unless given (an empty one
+        # is worked out from D and L by the model), and the engineer is told.
+        kept = [
+            f"{k} {changed[k]:g}"
+            for k in ("F", "H")
+            if changed.get(k) is not None and k not in p.factors
+        ]
+        if kept and any(k in p.factors for k in ("D", "L")):
+            warnings.append(
+                f"{', '.join(kept)} kept as they were; give F and H too if they should change "
+                "with D and L (null: worked out from them)."
+            )
         _apply(settings, changed, dict(p.factors))
     combo.clear()
     combo.update(_checked(changed))
     view.put(SETTINGS, settings)
     renamed = f" (now {p.newName})" if p.newName and p.newName != p.name else ""
-    return ActionResult(message=f"Load combination {p.name}{renamed}: {_label(combo)}.")
+    return ActionResult(
+        message=f"Load combination {p.name}{renamed}: {_label(combo)}.", warnings=warnings
+    )
 
 
 class CombinationDeleteParams(Params):
