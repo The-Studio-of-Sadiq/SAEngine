@@ -20,7 +20,7 @@ import { ITextModel } from '../../../../editor/common/model.js';
 import { ITextModelService } from '../../../../editor/common/services/resolverService.js';
 import { localize } from '../../../../nls.js';
 import { IClipboardService } from '../../../../platform/clipboard/common/clipboardService.js';
-import { ICommandService } from '../../../../platform/commands/common/commands.js';
+import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IContextMenuService } from '../../../../platform/contextview/browser/contextView.js';
@@ -38,6 +38,7 @@ import { IEditorGroup } from '../../../services/editor/common/editorGroupsServic
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { DEVELOPER_MODE_SETTING } from '../../../services/saengineProject/common/developerMode.js';
 import { ISaengineProjectService, partById } from '../../../services/saengineProject/common/saengineProject.js';
+import { ACTIONS_APPLY_COMMAND, ACTIONS_RUN_COMMAND, IActionsOutcome } from '../../../services/saengineProject/common/saengineActions.js';
 import { ITextFileService } from '../../../services/textfile/common/textfiles.js';
 import { appendPropertyHeading, appendPropertyNote, appendPropertyRow, EditorFrame, IEditorFrameStatus } from '../../saengineProject/browser/editorFrame.js';
 import { BOQ_ARCHITECTURE_FILE, BOQ_COMPUTE_COMMAND, BOQ_GROUPS, BOQ_SOURCES, BoqGroup, boqComputeArgs, boqProblems, changedSources, displayQuantity, formatQuantity, totalledItems, IBoqComputeResult, IBoqDocument, IBoqItem, parseBoq, quantityText, totalRows, totals, unitLabel } from './boqDocument.js';
@@ -628,9 +629,14 @@ export class BoqEditor extends EditorPane {
 			if (model.isDisposed()) {
 				return;
 			}
-			model.pushStackElement();
-			model.pushEditOperations([], [{ range: model.getFullModelRange(), text: result.text }], () => null);
-			model.pushStackElement();
+			// The measured bill goes into the project through the shared action `part.set` (#280),
+			// like the terminal and the assistant (one undo step); without the engine's actions, or
+			// refused, it is written as text as before and the reason is shown.
+			if (!await this.writeThroughAction(result.text) && !model.isDisposed()) {
+				model.pushStackElement();
+				model.pushEditOperations([], [{ range: model.getFullModelRange(), text: result.text }], () => null);
+				model.pushStackElement();
+			}
 			await this.textFileService.save(resource);
 		} catch (error) {
 			this.notificationService.error(localize('boq.failed', "The bill could not be measured: {0}", String(error)));
@@ -638,6 +644,33 @@ export class BoqEditor extends EditorPane {
 			this.computing = false;
 			this.renderChrome();
 		}
+	}
+
+	/** Sets the whole BOQ part to `text` through `part.set`; false when it was not (no engine, not JSON, refused). */
+	private async writeThroughAction(text: string): Promise<boolean> {
+		if (!CommandsRegistry.getCommand(ACTIONS_RUN_COMMAND) || !CommandsRegistry.getCommand(ACTIONS_APPLY_COMMAND)) {
+			return false;
+		}
+		let value: unknown;
+		try {
+			value = JSON.parse(text);
+		} catch {
+			return false;
+		}
+		let outcome: IActionsOutcome | undefined;
+		let reason: string | undefined;
+		try {
+			outcome = await this.commandService.executeCommand<IActionsOutcome>(ACTIONS_APPLY_COMMAND, [{ action: 'part.set', params: { part: 'boq', value } }]);
+		} catch (error) {
+			reason = error instanceof Error ? error.message : String(error);
+		}
+		if (outcome?.ok) {
+			return true;
+		}
+		const failed = outcome?.results[outcome.failedStep ?? 0];
+		reason = reason ?? failed?.problems[0]?.reason ?? failed?.message ?? '';
+		this.notificationService.warn(localize('boq.refused', "The bill is saved as measured, not checked by the engine: {0}", reason));
+		return false;
 	}
 
 	private async exportCsv(): Promise<void> {
