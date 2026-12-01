@@ -70,8 +70,9 @@ A batch file is a list of steps (or `{"steps": [...]}`); `python/tests/data/acti
 - [Materials and object types](#materials-and-object-types): `material.concrete.add`, `material.concrete.set`, `material.steel.add`, `material.steel.set`, `type.beam.add`, `type.beam.set`, `type.column.add`, `type.column.set`, `type.footing.add`, `type.footing.set`, `type.section.set`, `type.slab.add`, `type.slab.set`, `type.wall.add`, `type.wall.set`
 - [Members](#members): `beams.place`, `columns.place`, `member.delete`, `member.move`, `member.set`, `members.copy_to_storeys`, `slabs.place`, `walls.place`
 - [Drafting](#drafting): `drafting.add`, `drafting.delete`, `drafting.list`, `drafting.migrate`
-- [Loads](#loads): `load.area.set`, `load.delete`, `load.line.add`, `load.pattern.add`, `load.pattern.delete`, `load.pattern.set`, `load.point.add`, `load.set`, `load.wall.add`
-- [Foundations](#foundations): `footing.set`, `foundations.generate`
+- [Loads](#loads): `combination.add`, `combination.delete`, `combination.set`, `load.area.set`, `load.delete`, `load.line.add`, `load.pattern.add`, `load.pattern.delete`, `load.pattern.set`, `load.point.add`, `load.set`, `load.wall.add`
+- [Foundations](#foundations): `footing.set`, `foundations.generate`, `pile.add`, `pile.cap.add`, `pile.cap.delete`, `pile.cap.set`, `pile.delete`, `pile.grid.set`, `pile.type.delete`, `pile.type.set`
+- [Building model additions](#building-model-additions): `member.inclined.add`, `member.inclined.delete`, `member.inclined.set`, `opening.slab.add`, `opening.slab.delete`, `opening.slab.set`, `opening.wall.add`, `opening.wall.delete`, `opening.wall.set`, `stair.add`, `stair.delete`, `stair.set`, `tendon.add`, `tendon.delete`, `tendon.set`
 - [Analysis model](#analysis-model): `release.delete`, `release.set`, `spring.delete`, `spring.set`
 - [Run and export](#run-and-export): `design.reinforcement.apply`, `design.steel.apply`, `design.steel.size`, `export.archive`, `export.boq`, `export.drawings`, `export.ifc`, `export.report`, `run.all`, `run.step`
 - [Undo](#undo): `edit.history`, `edit.redo`, `edit.undo`
@@ -1109,6 +1110,51 @@ No parameters.
 
 ## Loads
 
+### `combination.add`
+
+Add a load combination: a factor per load case (the built-in cases and the project's own load patterns).
+
+Kind: **edit**. Writes: no. Parts: `settings`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | string | required | Its name, e.g. "1.2D+1.6L+0.5Lr". |
+| `factors` | object | required | Load case -> factor: the built-in cases D, L, Lr, WX, WY, EX, EY, T, ST, CS, F, H, FaX, FaY, S (D includes SD) and the project's own load patterns by id. |
+
+```json
+{"action": "combination.add", "params": {"name": "1.2D+1.6L+0.5Lr", "factors": {"D": 1.2, "L": 1.6, "Lr": 0.5}}}
+```
+
+### `combination.delete`
+
+Delete load combinations by their names.
+
+Kind: **edit**. Writes: no. Parts: `settings`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `names` | list of string | required | Names of the combinations to delete. |
+
+```json
+{"action": "combination.delete", "params": {"names": ["1.2D+1.6L+0.5Lr"]}}
+```
+
+### `combination.set`
+
+Change a load combination: its factors (merged into what it has; null removes one) or its name.
+
+Kind: **edit**. Writes: no. Parts: `settings`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | string | required | The combination to change. |
+| `newName` | string or null | null | Rename it. |
+| `factors` | object or null | null | Load case -> factor: the built-in cases D, L, Lr, WX, WY, EX, EY, T, ST, CS, F, H, FaX, FaY, S (D includes SD) and the project's own load patterns by id. The cases not named keep their factors; null removes one. |
+
+```json
+{"action": "combination.set", "params": {"name": "1.2D+1.6L+0.5Lr", "factors": {"Lr": null}}}
+```
+
 ### `load.area.set`
 
 Set an area load (SD, L or Lr, partitions) and assign it to the slabs of storeys or to slabs; without a target it changes the area load itself (e.g. FL, RF).
@@ -1312,6 +1358,472 @@ Kind: **run**. Writes: yes. Parts: `substructure`.
 
 ```json
 {"action": "foundations.generate", "params": {}}
+```
+
+### `pile.add`
+
+Place piles of a pile type in plan (at positions or pile grid points); a pile cap then names them.
+
+Kind: **edit**. Writes: no. Parts: `substructure`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `type` | string | required | The pile type (pile.type.set). |
+| `at` | list of string or list of number | required | Where: [x, y] in mm, or pile grid points "<x label>-<y label>" (e.g. P1-Q1). |
+
+```json
+{"action": "pile.add", "params": {"type": "P500", "at": ["P1-Q1", "P2-Q1", [750, 1500]]}}
+```
+
+### `pile.cap.add`
+
+Add a pile cap over piles: the placed piles it stands on (or new piles of a type at a layout of offsets), the columns it carries and its size.
+
+Kind: **edit**. Writes: no. Parts: `substructure`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `piles` | list of string or null | null | Ids of the placed piles it stands on (all of one type). |
+| `pileType` | string or null | null | Or: new piles of this type at the layout's offsets. |
+| `layout` | list of list of number or null | null | With pileType: the piles' offsets [[dx, dy], ...] mm from the cap's centre in its local axes (placed as new piles PL<n>). |
+| `columns` | list of string or null | null | Column ids it carries. |
+| `at` | string or GridPointIn or null | null | Or: the grid point of the column it carries (lowest storey). |
+| `center` | list of number or null | null | Plan position of its centre [x, y] mm; default: the centroid of its piles (with a layout: of its columns). |
+| `length` | number or null | null | Along its local x [mm]. |
+| `width` | number or null | null | Along its local y [mm]. |
+| `thickness` | number or null | null | [mm] |
+| `rotation` | number or null | null | [°] |
+| `foundingLevel` | number or null | null | Level of its underside, project datum [mm]. |
+| `material` | string or null | null | Concrete id; default: the project's. |
+| `id` | string or null | null | Default: the next free F<n>. |
+
+```json
+{"action": "pile.cap.add", "params": {"at": "A-1", "pileType": "P500", "layout": [[-750, -750], [750, -750], [-750, 750], [750, 750]], "length": 2500, "width": 2500, "thickness": 900}}
+```
+
+### `pile.cap.delete`
+
+Delete pile caps (with their tie beams; their piles too when deletePiles is true).
+
+Kind: **edit**. Writes: no. Parts: `substructure`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ids` | list of string | required |  |
+| `deletePiles` | boolean | false | Also delete the piles they stand on (else they stay placed). |
+
+```json
+{"action": "pile.cap.delete", "params": {"ids": ["F1"], "deletePiles": true}}
+```
+
+### `pile.cap.set`
+
+Change a pile cap: its piles (a new list, or new piles at a layout, which replace the ones it had), columns, centre, size, rotation or material.
+
+Kind: **edit**. Writes: no. Parts: `substructure`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `piles` | list of string or null | null | Ids of the placed piles it stands on (all of one type). |
+| `pileType` | string or null | null | Or: new piles of this type at the layout's offsets. |
+| `layout` | list of list of number or null | null | With pileType: the piles' offsets [[dx, dy], ...] mm from the cap's centre in its local axes (placed as new piles PL<n>). |
+| `columns` | list of string or null | null | Column ids it carries. |
+| `at` | string or GridPointIn or null | null | Or: the grid point of the column it carries (lowest storey). |
+| `center` | list of number or null | null | Plan position of its centre [x, y] mm; default: the centroid of its piles (with a layout: of its columns). |
+| `length` | number or null | null | Along its local x [mm]. |
+| `width` | number or null | null | Along its local y [mm]. |
+| `thickness` | number or null | null | [mm] |
+| `rotation` | number or null | null | [°] |
+| `foundingLevel` | number or null | null | Level of its underside, project datum [mm]. |
+| `material` | string or null | null | Concrete id; default: the project's. |
+| `id` | string | required | The pile cap to change. |
+
+```json
+{"action": "pile.cap.set", "params": {"id": "F1", "thickness": 1000}}
+```
+
+### `pile.delete`
+
+Delete piles that no pile cap stands on.
+
+Kind: **edit**. Writes: no. Parts: `substructure`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ids` | list of string | required |  |
+
+```json
+{"action": "pile.delete", "params": {"ids": ["PL1"]}}
+```
+
+### `pile.grid.set`
+
+Set the pile grid the piles are set out on (its own origin, rotation and lines, independent of the building's grid); a list given replaces that list.
+
+Kind: **edit**. Writes: no. Parts: `substructure`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `origin` | list of number or null | null | Plan position of its origin [mm]. |
+| `rotation` | number or null | null | Of its x axis from the global X [°]. |
+| `x` | list of PileGridLine or null | null | Lines at x = position (local): [{label, position}, ...]. |
+| `y` | list of PileGridLine or null | null | Lines at y = position (local): [{label, position}, ...]. |
+
+```json
+{"action": "pile.grid.set", "params": {"x": [{"label": "P1", "position": 0}, {"label": "P2", "position": 1500}], "y": [{"label": "Q1", "position": 0}, {"label": "Q2", "position": 1500}]}}
+```
+
+### `pile.type.delete`
+
+Delete a pile type that no pile uses.
+
+Kind: **edit**. Writes: no. Parts: `substructure`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `id` | string | required |  |
+
+```json
+{"action": "pile.type.delete", "params": {"id": "P500"}}
+```
+
+### `pile.type.set`
+
+Add or change a pile type: kind (bored, driven), size, length below the cap, material, head fixity and the other design values (null: the default again).
+
+Kind: **edit**. Writes: no. Parts: `substructure`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `id` | string | required | The pile type to change, or a new one's id (e.g. P600). |
+| `kind` | "bored" or "driven" or "drivenCastInPlace" or null | null | Bored cast-in-situ, driven precast (square or round, see the shape), or driven cast-in-place (a shell or tube driven and filled with concrete: round, the capacity of a driven pile). |
+| `shape` | "square" or "round" or null | null | Driven precast piles: square of side B (perimeter 4B, area B²) or round of diameter B (perimeter πB, area πB²/4); the other kinds are round. |
+| `diameter` | number or null | null | Diameter (driven square piles: the side) [mm]. |
+| `length` | number or null | null | Below the underside of the cap [mm]. |
+| `material` | string or null | null | Concrete material id (03 Materials). |
+| `reinforcement` | LinearReinforcement or null | null |  |
+| `headFixity` | "fixed" or "free" or null | null | Fixed: the pile bars developed into the cap, which holds the head against rotation; free: the head may rotate (pinned). |
+| `shaftConstruction` | string or null | null | Drilled shafts in sand: the code pack's construction method for K/K0 (e.g. openHole, slurryLight, slurryHeavy, permanentCasing); with the concreting method, β = K tan δ instead of the empirical depth relation. Empty: the depth relation. |
+| `shaftConcreting` | string or null | null | Drilled shafts in sand: the code pack's construction method for δ/φ (e.g. dry, slurryGood, slurryPoor, casingUnderWater). |
+| `fixityDepth` | number or null | null | Below the pile head, where the pile acts as fixed against the lateral load, from the geotechnical report [mm]; none: the pile is designed for axial force only. |
+| `tipDiameter` | number or null | null | Driven cast-in-place piles tapered towards the tip: its diameter [mm]; empty: uniform. |
+| `placement` | "dry" or "submerged" or null | null | Bored piles: concrete placed in a dry bore, or by tremie under water or slurry (the code pack's least cement content and mix by placement). |
+| `hardDriving` | boolean or null | null | Driven piles: driving stresses above the code pack's limit (1000 kPa in the default pack), which asks for a higher concrete grade. |
+| `reinforcedLength` | number or null | null | Length of the longitudinal bars below the cut-off [mm]; empty: the full length of the pile. |
+| `casingDepth` | number or null | null | Bored piles: depth of the temporary casing below the cut-off [mm]; the cage runs past it by the code pack's length. |
+| `unbracedLength` | number or null | null | Length below the cap standing in air or water, in scour, or in soil that cannot support it laterally [mm]: that part is designed as a column. Soil weaker than the code pack's cu limit is found from the soil report. |
+| `lateralDeflection` | number or null | null | The performance requirement on the pile head's lateral movement [mm]; empty: the code pack's. |
+
+```json
+{"action": "pile.type.set", "params": {"id": "P500", "kind": "bored", "diameter": 500, "length": 18000}}
+```
+
+## Building model additions
+
+### `member.inclined.add`
+
+Add a inclined member to the building model: a brace, sloped beam or raking column between two points in space.
+
+Kind: **edit**. Writes: no. Parts: `bim`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `id` | string or null | null | Default: the next free IM<n>. |
+| `type` | string | required | Brace, beam or column type from 04 Objects. |
+| `x1` | number | required | [mm] |
+| `y1` | number | required | [mm] |
+| `z1` | number | required | Elevation [mm]. |
+| `x2` | number | required | [mm] |
+| `y2` | number | required | [mm] |
+| `z2` | number | required | Elevation [mm]. |
+
+```json
+{"action": "member.inclined.add", "params": {"type": "BR1", "x1": 0, "y1": 0, "z1": 0, "x2": 5000, "y2": 0, "z2": 3000}}
+```
+
+### `member.inclined.delete`
+
+Delete inclined members of the building model by their ids.
+
+Kind: **edit**. Writes: no. Parts: `bim`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ids` | list of string | required |  |
+
+```json
+{"action": "member.inclined.delete", "params": {"ids": ["IM1"]}}
+```
+
+### `member.inclined.set`
+
+Change a inclined member of the building model: the fields given (null: the default again).
+
+Kind: **edit**. Writes: no. Parts: `bim`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `id` | string | required | The inclined member to change. |
+| `type` | string or null | null | Brace, beam or column type from 04 Objects. |
+| `x1` | number or null | null | [mm] |
+| `y1` | number or null | null | [mm] |
+| `z1` | number or null | null | Elevation [mm]. |
+| `x2` | number or null | null | [mm] |
+| `y2` | number or null | null | [mm] |
+| `z2` | number or null | null | Elevation [mm]. |
+
+```json
+{"action": "member.inclined.set", "params": {"id": "IM1", "z2": 3500}}
+```
+
+### `opening.slab.add`
+
+Add a slab opening to the building model: a rectangular hole through a slab (shafts, stair wells, ducts).
+
+Kind: **edit**. Writes: no. Parts: `bim`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `id` | string or null | null | Default: the next free SO<n>. |
+| `host` | string | required | Id of the slab element it cuts. |
+| `x` | number | required | Centre of the opening [mm]. |
+| `y` | number | required | [mm] |
+| `xDim` | number | required | [mm] |
+| `yDim` | number | required | [mm] |
+| `rotation` | number | 0 | [°] |
+
+```json
+{"action": "opening.slab.add", "params": {"host": "S1", "x": 2500, "y": 2000, "xDim": 1200, "yDim": 900}}
+```
+
+### `opening.slab.delete`
+
+Delete slab openings of the building model by their ids.
+
+Kind: **edit**. Writes: no. Parts: `bim`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ids` | list of string | required |  |
+
+```json
+{"action": "opening.slab.delete", "params": {"ids": ["SO1"]}}
+```
+
+### `opening.slab.set`
+
+Change a slab opening of the building model: the fields given (null: the default again).
+
+Kind: **edit**. Writes: no. Parts: `bim`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `id` | string | required | The slab opening to change. |
+| `host` | string or null | null | Id of the slab element it cuts. |
+| `x` | number or null | null | Centre of the opening [mm]. |
+| `y` | number or null | null | [mm] |
+| `xDim` | number or null | null | [mm] |
+| `yDim` | number or null | null | [mm] |
+| `rotation` | number or null | null | [°] |
+
+```json
+{"action": "opening.slab.set", "params": {"id": "SO1", "xDim": 1500}}
+```
+
+### `opening.wall.add`
+
+Add a wall opening to the building model: a door or window hole through a wall.
+
+Kind: **edit**. Writes: no. Parts: `bim`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `id` | string or null | null | Default: the next free WO<n>. |
+| `host` | string | required | Id of the wall element it cuts. |
+| `offset` | number | required | From the wall's start to the opening's near edge [mm]. |
+| `sill` | number | 0 | Height of the bottom above the wall's bottom [mm]. |
+| `width` | number | required | [mm] |
+| `height` | number | required | [mm] |
+
+```json
+{"action": "opening.wall.add", "params": {"host": "W1", "offset": 600, "sill": 0, "width": 900, "height": 2100}}
+```
+
+### `opening.wall.delete`
+
+Delete wall openings of the building model by their ids.
+
+Kind: **edit**. Writes: no. Parts: `bim`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ids` | list of string | required |  |
+
+```json
+{"action": "opening.wall.delete", "params": {"ids": ["WO1"]}}
+```
+
+### `opening.wall.set`
+
+Change a wall opening of the building model: the fields given (null: the default again).
+
+Kind: **edit**. Writes: no. Parts: `bim`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `id` | string | required | The wall opening to change. |
+| `host` | string or null | null | Id of the wall element it cuts. |
+| `offset` | number or null | null | From the wall's start to the opening's near edge [mm]. |
+| `sill` | number or null | null | Height of the bottom above the wall's bottom [mm]. |
+| `width` | number or null | null | [mm] |
+| `height` | number or null | null | [mm] |
+
+```json
+{"action": "opening.wall.set", "params": {"id": "WO1", "sill": 900, "height": 1200}}
+```
+
+### `stair.add`
+
+Add a stair to the building model: a straight waist-slab flight between two storeys (a staircase type of 04 Objects).
+
+Kind: **edit**. Writes: no. Parts: `bim`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `id` | string or null | null | Default: the next free ST<n>. |
+| `type` | string | required | Staircase type from 04 Objects. |
+| `base` | string | required | Story the flight starts at. |
+| `top` | string | required | Story the flight arrives at. |
+| `x` | number | required | Foot of the flight, centre of its width [mm]. |
+| `y` | number | required | [mm] |
+| `direction` | number | 0 | Direction the flight rises in, from the X axis [°]. |
+
+```json
+{"action": "stair.add", "params": {"type": "STR", "base": "L0", "top": "L1", "x": 1200, "y": 500, "direction": 90}}
+```
+
+### `stair.delete`
+
+Delete stairs of the building model by their ids.
+
+Kind: **edit**. Writes: no. Parts: `bim`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ids` | list of string | required |  |
+
+```json
+{"action": "stair.delete", "params": {"ids": ["ST1"]}}
+```
+
+### `stair.set`
+
+Change a stair of the building model: the fields given (null: the default again).
+
+Kind: **edit**. Writes: no. Parts: `bim`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `id` | string | required | The stair to change. |
+| `type` | string or null | null | Staircase type from 04 Objects. |
+| `base` | string or null | null | Story the flight starts at. |
+| `top` | string or null | null | Story the flight arrives at. |
+| `x` | number or null | null | Foot of the flight, centre of its width [mm]. |
+| `y` | number or null | null | [mm] |
+| `direction` | number or null | null | Direction the flight rises in, from the X axis [°]. |
+
+```json
+{"action": "stair.set", "params": {"id": "ST1", "direction": 0}}
+```
+
+### `tendon.add`
+
+Add a slab tendon to the building model: a banded or distributed group of post-tensioning tendons in a slab, with its profile.
+
+Kind: **edit**. Writes: no. Parts: `bim`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `id` | string or null | null | Default: the next free PT<n>. |
+| `host` | string | required | Id of the slab element the tendons are in. |
+| `layout` | "banded" or "distributed" | "banded" |  |
+| `x1` | number | required | Plan position of the tendons' start [mm]. |
+| `y1` | number | required | [mm] |
+| `x2` | number | required | [mm] |
+| `y2` | number | required | [mm] |
+| `width` | number | required | Width of the slab strip the tendons serve [mm] (a band: the column strip it stands for; distributed: the width they are spread over). |
+| `count` | integer | 4 | Tendons in the group. |
+| `strands` | integer | 1 | Strands per tendon. |
+| `strandArea` | number | 98.7 | Area of one strand [mm²] (12.7 mm seven-wire strand: 98.7). |
+| `fpu` | number | 1860 | Tensile strength of the strand [MPa] (supplier's value). |
+| `fpy` | number or null | null | Yield strength [MPa]; empty: 0.9 fpu (low-relaxation strand). |
+| `ep` | number | 195000 | Modulus of the strand [MPa] (supplier's value). |
+| `jacking` | number | 0.8 | Jacking stress / fpu, checked against the code pack's jacking limits (on fpu and fpy) and its tendon stress limits after transfer. |
+| `bonded` | boolean | false | Grouted (bonded) tendons; else unbonded. |
+| `stressedAt` | "start" or "end" or "both" | "start" | The live end(s). |
+| `wobble` | number | 0.0033 | Wobble coefficient [1/m] (supplier's value). |
+| `friction` | number | 0.07 | Curvature friction coefficient (supplier's value). |
+| `anchorSet` | number | 6 | Draw-in at the live end [mm]. |
+| `longTermLoss` | number or null | null | Loss of stress from creep, shrinkage and relaxation [MPa]; empty: worked out by the code pack's lump losses (creep and shrinkage of the concrete, relaxation of the strand). A value entered here replaces them. |
+| `transferStrength` | number or null | null | Concrete strength at stressing [MPa]; empty: transfer not checked. |
+| `transferAge` | number | 7.0 | Age of the concrete when the tendons are stressed [days]: the age at loading of the creep loss and the age at transfer of the shrinkage loss. |
+| `anchorPlate` | number or null | null | Size of the anchor's bearing plate across the slab thickness [mm], for the bursting force of multi-strand anchors; empty: bursting not worked out. |
+| `profile` | list of TendonPoint | required | CGS heights along the tendon, from the start: high over the supports, low in the spans (parabolic between them). |
+
+```json
+{"action": "tendon.add", "params": {"host": "S1", "x1": 0, "y1": 2000, "x2": 10000, "y2": 2000, "width": 2000, "profile": [{"at": 0, "height": 160}, {"at": 5000, "height": 40}, {"at": 10000, "height": 160}]}}
+```
+
+### `tendon.delete`
+
+Delete slab tendons of the building model by their ids.
+
+Kind: **edit**. Writes: no. Parts: `bim`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ids` | list of string | required |  |
+
+```json
+{"action": "tendon.delete", "params": {"ids": ["PT1"]}}
+```
+
+### `tendon.set`
+
+Change a slab tendon of the building model: the fields given (null: the default again).
+
+Kind: **edit**. Writes: no. Parts: `bim`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `id` | string | required | The slab tendon to change. |
+| `host` | string or null | null | Id of the slab element the tendons are in. |
+| `layout` | "banded" or "distributed" or null | null |  |
+| `x1` | number or null | null | Plan position of the tendons' start [mm]. |
+| `y1` | number or null | null | [mm] |
+| `x2` | number or null | null | [mm] |
+| `y2` | number or null | null | [mm] |
+| `width` | number or null | null | Width of the slab strip the tendons serve [mm] (a band: the column strip it stands for; distributed: the width they are spread over). |
+| `count` | integer or null | null | Tendons in the group. |
+| `strands` | integer or null | null | Strands per tendon. |
+| `strandArea` | number or null | null | Area of one strand [mm²] (12.7 mm seven-wire strand: 98.7). |
+| `fpu` | number or null | null | Tensile strength of the strand [MPa] (supplier's value). |
+| `fpy` | number or null | null | Yield strength [MPa]; empty: 0.9 fpu (low-relaxation strand). |
+| `ep` | number or null | null | Modulus of the strand [MPa] (supplier's value). |
+| `jacking` | number or null | null | Jacking stress / fpu, checked against the code pack's jacking limits (on fpu and fpy) and its tendon stress limits after transfer. |
+| `bonded` | boolean or null | null | Grouted (bonded) tendons; else unbonded. |
+| `stressedAt` | "start" or "end" or "both" or null | null | The live end(s). |
+| `wobble` | number or null | null | Wobble coefficient [1/m] (supplier's value). |
+| `friction` | number or null | null | Curvature friction coefficient (supplier's value). |
+| `anchorSet` | number or null | null | Draw-in at the live end [mm]. |
+| `longTermLoss` | number or null | null | Loss of stress from creep, shrinkage and relaxation [MPa]; empty: worked out by the code pack's lump losses (creep and shrinkage of the concrete, relaxation of the strand). A value entered here replaces them. |
+| `transferStrength` | number or null | null | Concrete strength at stressing [MPa]; empty: transfer not checked. |
+| `transferAge` | number or null | null | Age of the concrete when the tendons are stressed [days]: the age at loading of the creep loss and the age at transfer of the shrinkage loss. |
+| `anchorPlate` | number or null | null | Size of the anchor's bearing plate across the slab thickness [mm], for the bursting force of multi-strand anchors; empty: bursting not worked out. |
+| `profile` | list of TendonPoint or null | null | CGS heights along the tendon, from the start: high over the supports, low in the spans (parabolic between them). |
+
+```json
+{"action": "tendon.set", "params": {"id": "PT1", "count": 6}}
 ```
 
 ## Analysis model
