@@ -259,10 +259,10 @@ def test_sample_beam_framing() -> None:
     b1 = next(e for e in building.elements if e.id == "B1")
     assert framing.support_stations(b1) == pytest.approx([0.0, 1.0])
     assert framing.end_held(b1, 0) and framing.end_held(b1, 1)
-    assert framing.slab_beside(b1, 300.0) == (150.0, 1)
+    assert framing.slab_beside(b1, 300.0) == (160.0, 1)
     assert not framing.carries_cantilever(b1, 300.0)
     # B5 (x = 6 m): S1's free edge x = 0 is parallel to it, but S1 is held across it by B1
     # and B3, so it spans to them: no cantilever from B5 either.
     b5 = next(e for e in building.elements if e.id == "B5")
-    assert framing.slab_beside(b5, 300.0) == (150.0, 2)
+    assert framing.slab_beside(b5, 300.0) == (190.0, 2)  # S1 160, S2 190 mm
     assert not framing.carries_cantilever(b5, 300.0)

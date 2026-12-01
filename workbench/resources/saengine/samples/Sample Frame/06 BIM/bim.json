@@ -1,7 +1,7 @@
 {
 	"schema": "saengine.bim/2",
 	"source": {
-		"floorPlan": "a86f01dda8aa4709a52199c10744d9bbf9d87335"
+		"floorPlan": "fa3bf0797c3d2497af270a01169b7bdc88d54b62"
 	},
 	"stories": [
 		{
@@ -179,7 +179,7 @@
 		},
 		{
 			"id": "B5",
-			"type": "B300x500",
+			"type": "B350x600",
 			"source": "B5",
 			"kind": "beam",
 			"start": [
@@ -210,7 +210,7 @@
 		},
 		{
 			"id": "S1",
-			"type": "S150",
+			"type": "S160",
 			"source": "S1",
 			"kind": "slab",
 			"boundary": [
@@ -235,7 +235,7 @@
 		},
 		{
 			"id": "S2",
-			"type": "S150",
+			"type": "S190",
 			"source": "S2",
 			"kind": "slab",
 			"boundary": [
@@ -330,7 +330,11 @@
 				"y2": 0,
 				"z2": 3200
 			}
-		]
+		],
+		"slabTendons": [],
+		"endReleases": [],
+		"pointSprings": []
 	},
-	"supports": []
+	"supports": [],
+	"towers": []
 }

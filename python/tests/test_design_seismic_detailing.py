@@ -186,21 +186,9 @@ def test_sample_proposal_zones_resolve_the_member_detailing(analysed: Path, tmp_
     (root / "04 Objects/objects.json").write_text(out["objectsText"], "utf-8")
     run_all(root, ["derive", "analysis"])
     after = _report(root)
-
     # Every element passes, detailing included (the stair ST1 meets BNBC's geometry rules), the
     # special wall W1 too (sample W250 boundary elements and spandrel hoops, owner 2026-11-03).
-    # The FE slab's cracked long-term deflection (#302) is a thickness question the proposal's bars
-    # cannot answer: the sample's 150 mm S2 is already below Table 8.3.1.2 (flagged) and its
-    # 5 m middle strip exceeds l/480, so those rows are left out here.
-    def failing(element: dict) -> list[str]:
-        return [
-            c["name"]
-            for c in element["checks"]
-            if not c["ok"] and not c["flag"] and "FE slab, cracked" not in c["name"]
-        ]
-
-    assert {e["id"] for e in after["elements"] if failing(e)} == set()
-    assert {e["id"] for e in after["elements"] if not e["ok"]} <= {"S2"}
+    assert {e["id"] for e in after["elements"] if not e["ok"]} == set()
     # The project checks (system permitted, f'c ≥ 21 MPa) pass on the sample.
     assert after["summary"]["seismicChecksFailed"] == 0
 
