@@ -424,6 +424,9 @@ export class EngineDataPanelEditor extends EditorPane {
 			});
 			return;
 		}
+		// An empty state shown before (no project yet: a window restored before its project
+		// loaded) would stay over the form and take its clicks.
+		this.frame.setEmpty(undefined);
 
 		this.renderForm(d);
 
@@ -501,10 +504,12 @@ export class EngineDataPanelEditor extends EditorPane {
 		}
 
 		const submitWrap = append(form, $('.sa-dp-submit-wrap'));
+		// The Button widget is an <a>, which never submits the form: it runs the panel itself (a
+		// click, Enter or Space on it); Enter in a field still submits the form.
 		const submitBtn = this.fieldStore.add(new Button(submitWrap, { ...defaultButtonStyles, supportIcons: true }));
-		submitBtn.element.setAttribute('type', 'submit');
 		submitBtn.label = `$(play) ${descriptor.runLabel ?? localize('dataPanel.run', "Run / Recompute")}`;
 		submitBtn.enabled = !this.busy;
+		this.fieldStore.add(submitBtn.onDidClick(() => void this.runPanel()));
 	}
 
 	private renderField(form: HTMLElement, field: IDataPanelField, descriptor: IEngineDataPanelDescriptor): void {
