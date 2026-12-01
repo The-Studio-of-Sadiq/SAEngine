@@ -113,6 +113,11 @@ export interface BuildingGround {
 	readonly level: number;
 	/** Lines at x = position (labelled A, B, ...) and at y = position (1, 2, ...). */
 	readonly grids?: { readonly x: readonly BuildingGridLine[]; readonly y: readonly BuildingGridLine[] };
+	/**
+	 * Elements whose plan centre (x, y) and bottom (z) [mm] are known, such as columns: where they
+	 * land in the scene places the ground and the grid (the IFC loader moves the model near the origin).
+	 */
+	readonly anchors?: readonly { readonly id: string; readonly x: number; readonly y: number; readonly z: number }[];
 }
 
 export interface BuildingViewerOptions {
@@ -326,6 +331,8 @@ class BuildingViewerImpl implements BuildingViewer {
 	private ground: BuildingGround | undefined;
 	/** The box of the building's elements (those with SAEngine ids): what fit and the ground frame. */
 	private elementsBox: THREE.Box3 | undefined;
+	/** Scene = (x, z, -y) / 1000 + this, for project points (x, y, z) [mm]: from the ground's anchors. */
+	private groundOffset: THREE.Vector3 | undefined;
 	private groundGroup: THREE.Group | undefined;
 	private groundLabels: LabelLayer | undefined;
 	private terrainData: { readonly points: readonly number[]; readonly triangles: readonly number[] } | undefined;
@@ -499,7 +506,7 @@ class BuildingViewerImpl implements BuildingViewer {
 		} catch {
 			// The model's own box below.
 		}
-		this.placeGround();
+		await this.locateGround();
 		this.section.setModelBounds(model.box);
 		this.syncClippingMaterials();
 		this.lighting?.shadows(this.lighting.current !== 'standard');
@@ -638,6 +645,36 @@ class BuildingViewerImpl implements BuildingViewer {
 
 	setGround(ground: BuildingGround | undefined): void {
 		this.ground = ground;
+		void this.locateGround();
+	}
+
+	/** The offset of the scene from the project, from where the ground's anchors are, then the ground. */
+	private async locateGround(): Promise<void> {
+		const model = this.model;
+		const anchors = (this.ground?.anchors ?? []).filter(a => this.localIds.has(a.id)).slice(0, 12);
+		let offset: THREE.Vector3 | undefined;
+		if (model && anchors.length) {
+			try {
+				const boxes = await model.getBoxes(anchors.map(a => this.localIds.get(a.id)!));
+				const xs: number[] = [], ys: number[] = [], zs: number[] = [];
+				boxes.forEach((box, i) => {
+					if (box && !box.isEmpty()) {
+						const a = anchors[i];
+						xs.push((box.min.x + box.max.x) / 2 - a.x / 1000);
+						ys.push(box.min.y - a.z / 1000);
+						zs.push((box.min.z + box.max.z) / 2 + a.y / 1000);
+					}
+				});
+				const median = (v: number[]) => v.sort((p, q) => p - q)[Math.floor(v.length / 2)];
+				offset = xs.length ? new THREE.Vector3(median(xs), median(ys), median(zs)) : undefined;
+			} catch {
+				// Unplaced: project coordinates as they are.
+			}
+		}
+		if (model !== this.model || this.disposed) {
+			return;
+		}
+		this.groundOffset = offset;
 		this.placeGround();
 	}
 
@@ -927,11 +964,12 @@ class BuildingViewerImpl implements BuildingViewer {
 			return;
 		}
 		const light = new THREE.Color(this.theme.background).getHSL({ h: 0, s: 0, l: 0 }).l > 0.5;
-		const level = ground.level / 1000;
+		const o = this.groundOffset ?? new THREE.Vector3();
+		const level = ground.level / 1000 + o.y;
 		const group = new THREE.Group();
 		group.name = 'saengine-ground';
-		const xs = (ground.grids?.x ?? []).map(g => g.position / 1000);
-		const zs = (ground.grids?.y ?? []).map(g => -g.position / 1000);
+		const xs = (ground.grids?.x ?? []).map(g => g.position / 1000 + o.x);
+		const zs = (ground.grids?.y ?? []).map(g => -g.position / 1000 + o.z);
 		const minX = Math.min(box.min.x, ...xs), maxX = Math.max(box.max.x, ...xs);
 		const minZ = Math.min(box.min.z, ...zs), maxZ = Math.max(box.max.z, ...zs);
 		const margin = Math.max(6, 0.4 * Math.max(maxX - minX, maxZ - minZ));
@@ -955,13 +993,13 @@ class BuildingViewerImpl implements BuildingViewer {
 		const labels = new LabelLayer(this.theme.background);
 		const y = level + 0.02;
 		for (const g of ground.grids?.x ?? []) {
-			const x = g.position / 1000;
+			const x = g.position / 1000 + o.x;
 			points.push(x, y, maxZ + reach, x, y, minZ - reach);
 			labels.add(g.label, new THREE.Vector3(x, y, maxZ + reach + bubble), ink, 0.05);
 			labels.add(g.label, new THREE.Vector3(x, y, minZ - reach - bubble), ink, 0.05);
 		}
 		for (const g of ground.grids?.y ?? []) {
-			const z = -g.position / 1000;
+			const z = -g.position / 1000 + o.z;
 			points.push(minX - reach, y, z, maxX + reach, y, z);
 			labels.add(g.label, new THREE.Vector3(minX - reach - bubble, y, z), ink, 0.05);
 			labels.add(g.label, new THREE.Vector3(maxX + reach + bubble, y, z), ink, 0.05);

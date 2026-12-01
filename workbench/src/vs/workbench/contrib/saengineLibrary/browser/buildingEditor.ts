@@ -929,7 +929,12 @@ export class BuildingEditor extends JsonDocumentEditor implements IPartSectionPa
 			(Array.isArray(value) ? value.filter(isObject) : [])
 				.filter(g => typeof g.position === 'number')
 				.map(g => ({ label: String(g.label ?? ''), position: g.position as number }));
-		return { level: 0, grids: { x: lines(grids?.x), y: lines(grids?.y) } };
+		// Columns (plan centre and bottom known) place the ground where the IFC loader put the model.
+		const anchors = (Array.isArray(this.document?.elements) ? this.document.elements.filter(isObject) : [])
+			.filter(e => e.kind === 'column' && Array.isArray(e.position) && typeof e.bottom === 'number')
+			.map(e => ({ id: String(e.id), x: Number((e.position as JsonValue[])[0]), y: Number((e.position as JsonValue[])[1]), z: e.bottom as number }))
+			.filter(a => Number.isFinite(a.x) && Number.isFinite(a.y));
+		return { level: 0, grids: { x: lines(grids?.x), y: lines(grids?.y) }, anchors };
 	}
 
 	private wallLayers(): { [id: string]: BuildingLayer } {
