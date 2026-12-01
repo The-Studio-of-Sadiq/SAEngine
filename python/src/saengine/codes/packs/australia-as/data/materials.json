@@ -34,7 +34,7 @@
   ],
   "seismicRebarFyMax": 500.0,
   "structuralFcMin": 20.0,
-  "rebarFyMax": 500.0,
+  "rebarFyMax": 600.0,
   "sources": {
     "stressBlock": "AS 3600:2018 8.1.3: the rectangular block α2 f'c over γ ku d with α2 = 0.85 - 0.0015 f'c >= 0.67 and γ = 0.97 - 0.0025 f'c >= 0.67 (at most 0.85, as below 48 MPa); 10.6.2.2: the squash load Nuo = α1 f'c Ag + As fsy with α1 = 1.0 - 0.003 f'c within 0.72-0.85",
     "concreteStrain": "AS 3600:2018 8.1.3: εcu = 0.003",
@@ -47,6 +47,6 @@
     "fyActualMargin": "SAEngine practice: the value of the pack this one extends, kept where AS 3600:2018 gives no value or the pack does not enter one yet (verify)",
     "fuFyMin": "SAEngine practice: the value of the pack this one extends, kept where AS 3600:2018 gives no value or the pack does not enter one yet (verify)",
     "structuralFcMin": "AS 3600:2018 1.1.2: the Standard applies to concrete with f'c from 20 to 100 MPa (the standard grades of 3.1.1.1 start at 20 MPa)",
-    "rebarFyMax": "AS 3600:2018 1.1.2: the Standard applies to reinforcement with fsy not exceeding 500 MPa (D500N / D500L of AS/NZS 4671)"
+    "rebarFyMax": "AS 3600:2018 Amdt 2 (2021) 1.1.2(d): reinforcement grades above 500 MPa up to 800 MPa may be used, but fsy is not taken greater than 600 MPa unless a clause says otherwise (e.g. confinement) (checked 2026-12-01 against the standard's text, relay T04)"
   }
 }

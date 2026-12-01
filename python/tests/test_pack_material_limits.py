@@ -82,12 +82,17 @@ def test_limits_of_the_main_codes() -> None:
         "aci318-asce7-22": (17.0, 690.0),
         "eurocodes": (12.0, 600.0),
         "eurocodes-uk": (12.0, 600.0),
-        "australia-as": (20.0, 500.0),
+        "australia-as": (20.0, 600.0),  # AS 3600 Amdt 2 1.1.2(d) (#295)
         "canada-nbcc": (20.0, 500.0),
         "brazil-nbr": (20.0, 600.0),
         "bs8110": (25.0, 500.0),
         "is-codes": (20.0, 600.0),
-        "china-gb": (13.4, 500.0),
+        "china-gb": (16.7, 500.0),  # C25 (GB/T 50010 2024 ed. 4.1.2; GB 55008 2.0.2)
+        # #295, checked against the standards' texts (relay T04, 2026-12-01):
+        "korea-kds": (21.0, 600.0),
+        "mexico-ntc": (20.0, 551.6),
+        "peru-e030": (17.0, 551.6),
+        "saudi-sbc": (20.0, 551.6),
     }
     for pack_id, (fc, fy) in expected.items():
         materials = registry.load(pack_id).table("materials")

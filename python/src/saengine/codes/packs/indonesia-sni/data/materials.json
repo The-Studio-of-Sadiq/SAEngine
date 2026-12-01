@@ -6,7 +6,7 @@
   "structuralFcMin": 17.0,
   "rebarFyMax": 551.6,
   "sources": {
-    "structuralFcMin": "SNI 2847:2019 Table 19.2.1.1: f'c at least 17 MPa for concrete in general (verify)",
+    "structuralFcMin": "SNI 2847:2019 Table 19.2.1.1: f'c at least 17 MPa for concrete in general (21 MPa in special seismic systems) (checked 2026-12-01 against the standard's text, relay T04)",
     "rebarFyMax": "SNI 2847:2019 Table 20.2.2.4(a): fy at most 80 ksi (ACI 318M-14: 550 MPa in the SI edition, 551.6 MPa the inch-pound grade exactly, so that ASTM Grade 80 is not refused), the highest the table permits for any use (flexure, axial force and shrinkage; confinement) (verify)"
   }
 }

@@ -6,7 +6,7 @@
   "structuralFcMin": 12.0,
   "rebarFyMax": 600.0,
   "sources": {
-    "structuralFcMin": "Not checked (verify): SANS 10100-1's least grade of reinforced concrete (on cubes, thought to be 25 MPa); the parent's EN 1992-1-1 Table 3.1 value (C12/15) kept, the pack designing on fck by the EN methods",
-    "rebarFyMax": "Not checked (verify): the SANS 10100-1 / SANS 920 high-yield bars (thought to be fy 450 MPa); the parent's EN 1992-1-1 3.2.2(3)P value (600 MPa) kept so that no bar the EN methods accept is refused"
+    "structuralFcMin": "Not checked (verify): SANS 10100-1:2000 is paywalled; secondary sources give 20 MPa (cube) as the lowest grade of Table 2 and 25 MPa as usual RC practice. The parent's EN 1992-1-1 value kept until checked",
+    "rebarFyMax": "Not checked (verify): secondary sources give fy 450 MPa for high-yield bars (485 MPa hard-drawn wire) in SANS 10100-1 Table 3. The parent's EN 1992-1-1 value (600 MPa) kept until checked"
   }
 }

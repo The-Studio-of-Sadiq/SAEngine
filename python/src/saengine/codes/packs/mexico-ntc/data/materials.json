@@ -3,10 +3,10 @@
   "$sources": [
     "NTC-Concreto 2017 (verify)"
   ],
-  "structuralFcMin": 17.0,
-  "rebarFyMax": 690.0,
+  "structuralFcMin": 20.0,
+  "rebarFyMax": 551.6,
   "sources": {
-    "structuralFcMin": "Not checked (verify): NTC-Concreto 2017's least f'c (class 1 and class 2 concrete); the parent's ACI 318-19 Table 19.2.1.1 value (17 MPa) kept until checked",
-    "rebarFyMax": "Not checked (verify): NTC-Concreto 2017's greatest design fy; the parent's ACI 318-19 Table 20.2.2.4(a) value (690 MPa) kept until checked"
+    "structuralFcMin": "NTC-DCEC 2017 2.1.2: class 2 concrete at least 20 MPa, class 1 at least 25 MPa (the class 1 limit governs seismic and important structures) (checked 2026-12-01 against the standard's text, relay T04)",
+    "rebarFyMax": "NTC-DCEC 2017 7.1.1.2: bars of fy 420 MPa or 550 MPa (NMX-B-457) in frames of low and medium ductility; stirrups, shear and torsion steel at most 420 MPa (5.3.5.1). 551.6 MPa (80 ksi exactly) so that the ASTM Grade 80 bars of the parent pack are not refused (checked 2026-12-01 against the standard's text, relay T04)"
   }
 }
