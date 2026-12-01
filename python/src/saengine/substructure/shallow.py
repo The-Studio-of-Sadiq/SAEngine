@@ -793,10 +793,14 @@ def _transverse_strip(
     """The strip of a combined footing under ``column`` that spans across the footing: width
     c + d along ``long_axis`` (cut at the footing's ends), centred on the column, carrying the
     column's load and its moment across (ACI 336.2R practice). A piece of a wall (no
-    punching) spans across over its own length: per length of wall."""
-    d = spec.d if column.punching else 0.0
+    punching) spans across over its own length: per length of wall. A piece of a wall that
+    runs across the footing (its side along ``long_axis`` its thickness, the shorter) is as a
+    column there: the strip is c + d wide."""
     span = spec.length if long_axis == "u" else spec.width
     s, side = (column.u, column.cu) if long_axis == "u" else (column.v, column.cv)
+    other = column.cv if long_axis == "u" else column.cu
+    across = not column.punching and side < other
+    d = spec.d if column.punching or across else 0.0
     lo, hi = max(s - side / 2 - d / 2, -span / 2), min(s + side / 2 + d / 2, span / 2)
     if long_axis == "u":
         strip = replace(spec, length=hi - lo, columns=[replace(column, u=0.0)])
