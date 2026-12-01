@@ -99,15 +99,18 @@ The order the assistant follows (`actions.help` returns it too):
 """
 
 
-def _type(prop: dict[str, Any], defs: dict[str, Any]) -> str:
+def _type(prop: dict[str, Any], defs: dict[str, Any], sort: bool = False) -> str:
     if "$ref" in prop:
         return prop["$ref"].rsplit("/", 1)[-1]
     if "enum" in prop:
-        return " or ".join(json.dumps(v) for v in prop["enum"])
+        values = sorted(prop["enum"], key=str) if sort else prop["enum"]
+        return " or ".join(json.dumps(v) for v in values)
     if "const" in prop:
         return json.dumps(prop["const"])
     if "anyOf" in prop:
-        parts = [_type(p, defs) for p in prop["anyOf"]]
+        # Sorted: a Literal made optional (Literal[...] | None) comes back from typing's cache
+        # in the order of the first equal Literal made in the process, so it varies.
+        parts = [_type(p, defs, sort=True) for p in prop["anyOf"]]
         return " or ".join(p for p in parts if p != "null") + (
             " or null" if "null" in parts else ""
         )

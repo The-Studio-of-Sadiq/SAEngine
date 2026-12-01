@@ -14,6 +14,7 @@ from saengine.actions.catalogue import (  # noqa: F401 - each module registers i
     loads,
     materials,
     members,
+    parts,
     piles,
     plan_bulk,
     plan_edits,

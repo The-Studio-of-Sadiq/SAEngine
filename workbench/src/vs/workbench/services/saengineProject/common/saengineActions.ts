@@ -139,6 +139,11 @@ export interface ISaengineActionsService {
 export const ACTIONS_LIST_COMMAND = 'saengine.actions.backend.list';
 export const ACTIONS_RUN_COMMAND = 'saengine.actions.backend.run';
 export const ACTIONS_CANCEL_COMMAND = 'saengine.actions.backend.cancel';
+/**
+ * Runs steps and applies them to the project's text models (`ISaengineActionsService.run` with
+ * `apply`), for UI code that holds the command service only; answers the outcome (#280).
+ */
+export const ACTIONS_APPLY_COMMAND = 'saengine.actions.apply';
 
 /** What `actions/run` takes. */
 export interface IActionsRunRequest {
