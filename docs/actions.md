@@ -76,7 +76,7 @@ A batch file is a list of steps (or `{"steps": [...]}`); `python/tests/data/acti
 - [Analysis model](#analysis-model): `release.delete`, `release.set`, `spring.delete`, `spring.set`
 - [Run and export](#run-and-export): `design.reinforcement.apply`, `design.steel.apply`, `design.steel.size`, `export.archive`, `export.boq`, `export.drawings`, `export.ifc`, `export.report`, `run.all`, `run.step`
 - [Undo](#undo): `edit.history`, `edit.redo`, `edit.undo`
-- [Other](#other): `slab.polygon`, `slab.split`
+- [Other](#other): `part.get`, `part.set`, `slab.polygon`, `slab.split`
 
 ## Query
 
@@ -89,7 +89,7 @@ Kind: **query**. Writes: no. Parts: -.
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
 | `name` | string or null | null | One action: its parameters and example. |
-| `kind` | "edit" or "run" or "query" or null | null |  |
+| `kind` | "edit" or "query" or "run" or null | null |  |
 
 ```json
 {"action": "actions.help", "params": {"name": "columns.place"}}
@@ -118,7 +118,7 @@ Kind: **query**. Writes: no. Parts: `floorPlan`.
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `group` | "columns" or "beams" or "walls" or "slabs" or "footings" or null | null |  |
+| `group` | "beams" or "columns" or "footings" or "slabs" or "walls" or null | null |  |
 | `storey` | string or null | null | Only the members on this storey. |
 | `type` | string or null | null | Only members of this object type. |
 | `limit` | integer | 500 |  |
@@ -180,7 +180,7 @@ Kind: **edit**. Writes: yes. Parts: `settings`, `materials`, `objects`, `floorPl
 | `codePack` | string or null | null | Id of the design code pack (codes/list); none: the default. |
 | `location` | string or null | null | Town of the pack's hazard tables, or custom. |
 | `siteClass` | string or null | null | One of the pack's site classes. |
-| `occupancy` | "residential" or "office" or "educational" or "healthcare" or "assembly" or "retail" or "industrial" or "storage" or "parking" or "mixed" or null | null | The building's use. |
+| `occupancy` | "assembly" or "educational" or "healthcare" or "industrial" or "mixed" or "office" or "parking" or "residential" or "retail" or "storage" or null | null | The building's use. |
 | `units` | "SI" or "USCustomary" or null | null | Display units; none: the pack's suggestion. |
 | `building` | object or null | null | A whole building from a grid and storeys (the generator's BuildingSpec: gridsX, gridsY spacings [mm], storyCount or stories, system, footing, ...); none: an empty project (then grid.set, storeys.set, ...). |
 
@@ -228,7 +228,7 @@ Kind: **edit**. Writes: no. Parts: `settings`.
 | --- | --- | --- | --- |
 | `location` | string or null | null | Town of the pack's hazard tables (sets Z and V), or custom. |
 | `siteClass` | string or null | null | One of the pack's site classes. |
-| `siteClassSource` | "soilReport" or "entered" or null | null | soilReport: the soil report's class once its boreholes give one; entered: this class. Default with siteClass: entered. |
+| `siteClassSource` | "entered" or "soilReport" or null | null | soilReport: the soil report's class once its boreholes give one; entered: this class. Default with siteClass: entered. |
 | `zoneCoefficient` | number or null | null | Z: overrides the town's [g]; null: the town's again. |
 | `windSpeed` | number or null | null | Basic wind speed [m/s]: overrides the town's; null: the town's. |
 | `windExposure` | string or null | null | Exposure or terrain category of the pack's wind table. |
@@ -250,7 +250,7 @@ Kind: **edit**. Writes: no. Parts: `settings`.
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `occupancy` | "residential" or "office" or "educational" or "healthcare" or "assembly" or "retail" or "industrial" or "storage" or "parking" or "mixed" or null | null | The building's use. |
+| `occupancy` | "assembly" or "educational" or "healthcare" or "industrial" or "mixed" or "office" or "parking" or "residential" or "retail" or "storage" or null | null | The building's use. |
 | `category` | "I" or "II" or "III" or "IV" or null | null | Occupancy (risk) category. |
 | `floorUse` | string or null | null | Area use of the floors' area load (one of the pack's area uses); default: the occupancy's. |
 | `floorLive` | number or null | null | Floor live load [kN/m²]; default: the pack's for the use. |
@@ -681,7 +681,7 @@ Kind: **edit**. Writes: no. Parts: `objects`.
 | `diameter` | number or null | null | Round columns [mm]. |
 | `profile` | object or null | null | Columns, beams: any profile of 04 Objects (e.g. an I shape). |
 | `thickness` | number or null | null | Slabs, walls, footings: thickness [mm]. |
-| `system` | "oneWay" or "twoWay" or "flat" or null | null | Slabs. |
+| `system` | "flat" or "oneWay" or "twoWay" or null | null | Slabs. |
 | `structural` | boolean or null | null | Walls: false for partitions. |
 | `length` | number or null | null | Footings: along x [mm]. |
 | `footingWidth` | number or null | null | Footings: along y [mm]. |
@@ -707,7 +707,7 @@ Kind: **edit**. Writes: no. Parts: `objects`.
 | `diameter` | number or null | null | Round columns [mm]. |
 | `profile` | object or null | null | Columns, beams: any profile of 04 Objects (e.g. an I shape). |
 | `thickness` | number or null | null | Slabs, walls, footings: thickness [mm]. |
-| `system` | "oneWay" or "twoWay" or "flat" or null | null | Slabs. |
+| `system` | "flat" or "oneWay" or "twoWay" or null | null | Slabs. |
 | `structural` | boolean or null | null | Walls: false for partitions. |
 | `length` | number or null | null | Footings: along x [mm]. |
 | `footingWidth` | number or null | null | Footings: along y [mm]. |
@@ -733,7 +733,7 @@ Kind: **edit**. Writes: no. Parts: `objects`.
 | `diameter` | number or null | null | Round columns [mm]. |
 | `profile` | object or null | null | Columns, beams: any profile of 04 Objects (e.g. an I shape). |
 | `thickness` | number or null | null | Slabs, walls, footings: thickness [mm]. |
-| `system` | "oneWay" or "twoWay" or "flat" or null | null | Slabs. |
+| `system` | "flat" or "oneWay" or "twoWay" or null | null | Slabs. |
 | `structural` | boolean or null | null | Walls: false for partitions. |
 | `length` | number or null | null | Footings: along x [mm]. |
 | `footingWidth` | number or null | null | Footings: along y [mm]. |
@@ -759,7 +759,7 @@ Kind: **edit**. Writes: no. Parts: `objects`.
 | `diameter` | number or null | null | Round columns [mm]. |
 | `profile` | object or null | null | Columns, beams: any profile of 04 Objects (e.g. an I shape). |
 | `thickness` | number or null | null | Slabs, walls, footings: thickness [mm]. |
-| `system` | "oneWay" or "twoWay" or "flat" or null | null | Slabs. |
+| `system` | "flat" or "oneWay" or "twoWay" or null | null | Slabs. |
 | `structural` | boolean or null | null | Walls: false for partitions. |
 | `length` | number or null | null | Footings: along x [mm]. |
 | `footingWidth` | number or null | null | Footings: along y [mm]. |
@@ -785,7 +785,7 @@ Kind: **edit**. Writes: no. Parts: `objects`.
 | `diameter` | number or null | null | Round columns [mm]. |
 | `profile` | object or null | null | Columns, beams: any profile of 04 Objects (e.g. an I shape). |
 | `thickness` | number or null | null | Slabs, walls, footings: thickness [mm]. |
-| `system` | "oneWay" or "twoWay" or "flat" or null | null | Slabs. |
+| `system` | "flat" or "oneWay" or "twoWay" or null | null | Slabs. |
 | `structural` | boolean or null | null | Walls: false for partitions. |
 | `length` | number or null | null | Footings: along x [mm]. |
 | `footingWidth` | number or null | null | Footings: along y [mm]. |
@@ -811,7 +811,7 @@ Kind: **edit**. Writes: no. Parts: `objects`.
 | `diameter` | number or null | null | Round columns [mm]. |
 | `profile` | object or null | null | Columns, beams: any profile of 04 Objects (e.g. an I shape). |
 | `thickness` | number or null | null | Slabs, walls, footings: thickness [mm]. |
-| `system` | "oneWay" or "twoWay" or "flat" or null | null | Slabs. |
+| `system` | "flat" or "oneWay" or "twoWay" or null | null | Slabs. |
 | `structural` | boolean or null | null | Walls: false for partitions. |
 | `length` | number or null | null | Footings: along x [mm]. |
 | `footingWidth` | number or null | null | Footings: along y [mm]. |
@@ -852,7 +852,7 @@ Kind: **edit**. Writes: no. Parts: `objects`.
 | `diameter` | number or null | null | Round columns [mm]. |
 | `profile` | object or null | null | Columns, beams: any profile of 04 Objects (e.g. an I shape). |
 | `thickness` | number or null | null | Slabs, walls, footings: thickness [mm]. |
-| `system` | "oneWay" or "twoWay" or "flat" or null | null | Slabs. |
+| `system` | "flat" or "oneWay" or "twoWay" or null | null | Slabs. |
 | `structural` | boolean or null | null | Walls: false for partitions. |
 | `length` | number or null | null | Footings: along x [mm]. |
 | `footingWidth` | number or null | null | Footings: along y [mm]. |
@@ -878,7 +878,7 @@ Kind: **edit**. Writes: no. Parts: `objects`.
 | `diameter` | number or null | null | Round columns [mm]. |
 | `profile` | object or null | null | Columns, beams: any profile of 04 Objects (e.g. an I shape). |
 | `thickness` | number or null | null | Slabs, walls, footings: thickness [mm]. |
-| `system` | "oneWay" or "twoWay" or "flat" or null | null | Slabs. |
+| `system` | "flat" or "oneWay" or "twoWay" or null | null | Slabs. |
 | `structural` | boolean or null | null | Walls: false for partitions. |
 | `length` | number or null | null | Footings: along x [mm]. |
 | `footingWidth` | number or null | null | Footings: along y [mm]. |
@@ -904,7 +904,7 @@ Kind: **edit**. Writes: no. Parts: `objects`.
 | `diameter` | number or null | null | Round columns [mm]. |
 | `profile` | object or null | null | Columns, beams: any profile of 04 Objects (e.g. an I shape). |
 | `thickness` | number or null | null | Slabs, walls, footings: thickness [mm]. |
-| `system` | "oneWay" or "twoWay" or "flat" or null | null | Slabs. |
+| `system` | "flat" or "oneWay" or "twoWay" or null | null | Slabs. |
 | `structural` | boolean or null | null | Walls: false for partitions. |
 | `length` | number or null | null | Footings: along x [mm]. |
 | `footingWidth` | number or null | null | Footings: along y [mm]. |
@@ -930,7 +930,7 @@ Kind: **edit**. Writes: no. Parts: `objects`.
 | `diameter` | number or null | null | Round columns [mm]. |
 | `profile` | object or null | null | Columns, beams: any profile of 04 Objects (e.g. an I shape). |
 | `thickness` | number or null | null | Slabs, walls, footings: thickness [mm]. |
-| `system` | "oneWay" or "twoWay" or "flat" or null | null | Slabs. |
+| `system` | "flat" or "oneWay" or "twoWay" or null | null | Slabs. |
 | `structural` | boolean or null | null | Walls: false for partitions. |
 | `length` | number or null | null | Footings: along x [mm]. |
 | `footingWidth` | number or null | null | Footings: along y [mm]. |
@@ -1376,7 +1376,7 @@ Kind: **edit**. Writes: no. Parts: `settings`, `loads`.
 | `id` | string | required | The pattern to change. |
 | `newId` | string or null | null | Rename it: the loads, area loads and combinations that name it follow. |
 | `name` | string or null | null |  |
-| `type` | "Dead" or "SuperDead" or "Live" or "RoofLive" or "Wind" or "Seismic" or "Other" or null | null |  |
+| `type` | "Dead" or "Live" or "Other" or "RoofLive" or "Seismic" or "SuperDead" or "Wind" or null | null |  |
 | `selfWeight` | number or null | null |  |
 
 ```json
@@ -1622,7 +1622,7 @@ Kind: **edit**. Writes: no. Parts: `substructure`.
 | --- | --- | --- | --- |
 | `id` | string | required | The pile type to change, or a new one's id (e.g. P600). |
 | `kind` | "bored" or "driven" or "drivenCastInPlace" or null | null | Bored cast-in-situ, driven precast (square or round, see the shape), or driven cast-in-place (a shell or tube driven and filled with concrete: round, the capacity of a driven pile). |
-| `shape` | "square" or "round" or null | null | Driven precast piles: square of side B (perimeter 4B, area B²) or round of diameter B (perimeter πB, area πB²/4); the other kinds are round. |
+| `shape` | "round" or "square" or null | null | Driven precast piles: square of side B (perimeter 4B, area B²) or round of diameter B (perimeter πB, area πB²/4); the other kinds are round. |
 | `diameter` | number or null | null | Diameter (driven square piles: the side) [mm]. |
 | `length` | number or null | null | Below the underside of the cap [mm]. |
 | `material` | string or null | null | Concrete material id (03 Materials). |
@@ -1937,7 +1937,7 @@ Kind: **edit**. Writes: no. Parts: `bim`.
 | `ep` | number or null | null | Modulus of the strand [MPa] (supplier's value). |
 | `jacking` | number or null | null | Jacking stress / fpu, checked against the code pack's jacking limits (on fpu and fpy) and its tendon stress limits after transfer. |
 | `bonded` | boolean or null | null | Grouted (bonded) tendons; else unbonded. |
-| `stressedAt` | "start" or "end" or "both" or null | null | The live end(s). |
+| `stressedAt` | "both" or "end" or "start" or null | null | The live end(s). |
 | `wobble` | number or null | null | Wobble coefficient [1/m] (supplier's value). |
 | `friction` | number or null | null | Curvature friction coefficient (supplier's value). |
 | `anchorSet` | number or null | null | Draw-in at the live end [mm]. |
@@ -1978,7 +1978,7 @@ Kind: **edit**. Writes: no. Parts: `bim`.
 | `members` | list of string | required | Ids of beams, columns or members (of the building model). |
 | `start` | list of "P" or "V2" or "V3" or "T" or "M2" or "M3" or object or null | null | Start (i) end. What changes at that end: a list of P, V2, V3, T, M2, M3 (released in full), or {"M3": 0, "M2": 5000, "T": null} (0 released; a value a spring [kN/m or kN·m/rad]; null fixed again). The actions not named keep what they have. |
 | `end` | list of "P" or "V2" or "V3" or "T" or "M2" or "M3" or object or null | null | End (j) end. What changes at that end: a list of P, V2, V3, T, M2, M3 (released in full), or {"M3": 0, "M2": 5000, "T": null} (0 released; a value a spring [kN/m or kN·m/rad]; null fixed again). The actions not named keep what they have. |
-| `preset` | "pinned" or "pinnedStart" or "pinnedEnd" or "fixed" or null | null | Or: pinned (M2 and M3 released at both ends), pinnedStart, pinnedEnd (at one end), or fixed (every release removed: fixed at both ends). |
+| `preset` | "fixed" or "pinned" or "pinnedEnd" or "pinnedStart" or null | null | Or: pinned (M2 and M3 released at both ends), pinnedStart, pinnedEnd (at one end), or fixed (every release removed: fixed at both ends). |
 
 ```json
 {"action": "release.set", "params": {"members": ["B1"], "preset": "pinned"}}
@@ -2013,7 +2013,7 @@ Kind: **edit**. Writes: no. Parts: `bim`.
 | `RX` | number or null | null | [kN·m/rad]; 0 or null: none. |
 | `RY` | number or null | null | [kN·m/rad]; 0 or null: none. |
 | `RZ` | number or null | null | [kN·m/rad]; 0 or null: none. |
-| `support` | "none" or "pinned" or "fixed" or null | null | A support at the joint as well (none removes it). |
+| `support` | "fixed" or "none" or "pinned" or null | null | A support at the joint as well (none removes it). |
 
 ```json
 {"action": "spring.set", "params": {"at": [0, 0, 0], "UX": 20000, "UY": 20000, "UZ": 50000}}
@@ -2127,7 +2127,7 @@ Kind: **run**. Writes: yes. Parts: `exports`.
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
 | `out` | string or null | null | Where to write (a file or folder); default: 11 Exports. |
-| `schema` | "IFC4" or "IFC2X3" or null | null | IFC schema (IFC4 or IFC2X3); default: Project Settings' ifc.schema. |
+| `schema` | "IFC2X3" or "IFC4" or null | null | IFC schema (IFC4 or IFC2X3); default: Project Settings' ifc.schema. |
 | `structuralAnalysis` | boolean or null | null | Include IfcStructuralAnalysisModel; default: Project Settings' ifc.includeStructuralAnalysis. |
 | `crs` | string or null | null | CRS for georeferencing (BTM, UTM, or EPSG:<code>); default: Project Settings. |
 
@@ -2173,7 +2173,7 @@ Kind: **run**. Writes: yes. Parts: `bim`, `fem`, `substructure`, `boq`, `exports
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `step` | "derive" or "analyse" or "design" or "substructure" or "boq" or "report" or "drawings" or "bim" or "analysis" or "ssi" or "pushover" or "mep" or null | null | A part of Run All: derive, analyse, design, substructure, boq, report, drawings; or one of its steps alone: bim (building model), analysis, ssi, pushover, mep. |
+| `step` | "analyse" or "analysis" or "bim" or "boq" or "derive" or "design" or "drawings" or "mep" or "pushover" or "report" or "ssi" or "substructure" or null | null | A part of Run All: derive, analyse, design, substructure, boq, report, drawings; or one of its steps alone: bim (building model), analysis, ssi, pushover, mep. |
 | `steps` | list of string or null | null | Or: these steps of Run All, run in Run All's order (bim derive analysis ssi substructure design pushover mep boq report drawings). |
 | `strict` | boolean | true | Fail the action when a step fails. |
 
@@ -2224,6 +2224,37 @@ Kind: **run**. Writes: yes. Parts: -.
 ```
 
 ## Other
+
+### `part.get`
+
+Read a value of a project part by its path (site.zone, combinations.0, ...).
+
+Kind: **query**. Writes: no. Parts: -.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `part` | "soil" or "settings" or "materials" or "objects" or "floorPlan" or "loads" or "bim" or "mep" or "substructure" or "boq" | required | The part: settings, floorPlan, bim, objects, materials, ... |
+| `path` | string | "" | Dotted path into the part; empty: all of it. |
+
+```json
+{"action": "part.get", "params": {"part": "settings", "path": "site"}}
+```
+
+### `part.set`
+
+Set a value of a project part by its path, checked by the part's model (the forms write their edits this way); prefer a purpose-made action where there is one.
+
+Kind: **edit**. Writes: no. Parts: `settings`, `floorPlan`, `bim`, `objects`, `materials`, `soil`, `mep`, `substructure`, `loads`, `boq`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `part` | "soil" or "settings" or "materials" or "objects" or "floorPlan" or "loads" or "bim" or "mep" or "substructure" or "boq" | required | The part: settings, floorPlan, bim, objects, materials, ... |
+| `path` | string | "" | Dotted path of the value (site.zone, combinations.2.D); empty: the whole part. |
+| `value` | any | required | The new value (JSON); null removes a key of an object. |
+
+```json
+{"action": "part.set", "params": {"part": "settings", "path": "site.zone", "value": "2"}}
+```
 
 ### `slab.polygon`
 
