@@ -62,7 +62,11 @@ export interface BuildingViewerTheme {
 	/** Colours by IFC class, matching the floor plan's layers. */
 	readonly column: string;
 	readonly beam: string;
+	/** Walls: interior (partitions, the IFC class's layer), exterior and shear (RC) walls, by the
+	 * layers `load` is given (the app tells them apart; the IFC class does not). */
 	readonly wall: string;
+	readonly exteriorWall: string;
+	readonly shearWall: string;
 	readonly slab: string;
 	readonly footing: string;
 	readonly stair: string;
@@ -81,7 +85,7 @@ export interface BuildingViewerTheme {
 }
 
 /** The groups of elements the view can show or hide, each with its own colour. */
-export type BuildingLayer = 'column' | 'beam' | 'wall' | 'slab' | 'footing' | 'stair' | 'member' | 'mep' | 'architecture' | 'room' | 'rebar';
+export type BuildingLayer = 'column' | 'beam' | 'wall' | 'exteriorWall' | 'shearWall' | 'slab' | 'footing' | 'stair' | 'member' | 'mep' | 'architecture' | 'room' | 'rebar';
 
 /** Ids (in `load`'s map) of the architecture's elements: their own layer, whatever their IFC class. */
 export const ARCHITECTURE_PREFIX = 'arch:';
@@ -210,6 +214,8 @@ const defaultTheme: BuildingViewerTheme = {
 	column: '#4fc1ff',
 	beam: '#89d185',
 	wall: '#6b8cff',
+	exteriorWall: '#c8643c',
+	shearWall: '#8f96a3',
 	slab: '#c586c0',
 	footing: '#d7954b',
 	stair: '#d4d4d4',
@@ -232,6 +238,9 @@ const CATEGORIES: readonly [BuildingLayer, RegExp][] = [
 	['beam', /^IFCBEAM$/],
 	// Walls, not their types (IfcWallType: the architecture's walls have types).
 	['wall', /^IFCWALL(STANDARDCASE|ELEMENTEDCASE)?$/],
+	// Exterior and shear walls: IfcWalls the app assigns (load's layers); no class of their own.
+	['exteriorWall', /^$/],
+	['shearWall', /^$/],
 	['slab', /^IFCSLAB$/],
 	['footing', /^IFC(FOOTING|PILE)$/],
 	['stair', /^IFCSTAIR/],

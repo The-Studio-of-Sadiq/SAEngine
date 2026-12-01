@@ -133,7 +133,9 @@ const PRESETS: readonly { readonly preset: BuildingViewPreset; readonly label: s
 const LAYER_LABELS: { readonly [layer in BuildingLayer]: string } & { readonly rebar?: string } = {
 	column: localize('layer.columns', "Columns"),
 	beam: localize('layer.beams', "Beams"),
-	wall: localize('layer.walls', "Walls"),
+	wall: localize('layer.interiorWalls', "Interior walls"),
+	exteriorWall: localize('layer.exteriorWalls', "Exterior walls"),
+	shearWall: localize('layer.structuralWalls', "Structural walls"),
 	slab: localize('layer.slabs', "Slabs"),
 	footing: localize('layer.foundations', "Foundations"),
 	stair: localize('layer.stairs', "Stairs"),
@@ -245,6 +247,8 @@ export class BuildingEditor extends JsonDocumentEditor implements IPartSectionPa
 	 * tie beams are the building's foundations in 3D, read here, never copied into this model.
 	 */
 	private substructure: ITextModel | undefined;
+	/** `02 Project Settings` (unsaved edits included): its balcony area loads tell balconies from floors. */
+	private settings: ITextModel | undefined;
 	/** The objects file, read here when the tab was restored before the project was open. */
 	private readonly objectsReference = this._register(new MutableDisposable<IReference<IResolvedTextEditorModel>>());
 
@@ -401,6 +405,7 @@ export class BuildingEditor extends JsonDocumentEditor implements IPartSectionPa
 		this.materials = undefined;
 		this.mep = undefined;
 		this.substructure = undefined;
+		this.settings = undefined;
 		this.objectsText = undefined;
 		this.objectsReference.clear();
 		this.storyFilter = undefined;
@@ -463,6 +468,22 @@ export class BuildingEditor extends JsonDocumentEditor implements IPartSectionPa
 				}));
 			} catch {
 				// A project without 9 Substructure: the building model's footings are its foundations.
+			}
+		}
+		// The area loads of 2 Project Settings: walls along a balcony's edge are still exterior walls.
+		const settingsPart = partById('settings');
+		if (settingsPart?.mainFile) {
+			try {
+				const reference = await this.textModels.createModelReference(joinPath(root, settingsPart.folder, settingsPart.mainFile));
+				if (this.input !== input) {
+					reference.dispose();
+					return;
+				}
+				this.inputDisposables.add(reference);
+				this.settings = reference.object.textEditorModel;
+				this.inputDisposables.add(this.settings.onDidChangeContent(() => this.ifcScheduler.schedule()));
+			} catch {
+				// No settings: every slab counts as floor.
 			}
 		}
 		// Material names for the IFC, read from the materials file (unsaved edits included).
@@ -675,7 +696,7 @@ export class BuildingEditor extends JsonDocumentEditor implements IPartSectionPa
 			try {
 				this.architectureStories = result.architectureStories ?? {};
 				this.ifcIds = result.ids ?? {};
-				await viewer.load(VSBuffer.fromString(result.text).buffer, result.ids ?? {}, this.foundationLayers(result.ids ?? {}));
+				await viewer.load(VSBuffer.fromString(result.text).buffer, result.ids ?? {}, this.elementLayers(result.ids ?? {}));
 				const selection = this.selectionService.selection;
 				if (!this.selectedElements.length) {
 					this.selectedElement ??= selection?.kind === 'member' ? this.elementOfMember(selection.id) : undefined;
@@ -882,6 +903,93 @@ export class BuildingEditor extends JsonDocumentEditor implements IPartSectionPa
 	}
 
 	/** Rafts are IfcSlabs, but the 3D view shows them with the foundations. */
+	/** The layers the IFC class does not give: rafts (foundations) and the kinds of wall. */
+	private elementLayers(ids: { readonly [id: string]: string }): { [id: string]: BuildingLayer } {
+		const layers = this.foundationLayers(ids);
+		for (const [id, layer] of Object.entries(this.wallLayers())) {
+			if (ids[id] !== undefined) {
+				layers[id] = layer;
+			}
+		}
+		return layers;
+	}
+
+	/**
+	 * Walls of a structural type (the type's `structural`, true unless set false) are structural
+	 * walls; a partition wall is exterior where one of its faces is not over the floor slabs at its
+	 * top (else at its bottom: a parapet), interior otherwise. Balcony slabs (an area load of use
+	 * balcony) are not floor: the wall behind a balcony is an exterior wall.
+	 */
+	private wallLayers(): { [id: string]: BuildingLayer } {
+		const objects = this.parse(this.objectsText);
+		const types = new Map<string, JsonObject>();
+		for (const o of isObject(objects) && Array.isArray(objects.objects) ? objects.objects.filter(isObject) : []) {
+			types.set(String(o.id), o);
+		}
+		const settings = this.parse(this.settings?.getValue());
+		const balcony = new Set<string>();
+		for (const a of isObject(settings) && Array.isArray(settings.areaLoads) ? settings.areaLoads.filter(isObject) : []) {
+			if (String(a.use ?? '').toLowerCase() === 'balcony') {
+				balcony.add(String(a.id));
+			}
+		}
+		const elements = Array.isArray(this.document?.elements) ? this.document.elements.filter(isObject) : [];
+		const point = (value: JsonValue | undefined): [number, number] | undefined =>
+			Array.isArray(value) && value.length >= 2 && typeof value[0] === 'number' && typeof value[1] === 'number' ? [value[0], value[1]] : undefined;
+		const floors: { readonly level: number; readonly outline: [number, number][] }[] = [];
+		for (const e of elements) {
+			if (e.kind !== 'slab' || (e.areaLoad !== undefined && balcony.has(String(e.areaLoad)))) {
+				continue;
+			}
+			const outline = Array.isArray(e.boundary) ? e.boundary.map(point).filter((p): p is [number, number] => !!p) : [];
+			if (outline.length >= 3 && typeof e.elevation === 'number') {
+				floors.push({ level: e.elevation, outline });
+			}
+		}
+		const inside = (p: [number, number], outline: [number, number][]) => {
+			let hit = false;
+			for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+				const [xi, yi] = outline[i], [xj, yj] = outline[j];
+				if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi) + xi) {
+					hit = !hit;
+				}
+			}
+			return hit;
+		};
+		const layers: { [id: string]: BuildingLayer } = {};
+		for (const e of elements) {
+			if (e.kind !== 'wall') {
+				continue;
+			}
+			const type = types.get(String(e.type));
+			if (type?.structural !== false) {
+				layers[String(e.id)] = 'shearWall';
+				continue;
+			}
+			const start = point(e.start), end = point(e.end);
+			if (!start || !end) {
+				continue;
+			}
+			const length = Math.hypot(end[0] - start[0], end[1] - start[1]);
+			if (length < 1) {
+				continue;
+			}
+			const off = (typeof type?.thickness === 'number' ? type.thickness / 2 : 125) + 100;
+			const nx = -(end[1] - start[1]) / length * off, ny = (end[0] - start[0]) / length * off;
+			const mid: [number, number] = [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2];
+			const level = (z: unknown) => floors.filter(f => typeof z === 'number' && Math.abs(f.level - z) < 1);
+			const floor = level(e.top).length ? level(e.top) : level(e.bottom);
+			if (!floor.length) {
+				continue;
+			}
+			const over = (p: [number, number]) => floor.some(f => inside(p, f.outline));
+			if (!over([mid[0] + nx, mid[1] + ny]) || !over([mid[0] - nx, mid[1] - ny])) {
+				layers[String(e.id)] = 'exteriorWall';
+			}
+		}
+		return layers;
+	}
+
 	private foundationLayers(ids: { readonly [id: string]: string }): { [id: string]: BuildingLayer } {
 		const layers: { [id: string]: BuildingLayer } = {};
 		for (const raft of this.substructureItems().foundations.filter(f => f.type === 'raft')) {

@@ -220,8 +220,9 @@ def test_additions_cut_hosts_and_add_stairs_and_inclined_members() -> None:
     box = bounds(file)
     # The slab and wall keep their outer size; the openings are cut by the geometry engine.
     assert box["S1"] == [[0, 0, 3050], [6000, 5000, 3200]]
-    # 3200 mm rise / 160 mm riser = 20 risers of 280 mm going, rising towards +Y from (2000, 1000).
-    assert box["ST1"] == [[1400, 1000, 0], [2600, 6600, 3200]]
+    # 3200 mm rise / 160 mm riser = 20 risers, 19 treads of 280 mm (as the design: the last riser
+    # is the floor's edge), rising towards +Y from (2000, 1000): its top tread at 19 x 160.
+    assert box["ST1"] == [[1400, 1000, 0], [2600, 6320, 3040]]
     # I 150 x 300 on a 28.07° slope: its top reaches 150 sin(a) beyond the end and 150 cos(a) above it.
     assert [round(v) for v in box["BR1"][1]] == [6071, 75, 3332]
     settings = ifcopenshell.geom.settings()
@@ -249,3 +250,56 @@ def test_additions_survive_rebuilds_and_report_broken_references() -> None:
     clash.additions.members[0].id = "C1"
     assert clash.check_additions() == ["C1: an element from the floor plan already uses this id"]
     assert previous.check_objects(OBJECTS) == ["ST1: 'STR' is not a staircase type"]
+
+
+def test_dog_legged_stair_has_two_flights_and_a_half_landing() -> None:
+    """A dog-legged stair is drawn as designed: two flights of 10 risers, 9 treads each, the
+    second beside the first on its left past the well, from a half landing across both."""
+    building = BuildingModel.model_validate(
+        {
+            "stories": [
+                {"id": "L0", "name": "Ground", "elevation": 0},
+                {"id": "L1", "name": "Level 1", "elevation": 3200},
+            ],
+            "elements": [],
+            "additions": {
+                "stairs": [
+                    {
+                        "id": "ST1",
+                        "type": "DL",
+                        "base": "L0",
+                        "top": "L1",
+                        "x": 2000,
+                        "y": 1000,
+                        "direction": 90,
+                    }
+                ]
+            },
+        }
+    )
+    objects = ObjectLibrary.model_validate(
+        {
+            "objects": [
+                {
+                    "id": "DL",
+                    "name": "Dog-legged",
+                    "kind": "staircase",
+                    "material": "C25",
+                    "waistThickness": 150,
+                    "riser": 160,
+                    "tread": 280,
+                    "flightWidth": 1200,
+                    "arrangement": "dogLegged",
+                    "landingLength": 1200,
+                    "wellWidth": 100,
+                }
+            ]
+        }
+    )
+    file, _, skipped = export_ifc(building, objects)
+    assert not skipped
+    stair = file.by_type("IfcStair")[0]
+    assert stair.PredefinedType == "HALF_TURN_STAIR"
+    # Flights 9 x 280 = 2520 long from y 1000; the landing beyond to 4720; flight 1 at x
+    # 1400..2600, flight 2 on its left (-X when rising +Y) past the 100 mm well: 100..1300.
+    assert bounds(file)["ST1"] == [[100, 1000, 0], [2600, 4720, 3040]]
