@@ -1923,8 +1923,32 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 		const tool = FILL_TOOL[kind];
 		const type = this.types.get(tool) ?? this.typesOfKinds(TOOL_KINDS[tool])[0]?.[0] ?? '';
 		if (story) {
-			this.applyBulk(fill(parse(this.planModel), kind, type, story, rect, direction), 'placed', true);
+			const window = rect ? [[...rect.min], [...rect.max]] : undefined;
+			this.bulkAction(fill(parse(this.planModel), kind, type, story, rect, direction), [{ action: 'members.fill', params: { kind, type, story, direction, ...(window ? { window } : {}) } }], 'placed', true);
 		}
+	}
+
+	/**
+	 * A bulk edit through the shared actions (#280), as {@link planAction} is for one member: the
+	 * editor's own edit `local` is worked out first, so a refusal reads as before and nothing is
+	 * sent; the engine then makes it (with the typical floor's family) as one undo step, and the
+	 * members it made become the selection with `selectResult`. Without the engine `local` is
+	 * written ({@link applyBulk}).
+	 */
+	private bulkAction(local: BulkResult, steps: readonly IActionStep[], verb: BulkVerb | undefined, selectResult = false, notice?: string, story = this.story): void {
+		if (!local.ok) {
+			this.setNotice(local.error);
+			return;
+		}
+		void this.memberAction(steps, story, () => this.applyBulk(local, verb, selectResult, notice)).then(outcome => {
+			if (!outcome) {
+				return;
+			}
+			const shapes = this.plan?.members ?? [];
+			const created = new Set(outcome.results.flatMap(r => r.created));
+			this.select(selectResult ? shapes.filter(s => created.has(s.id)).map(s => ({ group: s.group, id: s.id })) : prune(this.selected, shapes));
+			this.setNotice(notice ?? (verb ? bulkNotice(local, verb) : ''));
+		});
 	}
 
 	/**
@@ -1953,6 +1977,7 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 			return;
 		}
 		const shapes = this.plan?.members ?? [];
+		const ids = refs.map(r => r.id);
 		switch (command.kind) {
 			case 'select': {
 				const chosen = command.what === 'all' ? selectAll(shapes)
@@ -1982,7 +2007,7 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 					break;
 				}
 				const result: BulkResult = copyMembers(layout, refs, command.delta, times);
-				this.applyBulk(result, 'copied');
+				this.bulkAction(result, [{ action: 'members.copy', params: { ids, dx: command.delta[0], dy: command.delta[1], times } }], 'copied');
 				break;
 			}
 			case 'move': {
@@ -1995,7 +2020,7 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 					break;
 				}
 				const result: BulkResult = moveMembers(layout, refs, command.delta);
-				this.applyBulk(result, 'moved');
+				this.bulkAction(result, [{ action: 'members.move', params: { ids, dx: command.delta[0], dy: command.delta[1] } }], 'moved');
 				break;
 			}
 			case 'mirror': {
@@ -2009,7 +2034,7 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 					break;
 				}
 				const result: BulkResult = mirrorMembers(layout, refs, command.axis, command.label, command.keep);
-				this.applyBulk(result, 'mirrored');
+				this.bulkAction(result, [{ action: 'members.mirror', params: { ids, axis: command.axis, line: command.label, keep: command.keep } }], 'mirrored');
 				break;
 			}
 			case 'rotate': {
@@ -2027,7 +2052,7 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 					break;
 				}
 				const result: BulkResult = rotateMembers(layout, refs, command.degrees, command.absolute);
-				this.applyBulk(result, 'rotated');
+				this.bulkAction(result, [{ action: 'members.rotate', params: { ids, degrees: command.degrees, absolute: command.absolute } }], 'rotated');
 				break;
 			}
 			case 'tostories':
@@ -2067,7 +2092,13 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 			}
 		}
 		const result: BulkResult = refs.length ? deleteMembers(parse(this.planModel), refs) : { ok: true, layout: parse(this.planModel) as { [key: string]: unknown }, ids: [], placed: 0, skipped: 0 };
-		this.applyBulk(result, undefined, false, localize('floorPlan.deletedMany', "Deleted {0} selected shape(s).", refs.length));
+		const notice = localize('floorPlan.deletedMany', "Deleted {0} selected shape(s).", refs.length);
+		if (!refs.length) {
+			this.applyBulk(result, undefined, false, notice);
+			return;
+		}
+		// The shared action: the member loads on them go too.
+		this.bulkAction(result, [{ action: 'member.delete', params: { ids: refs.map(r => r.id) } }], undefined, false, notice);
 	}
 
 	/** Copies the selection to `stories` (and their typical floors). */
@@ -2093,7 +2124,7 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 				notice = localize('floorPlan.copiedUnsupported', "{0} Warning: nothing supports {1} there (no column, wall or beam at either end); add the support or delete them.", notice, loose.join(', '));
 			}
 		}
-		this.applyBulk(result, 'copied', false, notice);
+		this.bulkAction(result, [{ action: 'members.copy_to_storeys', params: { from: story, to: [...stories], ids: refs.map(r => r.id) } }], 'copied', false, notice);
 	}
 
 	/** Asks for the stories to copy the selection to. */
@@ -2251,7 +2282,21 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 		const clipboard = this.clipboard;
 		this.pasting = false;
 		if (story && clipboard && this.layoutState === 'ok') {
-			this.applyBulk(paste(parse(this.planModel), clipboard.data, story, point), 'placed', true);
+			const layout = parse(this.planModel);
+			const result = paste(layout, clipboard.data, story, point);
+			// The members copied are still in the plan as they were: the shared action copies them;
+			// else (deleted or changed since Ctrl+C) the clipboard's own copies are written.
+			const current = isObject(layout) ? clipboard.data.items.every(({ group, member }) => {
+				const list = layout[group];
+				const now = Array.isArray(list) ? list.find(m => isObject(m) && m.id === member.id) : undefined;
+				return now !== undefined && JSON.stringify(now) === JSON.stringify(member);
+			}) : false;
+			const [dx, dy] = [point[0] - clipboard.data.base[0], point[1] - clipboard.data.base[1]];
+			if (current) {
+				this.bulkAction(result, [{ action: 'members.copy', params: { ids: clipboard.data.items.map(i => i.member.id), dx, dy, story } }], 'placed', true);
+			} else {
+				this.applyBulk(result, 'placed', true);
+			}
 		}
 		this.schedulePreview();
 	}
@@ -2560,12 +2605,19 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 		return name ? ` = ${name}` : note.similar ? localize('floorPlan.typicalSuffix', " (typical)") : '';
 	}
 
-	/** Copies the typical floor of `story`'s family to its similar stories, as one undoable edit. */
+	/**
+	 * Copies the typical floor of `story`'s family to its similar stories, as one undoable edit:
+	 * the shared action `storey.typical.sync` (the member loads on members it removes go too);
+	 * without the engine the editor's own copy is written.
+	 */
 	private syncFamily(story: string): void {
-		const layout = parse(this.planModel);
-		const master = masterOf(layout, story) ?? story;
-		this.write(copyStory(layout, master, familyOf(layout, master)));
-		this.setNotice(localize('floorPlan.familySynced', "Copied the typical floor to its similar stories."));
+		const synced = () => this.setNotice(localize('floorPlan.familySynced', "Copied the typical floor to its similar stories."));
+		void this.memberAction([{ action: 'storey.typical.sync', params: { story } }], undefined, () => {
+			const layout = parse(this.planModel);
+			const master = masterOf(layout, story) ?? story;
+			this.write(copyStory(layout, master, familyOf(layout, master)));
+			synced();
+		}).then(outcome => outcome && synced());
 	}
 
 	/** Asks for the typical floor and the stories that repeat it, then copies its plan to them. */
@@ -2621,11 +2673,16 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 				return;
 			}
 		}
-		this.write(setSimilar(parse(this.planModel), master.story, similar.map(s => s.story)));
 		const names = similar.map(s => name.get(s.story) ?? s.story);
-		this.setNotice(!names.length ? localize('typical.none', "{0} is not a typical floor now.", master.label)
+		const done = () => this.setNotice(!names.length ? localize('typical.none', "{0} is not a typical floor now.", master.label)
 			: names.length === 1 ? localize('typical.one', "{0} repeats {1} now; edits on either apply to both.", names[0], master.label)
 				: localize('typical.many', "{0} stories ({1} to {2}) repeat {3} now; edits on any of them apply to all.", names.length, names[0], names[names.length - 1], master.label));
+		// The shared action (the losses were confirmed above, so it may replace them).
+		const step: IActionStep = { action: 'storey.typical.set', params: { master: master.story, similar: similar.map(s => s.story), replace: true } };
+		void this.memberAction([step], undefined, () => {
+			this.write(setSimilar(parse(this.planModel), master.story, similar.map(s => s.story)));
+			done();
+		}).then(outcome => outcome && done());
 	}
 
 	/** Replaces the floor plan with `value` as one undoable edit. */
@@ -2836,6 +2893,7 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 		}
 		let done: Extract<BulkResult, { ok: true }> | undefined;
 		const ids: IMemberRef[] = [];
+		const steps: IActionStep[] = [];
 		for (const kind of ['columns', 'beams', 'slabs'] as const) {
 			const tool = FILL_TOOL[kind];
 			const type = this.types.get(tool) ?? this.typesOfKinds(TOOL_KINDS[tool])[0]?.[0];
@@ -2850,8 +2908,9 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 			}
 			done = result;
 			ids.push(...result.ids);
+			steps.push({ action: 'members.fill', params: { kind, type, story } });
 		}
-		this.applyBulk({ ...done!, ids, placed: ids.length, skipped: 0 }, undefined, false,
+		this.bulkAction({ ...done!, ids, placed: ids.length, skipped: 0 }, steps, undefined, false,
 			localize('empty.generated', "Generated {0} members on this story from the grid. Copy them up with Copy to Stories or Typical Floors.", ids.length));
 	}
 
@@ -3452,7 +3511,9 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 				const type = types[index - offset]?.[0];
 				if (type && type !== current) {
 					const result = setMembersType(parse(this.planModel), this.selected.filter(r => r.group === group), type);
-					this.applyBulk(result.ok ? { ok: true, layout: result.layout, ids: result.changed, placed: 0, skipped: result.skipped.length } : result, undefined, false, localize('floorPlan.typesChanged', "{0} {1} are {2} now.", count, GROUP_LABEL[group], type));
+					const local: BulkResult = result.ok ? { ok: true, layout: result.layout, ids: result.changed, placed: 0, skipped: result.skipped.length } : result;
+					const changed = result.ok ? result.changed.map(r => r.id) : [];
+					this.bulkAction(local, [{ action: 'member.set', params: { ids: changed, type } }], undefined, false, localize('floorPlan.typesChanged', "{0} {1} are {2} now.", count, GROUP_LABEL[group], type));
 				}
 			}));
 			appendPropertyRow(panel, label, cell).classList.add('editable');

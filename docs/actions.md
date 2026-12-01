@@ -66,9 +66,9 @@ A batch file is a list of steps (or `{"steps": [...]}`); `python/tests/data/acti
 - [Project](#project): `building.generate`, `project.create`
 - [Settings](#settings): `settings.analysis`, `settings.code_pack`, `settings.site`, `settings.use`
 - [Soil](#soil): `soil.allowable_bearing.set`, `soil.borehole.add`, `soil.layer.add`, `soil.spt.add`
-- [Grid and storeys](#grid-and-storeys): `grid.line.add`, `grid.line.delete`, `grid.line.move`, `grid.set`, `grid.system.add`, `grid.system.delete`, `grid.system.set`, `storey.add`, `storey.delete`, `storey.height`, `storey.typical`, `storeys.set`
+- [Grid and storeys](#grid-and-storeys): `grid.line.add`, `grid.line.delete`, `grid.line.move`, `grid.set`, `grid.system.add`, `grid.system.delete`, `grid.system.set`, `storey.add`, `storey.delete`, `storey.height`, `storey.typical`, `storey.typical.set`, `storey.typical.sync`, `storeys.set`
 - [Materials and object types](#materials-and-object-types): `material.concrete.add`, `material.concrete.set`, `material.steel.add`, `material.steel.set`, `type.beam.add`, `type.beam.set`, `type.column.add`, `type.column.set`, `type.footing.add`, `type.footing.set`, `type.section.set`, `type.slab.add`, `type.slab.set`, `type.wall.add`, `type.wall.set`
-- [Members](#members): `beams.place`, `columns.place`, `member.delete`, `member.move`, `member.set`, `members.copy_to_storeys`, `slabs.place`, `walls.place`
+- [Members](#members): `beams.place`, `columns.place`, `member.delete`, `member.move`, `member.set`, `members.copy`, `members.copy_to_storeys`, `members.fill`, `members.mirror`, `members.move`, `members.rotate`, `slabs.place`, `walls.place`
 - [Drafting](#drafting): `drafting.add`, `drafting.delete`, `drafting.list`, `drafting.migrate`
 - [Loads](#loads): `combination.add`, `combination.delete`, `combination.set`, `load.area.set`, `load.delete`, `load.line.add`, `load.pattern.add`, `load.pattern.delete`, `load.pattern.set`, `load.point.add`, `load.set`, `load.wall.add`
 - [Foundations](#foundations): `footing.set`, `foundations.generate`, `pile.add`, `pile.cap.add`, `pile.cap.delete`, `pile.cap.set`, `pile.delete`, `pile.grid.set`, `pile.type.delete`, `pile.type.set`
@@ -532,6 +532,36 @@ Kind: **edit**. Writes: no. Parts: `floorPlan`, `loads`.
 
 ```json
 {"action": "storey.typical", "params": {"master": "L2", "storeys": ["L3"]}}
+```
+
+### `storey.typical.set`
+
+Define a typical floor: exactly these storeys repeat the master (similarTo) and their plans become copies of its plan; storeys that would lose members need replace: true.
+
+Kind: **edit**. Writes: no. Parts: `floorPlan`, `loads`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `master` | string | required | The typical floor: the storey whose plan the others repeat. |
+| `similar` | list of string | required | All the storeys that repeat it (others that did stop); [] ends the typical floor. |
+| `replace` | boolean | false | Confirm that the joining storeys lose their own members that differ from the master's (refused with the list otherwise). |
+
+```json
+{"action": "storey.typical.set", "params": {"master": "L2", "similar": ["L3", "L4"], "replace": true}}
+```
+
+### `storey.typical.sync`
+
+Copy a typical floor's plan (its master storey's) to the storeys that repeat it, so the family is alike again; each copy keeps the id of the member it replaces at that place.
+
+Kind: **edit**. Writes: no. Parts: `floorPlan`, `loads`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `story` | string | required | A storey of the typical floor (its master or a similar one). |
+
+```json
+{"action": "storey.typical.sync", "params": {"story": "L2"}}
 ```
 
 ### `storeys.set`
@@ -1001,9 +1031,28 @@ Kind: **edit**. Writes: no. Parts: `floorPlan`.
 {"action": "member.set", "params": {"ids": ["C1"], "type": "C450x450", "rotation": 90}}
 ```
 
+### `members.copy`
+
+Copy members by dx, dy [mm], times copies in a row (an array), on their storey or pasted on another; copies landing on a member already there or off the grid are skipped.
+
+Kind: **edit**. Writes: no. Parts: `floorPlan`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ids` | list of string | required | Member ids (columns, beams, walls, slabs). |
+| `dx` | number | 0 | Each copy this much further along X [mm]. |
+| `dy` | number | 0 | Each copy this much further along Y [mm]. |
+| `times` | integer | 1 | How many copies (an array), 1 to 100. |
+| `story` | string or null | null | Paste the copies on this storey (columns and walls rise from the one below it); none: on the members' own storeys. |
+| `thisStoreyOnly` | boolean | false | On a typical floor: edit only this storey, not the other storeys of its family (they then differ until storey.typical.sync). |
+
+```json
+{"action": "members.copy", "params": {"ids": ["C1", "B1"], "dx": 5000, "dy": 0, "times": 2}}
+```
+
 ### `members.copy_to_storeys`
 
-Copy a storey's columns, beams, walls and slabs to other storeys (places that have one already are left as they are).
+Copy a storey's columns, beams, walls and slabs (or only some, by ids) to other storeys (places that have one already are left as they are).
 
 Kind: **edit**. Writes: no. Parts: `floorPlan`.
 
@@ -1012,9 +1061,81 @@ Kind: **edit**. Writes: no. Parts: `floorPlan`.
 | `from` | string | required | The storey to copy from. |
 | `to` | list of string | required | The storeys to copy to. |
 | `groups` | list of "columns" or "beams" or "walls" or "slabs" | ["columns", "beams", "walls", "slabs"] | Which members. |
+| `ids` | list of string or null | null | Only these members of the storey (the floor plan's Copy to Stories): each storey of to brings its typical floor's family, the copies keep their plan label ("B5-L3") and the storey's own family is left out. |
 
 ```json
 {"action": "members.copy_to_storeys", "params": {"from": "L1", "to": ["L2", "L3"]}}
+```
+
+### `members.fill`
+
+Fill a storey (or a window of it) with members of one type: columns at every grid intersection, beams or walls on every grid segment, slabs in every bay; places already taken are skipped and counted.
+
+Kind: **edit**. Writes: no. Parts: `floorPlan`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | "columns" or "beams" or "walls" or "slabs" | required | What to place. |
+| `type` | string | required | Object type id (04 Objects). |
+| `story` | string | required | The storey (a typical floor brings its whole family). |
+| `window` | list of string or list of number or null | null | Two opposite corners, grid points ("A-1") or [x, y] mm; none: the whole grid. |
+| `direction` | "both" or "x" or "y" | "both" | Beams, walls: the grid segments along X ("x"), Y, or both. |
+| `thisStoreyOnly` | boolean | false | On a typical floor: edit only this storey, not the other storeys of its family (they then differ until storey.typical.sync). |
+
+```json
+{"action": "members.fill", "params": {"kind": "beams", "type": "B250x450", "story": "L1", "window": ["A-1", "B-2"]}}
+```
+
+### `members.mirror`
+
+Mirror members about a grid line (or a position): images are copies beside the originals, or with keep false the originals move; a column's rotation is mirrored too.
+
+Kind: **edit**. Writes: no. Parts: `floorPlan`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ids` | list of string | required | Member ids (columns, beams, walls, slabs). |
+| `axis` | "x" or "y" | required | The mirror line: an "x" grid line (it runs along Y) or a "y" one. |
+| `line` | string or number | required | The grid line's label, or its position [mm]. |
+| `keep` | boolean | true | Keep the originals and add the mirror images (as AutoCAD's MIRROR); false: the originals move to their images. |
+| `thisStoreyOnly` | boolean | false | On a typical floor: edit only this storey, not the other storeys of its family (they then differ until storey.typical.sync). |
+
+```json
+{"action": "members.mirror", "params": {"ids": ["C1", "B1"], "axis": "x", "line": "B"}}
+```
+
+### `members.move`
+
+Move members by dx, dy [mm] as one rigid group: a member that would land on another member or off the grid stays where it is (member.move moves each regardless).
+
+Kind: **edit**. Writes: no. Parts: `floorPlan`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ids` | list of string | required | Member ids (columns, beams, walls, slabs). |
+| `dx` | number | required | Move along X [mm]. |
+| `dy` | number | required | Move along Y [mm]. |
+| `thisStoreyOnly` | boolean | false | On a typical floor: edit only this storey, not the other storeys of its family (they then differ until storey.typical.sync). |
+
+```json
+{"action": "members.move", "params": {"ids": ["C1", "B1"], "dx": 5000, "dy": 0}}
+```
+
+### `members.rotate`
+
+Rotate the columns among members by degrees (or to degrees with absolute), kept within 0-360°; beams, walls and slabs follow their points and are skipped.
+
+Kind: **edit**. Writes: no. Parts: `floorPlan`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ids` | list of string | required | Member ids; only columns rotate. |
+| `degrees` | number | required | Turn by this angle [°], or to it with absolute. |
+| `absolute` | boolean | false | Set the rotation to degrees. |
+| `thisStoreyOnly` | boolean | false | On a typical floor: edit only this storey, not the other storeys of its family (they then differ until storey.typical.sync). |
+
+```json
+{"action": "members.rotate", "params": {"ids": ["C1", "C2"], "degrees": 90}}
 ```
 
 ### `slabs.place`
