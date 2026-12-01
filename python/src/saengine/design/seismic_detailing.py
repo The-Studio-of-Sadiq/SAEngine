@@ -663,6 +663,7 @@ def apply(
                 if hasattr(d.element, "start") and len(d.element.start) == 2:
                     clear_span, supports = _beam_supports(d.element, joints, columns, types)
                 context.update(clearSpan=clear_span, supports=supports)
+                framed = len(supports) >= 2 or not hasattr(d.element, "start")
                 out = dm.beam_checks(
                     d.section,
                     transverse,
@@ -673,6 +674,7 @@ def apply(
                     capacities=d.capacities,
                     lateral=lateral,
                     zones=zones,
+                    framed=framed,
                 )
                 rows += out.checks
                 member_notes += out.notes
@@ -697,7 +699,6 @@ def apply(
                     ] + found_notes
                     if gravity_d and found["capacityShear"]:
                         context["shearLevel"] = "special"
-                framed = len(supports) >= 2 or not hasattr(d.element, "start")
                 context["framed"] = framed
                 if context["shearLevel"] and clear_span and not framed:
                     # A cantilever or a beam on beams: no joint at one end (or either), so no

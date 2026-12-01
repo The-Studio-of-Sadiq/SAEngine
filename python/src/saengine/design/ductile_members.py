@@ -481,6 +481,7 @@ def beam_checks(
     capacities: Mapping[bool, Flexure] | None = None,
     lateral: bool = True,
     zones: Zones | None = None,
+    framed: bool = True,
 ) -> Detailing:
     """The seismic detailing checks of a beam (see the module notes).
 
@@ -488,7 +489,9 @@ def beam_checks(
     is read from it). ``clear_span``: ln [mm], face to face of the supports. ``axial``: the
     largest factored axial compression [N] of all combinations and the combination. ``supports``:
     (c1, c2) [mm] of the column at each end, c1 along the beam's span. ``capacities``: the
-    flexural capacities by hogging (as check.py caches them; computed when None)."""
+    flexural capacities by hogging (as check.py caches them; computed when None). ``framed``:
+    False for a cantilever or a beam on beams (no column joint at one end or either): not a bay
+    of the moment frame, so the frame beam's span rule ln >= 4d does not apply."""
     out = Detailing()
     if frame not in FRAMES:
         raise ValueError(f"unknown frame type '{frame}'")
@@ -546,7 +549,13 @@ def beam_checks(
         )
 
     if frame == "special" and lateral:
-        if clear_span is not None:
+        if not framed:
+            out.notes.append(
+                "not a bay of the moment frame (a cantilever or a beam on beams): "
+                + " ".join(t for t in (R.ref("beamSpan"), "ln ≥ 4d") if t)
+                + " not applied"
+            )
+        elif clear_span is not None:
             out.checks.append(
                 _at_least(
                     R.named("Clear span ≥ 4d", "beamSpan"),
