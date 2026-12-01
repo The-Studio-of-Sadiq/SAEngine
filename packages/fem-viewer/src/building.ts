@@ -8,6 +8,7 @@ import * as FRAGS from '@thatopen/fragments';
 import { usableTheme } from './theme.js';
 import { constructionState, ProjectFrame, renderStill, SceneLighting, terrainMesh, WalkKeys, type BuildingRenderPreset } from './render.js';
 import { RichMeasureOverlay } from './measure.js';
+import { LabelLayer } from './labels.js';
 import {
 	buildChainEntry,
 	buildDistanceEntry,
@@ -100,6 +101,20 @@ export interface MeasureStatus {
 	readonly liveLabel?: string;
 }
 
+/** A grid line of the floor plan: its label and position [mm]. */
+export interface BuildingGridLine {
+	readonly label: string;
+	readonly position: number;
+}
+
+/** The ground the building stands on: a plane at ground level with the plan's grid lines on it. */
+export interface BuildingGround {
+	/** Ground level [mm, project z]. */
+	readonly level: number;
+	/** Lines at x = position (labelled A, B, ...) and at y = position (1, 2, ...). */
+	readonly grids?: { readonly x: readonly BuildingGridLine[]; readonly y: readonly BuildingGridLine[] };
+}
+
 export interface BuildingViewerOptions {
 	/** Folder URL (with trailing slash) holding `fragments-worker.mjs` and `web-ifc/`. */
 	readonly assetBaseUrl: string;
@@ -152,6 +167,8 @@ export interface BuildingViewer {
 	setProjectFrame(min: readonly number[], max: readonly number[]): void;
 	/** The site's terrain (TIN: points mm flat x, y, z; triangles flat), or none. */
 	setTerrain(points: readonly number[] | undefined, triangles?: readonly number[]): void;
+	/** The ground plane and the plan's grid lines at ground level; undefined: the plain scene grid. */
+	setGround(ground: BuildingGround | undefined): void;
 	/**
 	 * 4D: each element's activity dates (ISO) and the day shown: elements not started are hidden,
 	 * those under construction drawn see-through, the others as built. `day` undefined: all built.
@@ -306,6 +323,9 @@ class BuildingViewerImpl implements BuildingViewer {
 	private readonly frame = new ProjectFrame();
 	private projectExtents: { readonly min: readonly number[]; readonly max: readonly number[] } | undefined;
 	private terrain: THREE.Mesh | undefined;
+	private ground: BuildingGround | undefined;
+	private groundGroup: THREE.Group | undefined;
+	private groundLabels: LabelLayer | undefined;
 	private terrainData: { readonly points: readonly number[]; readonly triangles: readonly number[] } | undefined;
 	private constructionDates: Readonly<Record<string, { readonly start: string; readonly finish: string }>> | undefined;
 	private constructionDay: string | undefined;
@@ -407,6 +427,7 @@ class BuildingViewerImpl implements BuildingViewer {
 		this.renderer.onBeforeUpdate.add(() => {
 			this.section.updateScale(this.camera.three);
 			this.measureOverlay.setLabelScale(this.labelScale());
+			this.groundLabels?.setScale(this.labelScale());
 		});
 
 		// The IFC importer's web-ifc wasm ships with the viewer (no download from a CDN).
@@ -468,6 +489,7 @@ class BuildingViewerImpl implements BuildingViewer {
 		await this.applyVisibility();
 		await this.applyHighlights();
 		this.placeFrame();
+		this.placeGround();
 		this.section.setModelBounds(model.box);
 		this.syncClippingMaterials();
 		this.lighting?.shadows(this.lighting.current !== 'standard');
@@ -495,6 +517,7 @@ class BuildingViewerImpl implements BuildingViewer {
 	async setTheme(theme: Partial<BuildingViewerTheme>): Promise<void> {
 		this.theme = { ...this.theme, ...usableTheme(theme) };
 		this.applyTheme();
+		this.placeGround();
 		this.section.setColors('#3794ff', this.theme.selection);
 		this.measureOverlay.setColor(this.theme.selection);
 		this.redrawMeasure();
@@ -561,6 +584,7 @@ class BuildingViewerImpl implements BuildingViewer {
 		this.walk?.dispose();
 		this.lighting?.dispose();
 		this.disposeTerrain();
+		this.disposeGround();
 		this.components.dispose();
 	}
 
@@ -600,6 +624,11 @@ class BuildingViewerImpl implements BuildingViewer {
 	setProjectFrame(min: readonly number[], max: readonly number[]): void {
 		this.projectExtents = { min, max };
 		this.placeFrame();
+	}
+
+	setGround(ground: BuildingGround | undefined): void {
+		this.ground = ground;
+		this.placeGround();
 	}
 
 	setTerrain(points: readonly number[] | undefined, triangles?: readonly number[]): void {
@@ -872,6 +901,97 @@ class BuildingViewerImpl implements BuildingViewer {
 		this.terrain = terrainMesh(this.terrainData.points, this.terrainData.triangles, this.frame, this.theme.footing);
 		this.applyClipToMaterial(this.terrain.material as THREE.Material);
 		this.world.scene.three.add(this.terrain);
+	}
+
+	/**
+	 * The ground: a plane at ground level a few metres past the building, the grid lines dashed on
+	 * it and their labels in bubbles past both ends. The IFC is loaded in its own coordinates, so a
+	 * project point (x, y, z) [mm] is at (x, z, -y) / 1000 in the scene.
+	 */
+	private placeGround(): void {
+		this.disposeGround();
+		const ground = this.ground;
+		const box = this.model?.box;
+		this.grid.visible = !ground;
+		if (!ground || !box || box.isEmpty()) {
+			return;
+		}
+		const light = new THREE.Color(this.theme.background).getHSL({ h: 0, s: 0, l: 0 }).l > 0.5;
+		const level = ground.level / 1000;
+		const group = new THREE.Group();
+		group.name = 'saengine-ground';
+		const xs = (ground.grids?.x ?? []).map(g => g.position / 1000);
+		const zs = (ground.grids?.y ?? []).map(g => -g.position / 1000);
+		const minX = Math.min(box.min.x, ...xs), maxX = Math.max(box.max.x, ...xs);
+		const minZ = Math.min(box.min.z, ...zs), maxZ = Math.max(box.max.z, ...zs);
+		const margin = Math.max(6, 0.4 * Math.max(maxX - minX, maxZ - minZ));
+		const plane = new THREE.Mesh(
+			new THREE.PlaneGeometry(maxX - minX + 2 * margin, maxZ - minZ + 2 * margin),
+			new THREE.MeshStandardMaterial({
+				color: light ? '#cfc8b8' : '#3a3630', roughness: 1, metalness: 0, side: THREE.FrontSide,
+				polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2,
+			}),
+		);
+		plane.rotation.x = -Math.PI / 2;
+		plane.position.set((minX + maxX) / 2, level - 0.005, (minZ + maxZ) / 2);
+		plane.receiveShadow = true;
+		plane.name = 'saengine-ground-plane';
+		group.add(plane);
+
+		const ink = light ? '#5a5f66' : '#a8adb5';
+		const reach = 2.5;
+		const bubble = 1.4;
+		const points: number[] = [];
+		const labels = new LabelLayer(this.theme.background);
+		const y = level + 0.02;
+		for (const g of ground.grids?.x ?? []) {
+			const x = g.position / 1000;
+			points.push(x, y, maxZ + reach, x, y, minZ - reach);
+			labels.add(g.label, new THREE.Vector3(x, y, maxZ + reach + bubble), ink, 0.05);
+			labels.add(g.label, new THREE.Vector3(x, y, minZ - reach - bubble), ink, 0.05);
+		}
+		for (const g of ground.grids?.y ?? []) {
+			const z = -g.position / 1000;
+			points.push(minX - reach, y, z, maxX + reach, y, z);
+			labels.add(g.label, new THREE.Vector3(minX - reach - bubble, y, z), ink, 0.05);
+			labels.add(g.label, new THREE.Vector3(maxX + reach + bubble, y, z), ink, 0.05);
+		}
+		if (points.length) {
+			const geometry = new THREE.BufferGeometry();
+			geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+			const lines = new THREE.LineSegments(geometry, new THREE.LineDashedMaterial({ color: ink, dashSize: 0.9, gapSize: 0.3 }));
+			lines.computeLineDistances();
+			lines.name = 'saengine-ground-grid';
+			group.add(lines);
+			labels.build();
+			labels.setScale(this.labelScale());
+			group.add(labels.group);
+			this.groundLabels = labels;
+		}
+		group.traverse(o => {
+			const mat = (o as THREE.Mesh).material as THREE.Material | undefined;
+			if (mat && o !== labels.group) {
+				this.applyClipToMaterial(mat);
+			}
+		});
+		this.groundGroup = group;
+		this.world.scene.three.add(group);
+	}
+
+	private disposeGround(): void {
+		if (this.groundGroup) {
+			this.world.scene.three.remove(this.groundGroup);
+			this.groundGroup.traverse(o => {
+				const mesh = o as THREE.Mesh;
+				if (mesh.geometry && mesh.material && !(o.parent === this.groundLabels?.group)) {
+					mesh.geometry.dispose();
+					(mesh.material as THREE.Material).dispose();
+				}
+			});
+			this.groundGroup = undefined;
+		}
+		this.groundLabels?.dispose();
+		this.groundLabels = undefined;
 	}
 
 	private disposeTerrain(): void {

@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/modelEditors.css';
-import type { BuildingLayer, BuildingViewer, BuildingViewPreset } from '@saengine/fem-viewer';
+import type { BuildingGridLine, BuildingGround, BuildingLayer, BuildingViewer, BuildingViewPreset } from '@saengine/fem-viewer';
 import { $, addDisposableListener, append, clearNode, EventType } from '../../../../base/browser/dom.js';
 import { Action } from '../../../../base/common/actions.js';
 import { RunOnceScheduler } from '../../../../base/common/async.js';
@@ -697,6 +697,7 @@ export class BuildingEditor extends JsonDocumentEditor implements IPartSectionPa
 				this.architectureStories = result.architectureStories ?? {};
 				this.ifcIds = result.ids ?? {};
 				await viewer.load(VSBuffer.fromString(result.text).buffer, result.ids ?? {}, this.elementLayers(result.ids ?? {}));
+				viewer.setGround(this.ground());
 				const selection = this.selectionService.selection;
 				if (!this.selectedElements.length) {
 					this.selectedElement ??= selection?.kind === 'member' ? this.elementOfMember(selection.id) : undefined;
@@ -920,6 +921,17 @@ export class BuildingEditor extends JsonDocumentEditor implements IPartSectionPa
 	 * top (else at its bottom: a parapet), interior otherwise. Balcony slabs (an area load of use
 	 * balcony) are not floor: the wall behind a balcony is an exterior wall.
 	 */
+	/** The ground at level 0 with the floor plan's grid lines (A, B, ... and 1, 2, ...) on it. */
+	private ground(): BuildingGround {
+		const plan = this.parse(this.source.value?.object.textEditorModel.getValue());
+		const grids = isObject(plan) && isObject(plan.grids) ? plan.grids : undefined;
+		const lines = (value: JsonValue | undefined): BuildingGridLine[] =>
+			(Array.isArray(value) ? value.filter(isObject) : [])
+				.filter(g => typeof g.position === 'number')
+				.map(g => ({ label: String(g.label ?? ''), position: g.position as number }));
+		return { level: 0, grids: { x: lines(grids?.x), y: lines(grids?.y) } };
+	}
+
 	private wallLayers(): { [id: string]: BuildingLayer } {
 		const objects = this.parse(this.objectsText);
 		const types = new Map<string, JsonObject>();
