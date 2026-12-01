@@ -303,3 +303,28 @@ def test_dog_legged_stair_has_two_flights_and_a_half_landing() -> None:
     # Flights 9 x 280 = 2520 long from y 1000; the landing beyond to 4720; flight 1 at x
     # 1400..2600, flight 2 on its left (-X when rising +Y) past the 100 mm well: 100..1300.
     assert bounds(file)["ST1"] == [[100, 1000, 0], [2600, 4720, 3040]]
+
+
+def test_slab_on_grade_is_drawn_at_the_ground_level() -> None:
+    """A slab on grade of 9 Substructure is the ground storey's floor in 3D: its top at the
+    ground level."""
+    from saengine.library.substructure import Substructure
+
+    building = BuildingModel.model_validate(
+        {"stories": [{"id": "GF", "name": "Ground", "elevation": 0}], "elements": []}
+    )
+    substructure = Substructure.model_validate(
+        {
+            "foundations": [],
+            "groundSlabs": [
+                {
+                    "id": "GS1",
+                    "outline": [[0, 0], [6000, 0], [6000, 5000], [0, 5000]],
+                    "thickness": 150,
+                    "material": "C20.7",
+                }
+            ],
+        }
+    )
+    file, _, _ = export_ifc(building, ObjectLibrary(objects=[]), substructure=substructure)
+    assert bounds(file)["GS1"] == [[0, 0, -150], [6000, 5000, 0]]

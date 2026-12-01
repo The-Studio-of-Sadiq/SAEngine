@@ -665,11 +665,25 @@ def _export_extras(
     railing_types = {t.id: t for t in arch.railingTypes}
     for railing in arch.railings:
         kind = railing_types[railing.type]
-        product = along_path(
-            "IfcRailing", "GUARDRAIL", railing_as_wall(railing, kind), kind, kind.name
-        )
-        if product is not None:
-            pset(product, {"Id": railing.id, "Weight": float(kind.weight)})
+        as_wall = railing_as_wall(railing, kind)
+        levels = wall_levels(as_wall, elevations)
+        if levels is None:
+            skipped.append(
+                f"{railing.id}: its story is not in the building model (build 6 BIM again from the Floor Plan)"
+            )
+            continue
+        bottom, top = levels
+        product = w.entity("IfcRailing", railing.id, f"arch:{railing.id}", "GUARDRAIL")
+        product.Tag = railing.id
+        product.ObjectType = kind.id
+        product.Description = kind.name
+        # One straight panel per segment of its path: a thin, convex box each (a path's
+        # outline drawn as one profile is concave, and viewers fill a U or a ring solid).
+        _panels(w, product, [tuple(p) for p in railing.path], kind.width, top - bottom)
+        w.place(product, _placement((0, 0, bottom), (1, 0, 0), (0, 0, 1)))
+        contain(product, railing.base, bottom)
+        ids[railing.id] = product.GlobalId
+        pset(product, {"Id": railing.id, "Weight": float(kind.weight)})
 
     roof_types = {t.id: t for t in arch.roofTypes}
     for roof in arch.roofs:
@@ -791,6 +805,40 @@ def _guid(key: str) -> str:
     from saengine.library.ifc import global_id
 
     return global_id(key)
+
+
+def _panels(
+    w: Any, product: Any, path: list[tuple[float, float]], width: float, height: float
+) -> None:
+    """The body of ``product``: a box ``width`` thick and ``height`` high along each segment of
+    ``path`` (absolute x, y in mm; the product placed at its bottom level)."""
+    import ifcopenshell.util.unit
+
+    from saengine.library.ifc import _SI
+
+    f = w.file
+    unit = _SI / ifcopenshell.util.unit.calculate_unit_scale(f)
+    items = []
+    for (x0, y0), (x1, y1) in itertools.pairwise(path):
+        length = math.hypot(x1 - x0, y1 - y0)
+        if length < 1:
+            continue
+        ux, uy = (x1 - x0) / length, (y1 - y0) / length
+        position = f.createIfcAxis2Placement3D(
+            f.createIfcCartesianPoint(((x0 + x1) / 2 * unit, (y0 + y1) / 2 * unit, 0.0)),
+            f.createIfcDirection((0.0, 0.0, 1.0)),
+            f.createIfcDirection((ux, uy, 0.0)),
+        )
+        items.append(
+            f.createIfcExtrudedAreaSolid(
+                w.rectangle(length * unit, width * unit),
+                position,
+                f.createIfcDirection((0.0, 0.0, 1.0)),
+                height * unit,
+            )
+        )
+    representation = f.createIfcShapeRepresentation(w.body, "Body", "SweptSolid", items)
+    product.Representation = f.createIfcProductDefinitionShape(None, None, [representation])
 
 
 def _footprint_profile(

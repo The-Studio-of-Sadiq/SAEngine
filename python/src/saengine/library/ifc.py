@@ -2013,6 +2013,21 @@ def _export_foundations(
             )
             add(key, product, object_type.material, tie.level)
 
+    # Slabs on grade: their top at the ground level, the floor of the ground storey.
+    for slab in getattr(substructure, "groundSlabs", None) or []:
+        product = w.entity("IfcSlab", slab.id, f"substructure:{slab.id}", "BASESLAB")
+        product.ObjectType = "groundSlab"
+        product.Description = "Slab on grade"
+        product.Tag = slab.id
+        points = [(x * _SI, y * _SI) for x, y in slab.outline]
+        outline = w.run(
+            "profile.add_arbitrary_profile", w.file, profile=[*points, points[0]], name=slab.id
+        )
+        bottom = ground_level - float(slab.thickness)
+        w.extrusion(product, outline, slab.thickness, None)  # the outline is in absolute x, y
+        w.place(product, _placement((0, 0, bottom), (1, 0, 0), (0, 0, 1)))
+        add(slab.id, product, slab.material, bottom)
+
 
 def _block(
     w: _Writer, block: BlockElement, storey_at: Any, ids: dict[str, str], skipped: list[str]

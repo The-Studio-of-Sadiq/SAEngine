@@ -421,8 +421,9 @@ def apply(
         try:
             if d.kind == "beam":
                 clear = None
+                supports: list[Any] = [None, None]  # without plan ends: a frame beam
                 if hasattr(d.element, "start") and len(d.element.start) == 2:
-                    clear, _supports = sd._beam_supports(d.element, joints, columns, types)
+                    clear, supports = sd._beam_supports(d.element, joints, columns, types)
                 hw = d.section.depth
                 dia = getattr(transverse, "dia", None) or c.hoopMinDia
                 info["zones"] = {
@@ -431,7 +432,9 @@ def apply(
                     "outside": getattr(transverse, "spacing", None),
                 }
                 context.update(clearSpan=clear)
-                if clear and d.capacities:
+                # Capacity design is for beams of a frame bay (columns at both ends), not
+                # cantilevers or beams on beams.
+                if clear and d.capacities and len(supports) >= 2:
                     mrb = d.capacities[False].mn + d.capacities[True].mn
                     ved = cd.beam_capacity_shear(
                         d.capacities[False].mn, d.capacities[True].mn, clear, dem.gravity_shear,
