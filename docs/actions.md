@@ -68,13 +68,14 @@ A batch file is a list of steps (or `{"steps": [...]}`); `python/tests/data/acti
 - [Soil](#soil): `soil.allowable_bearing.set`, `soil.borehole.add`, `soil.layer.add`, `soil.spt.add`
 - [Grid and storeys](#grid-and-storeys): `grid.line.add`, `grid.line.delete`, `grid.line.move`, `grid.set`, `grid.system.add`, `grid.system.delete`, `grid.system.set`, `storey.add`, `storey.delete`, `storey.height`, `storey.typical`, `storeys.set`
 - [Materials and object types](#materials-and-object-types): `material.concrete.add`, `material.concrete.set`, `material.steel.add`, `material.steel.set`, `type.beam.add`, `type.beam.set`, `type.column.add`, `type.column.set`, `type.footing.add`, `type.footing.set`, `type.section.set`, `type.slab.add`, `type.slab.set`, `type.wall.add`, `type.wall.set`
-- [Members](#members): `beams.place`, `columns.place`, `member.delete`, `member.set`, `members.copy_to_storeys`, `slabs.place`, `walls.place`
+- [Members](#members): `beams.place`, `columns.place`, `member.delete`, `member.move`, `member.set`, `members.copy_to_storeys`, `slabs.place`, `walls.place`
 - [Drafting](#drafting): `drafting.add`, `drafting.delete`, `drafting.list`, `drafting.migrate`
 - [Loads](#loads): `load.area.set`, `load.delete`, `load.line.add`, `load.pattern.add`, `load.pattern.delete`, `load.pattern.set`, `load.point.add`, `load.set`, `load.wall.add`
 - [Foundations](#foundations): `footing.set`, `foundations.generate`
 - [Analysis model](#analysis-model): `release.delete`, `release.set`, `spring.delete`, `spring.set`
 - [Run and export](#run-and-export): `design.reinforcement.apply`, `design.steel.apply`, `design.steel.size`, `export.archive`, `export.boq`, `export.drawings`, `export.ifc`, `export.report`, `run.all`, `run.step`
 - [Undo](#undo): `edit.history`, `edit.redo`, `edit.undo`
+- [Other](#other): `slab.polygon`, `slab.split`
 
 ## Query
 
@@ -959,6 +960,23 @@ Kind: **edit**. Writes: no. Parts: `floorPlan`, `loads`.
 {"action": "member.delete", "params": {"ids": ["B3"]}}
 ```
 
+### `member.move`
+
+Move members by dx, dy [mm]; each point is stored against the grid intersection nearest to where it lands (a member moved onto another bay belongs to that bay's lines).
+
+Kind: **edit**. Writes: no. Parts: `floorPlan`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ids` | list of string | required | Member ids (columns, beams, walls, slabs). |
+| `dx` | number | required | Move along X [mm]. |
+| `dy` | number | required | Move along Y [mm]. |
+| `thisStoreyOnly` | boolean | false | On a typical floor: move only these, not their twins on the family's other storeys. |
+
+```json
+{"action": "member.move", "params": {"ids": ["C1"], "dx": 500, "dy": 0}}
+```
+
 ### `member.set`
 
 Change members: object type, rotation, offsets, storeys (base/top or story), a slab's area load; on a typical floor the family's twins follow.
@@ -1566,4 +1584,39 @@ Kind: **run**. Writes: yes. Parts: -.
 
 ```json
 {"action": "edit.undo", "params": {}}
+```
+
+## Other
+
+### `slab.polygon`
+
+Draw a slab bounded by corners in plan millimetres (any shape); each corner is stored against its nearest grid intersection.
+
+Kind: **edit**. Writes: no. Parts: `floorPlan`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `type` | string | required | Slab object type id (04 Objects). |
+| `story` | string | required | The storey (a typical floor brings its whole family). |
+| `points` | list of list of number | required | Corners [[x, y], ...] in plan millimetres, in order around it. |
+| `areaLoad` | string or null | null | Area load id. |
+
+```json
+{"action": "slab.polygon", "params": {"type": "S150", "story": "L1", "points": [[0, 0], [6000, 0], [6000, 5000]]}}
+```
+
+### `slab.split`
+
+Split a slab in two along a beam or wall across it: the slab keeps its id, type and properties on one side, a new slab like it takes the other; both meet on the member.
+
+Kind: **edit**. Writes: no. Parts: `floorPlan`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `slab` | string | required | The slab to split. |
+| `along` | string | required | A beam or wall running across it. |
+| `thisStoreyOnly` | boolean | false | On a typical floor: split only this slab, not its twins. |
+
+```json
+{"action": "slab.split", "params": {"slab": "S1", "along": "B7"}}
 ```

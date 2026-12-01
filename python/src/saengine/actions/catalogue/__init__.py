@@ -12,6 +12,7 @@ from saengine.actions.catalogue import (  # noqa: F401 - each module registers i
     loads,
     materials,
     members,
+    plan_edits,
     project,
     query,
     releases,
