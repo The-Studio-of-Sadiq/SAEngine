@@ -424,12 +424,18 @@ class CopyParams(Params):
     groups: list[Literal["columns", "beams", "walls", "slabs"]] = Field(
         default=["columns", "beams", "walls", "slabs"], description="Which members."
     )
+    ids: list[str] | None = Field(
+        default=None,
+        description="Only these members of the storey (the floor plan's Copy to Stories): each "
+        "storey of to brings its typical floor's family, the copies keep their plan label "
+        '("B5-L3") and the storey\'s own family is left out.',
+    )
 
 
 @action(
     "members.copy_to_storeys",
-    summary="Copy a storey's columns, beams, walls and slabs to other storeys (places that have "
-    "one already are left as they are).",
+    summary="Copy a storey's columns, beams, walls and slabs (or only some, by ids) to other "
+    "storeys (places that have one already are left as they are).",
     params=CopyParams,
     parts=("floorPlan",),
     kind="edit",
@@ -438,6 +444,8 @@ class CopyParams(Params):
 def members_copy(view: ProjectView, p: CopyParams) -> ActionResult:
     plan = _plan(view)
     P.check_story(plan, p.source, "from")
+    if p.ids is not None:
+        return _copy_some(view, plan, p)
     targets = P.resolve_storeys(plan, p.to, "to")
     created, skipped, taken = [], [], set()
     for group in p.groups:
@@ -466,3 +474,22 @@ def members_copy(view: ProjectView, p: CopyParams) -> ActionResult:
     result = _result("members", created, skipped, targets)
     result.message = result.message.replace("placed", f"copied from {p.source}")
     return result
+
+
+def _copy_some(view: ProjectView, plan: dict[str, Any], p: CopyParams) -> ActionResult:
+    """Copy to Stories of the floor plan (``copyToStories``, ``floorPlanBulk.ts``)."""
+    from saengine.actions.catalogue import plan_bulk
+
+    if not p.ids:
+        refuse("Select members first.", "ids", p.ids)
+    for s in p.to:
+        P.check_story(plan, s, "to")
+    items = plan_bulk.items_of(plan, p.ids)
+    placed, skipped, stories = plan_bulk.copy_to_storeys(plan, items, p.source, p.to)
+    view.put(FLOOR_PLAN, plan)
+    return ActionResult(
+        message=f"Copied {len(placed)} members to {', '.join(stories)}; skipped {skipped} "
+        "already there.",
+        created=placed,
+        data={"ids": placed, "placed": len(placed), "skipped": skipped},
+    )
