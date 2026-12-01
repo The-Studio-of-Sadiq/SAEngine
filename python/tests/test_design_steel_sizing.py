@@ -317,3 +317,34 @@ def test_catalogue_has_the_new_families():
         assert tbl.find(name).mass == pytest.approx(mass, rel=0.005)
     assert tbl.find("L 100x65x8").family == "LU"
     assert "LU" in tbl.families_for(tbl.find("L 50x50x5").profile())
+
+
+@pytest.mark.slow
+def test_the_sample_frame_brace_is_sized_on_the_project(tmp_path):
+    """Issue #406: Size Steel Members on a real project (the Sample Frame's brace M2), both with one
+    section per type and each member on its own (size_project's analysis and design path)."""
+    import shutil
+    from pathlib import Path
+
+    from saengine.codes import context as code_context
+    from saengine.pipeline.run_all import run_all
+
+    sample = (
+        Path(__file__).parents[2]
+        / "workbench"
+        / "resources"
+        / "saengine"
+        / "samples"
+        / "Sample Frame"
+    )
+    root = tmp_path / "Sample Frame"
+    shutil.copytree(sample, root)
+    run_all(root, ["derive", "analysis"])
+    for same in (True, False):
+        with code_context.project(root):
+            result = sz.size_project(root, {"sameSection": same, "maxIterations": 3})
+        assert "error" not in result, result
+        assert result["converged"]
+        (row,) = result["groups"]
+        assert row["type"] == "BR-SHS" and row["status"] == "ok"
+        assert (row["currentSection"], row["proposedSection"]) == ("SHS 150x150x8", "SHS 120x120x4")

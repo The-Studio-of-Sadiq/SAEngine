@@ -431,12 +431,15 @@ def size_project(
     """:func:`size_steel` on the project at ``project_root``: the first analysis is the
     project's current results (Run All or Analyse first), the later ones are run in a temporary
     copy of the project, which is removed afterwards. Returns the proposal, or ``{"error"}``."""
+    import importlib
     import shutil
     import tempfile
 
     from saengine.design.proposal import apply_proposal
     from saengine.design.required import gather
-    from saengine.pipeline import run_all
+
+    # The module: the package exports the function run_all under the same name.
+    run_all = importlib.import_module("saengine.pipeline.run_all")
     from saengine.pipeline.design_mode import gathered as kept_gathering
     from saengine.pipeline.project import open_project, write_text
 
