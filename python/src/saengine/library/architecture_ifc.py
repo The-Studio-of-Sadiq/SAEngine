@@ -969,6 +969,10 @@ class _Importer:
             self.skipped.append(f"Wall {label}: its geometry could not be read")
             return
         thickness = thickness or body_thickness
+        if not thickness and len(centre) == 2:
+            # An axis but no layer set (IFC4 Reference View: one IfcMaterial, a tessellated
+            # body): the thickness and the centre line from the body across the axis.
+            centre, thickness = _across(centre, verts)
         if not thickness or thickness <= 0:
             self.skipped.append(f"Wall {label}: no thickness")
             return
@@ -1006,13 +1010,16 @@ class _Importer:
                 tuple((matrix @ np.array([x * self.scale, y * self.scale, 0.0, 1.0]))[:2])
                 for x, y in points
             ]
-            # Layers sit from OffsetFromReferenceLine to the left of the axis (DirectionSense POSITIVE).
+            # The layers start at OffsetFromReferenceLine, measured to the axis's left (positive
+            # Axis2) whatever the sense, and run left (POSITIVE) or right (NEGATIVE) from there:
+            # their middle is offset + sense x thickness / 2 (Revit writes NEGATIVE, offset
+            # half the thickness, for a wall centred on its axis).
             usage = _layer_usage(wall)
             if usage is not None and layers:
                 thickness = sum(t for _, t in layers) * self.scale
                 sense = 1.0 if usage.DirectionSense != "NEGATIVE" else -1.0
-                shift = sense * (
-                    float(usage.OffsetFromReferenceLine or 0) * self.scale + thickness / 2
+                shift = (
+                    float(usage.OffsetFromReferenceLine or 0) * self.scale + sense * thickness / 2
                 )
                 world = offset_path([list(p) for p in world], shift)
             return [(float(x), float(y)) for x, y in world], None
@@ -1289,6 +1296,23 @@ def _layers(element: Any) -> list[tuple[str, float]]:
         for layer in material.MaterialLayers
         if layer.LayerThickness
     ]
+
+
+def _across(
+    centre: list[tuple[float, float]], verts: np.ndarray
+) -> tuple[list[tuple[float, float]], float | None]:
+    """A straight wall's centre line moved to the middle of its body, and the body's width
+    across the line (world mm), from the body's vertices."""
+    (ax, ay), (bx, by) = centre
+    length = math.hypot(bx - ax, by - ay)
+    if length <= 0:
+        return centre, None
+    nx, ny = -(by - ay) / length, (bx - ax) / length
+    across = (verts[:, 0] - ax) * nx + (verts[:, 1] - ay) * ny
+    low, high = float(across.min()), float(across.max())
+    shift = (low + high) / 2
+    moved = [(x + nx * shift, y + ny * shift) for x, y in centre]
+    return moved, round(high - low, 3)
 
 
 def _curve_points(curve: Any) -> list[tuple[float, float]] | None:
