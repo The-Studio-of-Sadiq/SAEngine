@@ -1415,6 +1415,9 @@ Kind: **edit**. Writes: no. Parts: `loads`.
 | `value` | number or null | null | [kN/m or kN, down] |
 | `case` | string or null | null | D, SD, L, Lr or a project pattern. |
 | `distance` | number or null | null | Point loads on beams [mm]. |
+| `height` | number or null | null | Wall loads: a fixed height [mm] on every storey. |
+| `auto` | boolean or null | null | Wall loads: true works the height out on each beam and storey. |
+| `openings` | number or null | null | Wall loads: doors and windows, % of the face. |
 | `thisStoryOnly` | boolean or null | null |  |
 | `note` | string or null | null |  |
 
@@ -1436,6 +1439,7 @@ Kind: **edit**. Writes: no. Parts: `loads`.
 | `height` | number or null | null | Wall height [mm]; none: worked out per storey (auto). |
 | `openings` | number | 0 | Doors and windows, % of the wall's face. |
 | `skipRoof` | boolean | false | Auto height: no parapet on the top storey. |
+| `case` | string | "SD" | Load case: SD (default) or another case. |
 | `thisStoryOnly` | boolean | false |  |
 
 ```json
