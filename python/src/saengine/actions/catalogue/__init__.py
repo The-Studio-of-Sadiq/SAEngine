@@ -13,6 +13,7 @@ from saengine.actions.catalogue import (  # noqa: F401 - each module registers i
     load_patterns,
     loads,
     materials,
+    member_fields,
     members,
     parts,
     piles,

@@ -2285,7 +2285,7 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 			const layout = parse(this.planModel);
 			const result = paste(layout, clipboard.data, story, point);
 			// The members copied are still in the plan as they were: the shared action copies them;
-			// else (deleted or changed since Ctrl+C) the clipboard's own copies are written.
+			// else (deleted or changed since Ctrl+C) it places the clipboard's own records.
 			const current = isObject(layout) ? clipboard.data.items.every(({ group, member }) => {
 				const list = layout[group];
 				const now = Array.isArray(list) ? list.find(m => isObject(m) && m.id === member.id) : undefined;
@@ -2295,7 +2295,8 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 			if (current) {
 				this.bulkAction(result, [{ action: 'members.copy', params: { ids: clipboard.data.items.map(i => i.member.id), dx, dy, story } }], 'placed', true);
 			} else {
-				this.applyBulk(result, 'placed', true);
+				const members = clipboard.data.items.map(({ group, member }) => ({ group, member }));
+				this.bulkAction(result, [{ action: 'members.place', params: { members, story, dx, dy } }], 'placed', true);
 			}
 		}
 		this.schedulePreview();
@@ -3289,13 +3290,19 @@ export class FloorPlanEditor extends EditorPane implements ICadEditorPane {
 		renderModifiers(panel, modifiersView('member', targets, code), this.propertiesDisposables, {
 			contextViewService: this.contextViewService,
 			editable: this.layoutState === 'ok',
+			// Through the shared actions (#280): the panel's own edit is worked out first (a
+			// refusal reads as before), the engine then makes it with the typical floor's twins.
 			apply: (group, key, value) => {
 				const result = setMembersField(parse(this.planModel), refs, objects, group, key, value);
-				this.applyBulk(result, undefined, false, result.ok ? editNotice(group, key, result.ids.length) : undefined);
+				const ids = result.ok ? result.ids.map(r => r.id) : [];
+				this.bulkAction(result, [{ action: 'member.fields.set', params: { ids, group, key, value: value ?? null } }], undefined, false,
+					result.ok ? editNotice(group, key, result.ids.length) : undefined);
 			},
 			reset: group => {
 				const result = resetMembersGroup(parse(this.planModel), refs, objects, group);
-				this.applyBulk(result, undefined, false, result.ok ? editNotice(group, undefined, result.ids.length) : undefined);
+				const ids = result.ok ? result.ids.map(r => r.id) : [];
+				this.bulkAction(result, [{ action: 'member.fields.reset', params: { ids, group } }], undefined, false,
+					result.ok ? editNotice(group, undefined, result.ids.length) : undefined);
 			},
 		});
 	}

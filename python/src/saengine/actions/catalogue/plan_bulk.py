@@ -490,6 +490,65 @@ def members_copy(view: ProjectView, p: MembersCopyParams) -> ActionResult:
     return _done(view, out, f"Copied {len(placed)}{missed}", placed, skipped, family)
 
 
+class PlacedItem(Params):
+    group: Literal["columns", "beams", "walls", "slabs", "footings"] = Field(
+        description="The member's group in 05 Floor Plan."
+    )
+    member: dict[str, Any] = Field(
+        description="The member record as in 05 Floor Plan (its id is replaced by a new one)."
+    )
+
+
+class MembersPlaceParams(Params):
+    members: list[PlacedItem] = Field(
+        min_length=1,
+        description="The member records to place (a paste of members copied before; they need "
+        "not be in the plan any more).",
+    )
+    story: str = Field(
+        description="Place them on this storey (columns and walls rise from the one below it)."
+    )
+    dx: float = Field(default=0, description="Move them along X [mm].")
+    dy: float = Field(default=0, description="Move them along Y [mm].")
+    thisStoreyOnly: bool = Field(default=False, description=ONLY_HELP)
+
+
+@action(
+    "members.place",
+    summary="Place copies of given member records (a paste) on a storey, moved by dx, dy [mm]; "
+    "copies landing on a member already there or off the grid are skipped, footings too.",
+    params=MembersPlaceParams,
+    parts=("floorPlan",),
+    kind="edit",
+    example={
+        "members": [
+            {
+                "group": "columns",
+                "member": {
+                    "id": "C1",
+                    "type": "C400",
+                    "at": {"x": "A", "y": "1"},
+                    "base": "BASE",
+                    "top": "L1",
+                },
+            }
+        ],
+        "story": "L2",
+        "dx": 5000,
+        "dy": 0,
+    },
+)
+def members_place(view: ProjectView, p: MembersPlaceParams) -> ActionResult:
+    plan = _plan(view)
+    P.check_story(plan, p.story, "story")
+    families = _families(plan, [p.story], p.thisStoreyOnly)
+    items: list[Item] = [(i.group, copy.deepcopy(i.member)) for i in p.members]
+    placed, skipped = add_copies(plan, items, lambda q: (q[0] + p.dx, q[1] + p.dy), p.story)
+    out, family = _repeat(plan, families)
+    missed = f", skipped {skipped} (already there, off the grid or footings)" if skipped else ""
+    return _done(view, out, f"Placed {len(placed)}{missed}", placed, skipped, family)
+
+
 class MembersMirrorParams(Params):
     ids: list[str] = Field(min_length=1, description="Member ids (columns, beams, walls, slabs).")
     axis: Literal["x", "y"] = Field(

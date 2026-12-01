@@ -68,7 +68,7 @@ A batch file is a list of steps (or `{"steps": [...]}`); `python/tests/data/acti
 - [Soil](#soil): `soil.allowable_bearing.set`, `soil.borehole.add`, `soil.layer.add`, `soil.spt.add`
 - [Grid and storeys](#grid-and-storeys): `grid.line.add`, `grid.line.delete`, `grid.line.move`, `grid.set`, `grid.system.add`, `grid.system.delete`, `grid.system.set`, `storey.add`, `storey.delete`, `storey.height`, `storey.typical`, `storey.typical.set`, `storey.typical.sync`, `storeys.set`
 - [Materials and object types](#materials-and-object-types): `material.concrete.add`, `material.concrete.set`, `material.steel.add`, `material.steel.set`, `type.beam.add`, `type.beam.set`, `type.column.add`, `type.column.set`, `type.footing.add`, `type.footing.set`, `type.section.set`, `type.slab.add`, `type.slab.set`, `type.wall.add`, `type.wall.set`
-- [Members](#members): `beams.place`, `columns.place`, `member.delete`, `member.move`, `member.set`, `members.copy`, `members.copy_to_storeys`, `members.fill`, `members.mirror`, `members.move`, `members.rotate`, `slabs.place`, `walls.place`
+- [Members](#members): `beams.place`, `columns.place`, `member.delete`, `member.fields.reset`, `member.fields.set`, `member.move`, `member.set`, `members.copy`, `members.copy_to_storeys`, `members.fill`, `members.mirror`, `members.move`, `members.place`, `members.rotate`, `slabs.place`, `walls.place`
 - [Drafting](#drafting): `drafting.add`, `drafting.delete`, `drafting.list`, `drafting.migrate`
 - [Loads](#loads): `combination.add`, `combination.delete`, `combination.set`, `load.area.set`, `load.delete`, `load.line.add`, `load.pattern.add`, `load.pattern.delete`, `load.pattern.set`, `load.point.add`, `load.set`, `load.wall.add`
 - [Foundations](#foundations): `footing.set`, `foundations.generate`, `pile.add`, `pile.cap.add`, `pile.cap.delete`, `pile.cap.set`, `pile.delete`, `pile.grid.set`, `pile.type.delete`, `pile.type.set`
@@ -991,6 +991,40 @@ Kind: **edit**. Writes: no. Parts: `floorPlan`, `loads`.
 {"action": "member.delete", "params": {"ids": ["B3"]}}
 ```
 
+### `member.fields.reset`
+
+Clear all stiffness modifiers (or all design overwrites) of members, back to the inherited values; on a typical floor the twins follow.
+
+Kind: **edit**. Writes: no. Parts: `floorPlan`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ids` | list of string | required | Member ids (columns, beams, walls, slabs). |
+| `group` | "modifiers" or "designOverwrites" | required | "modifiers" (stiffness modifiers) or "designOverwrites". |
+| `thisStoreyOnly` | boolean | false | On a typical floor: change only these members, not their twins on the family's other storeys. |
+
+```json
+{"action": "member.fields.reset", "params": {"ids": ["B1"], "group": "modifiers"}}
+```
+
+### `member.fields.set`
+
+Set (or clear, value null) one stiffness modifier or design overwrite of members; members whose kind has no such field are left; on a typical floor the twins follow.
+
+Kind: **edit**. Writes: no. Parts: `floorPlan`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ids` | list of string | required | Member ids (columns, beams, walls, slabs). |
+| `group` | "modifiers" or "designOverwrites" | required | "modifiers" (stiffness modifiers) or "designOverwrites". |
+| `key` | string | required | modifiers: A, As2, As3, J, I22, I33 (frames), membrane, bending (slabs, walls), mass, weight; designOverwrites: k3, k2, Lu3, Lu2 [mm], Lb [mm] (beams), framing (columns: auto, braced, sway), stiffenerSpacing [mm] (beams). |
+| `value` | number or string or null | null | The value; null (or framing auto) clears it back to the inherited one. |
+| `thisStoreyOnly` | boolean | false | On a typical floor: change only these members, not their twins on the family's other storeys. |
+
+```json
+{"action": "member.fields.set", "params": {"ids": ["B1", "B2"], "group": "modifiers", "key": "J", "value": 0.1}}
+```
+
 ### `member.move`
 
 Move members by dx, dy [mm]; each point is stored against the grid intersection nearest to where it lands (a member moved onto another bay belongs to that bay's lines).
@@ -1119,6 +1153,24 @@ Kind: **edit**. Writes: no. Parts: `floorPlan`.
 
 ```json
 {"action": "members.move", "params": {"ids": ["C1", "B1"], "dx": 5000, "dy": 0}}
+```
+
+### `members.place`
+
+Place copies of given member records (a paste) on a storey, moved by dx, dy [mm]; copies landing on a member already there or off the grid are skipped, footings too.
+
+Kind: **edit**. Writes: no. Parts: `floorPlan`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `members` | list of PlacedItem | required | The member records to place (a paste of members copied before; they need not be in the plan any more). |
+| `story` | string | required | Place them on this storey (columns and walls rise from the one below it). |
+| `dx` | number | 0 | Move them along X [mm]. |
+| `dy` | number | 0 | Move them along Y [mm]. |
+| `thisStoreyOnly` | boolean | false | On a typical floor: edit only this storey, not the other storeys of its family (they then differ until storey.typical.sync). |
+
+```json
+{"action": "members.place", "params": {"members": [{"group": "columns", "member": {"id": "C1", "type": "C400", "at": {"x": "A", "y": "1"}, "base": "BASE", "top": "L1"}}], "story": "L2", "dx": 5000, "dy": 0}}
 ```
 
 ### `members.rotate`
