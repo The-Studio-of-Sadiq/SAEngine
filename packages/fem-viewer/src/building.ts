@@ -324,6 +324,8 @@ class BuildingViewerImpl implements BuildingViewer {
 	private projectExtents: { readonly min: readonly number[]; readonly max: readonly number[] } | undefined;
 	private terrain: THREE.Mesh | undefined;
 	private ground: BuildingGround | undefined;
+	/** The box of the building's elements (those with SAEngine ids): what fit and the ground frame. */
+	private elementsBox: THREE.Box3 | undefined;
 	private groundGroup: THREE.Group | undefined;
 	private groundLabels: LabelLayer | undefined;
 	private terrainData: { readonly points: readonly number[]; readonly triangles: readonly number[] } | undefined;
@@ -489,6 +491,14 @@ class BuildingViewerImpl implements BuildingViewer {
 		await this.applyVisibility();
 		await this.applyHighlights();
 		this.placeFrame();
+		this.elementsBox = undefined;
+		try {
+			const locals = [...this.localIds.values()];
+			const merged = locals.length ? await model.getMergedBox(locals) : undefined;
+			this.elementsBox = merged && !merged.isEmpty() ? merged : undefined;
+		} catch {
+			// The model's own box below.
+		}
 		this.placeGround();
 		this.section.setModelBounds(model.box);
 		this.syncClippingMaterials();
@@ -532,7 +542,7 @@ class BuildingViewerImpl implements BuildingViewer {
 	}
 
 	async setView(preset: BuildingViewPreset): Promise<void> {
-		const box = this.model?.box;
+		const box = this.elementsBox ?? this.model?.box;
 		if (!box || box.isEmpty()) {
 			return;
 		}
@@ -911,7 +921,7 @@ class BuildingViewerImpl implements BuildingViewer {
 	private placeGround(): void {
 		this.disposeGround();
 		const ground = this.ground;
-		const box = this.model?.box;
+		const box = this.elementsBox ?? this.model?.box;
 		this.grid.visible = !ground;
 		if (!ground || !box || box.isEmpty()) {
 			return;
