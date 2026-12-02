@@ -1946,6 +1946,7 @@ Kind: **edit**. Writes: no. Parts: `bim`.
 | `transferAge` | number | 7.0 | Age of the concrete when the tendons are stressed [days]: the age at loading of the creep loss and the age at transfer of the shrinkage loss. |
 | `anchorPlate` | number or null | null | Size of the anchor's bearing plate across the slab thickness [mm], for the bursting force of multi-strand anchors; empty: bursting not worked out. |
 | `profile` | list of TendonPoint | required | CGS heights along the tendon, from the start: high over the supports, low in the spans (parabolic between them). |
+| `stressingStages` | list of StressingStage | null | Optional staged stressing (force share and concrete age [days], summing to 1); empty: single stage at transferAge. |
 
 ```json
 {"action": "tendon.add", "params": {"host": "S1", "x1": 0, "y1": 2000, "x2": 10000, "y2": 2000, "width": 2000, "profile": [{"at": 0, "height": 160}, {"at": 5000, "height": 40}, {"at": 10000, "height": 160}]}}
@@ -1998,6 +1999,7 @@ Kind: **edit**. Writes: no. Parts: `bim`.
 | `transferAge` | number or null | null | Age of the concrete when the tendons are stressed [days]: the age at loading of the creep loss and the age at transfer of the shrinkage loss. |
 | `anchorPlate` | number or null | null | Size of the anchor's bearing plate across the slab thickness [mm], for the bursting force of multi-strand anchors; empty: bursting not worked out. |
 | `profile` | list of TendonPoint or null | null | CGS heights along the tendon, from the start: high over the supports, low in the spans (parabolic between them). |
+| `stressingStages` | list of StressingStage or null | null | Optional staged stressing (force share and concrete age [days], summing to 1); empty: single stage at transferAge. |
 
 ```json
 {"action": "tendon.set", "params": {"id": "PT1", "count": 6}}

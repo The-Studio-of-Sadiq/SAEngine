@@ -764,11 +764,9 @@ export class SoilEditor extends EditorPane {
 		}
 	}
 
-	/** Opens the Strata view and scrolls the 3D stratigraphy block diagram into view. */
 	/** Opens the Strata view and runs the 1D site response with the section's inputs. */
 	async runSiteResponse(): Promise<void> {
 		this.showView('strata');
-		this.viewElement.querySelector('.soil-site-response')?.scrollIntoView({ block: 'nearest' });
 		await runSiteResponse({
 			state: this.siteResponseState,
 			commandService: this.commandService,
@@ -782,6 +780,7 @@ export class SoilEditor extends EditorPane {
 		return { soilText: this.model?.getValue() ?? '', settingsText: this.settings.value?.object.textEditorModel.getValue() };
 	}
 
+	/** Opens the Strata view and scrolls the 3D stratigraphy block diagram into view. */
 	showStrata3d(): void {
 		// The Strata view shows the fence and 3D block diagrams; scroll to the last (the block diagram).
 		this.showView('strata');

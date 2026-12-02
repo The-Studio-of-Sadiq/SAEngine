@@ -2491,7 +2491,7 @@ export class SubstructureEditor extends EditorPane {
 			localize('sub.groupIntHeading', "Pile group settlement by interaction factors"),
 			this.groupIntState.capId ? (caps.find(c => c.id === this.groupIntState.capId)?.piles?.length ?? 0) : Math.max(1, Math.round(this.groupIntState.nx)) * Math.max(1, Math.round(this.groupIntState.ny)),
 			{
-				label: this.groupIntBusy ? localize('sub.computing', "Computing…") : localize('sub.computeInteraction', "Compute Interaction Factors"),
+				label: this.groupIntBusy ? localize('sub.groupInt.computing', "Computing…") : localize('sub.computeInteraction', "Compute Interaction Factors"),
 				run: () => { void this.computePileGroupInteraction(); },
 			},
 		);
@@ -2594,7 +2594,7 @@ export class SubstructureEditor extends EditorPane {
 			localize('sub.piledRaftHeading', "Piled raft (Poulos-Davis-Randolph)"),
 			Math.max(1, Math.round(this.piledRaftState.nx)) * Math.max(1, Math.round(this.piledRaftState.ny)),
 			{
-				label: this.piledRaftBusy ? localize('sub.computing', "Computing…") : localize('sub.computePiledRaft', "Compute Piled Raft"),
+				label: this.piledRaftBusy ? localize('sub.piledRaft.computing', "Computing…") : localize('sub.computePiledRaft', "Compute Piled Raft"),
 				run: () => { void this.computePiledRaft(); },
 			},
 		);
@@ -2631,8 +2631,8 @@ export class SubstructureEditor extends EditorPane {
 		this.calcNumberInput(grid, localize('sub.calc.totalLoad', "Total load (kN)"), this.piledRaftState.totalLoadKn, v => { this.piledRaftState.totalLoadKn = v; });
 		this.calcNumberInput(grid, localize('sub.calc.nx', "Piles X (nx)"), this.piledRaftState.nx, v => { this.piledRaftState.nx = v; }, '1');
 		this.calcNumberInput(grid, localize('sub.calc.ny', "Piles Y (ny)"), this.piledRaftState.ny, v => { this.piledRaftState.ny = v; }, '1');
-		this.calcNumberInput(grid, localize('sub.calc.spacingMm', "Pile spacing (mm)"), this.piledRaftState.spacingMm, v => { this.piledRaftState.spacingMm = v; });
-		this.calcNumberInput(grid, localize('sub.calc.diameterMm', "Pile diameter (mm)"), this.piledRaftState.diameterMm, v => { this.piledRaftState.diameterMm = v; });
+		this.calcNumberInput(grid, localize('sub.piledRaft.spacingMm', "Pile spacing (mm)"), this.piledRaftState.spacingMm, v => { this.piledRaftState.spacingMm = v; });
+		this.calcNumberInput(grid, localize('sub.piledRaft.diameterMm', "Pile diameter (mm)"), this.piledRaftState.diameterMm, v => { this.piledRaftState.diameterMm = v; });
 		this.calcNumberInput(grid, localize('sub.calc.lengthM', "Pile length (m)"), this.piledRaftState.lengthM, v => { this.piledRaftState.lengthM = v; });
 		this.calcSelectInput(grid, localize('sub.calc.borehole', "Borehole"), this.boreholeOptions(), this.piledRaftState.borehole, v => { this.piledRaftState.borehole = v; });
 
@@ -2654,7 +2654,7 @@ export class SubstructureEditor extends EditorPane {
 				{ label: localize('sub.calc.pileShare', "Pile load share"), value: `${formatNumber(Number(res.pileSharePct ?? 0), 1)}%` },
 				{ label: localize('sub.calc.raftShare', "Raft load share"), value: `${formatNumber(Number(res.raftSharePct ?? 0), 1)}%` },
 				{ label: localize('sub.calc.settlement', "Settlement"), value: `${formatNumber(res.settlementMm, 2)} mm`, status: ok ? 'ok' : 'fail' },
-				{ label: localize('sub.calc.diffSettle', "Differential est."), value: `${formatNumber(Number(res.differentialMm ?? 0), 2)} mm` },
+				{ label: localize('sub.piledRaft.diffSettle', "Differential est."), value: `${formatNumber(Number(res.differentialMm ?? 0), 2)} mm` },
 				{ label: localize('sub.calc.avgPileLoad', "Mean pile load"), value: `${formatNumber(Number(res.avgPileLoadKn ?? 0), 1)} kN` },
 				{ label: localize('sub.calc.raftPressure', "Raft contact"), value: `${formatNumber(Number(res.raftContactPressureKpa ?? 0), 1)} kPa` },
 				{ label: localize('sub.calc.kpr', "Stiffness Kpr"), value: `${formatNumber(Number(res.kprKnPerM ?? 0), 0)} kN/m` },
