@@ -27,7 +27,13 @@ Cases D (members, antennas, feed lines) and the wind normal to a face and on the
 MRd by the pack's steel method (K L of the pack's ``lengths``). The base reactions are given for
 the foundations (and, for a rooftop tower, as the loads on the roof).
 
-Not covered: ice, the tower's dynamic response (gust factor for flexible towers), guyed masts,
+Ice (batch Y, the tower's ``iceThickness`` and the pack's ``latticeTowers.ice``): the design
+thickness tz = factor t min((z / zref)^p, cap); the ice's weight density g π tz (w + tz) per
+metre of every member (case Di) and the wind on the iced tower, each member widened by 2 tz,
+at the concurrent speed (qz × (Vi / V)², cases Wi), combined by the pack's ice combinations.
+A pack without them: ice is not covered (an error when the tower has ice).
+
+Not covered: the tower's dynamic response (gust factor for flexible towers), guyed masts,
 twist and sway limits of the antennas, connections and anchor bolts. Units: m, kN.
 """
 
@@ -129,6 +135,7 @@ def panel_winds(
     qz: Any,
     coefficients: Any,
     diagonal: bool,
+    extra: Any = None,
 ) -> list[dict[str, Any]]:
     """Each panel's wind: ``z`` (mid-height above the ground), ε, Cf, Rr, the projected areas
     and the force F [kN]."""
@@ -152,7 +159,10 @@ def panel_winds(
             if abs(float((p - a) @ face_normal)) > 1e-3 or abs(float((q - a) @ face_normal)) > 1e-3:
                 continue
             kind = types[m.type]
-            area = kind.width * float(np.linalg.norm(q - p))
+            width = kind.width
+            if extra is not None:  # ice: the member widened by 2 tz at its mid-height
+                width += extra(tower.baseElevation + (p[2] + q[2]) / 2)
+            area = width * float(np.linalg.norm(q - p))
             if abs(p[2] - q[2]) < 1e-6 and abs(p[2] - z1) < 1e-6 and k < len(levels) - 2:
                 area *= 0.5  # a horizontal at the panel's top is shared with the panel above
             if abs(p[2] - q[2]) < 1e-6 and abs(p[2] - z0) < 1e-6 and k > 0:
@@ -313,6 +323,20 @@ def analyse_tower(tower: Any, settings: Any, objects: Any, materials: Any) -> di
             "antennas": antennas,
             "total": round(sum(p["F"] for p in panels) + sum(a["F"] for a in antennas), 2),
         }
+    ice_cases = _ice_cases(
+        tower,
+        settings,
+        frame,
+        kinds,
+        types,
+        shape,
+        qz,
+        coefficients,
+        directions,
+        corner_nodes,
+        notes,
+    )
+    cases.update(ice_cases["cases"])
     results = fr.solve(frame, cases)
     pairs, how = common.strength_pairs(settings, code_context.current())
     notes.append(f"combinations: {how}")
@@ -335,6 +359,14 @@ def analyse_tower(tower: Any, settings: Any, objects: Any, materials: Any) -> di
                 )
                 if best is None or ratio > best[0]:
                     best = (ratio, combo + (f", {name}" if w else ""), note, n)
+        for combo, factors in ice_cases["combinations"]:
+            n = sum(f * results[c].axial(k) for c, f in factors.items())
+            m = sum(f * results[c].end_moments(k)[5] for c, f in factors.items())
+            ratio, note = common.check_member(
+                kind, length, k_legs if role == "leg" else k_bracing, n, m
+            )
+            if best is None or ratio > best[0]:
+                best = (ratio, combo, note, n)
         assert best is not None
         if best[0] > 1.0:
             failing += 1
@@ -359,7 +391,7 @@ def analyse_tower(tower: Any, settings: Any, objects: Any, materials: Any) -> di
     if failing:
         notes.append(f"{failing} member(s) of {len(frame.members)} exceed their resistance")
     notes.append(
-        "not covered: ice, the dynamic response of flexible towers, guyed masts, antenna twist "
+        "not covered: the dynamic response of flexible towers, guyed masts, antenna twist "
         "and sway limits, connections and anchor bolts"
     )
     return {
@@ -370,8 +402,103 @@ def analyse_tower(tower: Any, settings: Any, objects: Any, materials: Any) -> di
         "reactions": reactions,
         "members": len(frame.members),
         "failing": failing,
+        "ice": ice_cases["summary"],
         "notes": notes,
     }
+
+
+def ice_thickness(ice: Any, nominal_mm: float, z: float) -> float:
+    """The design radial ice thickness [m] at ``z`` m above the ground."""
+    factor = min((max(z, 1e-3) / ice.heightRef) ** ice.heightExponent, ice.heightCap)
+    return ice.thicknessFactor * nominal_mm / 1000 * factor
+
+
+def ice_weight(ice: Any, width: float, thickness: float) -> float:
+    """Ice per metre of a member of ``width`` [m] with ``thickness`` [m] of ice [N/m]."""
+    return ice.density * 9.80665 * math.pi * thickness * (width + thickness)
+
+
+def _ice_cases(
+    tower: Any,
+    settings: Any,
+    frame: fr.Frame,
+    kinds: list[str],
+    types: dict[str, common.MemberType],
+    shape: Any,
+    qz: Any,
+    coefficients: Any,
+    directions: list[Any],
+    corner_nodes: list[list[int]],
+    notes: list[str],
+) -> dict[str, Any]:
+    """The ice cases (Di and the wind on the iced tower), the combinations with ice and a
+    summary; empty without ice."""
+    out: dict[str, Any] = {"cases": {}, "combinations": [], "summary": None}
+    if not tower.iceThickness:
+        return out
+    table = coefficients.table
+    ice = getattr(table, "ice", None) if table is not None else None
+    if ice is None:
+        raise ValueError(f"lattice tower: ice is not covered by the code pack {coefficients.code}")
+    di = fr.Loads()
+    total = 0.0
+    for k, (a, b, _) in enumerate(frame.members):
+        z = tower.baseElevation + (frame.nodes[a][2] + frame.nodes[b][2]) / 2
+        q = ice_weight(ice, types[kinds[k]].width, ice_thickness(ice, tower.iceThickness, z))
+        di.add_uniform(k, [0.0, 0.0, -q])
+        total += q * frame.length(k)
+    out["cases"]["Di"] = di
+    top = tower.baseElevation + tower.height
+    summary = {
+        "thicknessBase": round(
+            ice_thickness(ice, tower.iceThickness, tower.baseElevation) * 1000, 1
+        ),
+        "thicknessTop": round(ice_thickness(ice, tower.iceThickness, top) * 1000, 1),
+        "weight": round(total / 1000, 2),
+    }
+    wind_names: list[str] = []
+    if tower.iceWindSpeed:
+        from saengine.library.settings import derived
+
+        speed = float(derived(settings).get("windSpeed") or 0.0)
+        share = (tower.iceWindSpeed / speed) ** 2 if speed else 0.0
+
+        def qi(z: float) -> float:
+            return qz(z) * share
+
+        def widen(z: float) -> float:
+            return 2 * ice_thickness(ice, tower.iceThickness, z)
+
+        for name, direction, diagonal in directions:
+            panels = panel_winds(tower, shape, types, qi, coefficients, diagonal, extra=widen)
+            loads = fr.Loads()
+            for k, p in enumerate(panels):
+                nodes = corner_nodes[k] + corner_nodes[k + 1]
+                for n in nodes:
+                    loads.add_nodal(n, direction * p["F"] * 1000 / len(nodes))
+            out["cases"]["Wi" + name[1:]] = loads
+            wind_names.append("Wi" + name[1:])
+            summary["wind" + name[1:]] = round(sum(p["F"] for p in panels), 2)
+        notes.append(
+            f"ice: wind at {tower.iceWindSpeed:g} m/s with the ice (qz × {share:.3f}), the "
+            "members widened by twice the ice thickness; antennas and feed lines without ice"
+        )
+    for c in ice.combinations:
+        if wind_names and c.wind > 0:
+            for w in wind_names:
+                out["combinations"].append(
+                    (f"{c.name} ({w})", {"D": c.dead, "Di": c.ice, w: c.wind})
+                )
+        else:
+            out["combinations"].append((c.name, {"D": c.dead, "Di": c.ice}))
+    notes.append(
+        f"ice: {tower.iceThickness:g} mm nominal, {summary['thicknessBase']:g} to "
+        f"{summary['thicknessTop']:g} mm design thickness up the tower, {summary['weight']:g} kN "
+        f"on the members (density {ice.density:g} kg/m³); combinations "
+        + ", ".join(c.name for c in ice.combinations)
+    )
+    out["summary"] = summary
+    return out
 
 
 def _base_reactions(

@@ -1135,3 +1135,12 @@ cover them, the report lists them).
 | L9U-F4 | bridgeDesign.fatigue.strandRange | 125 MPa (strand curvature radius over 9 m); not used: strands are not checked | AASHTO LRFD 5.5.3.3 | Check |
 | L9U-F5 | (method) | the girder's share of one lane by the rigid cross-section (the single-lane distribution without the multiple presence factor is SAEngine practice) | AASHTO LRFD 3.6.1.4.3b, 4.6.2.2 | Practice |
 | L9U-F6 | (staged construction) | the stress limits of `bridgeDesign.prestress` applied to the precast girder at transfer, at deck casting and in service on the composite section; creep of the pack's concrete time model for continuity made later | AASHTO LRFD 5.9.2.3, 5.12.3.3 | Check |
+
+## Ice on lattice towers (batch Y) — `latticeTowers.ice`
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| L9U-I1 | latticeTowers.ice.density | 900 kg/m³ | TIA-222-H 2.6.10 (ASCE 7-22 10.4.1) | Sure |
+| L9U-I2 | latticeTowers.ice.thicknessFactor, heightRef, heightExponent, heightCap | tiz = 2.0 ti Kiz, Kiz = (z / 10.06 m)^0.10 at most 1.4; the importance factor Ii and the topographic Kzt^0.35 are taken as 1.0 (the engineer enters ti accordingly) | TIA-222-H 2.6.10 | Check |
+| L9U-I3 | latticeTowers.ice.combinations | 1.2D + 1.0Di + 1.0Wi | TIA-222-H 2.3.2 | Check |
+| L9U-I4 | (input) | ti and the concurrent wind speed Vi from the ice maps are the engineer's | TIA-222-H Annex B | Practice |

@@ -511,13 +511,13 @@ registerPlannedFeature({
 	id: FemPlanned.specialStructuresMore,
 	part: 'fem',
 	title: localize('planned.specialStructuresMore.title', "More of the Special Structures"),
-	summary: localize('planned.specialStructuresMore.summary', "Lattice towers, silos, chimneys, cooling towers, offshore jackets and piping are designed today by the code packs that cover them. Planned: guyed masts and transmission towers (ASCE 10, IS 802), ice on towers, silo hoppers and eccentric discharge, the US and Indian packs' silo and chimney rules (ACI 313, ACI 307, IS 4998), cooling tower buckling, offshore fatigue, buoyancy and pile-soil interaction, and the flexibility of pipe bends and branch connections (ASME B31.1, B31.4, B31.8)."),
+	summary: localize('planned.specialStructuresMore.summaryY', "Lattice towers, silos, chimneys, cooling towers, offshore jackets and piping are designed today by the code packs that cover them; lattice towers carry radial ice (its weight and the wind on the iced members, by the pack's ice rules: Nominal ice thickness and Wind speed with ice in the tower's settings), and unstiffened steel cylinders are checked for shell buckling (Nonlinear > Shell Buckling). Planned: guyed masts and transmission towers (ASCE 10, IS 802), silo hoppers and eccentric discharge, the US and Indian packs' silo and chimney rules (ACI 313, ACI 307, IS 4998), cooling tower buckling, offshore fatigue, buoyancy and pile-soil interaction, and the flexibility of pipe bends and branch connections (ASME B31.1, B31.4, B31.8)."),
 	steps: [
 		localize('planned.specialStructuresMore.step1', "Add the structure's form and its code's loads to the code pack."),
 		localize('planned.specialStructuresMore.step2', "Check it under the pack's combinations as the built structures are."),
 	],
 	inputs: [
-		{ label: localize('planned.specialStructuresMore.ice', "Ice thickness"), unit: 'mm', example: '12' },
+		{ label: localize('planned.specialStructuresMore.hopper', "Hopper apex angle"), unit: '°', example: '30' },
 	],
 	outputs: [
 		localize('planned.specialStructuresMore.out1', "The added structures' checks in the analysis charts and the report"),

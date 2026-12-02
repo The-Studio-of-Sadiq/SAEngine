@@ -364,6 +364,17 @@ def view_section(found: dict[str, Any]) -> dict[str, Any]:
             {"what": "Leg uplift, factored [kN]", "value": r.get("legUplift")},
         ]
         sheets.append(_table("Base reactions", ["", "Value"], ["what", "value"], rows))
+        ice = found.get("ice")
+        if ice:
+            labels = {
+                "thicknessBase": "Design ice thickness at the base [mm]",
+                "thicknessTop": "Design ice thickness at the top [mm]",
+                "weight": "Ice on the members [kN]",
+                "wind0": "Wind with ice, normal to a face [kN]",
+                "wind45": "Wind with ice, on the diagonal [kN]",
+            }
+            ice_rows = [{"what": labels[k], "value": v} for k, v in ice.items() if k in labels]
+            sheets.append(_table("Ice", ["", "Value"], ["what", "value"], ice_rows))
         charts.append(
             {
                 "title": "Wind force per panel",

@@ -969,3 +969,9 @@ design clauses and citations are listed by group, each to check against the prin
 | L9E-F5 | bridgeDesign.fatigue.strandRange | 185 MPa (pretensioning strands); not used: strands are not checked | EN 1992-1-1 Table 6.4N | Check |
 | L9E-F6 | (input) | λs of the bars is the engineer's (Bridge > Fatigue damage equivalent factor); without it the check is not made | EN 1992-2 6.8.4, Annex NN.2.1 | Practice |
 | L9E-F7 | (staged construction) | the stress limits of `bridgeDesign.prestress` on the precast girder and the composite section; creep of the pack's concrete time model for continuity made later | EN 1992-2 7.2; EN 1992-1-1 3.1.4 | Check |
+
+## Ice on lattice towers (batch Y)
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| L9E-I1 | latticeTowers.ice | none: not covered (EN 1993-3-1 Annex C points to ISO 12494 ice classes, not a Eurocode; a tower with ice is an error under this pack) | EN 1993-3-1 Annex C | Not covered |

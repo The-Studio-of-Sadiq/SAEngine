@@ -320,6 +320,19 @@ class LatticeTower(_Model):
         description="Of the tower's base above the ground [m] (the roof height for a rooftop "
         "tower).",
     )
+    iceThickness: float = Field(
+        default=0,
+        ge=0,
+        title="Nominal ice thickness",
+        description="Radial ice at the site from the ice map [mm]; 0: no ice.",
+    )
+    iceWindSpeed: float | None = Field(
+        default=None,
+        gt=0,
+        title="Wind speed with ice",
+        description="The concurrent wind speed with the ice [m/s]; empty: the ice is checked "
+        "without wind.",
+    )
 
 
 # ───────────────────────────────────── silos, chimneys, cooling towers ───────────────────

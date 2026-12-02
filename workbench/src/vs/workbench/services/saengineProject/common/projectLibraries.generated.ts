@@ -14479,6 +14479,27 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 					title: 'Base elevation',
 					type: 'number',
 				},
+				iceThickness: {
+					default: 0,
+					description: 'Radial ice at the site from the ice map [mm]; 0: no ice.',
+					minimum: 0,
+					title: 'Nominal ice thickness',
+					type: 'number',
+				},
+				iceWindSpeed: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'The concurrent wind speed with the ice [m/s]; empty: the ice is checked without wind.',
+					title: 'Wind speed with ice',
+				},
 			},
 			required: ['id', 'height', 'baseWidth', 'topWidth', 'legType', 'bracingType'],
 			title: 'LatticeTower',

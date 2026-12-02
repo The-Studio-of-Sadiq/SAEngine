@@ -252,6 +252,30 @@ class TowerLengths(_Group):
     bracing: Positive
 
 
+class IceCombination(_Group):
+    """A strength combination with ice: factors on the dead load, the ice weight and the wind on
+    the iced tower."""
+
+    name: str
+    dead: Positive
+    ice: Positive
+    wind: Annotated[float, Field(ge=0)]
+
+
+class TowerIce(_Group):
+    """Batch Y: radial ice on lattice towers. The design thickness at height z is tz = factor t
+    min((z / zref)^p, cap) of the site's nominal thickness t; the ice weighs density × π tz (w +
+    tz) per metre of each member (w its width) and widens it by 2 tz for the wind, which blows at
+    the concurrent speed given with the ice."""
+
+    density: Positive = Field(description="Ice density [kg/m³].")
+    thicknessFactor: Positive = Field(description="Design thickness / the nominal thickness.")
+    heightRef: Positive = Field(description="zref of the height factor [m].")
+    heightExponent: Annotated[float, Field(ge=0)] = Field(description="p of the height factor.")
+    heightCap: Positive = Field(description="The height factor at most this.")
+    combinations: list[IceCombination] = Field(min_length=1)
+
+
 class LatticeTowersTable(TableModel):
     """Lattice towers: the face's force coefficient by its solidity ratio ε (``quadratic``: a ε²
     + b ε + c by cross-section, × the round member factor; ``annexB``: base C1 (1 - C2 ε + ε²)),
@@ -274,6 +298,7 @@ class LatticeTowersTable(TableModel):
     antennaShielding: Share = Field(
         default=1.0, description="On the antennas' effective projected areas."
     )
+    ice: TowerIce | None = Field(default=None, description="Ice on the tower (batch Y).")
 
     @model_validator(mode="after")
     def _method_data(self) -> LatticeTowersTable:
