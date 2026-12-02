@@ -3113,10 +3113,114 @@ def _electrical(data: dict[str, Any], ctx: Context) -> dict[str, Any] | None:
     return {"blocks": out}
 
 
+def _life_safety(ls: dict[str, Any]) -> list[Block]:
+    """The life-safety part of the fire chapter (checks FP-01 to FP-12), code-neutral: the
+    pack gives every value and clause."""
+    out: list[Block] = [
+        h(2, "Life safety"),
+        p(
+            "The building's classification, the fire resistance its elements need against what "
+            "they have, the means of escape of each storey (occupant load, exits, travel "
+            "distance, exit separation, stair and door widths), the compartments, the active "
+            "systems and the fire-fighting access, by the code pack in force. A check without "
+            "its input is not checked; a value the pack does not give is not covered."
+        ),
+    ]
+    if ls.get("practice"):
+        out.append(note(str(ls.get("regulation") or ""), "SAEngine practice:"))
+    if ls.get("failed"):
+        out.append(
+            note("They are highlighted below.", f"{ls['failed']} life-safety check(s) fail.")
+        )
+    out += [
+        h(3, "Classification"),
+        table(
+            ["Item", "Value", "Basis"], ls["classification"], ["auto", "1fr", "1fr"], "lll", size=8
+        ),
+    ]
+    if ls.get("schedule"):
+        out += [
+            h(3, "Fire resistance schedule"),
+            table(
+                ["Element", "Required", "Provided", "From", "Result", "Basis"],
+                ls["schedule"],
+                ["auto", "auto", "auto", "1fr", "auto", "1fr"],
+                "lrrlcl",
+                size=8,
+            ),
+        ]
+    if ls.get("egress"):
+        out += [
+            h(3, "Means of escape"),
+            p(
+                "Per storey: the floor area [m²], the occupant load, the exits required / "
+                "provided, the travel distance [m] / its limit, and the stair and exit door "
+                "widths [mm] required / provided."
+            ),
+            table(
+                ["Storey", "Use", "Area", "Load", "Exits", "Travel", "Stairs", "Doors"],
+                ls["egress"],
+                ["auto", "1fr"] + ["auto"] * 6,
+                "llrrrrrr",
+                size=8,
+            ),
+        ]
+    if ls.get("compartments"):
+        out += [
+            h(3, "Compartments"),
+            table(
+                ["Storey", "Undivided [m²]", "Limit [m²]", "Result", "Basis"],
+                ls["compartments"],
+                ["auto", "auto", "auto", "auto", "1fr"],
+                "lrrcl",
+                size=8,
+            ),
+        ]
+    if ls.get("systems"):
+        out += [
+            h(3, "Active systems"),
+            table(
+                ["System", "Status", "Designed", "Why"],
+                ls["systems"],
+                ["auto", "auto", "auto", "1fr"],
+                "llcl",
+                size=8,
+            ),
+        ]
+    if ls.get("access"):
+        out += [
+            h(3, "Fire-fighting access"),
+            table(
+                ["Item", "Required", "Provided", "Result", "Basis"],
+                ls["access"],
+                ["auto", "auto", "auto", "auto", "1fr"],
+                "lrrcl",
+                size=8,
+            ),
+        ]
+    out += [
+        h(3, "Life-safety checks"),
+        table(
+            ["Id", *_RESULT_HEAD, "Clause"],
+            [r[:8] for r in ls["checks"]],
+            ["auto", *_RESULT_COLUMNS, "1fr"],
+            "llrrlrcl",
+            bad=ls["checkFails"],
+            size=8,
+        ),
+    ]
+    if ls.get("notes"):
+        out += full(h(3, "Notes"), bullets(ls["notes"]))
+    return out
+
+
 @register_section("fire")
 def _fire(data: dict[str, Any], ctx: Context) -> dict[str, Any] | None:
     fi = data.get("fire") or {"available": False}
+    life = fi.get("lifeSafety") or {"available": False}
     if not fi.get("available"):
+        if life.get("available"):
+            return {"blocks": _life_safety(life)}
         return _unavailable(fi, "fire protection")
     out: list[Block] = [
         p(
@@ -3253,6 +3357,8 @@ def _fire(data: dict[str, Any], ctx: Context) -> dict[str, Any] | None:
             size=8,
         ),
     ]
+    if life.get("available"):
+        out += _life_safety(life)
     if fi["method"]:
         out += full(h(2, "Method"), bullets(fi["method"]))
     return {"blocks": out}

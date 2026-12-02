@@ -1,0 +1,1128 @@
+{
+  "$defs": {
+    "Access": {
+      "additionalProperties": false,
+      "description": "Fire-fighting access: the access road and the hydrant.",
+      "properties": {
+        "roadWidth": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Least clear width [m].",
+          "title": "Roadwidth"
+        },
+        "clearance": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Least headroom [m].",
+          "title": "Clearance"
+        },
+        "deadEndRoad": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A dead-end access road longer than this needs a turning area.",
+          "title": "Deadendroad"
+        },
+        "hydrantDistance": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Largest distance from a hydrant [m].",
+          "title": "Hydrantdistance"
+        }
+      },
+      "title": "Access",
+      "type": "object"
+    },
+    "ConstructionType": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Clause (and page) of this row.",
+          "title": "Source"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "group": {
+          "description": "e.g. nonCombustible, combustible",
+          "title": "Group",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "group"
+      ],
+      "title": "ConstructionType",
+      "type": "object"
+    },
+    "ElementRatings": {
+      "additionalProperties": false,
+      "description": "Required fire resistance [h] of the structural elements of a construction type.",
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Clause (and page) of this row.",
+          "title": "Source"
+        },
+        "frame": {
+          "description": "Columns, girders and beams (primary frame).",
+          "minimum": 0,
+          "title": "Frame",
+          "type": "number"
+        },
+        "bearingExterior": {
+          "minimum": 0,
+          "title": "Bearingexterior",
+          "type": "number"
+        },
+        "bearingInterior": {
+          "minimum": 0,
+          "title": "Bearinginterior",
+          "type": "number"
+        },
+        "floor": {
+          "minimum": 0,
+          "title": "Floor",
+          "type": "number"
+        },
+        "roof": {
+          "minimum": 0,
+          "title": "Roof",
+          "type": "number"
+        }
+      },
+      "required": [
+        "frame",
+        "bearingExterior",
+        "bearingInterior",
+        "floor",
+        "roof"
+      ],
+      "title": "ElementRatings",
+      "type": "object"
+    },
+    "ExitBand": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Clause (and page) of this row.",
+          "title": "Source"
+        },
+        "maxLoad": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Up to this occupant load (None: more).",
+          "title": "Maxload"
+        },
+        "exits": {
+          "minimum": 1,
+          "title": "Exits",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "exits"
+      ],
+      "title": "ExitBand",
+      "type": "object"
+    },
+    "HeightRating": {
+      "additionalProperties": false,
+      "description": "Required fire resistance [h] of the structure up to a height of the top floor.",
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Clause (and page) of this row.",
+          "title": "Source"
+        },
+        "maxHeight": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "[m]; None: above.",
+          "title": "Maxheight"
+        },
+        "hours": {
+          "minimum": 0,
+          "title": "Hours",
+          "type": "number"
+        }
+      },
+      "required": [
+        "hours"
+      ],
+      "title": "HeightRating",
+      "type": "object"
+    },
+    "HighRise": {
+      "additionalProperties": false,
+      "properties": {
+        "height": {
+          "description": "Highest occupied floor above the ground [m].",
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "number"
+        },
+        "storeys": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "More storeys than this; None: none.",
+          "title": "Storeys"
+        }
+      },
+      "required": [
+        "height"
+      ],
+      "title": "HighRise",
+      "type": "object"
+    },
+    "Limits": {
+      "additionalProperties": false,
+      "description": "Allowable building height, storeys and floor area by construction type.",
+      "properties": {
+        "height": {
+          "additionalProperties": {
+            "items": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "description": "Construction type -> height [m] (None: unlimited).",
+          "title": "Height",
+          "type": "object"
+        },
+        "storeys": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "items": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "type": "object"
+          },
+          "description": "Occupancy limits row -> construction type -> storeys.",
+          "title": "Storeys",
+          "type": "object"
+        },
+        "area": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object"
+          },
+          "description": "Occupancy limits row -> construction type -> floor area of a storey without sprinklers [m²] (None: unlimited).",
+          "title": "Area",
+          "type": "object"
+        },
+        "sprinklerAreaFactor": {
+          "description": "With sprinklers the area is this many times: [one storey, more storeys].",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            }
+          ],
+          "title": "Sprinklerareafactor",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sprinklerAreaFactor"
+      ],
+      "title": "Limits",
+      "type": "object"
+    },
+    "Ratings": {
+      "additionalProperties": false,
+      "description": "Where the required ratings come from: ``byType`` (construction type), else ``byHeight``,\nelse (both None) the pack's ``fireResistance`` construction types.",
+      "properties": {
+        "byType": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/ElementRatings"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bytype"
+        },
+        "byHeight": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/HeightRating"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Byheight"
+        },
+        "exitEnclosures": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/StoreyRating"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exit stair enclosures by storeys connected.",
+          "title": "Exitenclosures"
+        },
+        "shafts": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/StoreyRating"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shafts"
+        },
+        "exitEnclosureHighRise": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exit stair enclosures of a high-rise building [h].",
+          "title": "Exitenclosurehighrise"
+        }
+      },
+      "title": "Ratings",
+      "type": "object"
+    },
+    "SafetyOccupancy": {
+      "additionalProperties": false,
+      "description": "The means of escape and classification values of one occupancy group.",
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Clause (and page) of this row.",
+          "title": "Source"
+        },
+        "label": {
+          "description": "The pack's classification of the group (e.g. 'R-2').",
+          "title": "Label",
+          "type": "string"
+        },
+        "loadFactor": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Floor area per occupant [m²]; None: the actual occupant load is entered.",
+          "title": "Loadfactor"
+        },
+        "loadArea": {
+          "default": "gross",
+          "description": "The area the factor applies to (net: the gross area is used, on the safe side, unless the occupants are entered).",
+          "enum": [
+            "gross",
+            "net"
+          ],
+          "title": "Loadarea",
+          "type": "string"
+        },
+        "loadFactorUpper": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Floors above the ground floor, where the pack gives another factor (mercantile) [m²/person].",
+          "title": "Loadfactorupper"
+        },
+        "travel": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Largest travel distance to an exit [m]; None: no requirement.",
+          "title": "Travel"
+        },
+        "deadEnd": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Largest dead-end corridor [m]; 0: not permitted.",
+          "title": "Deadend"
+        },
+        "stairPerPerson": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Stair width per occupant [mm/person].",
+          "title": "Stairperperson"
+        },
+        "doorPerPerson": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exit door width per occupant [mm/person].",
+          "title": "Doorperperson"
+        },
+        "stairMin": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/WidthBand"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Least width of each exit stair by occupant load.",
+          "title": "Stairmin"
+        },
+        "doorMin": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Least clear exit door width [mm].",
+          "title": "Doormin"
+        },
+        "constructionGroups": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Construction groups permitted (the construction types' ``group``); None: any.",
+          "title": "Constructiongroups"
+        },
+        "limits": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Its row of ``limits.storeys`` and ``limits.area``.",
+          "title": "Limits"
+        },
+        "compartment": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Largest fire compartment [m²]; None: no limit set.",
+          "title": "Compartment"
+        },
+        "sources": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Clauses of this row's values where they differ from the table's ``clauses`` (key: the field name).",
+          "title": "Sources",
+          "type": "object"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "title": "SafetyOccupancy",
+      "type": "object"
+    },
+    "StoreyRating": {
+      "additionalProperties": false,
+      "description": "Required rating [h] of an enclosure from this many storeys it connects.",
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Clause (and page) of this row.",
+          "title": "Source"
+        },
+        "minStoreys": {
+          "minimum": 0,
+          "title": "Minstoreys",
+          "type": "integer"
+        },
+        "hours": {
+          "minimum": 0,
+          "title": "Hours",
+          "type": "number"
+        }
+      },
+      "required": [
+        "minStoreys",
+        "hours"
+      ],
+      "title": "StoreyRating",
+      "type": "object"
+    },
+    "SystemRule": {
+      "additionalProperties": false,
+      "description": "A system the building needs when all the given conditions hold (an unset condition is\nnot tested): one of the groups is present, it is high-rise, the highest occupied floor is\nabove ``heightAbove``, it has more than ``storeysAbove`` storeys above the ground, a storey\n(fire area) is larger than ``areaAbove``, or the occupant load is at least\n``occupantsFrom``.",
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Clause (and page) of this row.",
+          "title": "Source"
+        },
+        "system": {
+          "enum": [
+            "sprinklers",
+            "hydrant",
+            "automaticAlarm",
+            "manualAlarm"
+          ],
+          "title": "System",
+          "type": "string"
+        },
+        "groups": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Groups"
+        },
+        "highRise": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Highrise"
+        },
+        "heightAbove": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Heightabove"
+        },
+        "storeysAbove": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Storeysabove"
+        },
+        "areaAbove": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Areaabove"
+        },
+        "occupantsFrom": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Occupantsfrom"
+        },
+        "text": {
+          "description": "What the rule says, as the report prints it.",
+          "title": "Text",
+          "type": "string"
+        },
+        "clause": {
+          "title": "Clause",
+          "type": "string"
+        }
+      },
+      "required": [
+        "system",
+        "text",
+        "clause"
+      ],
+      "title": "SystemRule",
+      "type": "object"
+    },
+    "TwoStairs": {
+      "additionalProperties": false,
+      "description": "At least two stairs on the floors of a high-rise building of these groups with floors\nlarger than ``minArea``.",
+      "properties": {
+        "groups": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Groups",
+          "type": "array"
+        },
+        "minArea": {
+          "description": "[m²]",
+          "minimum": 0,
+          "title": "Minarea",
+          "type": "number"
+        }
+      },
+      "required": [
+        "groups",
+        "minArea"
+      ],
+      "title": "TwoStairs",
+      "type": "object"
+    },
+    "WidthBand": {
+      "additionalProperties": false,
+      "description": "The least width of each stair up to an occupant load (None: above the last band).",
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Clause (and page) of this row.",
+          "title": "Source"
+        },
+        "maxLoad": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Up to this occupant load.",
+          "title": "Maxload"
+        },
+        "width": {
+          "description": "Least clear width [mm].",
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "number"
+        }
+      },
+      "required": [
+        "width"
+      ],
+      "title": "WidthBand",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The life-safety checks: classification, required fire resistance, means of escape,\ncompartments, active systems and fire-fighting access.",
+  "properties": {
+    "source": {
+      "default": "",
+      "description": "Clause (and page) the table comes from.",
+      "title": "Source",
+      "type": "string"
+    },
+    "sources": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Clause references of single entries: {key: clause}.",
+      "title": "Sources",
+      "type": "object"
+    },
+    "clauses": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Clause of each value: classification, construction, highRiseConstruction, highRise, limits, ratings, exitRatings, occupantLoad, exits, twoStairs, separation, travel, deadEnd, widthPerPerson, stairMin, doorMin, compartment, systems, access, hydrant.",
+      "title": "Clauses",
+      "type": "object"
+    },
+    "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+    },
+    "practice": {
+      "default": false,
+      "description": "True: the pack's codes give no fire regulation; every value is SAEngine practice after a national regulation, to be checked against the one in force.",
+      "title": "Practice",
+      "type": "boolean"
+    },
+    "regulation": {
+      "default": "",
+      "description": "What governs the values, as the report prints it (e.g. the practice note).",
+      "title": "Regulation",
+      "type": "string"
+    },
+    "occupancies": {
+      "additionalProperties": {
+        "$ref": "#/$defs/SafetyOccupancy"
+      },
+      "title": "Occupancies",
+      "type": "object"
+    },
+    "highRise": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/HighRise"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "None: the pack's ``fire`` table's definition."
+    },
+    "constructionTypes": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/ConstructionType"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "None: the pack's ``fireResistance`` construction types.",
+      "title": "Constructiontypes"
+    },
+    "highRiseTypes": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Construction types a high-rise building may be of.",
+      "title": "Highrisetypes"
+    },
+    "limits": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Limits"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "ratings": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Ratings"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "exits": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/ExitBand"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Exits"
+    },
+    "twoStairs": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TwoStairs"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "separation": {
+      "anyOf": [
+        {
+          "items": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Exits apart at least this share of the floor's diagonal.",
+      "title": "Separation"
+    },
+    "systems": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/SystemRule"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "None: the systems the pack's ``fire`` table requires (the fire protection design's requirements).",
+      "title": "Systems"
+    },
+    "access": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Access"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "occupancies"
+  ],
+  "title": "FireSafetyTable",
+  "type": "object",
+  "$id": "saengine.codePack.fireSafety/1"
+}

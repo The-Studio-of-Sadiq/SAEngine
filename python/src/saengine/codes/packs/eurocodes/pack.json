@@ -24,6 +24,7 @@
     "plumbing"
   ],
   "covers": [
+    "fireSafety",
     "citations",
     "concrete",
     "cranes",
@@ -217,6 +218,9 @@
     }
   ],
   "clauses": {
+    "fireSafety": [
+      "Not covered by the Eurocodes (EN 1991-1-2 Sec 2.1 leaves life safety to the national regulations): SAEngine practice after a national regulation, to be checked"
+    ],
     "cfdWind": [
       "EN 1991-1-4:2005 Sec 1.5 (validated numerical methods): the CFD wind tunnel link gives engineer-supplied wind loads the engineer validates; directions and the 80 % lower limit are SAEngine practice"
     ],

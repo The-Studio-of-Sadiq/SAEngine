@@ -34,6 +34,7 @@ from typing import Any
 from saengine.codes import context as code_context
 
 __all__ = [
+    "achieved",
     "add_fire_checks",
     "construction_summary",
     "member_checks",
@@ -97,6 +98,27 @@ def required(name: str, hours: float, aggregate: str = "siliceous") -> float | N
         aggregate = table.columnSizeFallback.get(aggregate, aggregate)
     row = rows.get(aggregate)
     return None if row is None else _next_up(table.ratings, row, hours)
+
+
+def achieved(name: str, size: float, aggregate: str = "siliceous") -> float | None:
+    """The largest rating [h] whose least size of row ``name`` (as :func:`required`) a member of
+    ``size`` [mm] meets; 0 below the first; None without a row for the aggregate."""
+    table = _table()
+    if name in ("slabThickness", "wallThickness"):
+        name = "thickness"
+    rows = getattr(table, name)
+    if aggregate not in rows:
+        aggregate = table.aggregateFallback.get(aggregate, aggregate)
+    if name == "columnSize" and aggregate not in rows:
+        aggregate = table.columnSizeFallback.get(aggregate, aggregate)
+    row = rows.get(aggregate)
+    if row is None:
+        return None
+    best = 0.0
+    for rating, least in zip(table.ratings, row, strict=True):
+        if size + 1e-9 >= float(least):
+            best = max(best, float(rating))
+    return best
 
 
 def _aggregate_text(aggregate: str) -> str:

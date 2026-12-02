@@ -63,6 +63,47 @@ def _load(item_id: str, loaded: dict[str, dict[str, Any]], link: str | None) -> 
     )
 
 
+def life_safety_rows(root: str | Path, report: dict[str, Any] | None) -> dict[str, Any]:
+    """The life-safety checks (:mod:`saengine.fire.life_safety`, FP-01 to FP-12) as the
+    chapter prints them; ``{"available": False}`` when the code pack has no ``fireSafety``."""
+    from saengine.fire.life_safety import project_life_safety
+
+    life = project_life_safety(root, report=report)
+    if not life.get("available"):
+        return {"available": False, "problem": str(life.get("problem") or ""), "notes": []}
+    checks = life.get("checks") or []
+    return {
+        "available": True,
+        "problem": "",
+        "practice": bool(life.get("practice")),
+        "regulation": str(life.get("regulation") or ""),
+        "classification": life.get("classification") or [],
+        "schedule": life.get("schedule") or [],
+        "egress": life.get("egress") or [],
+        "compartments": life.get("compartments") or [],
+        "systems": life.get("systems") or [],
+        "access": life.get("access") or [],
+        "checks": [
+            [
+                str(c.get("id") or ""),
+                str(c.get("name") or ""),
+                _fmt(c.get("demand"), 2),
+                _fmt(c.get("capacity"), 2),
+                str(c.get("unit") or ""),
+                _fmt(c.get("utilisation"), 2),
+                str(c.get("status") or ""),
+                str(c.get("clause") or ""),
+                str(c.get("note") or ""),
+            ]
+            for c in checks
+        ],
+        "checkFails": [c.get("status") == "FAIL" for c in checks],
+        "failed": int(life.get("failed") or 0),
+        "notChecked": int(life.get("notChecked") or 0),
+        "notes": [str(n) for n in [*(life.get("notes") or []), *(life.get("problems") or [])]],
+    }
+
+
 def fire_chapter(root: str | Path, mep: Any, loaded: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """The chapter's data; ``{"available": False}`` while 07 MEP has no fire section."""
     from saengine.fire.report import fire_report
@@ -74,9 +115,12 @@ def fire_chapter(root: str | Path, mep: Any, loaded: dict[str, dict[str, Any]]) 
     if fire is None:
         return empty
     report = fire_report(root)
+    life = life_safety_rows(root, report)
     if not report.get("requirements"):
+        # A pack without the fire protection design (``fire``) may still give the life-safety
+        # checks: the chapter prints those alone.
         problems = report.get("problems") or report.get("notes") or []
-        return {**empty, "problem": "; ".join(str(x) for x in problems)}
+        return {**empty, "problem": "; ".join(str(x) for x in problems), "lifeSafety": life}
     req = report["requirements"]
     systems = [
         [s["label"], STATUS.get(s["status"], s["status"]), "yes" if s["provided"] else "no",
@@ -177,4 +221,5 @@ def fire_chapter(root: str | Path, mep: Any, loaded: dict[str, dict[str, Any]]) 
         "failed": sum(1 for c in checks if not c.get("ok")),
         "method": [str(m) for m in report.get("method") or []],
         "notes": notes,
+        "lifeSafety": life,
     }

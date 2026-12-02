@@ -1017,3 +1017,24 @@ design clauses and citations are listed by group, each to check against the prin
 | EC-MC1 | membranes.cutting.compensationWarp, compensationFill | 1 % warp, 1.5 % fill | SAEngine practice (typical PVC-coated polyester; the fabric's biaxial test governs) | Practice |
 | EC-MC2 | membranes.cutting.distortionLimit | 1 % | SAEngine practice after the TensiNet guide Ch 6 | Check |
 | EC-MC3 | membranes.cutting.seamWidth | 50 mm | SAEngine practice (welded seam width of the usual fabrics) | Practice |
+
+## Life safety (`fireSafety`; not covered by the Eurocodes: SAEngine practice)
+
+EN 1991-1-2 Sec 2.1 leaves the required fire resistance and every life-safety requirement to the
+national regulations. The table is marked `practice` (the report says so); its values are SAEngine
+practice after UK Approved Document B (2019, amended 2022), from the author's knowledge, all Check,
+to be replaced by the regulation in force (a National Annex pack may give its own table).
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EC-FS1 | occupancies.*.loadFactor [m²/person] | assembly 1; school 2; shop 2; hotel and institutional 8; office 6; industrial 5; storage and car park 30; dwellings: the residents | ADB Table D1 | Check |
+| EC-FS2 | occupancies.*.travel | 45 m (escape in more than one direction); flats' common corridors 30 m; hotel 35 m | ADB Table 2.1, Volume 1 Table 3.1 | Check |
+| EC-FS3 | exits | 1 up to 60 people, 2 up to 600, 3 above | ADB Table 2.1 | Check |
+| EC-FS4 | stairPerPerson, doorPerPerson, stairMin, doorMin | 5 mm a person; stairs 1000 mm; doors 750 mm | ADB Sec 2.20, Table 2.3 | Check |
+| EC-FS5 | occupancies.F.compartment | shops 2000 m², 4000 m² with sprinklers | ADB Table 8.1 | Check |
+| EC-FS6 | ratings.byHeight | 30 min up to 5 m, 60 min to 18 m, 90 min to 30 m, 120 min above | ADB Table B4 | Check |
+| EC-FS7 | ratings.exitEnclosures, shafts | 30 min | ADB | Check |
+| EC-FS8 | highRise | top storey above 18 m | ADB (fire-fighting shafts) | Check |
+| EC-FS9 | systems | sprinklers: residential above 11 m, every building above 30 m; fire mains above 18 m; a fire alarm in every building other than a dwelling; detection where people sleep | ADB Vol 1 Sec 7.4, Vol 2 Sec 1, 16.2, Table B4 note | Check |
+| EC-FS10 | access | road 3.7 m, headroom 3.7 m, turning beyond 20 m; hydrant within 90 m | ADB Table 13.1, Sec 15.8 | Check |
+| EC-FS11 | separation, deadEnd, limits, constructionTypes | not covered (ADB separates exits by the 45 degree rule, not the diagonal) | – | Not covered |

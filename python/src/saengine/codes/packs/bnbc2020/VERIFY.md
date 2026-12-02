@@ -414,3 +414,32 @@ basis of ASCE/SEI 41-17 Ch 11 (see the aci318-asce7-22 pack's VERIFY.md, EM1-EM7
 | FW2 | pushover.acceptance (fibreStrain) | The piers and coupling beams are checked by the pack's fibre strain acceptance like any fibre member | BNBC 2020 Part 6 Sec 2.5.12.4, p. 644 | Code |
 | FW3 | the equivalent frame | Piers between the openings, coupling beams at the tie levels between the piers' faces, rigid arms, diagonal groups as horizontal bars of Asd·cos α | SAEngine practice | Practice |
 
+
+## Life safety (`fireSafety`; BNBC Part 3 and Part 4 Chapter 3)
+
+The values are BNBC 2020's own, from the code text (the page is the PDF page marker). "Code" rows
+are transcribed; "Not covered" rows are where BNBC gives no value (the check says so); "Practice"
+rows are SAEngine's where a value is needed and BNBC gives none.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| FS1 | occupancies.*.loadFactor | A 18 gross; B 2 net (preschool 3.5 net); C 12 gross; D 15 gross (in-patient), D2 10 gross (out-patient); E 3 gross; F 2.3 net ground and basement, 4.6 net upper floors (loadFactorUpper); G 10 gross; H 20 net; I 0.93 net (movable seats); K 23 net; J, L, M: actual occupants | Part 4 Table 4.3.1 (p303-304) | Code |
+| FS2 | occupancies.*.stairPerPerson / doorPerPerson [mm/person, unsprinklered / sprinklered] | A, B, E, F1, F2, G, H, K, L, M: stairs 8/5, doors 4/4; C1, C2 8/5, 4/4; C3-C5 10/8, 4/4; D 25/15, 10/10; I, F3 10/7, 5/5; J 8/8, 4/4 | Part 4 Table 4.3.2 (p305) | Code |
+| FS3 | occupancies.*.travel [m] | A3-A5 45/60; B 45/60; C 38/53; D 38/53; E 60/90; F 45/60; G 60/120; H1 30/53, H2 38/45; I 45/60; J 15/45; A1, A2 no requirement | Part 4 Table 4.3.8 (p320-321) | Code |
+| FS4 | occupancies.*.deadEnd [m] | 12.19 (A3-A5, B, C1, C2); 9.15 (C3-C5, D, I); 15.24 (E, F, G, H); J not permitted | Part 4 Table 4.3.8 (p320-321) | Code |
+| FS5 | occupancies.*.stairMin [mm] | A3-A5 1120; B 1120 up to 130 occupants, 2235 for 130-250 (above: 2235 taken); D 2235 (patients; staff stairs 1120) | Part 4 Table 4.3.6 (p312) | Code |
+| FS6 | occupancies.(C, E, F, G, H, I, J, K, L, M).stairMin | 1120 mm | SAEngine practice: Table 4.3.6 gives these occupancies no least width; 1120 mm, the least it gives any, is taken | Practice |
+| FS7 | occupancies.(A1, A2).stairMin | not covered (Table 4.3.6 refers single-family dwellings to their own provisions) | Part 4 Table 4.3.6 (p312) | Not covered |
+| FS8 | occupancies.*.doorMin | 1000 mm | Part 4 Sec 3.9.3 (p308) | Code |
+| FS9 | exits | fewer than 50 occupants 1; 50-500 2; 501-1000 3; more 4 | Part 4 Sec 3.14.2 (p319) | Code |
+| FS10 | separation | one-third of the floor's diagonal (with or without sprinklers) | Part 4 Sec 3.14.2 (p319) | Code |
+| FS11 | twoStairs | high-rise buildings of groups B, C, G, H, I, J with floors over 500 m² need two stairs | Part 4 Sec 3.14.3 (p319) | Code |
+| FS12 | ratings.exitEnclosureHighRise | 4 h (smoke-proof enclosures of the exit stairs of high-rise buildings) | Part 4 Sec 3.13.2, 3.13.4 (p318) | Code |
+| FS13 | occupancies.(G, H, J).constructionGroups | non-combustible (Group I) construction only | Part 3 Table 3.2.4 (p94) | Code |
+| FS14 | highRiseTypes | I-A, I-B | Part 3 Sec 2.4.4.2 (p94) | Code |
+| FS15 | highRise, constructionTypes, ratings (None) | the fire table's high-rise (33 m or 10 storeys) and the fireResistance table's construction types and ratings (Part 3 Tables 3.3.1(a)-(b)) | as those tables | Code |
+| FS16 | limits | not covered: height and floor area are governed by FAR | Part 3 Sec 1.8, 2.4.2; Part 4 Sec 1.3.1 (p283) | Not covered |
+| FS17 | occupancies.*.compartment | not covered: BNBC sets no largest compartment area (Part 3 Table 3.2.1 rates the separations) | Part 3 Table 3.2.1 | Not covered |
+| FS18 | systems (None) | the fire table's requirements (Part 4 Chapter 5) | Part 4 Sec 5.3-5.9 | Code |
+| FS19 | access.roadWidth, clearance, deadEndRoad | 4.8 m, 5 m headroom, a turning area beyond 30 m | Part 3 Sec 1.7(b)-(c) (p51) | Code |
+| FS20 | access.hydrantDistance | not covered (no largest distance from a hydrant) | Part 3 Sec 1.7 | Not covered |

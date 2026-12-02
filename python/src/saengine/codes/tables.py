@@ -12913,6 +12913,7 @@ from saengine.codes.damper_tables import DampersTable  # P6: structures with dam
 from saengine.codes.excavation_tables import ExcavationSupportTable  # P1: staged excavations
 from saengine.codes.existing_tables import ExistingTable  # P4: existing buildings
 from saengine.codes.fabrication_tables import FabricationTable  # L10: steel fabrication
+from saengine.codes.fire_safety_tables import FireSafetyTable  # life safety (fire chapter)
 from saengine.codes.floor_spectra_tables import FloorSpectraTable  # L5: floor spectra
 from saengine.codes.hazard_tables import HazardLookupTable  # C22: online hazard lookup
 from saengine.codes.limit_state_tables import SteelLimitStateTable
@@ -13076,6 +13077,8 @@ TABLE_MODELS: dict[str, type[TableModel]] = {
     "pipingStress": PipingStressTable,
     # Alpha 9 L11: supports of the services for fabrication detailing (MEP LOD 400).
     "mepFabrication": MepFabricationTable,
+    # The life-safety checks of the fire protection chapter (classification, ratings, escape).
+    "fireSafety": FireSafetyTable,
 }
 
 

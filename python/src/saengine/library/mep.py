@@ -1967,6 +1967,114 @@ class FireAlarmSettings(_Model):
     panelAlarmA: float | None = Field(default=None, ge=0)
 
 
+class FireEgress(_Model):
+    """A storey's means of escape as built, for the life-safety checks of the fire chapter."""
+
+    story: Id = Field(description="Building-model story.")
+    occupants: int | None = Field(
+        default=None,
+        ge=0,
+        description="Actual occupant load of the storey; the larger of it and the floor area by "
+        "the code pack's factor governs. Empty: by the factor.",
+    )
+    exits: int | None = Field(
+        default=None,
+        ge=0,
+        description="Exits from the storey (exit stairs, exit doors to the outside); empty: the "
+        "stairs of the building model that serve it.",
+    )
+    travel: float | None = Field(
+        default=None,
+        gt=0,
+        description="Longest travel distance to an exit [m]; empty: not checked.",
+    )
+    deadEnd: float | None = Field(
+        default=None, ge=0, title="Dead end", description="Longest dead-end corridor [m]."
+    )
+    separation: float | None = Field(
+        default=None, gt=0, description="Distance between the two most remote exits [m]."
+    )
+    diagonal: float | None = Field(
+        default=None,
+        gt=0,
+        description="Largest diagonal of the floor area served [m]; empty: of the storey's slabs.",
+    )
+    stairWidths: list[Length] = Field(
+        default_factory=list,
+        title="Stair widths",
+        description="Clear widths of the exit stairs [mm]; empty: the flight widths of the "
+        "stairs of the building model that serve the storey.",
+    )
+    exitDoors: list[Id] = Field(
+        default_factory=list,
+        title="Exit doors",
+        description="Exit doors of 05 Floor Plan (their door types' clear widths).",
+    )
+    doorWidths: list[Length] = Field(
+        default_factory=list,
+        title="Door widths",
+        description="Clear widths of exit doors not drawn in 05 Floor Plan [mm].",
+    )
+
+
+class FireAccess(_Model):
+    """Fire-fighting access to the building."""
+
+    roadWidth: float | None = Field(
+        default=None, gt=0, title="Access road width", description="Clear width [m]."
+    )
+    clearance: float | None = Field(
+        default=None, gt=0, title="Headroom", description="Clear height over the road [m]."
+    )
+    deadEndRoad: float | None = Field(
+        default=None,
+        ge=0,
+        title="Dead-end road",
+        description="Length of a dead-end access road [m]; empty or 0: none.",
+    )
+    turningArea: bool = Field(
+        default=False, title="Turning area", description="The dead end has a turning area."
+    )
+    hydrantDistance: float | None = Field(
+        default=None,
+        gt=0,
+        title="Hydrant distance",
+        description="Distance from the nearest hydrant to the building [m].",
+    )
+
+
+class FireRatingsProvided(_Model):
+    """Fire resistance provided [h]; empty: of the members' least sizes where the code pack gives
+    them (columns, floors, walls), else not checked."""
+
+    columns: float | None = Field(default=None, ge=0, description="[h]")
+    beams: float | None = Field(default=None, ge=0, description="[h]")
+    floors: float | None = Field(default=None, ge=0, description="[h]")
+    roof: float | None = Field(default=None, ge=0, description="[h]")
+    walls: float | None = Field(default=None, ge=0, description="Bearing walls [h].")
+    exitEnclosures: float | None = Field(
+        default=None, ge=0, title="Exit enclosures", description="Exit stair enclosures [h]."
+    )
+    shafts: float | None = Field(default=None, ge=0, description="Shaft enclosures [h].")
+
+
+class FireLifeSafety(_Model):
+    """What the life-safety checks read besides the stories' use: the means of escape of each
+    storey, the fire-fighting access and the fire resistance provided."""
+
+    egress: list[FireEgress] = Field(default_factory=list)
+    access: FireAccess = Field(default_factory=FireAccess)
+    provided: FireRatingsProvided = Field(default_factory=FireRatingsProvided)
+
+    @model_validator(mode="after")
+    def _once(self) -> FireLifeSafety:
+        stories = [e.story for e in self.egress]
+        twice = sorted({s for s in stories if stories.count(s) > 1})
+        if twice:
+            raise ValueError(f"egress stories listed twice: {', '.join(twice)}")
+        return self
+
+
 class Fire(_Model):
     """The fire protection the structure coordinates with (the default pack's Part 4)."""
 
@@ -1994,6 +2102,12 @@ class Fire(_Model):
     sprinklerPipes: list[SprinklerPipe] = Field(default_factory=list)
     alarm: FireAlarmSettings | None = None
     alarmDevices: list[FireAlarmDevice] = Field(default_factory=list)
+    lifeSafety: FireLifeSafety = Field(
+        default_factory=FireLifeSafety,
+        title="Life safety",
+        description="Means of escape, fire-fighting access and the fire resistance provided "
+        "(the life-safety checks of the fire chapter).",
+    )
 
     @model_validator(mode="after")
     def _ids(self) -> Fire:
