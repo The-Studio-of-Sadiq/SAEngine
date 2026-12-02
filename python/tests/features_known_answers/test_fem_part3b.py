@@ -285,8 +285,7 @@ def test_fem_loads_line_loads() -> None:
 
 
 def test_fem_loads_live_load_reduction() -> None:
-    # KLL * AT = 4 * 50 = 200.0 m2 -> R = 0.25 + 4.57 / sqrt(200) = 0.25 + 0.32315 = 0.57315 >= 0.40
-    # L = 5.0 * 0.57315 = 2.8657 kPa
+    # Heavy live-load cap: KLL*AT=200 m² gives raw R=0.573, but L0>4.79 kPa limits reduction to 20%, R=0.80.
     res = features.run(
         "femLoads.liveLoadReduction",
         None,
@@ -294,8 +293,8 @@ def test_fem_loads_live_load_reduction() -> None:
     )
     assert res["problems"] == []
     assert res["summary"]["influenceAreaM2"] == pytest.approx(200.0, rel=0.01)
-    assert res["summary"]["reductionFactor"] == pytest.approx(0.57315, rel=0.01)
-    assert res["summary"]["reducedLiveKpa"] == pytest.approx(2.8657, rel=0.01)
+    assert res["summary"]["reductionFactor"] == pytest.approx(0.80, rel=0.01)
+    assert res["summary"]["reducedLiveKpa"] == pytest.approx(4.0, rel=0.01)
 
 
 def test_fem_loads_moving_loads() -> None:
@@ -372,14 +371,13 @@ def test_fem_loads_seismic_static_loads() -> None:
 
 
 def test_fem_loads_self_weight() -> None:
-    # Standalone fallback: 0.3 * 0.5 m2 * 25 kN/m3 * 1.2 = 4.5 kN/m; * 6.0 m = 27.0 kN
+    # Without BIM geometry self-weight cannot be inferred; a fabricated typical member is not reported.
     res = features.run(
         "femLoads.selfWeight",
         None,
         {"deadMultiplier": 1.2, "concreteDensityKnM3": 25.0, "steelDensityKnM3": 78.5},
     )
-    assert res["problems"] == []
-    assert res["summary"]["estimatedSelfWeightKn"] == pytest.approx(27.0, rel=0.01)
+    assert res["problems"]
 
 
 def test_fem_loads_snow_load_case() -> None:

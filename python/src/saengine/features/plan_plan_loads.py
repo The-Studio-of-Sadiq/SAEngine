@@ -567,17 +567,36 @@ def wall_self_load(ctx: FeatureContext, values: dict) -> dict:
         number("widthM", "Flight width", 1.2, unit="m", min=0.1),
         number("landingAreaM2", "Landing area", 2, unit="m²", min=0),
         number("landingLoadKpa", "Landing load", 3, unit="kPa", min=0),
+        number("treadRiseMm", "Tread rise for step-weight estimate", 150, unit="mm", min=0),
+        number("waistThicknessMm", "Waist thickness", 150, unit="mm", min=0),
+        number("concreteUnitWeight", "Concrete unit weight", 25, unit="kN/m³", min=0),
+        number("finishLoadKpa", "Finish load", 1, unit="kPa", min=0),
     ],
 )
 def stair_load(ctx: FeatureContext, values: dict) -> dict:
     """Calculate flight slope length and combined flight-plus-landing gravity load."""
     flight_length = math.hypot(values["riseM"], values["runM"])
     flight_area = flight_length * values["widthM"]
-    flight_force = flight_area * values["flightLoadKpa"]
-    landing_force = values["landingAreaM2"] * values["landingLoadKpa"]
+    theta = math.atan2(values["riseM"], values["runM"])
+    cos_theta = math.cos(theta)
+    waist = values["concreteUnitWeight"] * values["waistThicknessMm"] / 1000 / cos_theta
+    step = values["concreteUnitWeight"] * values["treadRiseMm"] / 2000
+    dead_flight = waist + step + values["finishLoadKpa"]
+    service_flight = dead_flight + values["flightLoadKpa"]
+    flight_force = values["runM"] * values["widthM"] * service_flight
+    landing_dead = values["concreteUnitWeight"] * values["waistThicknessMm"] / 1000 + values["finishLoadKpa"]
+    landing_service = landing_dead + values["landingLoadKpa"]
+    landing_force = values["landingAreaM2"] * landing_service
     return result(
         summary={
             "flightSlopeLengthM": flight_length,
+            "slopeDeg": math.degrees(theta),
+            "waistDeadKpa": waist,
+            "stepDeadKpa": step,
+            "flightDeadKpa": dead_flight,
+            "flightServiceKpa": service_flight,
+            "landingDeadKpa": landing_dead,
+            "landingServiceKpa": landing_service,
             "flightAreaM2": flight_area,
             "flightLoadKn": flight_force,
             "landingLoadKn": landing_force,
@@ -622,19 +641,22 @@ def equipment_load(ctx: FeatureContext, values: dict) -> dict:
         number("waterDepthMm", "Ponded water depth", 50, unit="mm", min=0),
         number("waterUnitWeight", "Water unit weight", 9.81, unit="kN/m³", min=0),
         number("pondedAreaM2", "Ponded roof area", 20, unit="m²", min=0),
+        number("deflectionMm", "Roof deflection adding to ponding depth", 0, unit="mm", min=0),
     ],
 )
 def rain_ponding_load(ctx: FeatureContext, values: dict) -> dict:
     """Calculate hydrostatic rain-water pressure and total load over a ponded roof patch."""
-    pressure = values["waterUnitWeight"] * values["waterDepthMm"] / 1000
+    effective_depth = values["waterDepthMm"] + values["deflectionMm"]
+    pressure = values["waterUnitWeight"] * effective_depth / 1000
     return result(
         summary={
             "waterPressureKpa": pressure,
             "totalPondingLoadKn": pressure * values["pondedAreaM2"],
             "waterDepthMm": values["waterDepthMm"],
+            "effectiveDepthMm": effective_depth,
         },
         notes=[
-            "Static water layer; roof deflection and progressive ponding stability are not included."
+            "Single-pass hydrostatic screening includes engineer-entered roof deflection; iterative ponding stability and drainage analysis are not included."
         ],
     )
 
@@ -656,7 +678,8 @@ def snow_drift(ctx: FeatureContext, values: dict) -> dict:
     return result(
         summary={
             "triangularDriftExcessKnPerM": drift * values["driftWidthM"] / 2,
-            "peakTotalKpa": values["uniformRoofKpa"] + drift,
+            "peakTotalKpa": max(values["uniformRoofKpa"], values["driftPeakKpa"]),
+            "driftWidthToParapetHeightRatio": values["driftWidthM"] / values["parapetHeightM"] if values["parapetHeightM"] else None,
             "driftCentroidFromParapetM": values["driftWidthM"] / 3,
             "parapetHeightM": values["parapetHeightM"],
         },

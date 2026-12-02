@@ -53,6 +53,16 @@ def _poly_area(pts: list[tuple[float, float]]) -> float:
     )
 
 
+def _cross(a: tuple[float, float], b: tuple[float, float], c: tuple[float, float]) -> float:
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+
+def _segments_intersect(a, b, c, d) -> bool:
+    eps = 1e-9
+    ab_c, ab_d, cd_a, cd_b = _cross(a, b, c), _cross(a, b, d), _cross(c, d, a), _cross(c, d, b)
+    return ab_c * ab_d < -eps and cd_a * cd_b < -eps
+
+
 @feature(
     "planPlanZones.createZone",
     "Create Zone",
@@ -64,18 +74,50 @@ def _poly_area(pts: list[tuple[float, float]]) -> float:
     ],
 )
 def create_zone(ctx: FeatureContext, values: dict) -> dict:
-    """Calculate polygon area and validate a proposed plan load-zone boundary."""
+    """Validate a simple polygon and report normalized area, centroid and perimeter."""
     plan = plan_data(ctx)
     pts = _polygon(values["boundaryMm"])
     if values["storey"] not in {s["id"] for s in plan["stories"]}:
         raise FeatureInputError("Storey id was not found.")
+    clean = []
+    for point in pts:
+        if not clean or math.dist(point, clean[-1]) >= 0.1:
+            clean.append(point)
+    if len(clean) > 1 and math.dist(clean[0], clean[-1]) < 0.1:
+        clean.pop()
+    if len(clean) < 3:
+        raise FeatureInputError("A zone boundary needs at least three distinct vertices.")
+    n = len(clean)
+    for i in range(n):
+        for j in range(i + 1, n):
+            if j in {i, (i + 1) % n} or i == (j + 1) % n:
+                continue
+            if _segments_intersect(clean[i], clean[(i + 1) % n], clean[j], clean[(j + 1) % n]):
+                raise FeatureInputError("Zone boundary self-intersects; use a simple polygon.")
+    cross = [clean[i][0] * clean[(i + 1) % n][1] - clean[(i + 1) % n][0] * clean[i][1] for i in range(n)]
+    twice = sum(cross)
+    if abs(twice) < 20_000:
+        raise FeatureInputError("Zone area must be at least 0.01 m².")
+    cx = sum((clean[i][0] + clean[(i + 1) % n][0]) * cross[i] for i in range(n)) / (3 * twice)
+    cy = sum((clean[i][1] + clean[(i + 1) % n][1]) * cross[i] for i in range(n)) / (3 * twice)
+    if twice < 0:
+        clean.reverse()
+    area = abs(twice) / 2e6
+    perimeter = sum(math.dist(clean[i], clean[(i + 1) % n]) for i in range(n)) / 1000
     return result(
         summary={
             "zoneName": values["name"],
             "storey": values["storey"],
-            "areaM2": _poly_area(pts),
-            "boundaryVertices": len(pts),
-        }
+            "areaM2": area,
+            "perimeterM": perimeter,
+            "centroidXMm": cx,
+            "centroidYMm": cy,
+            "winding": "CCW",
+            "boundaryVertices": len(clean),
+            "simplePolygonPass": True,
+            "assignedPressureKpa": None,
+        },
+        notes=["Polygon is validated in plan coordinates; slab/opening containment and code occupancy binding require zone geometry and load-code data not present in this input."]
     )
 
 
@@ -464,16 +506,25 @@ def load_summary(ctx: FeatureContext, values: dict) -> dict:
     ],
 )
 def compare_zones(ctx: FeatureContext, values: dict) -> dict:
-    """Compare entered zone areas, pressures and resultant live loads."""
+    """Compare zone pressures, resultants and area-weighted mean for consistent records."""
     try:
         zones = json.loads(values["zonesJson"])
     except ValueError as exc:
         raise FeatureInputError("Zone comparison input must be valid JSON.") from exc
     if not isinstance(zones, list):
         raise FeatureInputError("Zone comparison must be a JSON array.")
+    if len(zones) < 2:
+        raise FeatureInputError("Enter at least two zones to compare.")
     out = []
     for z in zones:
-        area, load = float(z.get("areaM2", 0)), float(z.get("liveKpa", 0))
+        if not isinstance(z, dict):
+            raise FeatureInputError("Each zone record must be a JSON object.")
+        try:
+            area, load = float(z["areaM2"]), float(z["liveKpa"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise FeatureInputError("Each zone requires numeric areaM2 and liveKpa values.") from exc
+        if not math.isfinite(area) or not math.isfinite(load) or area <= 0 or load < 0:
+            raise FeatureInputError("Zone areas must be positive and pressures must be non-negative finite values.")
         out.append(
             {
                 "name": z.get("name", ""),
@@ -482,11 +533,20 @@ def compare_zones(ctx: FeatureContext, values: dict) -> dict:
                 "liveResultantKn": area * load,
             }
         )
+    reference = out[0]
+    for row in out:
+        row["deltaPressurePct"] = (row["liveKpa"] - reference["liveKpa"]) / reference["liveKpa"] * 100 if reference["liveKpa"] else None
+        row["deltaResultantPct"] = (row["liveResultantKn"] - reference["liveResultantKn"]) / reference["liveResultantKn"] * 100 if reference["liveResultantKn"] else None
+    total_area = sum(r["areaM2"] for r in out)
+    total_force = sum(r["liveResultantKn"] for r in out)
     return result(
         summary={
             "zones": len(out),
             "areaDifferenceM2": max((r["areaM2"] for r in out), default=0)
             - min((r["areaM2"] for r in out), default=0),
+            "totalResultantKn": total_force,
+            "areaWeightedMeanKpa": total_force / total_area,
+            "referenceZone": reference["name"],
         },
         tables=[
             table(
@@ -496,6 +556,8 @@ def compare_zones(ctx: FeatureContext, values: dict) -> dict:
                     ("areaM2", "Area", "m²"),
                     ("liveKpa", "Live pressure", "kPa"),
                     ("liveResultantKn", "Live resultant", "kN"),
+                    ("deltaPressurePct", "Δ pressure vs reference", "%"),
+                    ("deltaResultantPct", "Δ resultant vs reference", "%"),
                 ],
                 out,
             )

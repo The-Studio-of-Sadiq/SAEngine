@@ -583,6 +583,25 @@ def test_plan_plan_zones_zone_edge_offset() -> None:
     assert res["summary"]["excludedEdgeAreaM2"] == pytest.approx(13.0, rel=0.01)
 
 
+def test_plan_plan_zones_create_zone_polygon_validation() -> None:
+    """L polygon: area=44 m², perimeter=30 m, centroid=(3.455,2.955) m; reverse input is normalized."""
+    root = _write_minimal_plan(Path(__import__("tempfile").mkdtemp()))
+    res = features.run("planPlanZones.createZone", root, {"name": "Office", "storey": "L1", "boundaryMm": "0,7000;4000,7000;4000,4000;8000,4000;8000,0;0,0"})
+    assert res["problems"] == []
+    assert res["summary"]["areaM2"] == pytest.approx(44.0)
+    assert res["summary"]["perimeterM"] == pytest.approx(30.0)
+    assert res["summary"]["centroidXMm"] == pytest.approx(3454.545)
+    assert res["summary"]["winding"] == "CCW"
+
+
+def test_plan_plan_zones_compare_zone_weighted_loads() -> None:
+    """90 m² × 2.4 + 60 m² × 3.83 = 445.8 kN; mean pressure=2.972 kPa."""
+    res = features.run("planPlanZones.compareZones", None, {"zonesJson": '[{"name":"A","areaM2":90,"liveKpa":2.4},{"name":"B","areaM2":60,"liveKpa":3.83}]'})
+    assert res["problems"] == []
+    assert res["summary"]["totalResultantKn"] == pytest.approx(445.8)
+    assert res["summary"]["areaWeightedMeanKpa"] == pytest.approx(2.972)
+
+
 def test_stories_elevation_datum(tmp_path: Path) -> None:
     # Note: stories.elevationDatum has requires_project=False in the registry, but calls
     # plan_data(ctx) to read project storeys (there is no manual storey input). Without a project

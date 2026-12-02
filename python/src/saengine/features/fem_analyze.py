@@ -800,16 +800,13 @@ def diaphragm_flexibility(ctx: FeatureContext, values: dict[str, Any]) -> dict[s
     """Classify diaphragm in-plane rigidity via span-to-depth aspect ratio and deflection ratio."""
     aspect = values["spanM"] / values["depthM"]
     ratio = values["diaphragmDeflMm"] / values["maxDriftMm"]
-    classification = (
-        "Flexible"
-        if (ratio > 2.0 or aspect > 3.0)
-        else ("Rigid" if ratio <= 0.5 and aspect <= 2.0 else "Semi-rigid")
-    )
+    classification = "Flexible" if ratio > 2.0 else ("Rigid" if ratio < 0.5 else "Semi-rigid")
+    rigid_eligible = aspect <= 3.0 and values["slabThicknessMm"] > 0
     rows = [
         {
             "metric": "Plan aspect ratio L/B",
             "value": round(aspect, 3),
-            "threshold": "<= 3.0 for rigid",
+            "threshold": "<= 3.0 prescriptive screening only",
         },
         {
             "metric": "Deflection ratio δMDD / Δframe",
@@ -819,11 +816,11 @@ def diaphragm_flexibility(ctx: FeatureContext, values: dict[str, Any]) -> dict[s
         {
             "metric": "Slab thickness [mm]",
             "value": values["slabThicknessMm"],
-            "threshold": ">= 50 mm",
+            "threshold": "Informational; thickness alone does not establish diaphragm rigidity",
         },
     ]
     return result(
-        summary={"aspectRatio": aspect, "deflectionRatio": ratio, "classification": classification},
+        summary={"aspectRatio": aspect, "deflectionRatio": ratio, "classification": classification, "prescriptiveRigidEligible": rigid_eligible, "flexibilityUtilisation": ratio / 2.0, "passesFlexibleLimit": ratio <= 2.0},
         tables=[
             table(
                 "Diaphragm flexibility classification",
@@ -832,7 +829,7 @@ def diaphragm_flexibility(ctx: FeatureContext, values: dict[str, Any]) -> dict[s
             )
         ],
         notes=[
-            "A diaphragm is flexible when mid-span in-plane deflection exceeds twice the average storey drift."
+            "Uses the engineer-entered diaphragm deflection and average adjoining story drift. Prescriptive eligibility needs construction type and irregularity data; no solver displacement extraction is performed by this screen."
         ],
     )
 

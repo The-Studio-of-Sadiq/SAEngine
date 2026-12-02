@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from saengine.features import (
@@ -20,6 +21,7 @@ from saengine.features.fem_common import (
     combination_pairs,
     load_bim,
     load_objects,
+    load_materials,
     load_settings,
     optional_osmodel,
     require_results,
@@ -158,6 +160,7 @@ def self_weight(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Compute member self-weight line/area intensities from project BIM and object sections."""
     bim = load_bim(ctx)
     _, objs = load_objects(ctx)
+    _, materials = load_materials(ctx)
     mult = values["deadMultiplier"]
     rows = []
     total_kn = 0.0
@@ -165,11 +168,32 @@ def self_weight(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
         for el in bim.elements[:40]:
             otype = objs.get(getattr(el, "type", ""))
             prof = getattr(otype, "profile", None) if otype else None
-            area_m2 = 0.15
+            area_m2 = None
             if prof and getattr(prof, "xDim", None) and getattr(prof, "yDim", None):
                 area_m2 = float(prof.xDim) * float(prof.yDim) / 1e6
-            w_kn_m = area_m2 * values["concreteDensityKnM3"] * mult
-            length_m = 3.2
+            material_id = getattr(otype, "material", "") if otype else ""
+            material = materials.get(material_id)
+            density = (
+                float(material.mechanical.density) / 1000
+                if material and material.mechanical.density
+                else values["steelDensityKnM3"]
+                if material and str(material.category).lower().endswith("steel")
+                else values["concreteDensityKnM3"]
+            )
+            if area_m2 is None:
+                rows.append({"id": str(getattr(el, "id", "")), "kind": str(getattr(el, "kind", "")), "wKnPerM": None, "totalKn": None, "status": "Missing section dimensions"})
+                continue
+            w_kn_m = area_m2 * density * mult
+            if getattr(el, "kind", "") == "column":
+                length_mm = float(el.top) - float(el.bottom)
+            elif getattr(el, "kind", "") == "beam":
+                length_mm = math.dist(el.start, el.end)
+            else:
+                length_mm = 0.0
+            length_m = length_mm / 1000
+            if length_m <= 0:
+                rows.append({"id": str(getattr(el, "id", "")), "kind": str(getattr(el, "kind", "")), "wKnPerM": w_kn_m, "totalKn": None, "status": "Missing element length"})
+                continue
             wt = w_kn_m * length_m
             total_kn += wt
             rows.append(
@@ -181,15 +205,11 @@ def self_weight(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
                 }
             )
     else:
-        w_kn_m = 0.3 * 0.5 * values["concreteDensityKnM3"] * mult
-        rows.append(
-            {"id": "Typical 300x500", "kind": "beam", "wKnPerM": w_kn_m, "totalKn": w_kn_m * 6.0}
-        )
-        total_kn = w_kn_m * 6.0
+        raise FeatureInputError("No BIM elements are available for self-weight. Load model geometry and section properties first.")
     return result(
         summary={
             "multiplier": mult,
-            "elementsSampled": len(rows),
+            "elementsSampled": len([row for row in rows if row["totalKn"] is not None]),
             "estimatedSelfWeightKn": total_kn,
         },
         tables=[
@@ -200,6 +220,7 @@ def self_weight(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
                     ("kind", "Kind"),
                     ("wKnPerM", "Unit Weight", "kN/m"),
                     ("totalKn", "Weight", "kN"),
+                    ("status", "Status"),
                 ],
                 rows,
             )
@@ -858,9 +879,9 @@ def live_load_reduction(ctx: FeatureContext, values: dict[str, Any]) -> dict[str
     """Reduce floor live load by tributary influence area KLL·AT per code pack rules."""
     kll = 2.0 if values["isFloorBeam"] else values["kll"]
     influence = kll * values["tributaryAreaM2"]
-    factor = (
-        1.0 if influence < 37.2 else max(0.5 if kll <= 2.0 else 0.4, 0.25 + 4.57 / (influence**0.5))
-    )
+    factor = 1.0 if influence < 37.16 else max(0.5, 0.25 + 4.57 / (influence**0.5))
+    if values["unreducedLiveKpa"] > 4.79:
+        factor = max(factor, 0.80)
     reduced = values["unreducedLiveKpa"] * factor
     rows = [
         {"item": "Influence area KLL·AT [m²]", "value": influence},
@@ -874,7 +895,7 @@ def live_load_reduction(ctx: FeatureContext, values: dict[str, Any]) -> dict[str
             "reducedLiveKpa": reduced,
         },
         tables=[table("Live load reduction", [("item", "Item"), ("value", "Value")], rows)],
-        notes=["Applies classical influence-area reduction L = L0 (0.25 + 4.57 / √(KLL AT))."],
+        notes=["Single-floor influence-area screening; occupancy prohibitions and multi-floor reductions require additional inputs."],
     )
 
 
@@ -1094,18 +1115,26 @@ def load_direction_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[st
     flagged = 0
     for p in model.get("load_patterns", []):
         pname = str(p.get("name", ""))
-        upward_gravity = 0
-        if pname.startswith(("D", "SD", "L")):
-            for nl in p.get("nodal_loads") or []:
-                if float(nl.get("fz", 0.0)) > 1e-3:
-                    upward_gravity += 1
-        if upward_gravity:
-            flagged += 1
+        gravity = pname.upper().startswith(("D", "SD", "L", "SNOW", "RAIN"))
+        checks = []
+        for nl in p.get("nodal_loads") or []:
+            vector = [float(nl.get(axis, 0.0)) for axis in ("fx", "fy", "fz")]
+            magnitude = sum(v * v for v in vector) ** 0.5
+            if gravity and magnitude > 1e-6:
+                leakage = (vector[0] ** 2 + vector[1] ** 2) ** 0.5 / magnitude
+                checks.append(vector[2] < 0 and leakage <= 0.01)
+        for el in p.get("element_loads") or []:
+            wz, wy = float(el.get("wz", 0.0)), float(el.get("wy", 0.0))
+            if gravity and abs(wz) + abs(wy) > 1e-6:
+                checks.append(wz < 0 and abs(wy) <= 0.01 * abs(wz))
+        bad = sum(not ok for ok in checks)
+        flagged += bad
         rows.append(
             {
                 "pattern": pname,
-                "anomalyCount": upward_gravity,
-                "status": "FLAG" if upward_gravity else "OK",
+                "anomalyCount": bad,
+                "entriesChecked": len(checks),
+                "status": "FAIL" if bad else "PASS",
             }
         )
     return result(
@@ -1117,5 +1146,5 @@ def load_direction_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[st
                 rows,
             )
         ],
-        notes=["Checks that gravity patterns (D, SD, L) act downward (-Z) in global coordinates."],
+        notes=["Checks available nodal and element gravity vectors; model data may not include local-to-global transforms."],
     )
