@@ -728,6 +728,11 @@ function planarGraph(lines: readonly { readonly start: CadPoint; readonly end: C
 			if (hit) {
 				cuts[i].push(hit[0]);
 				cuts[j].push(hit[1]);
+			} else {
+				// Collinear and overlapping (two walls in a row, each run past its end): each is
+				// cut at the other's ends, so the shared piece becomes one edge (as shapely's union).
+				cuts[i].push(...overlapCuts(lines[i].start, lines[i].end, lines[j].start, lines[j].end));
+				cuts[j].push(...overlapCuts(lines[j].start, lines[j].end, lines[i].start, lines[i].end));
 			}
 		}
 	}
@@ -747,6 +752,22 @@ function planarGraph(lines: readonly { readonly start: CadPoint; readonly end: C
 		}
 	});
 	return { vertices, edges: [...edges.values()] };
+}
+
+/** Where the ends of segment cd fall on segment ab when the two are collinear (parameters along ab, strictly inside it); none otherwise. */
+function overlapCuts(a: CadPoint, b: CadPoint, c: CadPoint, d: CadPoint): number[] {
+	const [rx, ry] = [b[0] - a[0], b[1] - a[1]];
+	const length2 = rx * rx + ry * ry;
+	if (length2 === 0) {
+		return [];
+	}
+	const off = (p: CadPoint) => Math.abs((p[0] - a[0]) * ry - (p[1] - a[1]) * rx) / Math.sqrt(length2);
+	if (off(c) > 0.5 || off(d) > 0.5) {
+		return [];
+	}
+	return [c, d]
+		.map(p => ((p[0] - a[0]) * rx + (p[1] - a[1]) * ry) / length2)
+		.filter(t => t > 1e-9 && t < 1 - 1e-9);
 }
 
 /** Where segments ab and cd meet: the parameters along each, or undefined (parallel or apart). */
