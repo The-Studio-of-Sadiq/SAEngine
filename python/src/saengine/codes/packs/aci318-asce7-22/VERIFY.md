@@ -1124,3 +1124,14 @@ cover them, the report lists them).
 |---|---|---|---|---|
 | TP1 | steel.tapered.method | `elasticBucklingRatio`: each prismatic piece checked by Chapters E, F and H with K L = K L0 √(I / Ieq), Ieq = Pcr L² / (π² E) of the stepped member (eigenvalue analysis, pinned ends); LTB of each piece with its own section | AISC Design Guide 25 (2nd ed., 2021) Sec 5 | Check (the guide also gives γe for lateral-torsional buckling; here LTB uses each piece's own section) |
 | TP2 | steel.tapered.taperRatioMax, taperRatioPerSlenderness | γ at most 6.0 and 0.268 L / d0 | AISC LRFD 1999 Appendix F3.1 (not in AISC 360-22: SAEngine practice) | Practice |
+
+## Construction loads and shoring (`concreteTime.shoring`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| SH1 | concreteTime.shoring.live.value | 2.4 kPa (50 psf) on the floor cast | ACI 347R-14 Sec 4.2.2 (75 psf with motorized carts, not entered) | Check (section number) |
+| SH2 | concreteTime.shoring.formwork | 0.5 kPa (10 psf) | ACI 347.2R-17 (usual value when not known) | Practice |
+| SH3 | concreteTime.shoring.combinations | 1.4D; 1.2D + 1.6C | ASCE 37-14 Sec 2.2.1 | Check |
+| SH4 | concreteTime.shoring.flexureBlock | k = 1 / 1.7 | SAEngine practice from ACI 318-19 Sec 22.2.2.4.1 | Practice |
+| SH5 | concreteTime.shoring.shearExponent | 0.5 | SAEngine practice from ACI 318-19 Sec 22.5.5.1, 22.6.5.2 | Practice |
+| SH6 | concreteTime.shoring source | ACI 318-19 Sec 26.11.2.1; ACI 347.2R-17 (Grundy and Kabaila) | ACI 318-19, ACI 347.2R-17 | Check (section number) |

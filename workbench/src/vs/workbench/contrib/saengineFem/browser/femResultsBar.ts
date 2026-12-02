@@ -1681,7 +1681,7 @@ export class FemResultsBar extends Disposable {
 		} else if (entry.kind === 'history') {
 			this.appendPlanned(container, [FemPlanned.recordSearch]);
 		} else if (entry.kind === 'static' && entry.frames?.length) {
-			this.appendPlanned(container, [FemPlanned.stagedConstructionLoads]);
+			appendPropertyNote(container, localize('femResults.shoringNote', "Construction loads on the floors and their shores and reshores, stage by stage: Design > Construction Stages > Shoring & Reshoring."));
 		}
 		if (!selection && !isDesignShow(this.show)) {
 			this.ssi.render(container);

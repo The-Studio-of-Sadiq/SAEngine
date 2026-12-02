@@ -345,31 +345,9 @@ registerWorkbenchContribution2(FemModelEditorResolverContribution.ID, FemModelEd
 
 // T17 / B25 / P2: the construction sequence's staged dead load, the column and wall shortening with
 // the code pack's creep and shrinkage models and the creep and shrinkage forces case CS
-// (fem/staged.py, fem/concrete_time.py) are built. Still planned: the construction loads and
-// shoring of the partly built structure.
-registerPlannedFeature({
-	id: FemPlanned.stagedConstructionLoads,
-	part: 'fem',
-	title: localize('planned.stagedLoads.title', "Construction Loads and Shoring"),
-	summary: localize('planned.stagedLoads.summary', "Applies the erection and construction loads to the partly built structure stage by stage (wet concrete, formwork, stacked materials, equipment), with the shores and props that carry fresh floors added and removed at each stage. Today's construction sequence stages the self-weight only; the column shortening takes the finishes and sustained live load in time."),
-	steps: [
-		localize('planned.stagedLoads.step1', "Define the construction loads and the shoring of each stage."),
-		localize('planned.stagedLoads.step2', "Analyse the stages in sequence, adding and removing the shores."),
-		localize('planned.stagedLoads.step3', "Check the members of each stage under its construction loads."),
-	],
-	inputs: [
-		{ label: localize('planned.stagedLoads.load', "Construction live load"), unit: 'kN/m²' },
-		{ label: localize('planned.stagedLoads.shores', "Shored floors below the one cast"), example: '2' },
-	],
-	outputs: [
-		localize('planned.stagedLoads.out1', "Member forces of every construction stage"),
-		localize('planned.stagedLoads.out2', "Shore loads per floor"),
-	],
-	references: [
-		localize('planned.stagedLoads.ref1', "The code pack requires erection and construction loads to be considered but gives no values"),
-		localize('planned.stagedLoads.ref2', "ACI 347.2R (shoring and reshoring of multistorey buildings)"),
-	],
-});
+// (fem/staged.py, fem/concrete_time.py) are built, and so are the construction loads and the
+// shores and reshores of the floors (fem/shoring.py: Design > Construction Stages > Shoring &
+// Reshoring).
 
 // T21 / B20 / P3: the pushover's target displacement (coefficient, ASCE 41 coefficient, FEMA 440,
 // N2), the hinges with their performance levels and the member acceptance follow the code

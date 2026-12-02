@@ -920,3 +920,14 @@ design clauses and citations are listed by group, each to check against the prin
 | # | Path | Value | Clause | Sure? |
 |---|---|---|---|---|
 | EC-TS1 | timber.screws | none: not entered (the limit state timber method checks no joints; EN 1995-1-1 8.2.3 steel-to-timber and 8.7 screws not covered) | EN 1995-1-1 8.2.3, 8.7 | Practice |
+
+## Construction loads and shoring (`concreteTime.shoring`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EC-SH1 | concreteTime.shoring.live | 10 % of the fresh slab, at least 0.75, at most 1.5 kN/m² | EN 1991-1-6 Sec 4.11.2, Table 4.2 (the research brief gave 1.75 as the upper bound; 1.5 entered) | Check |
+| EC-SH2 | concreteTime.shoring.formwork | 0.5 kN/m² | EN 1991-1-6 Table 4.1 gives the actual weight: SAEngine practice | Practice |
+| EC-SH3 | concreteTime.shoring.combinations | 1.35G + 1.5Q | EN 1990 Eq 6.10, Table A1.2(B) | OK |
+| EC-SH4 | concreteTime.shoring.flexureBlock | k = 0.5 × 1.5 / 1.15 = 0.652 | SAEngine practice from EN 1992-1-1 Sec 3.1.7(3), Table 2.1N | Practice |
+| EC-SH5 | concreteTime.shoring.shearExponent | 1/3 | SAEngine practice from EN 1992-1-1 Eq 6.2.a, 6.47 | Practice |
+| EC-SH6 | concreteTime.shoring source | EN 13670 Sec 5.6 (removal of formwork) | EN 13670 | Check |

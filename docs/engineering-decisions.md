@@ -1310,7 +1310,7 @@ arithmetic, and every new part is behind a setting that is off by default.
   creep and shrinkage, Sec 2.7.3.1 comb. 2), US 1.2D + 1.0CS + 1.6L + 0.5Lr (ASCE 7-22 2.3.4),
   Eurocodes 1.35G + 1.0CS + 1.5Q + 0.75S (γSH = 1.0, SAEngine practice for the creep part); IS and
   the legacy packs give none (analysed, not designed for).
-- **Still planned:** construction loads and shoring of the partly built structure.
+- **Built 2026-12-02 (T17):** construction loads and shoring of the floors (`fem/shoring.py`, Design > Construction Stages > Shoring & Reshoring): the floors cast on shores and reshores, each load shared between the floors the shores join as their stiffness (Grundy and Kabaila 1963, ACI 347.2R), reshores snug; every floor checked at its age (the pack's strength gain; flexure by the stress block, shear in r^e) under the pack's construction combinations, the shores against their safe working load. The pack's `concreteTime.shoring` gives the construction live load, the forms, the combinations, k and e. Not built: shores as compression-only members of the staged FE model.
 
 ## 2026-11-04: staged excavation support and shoring (alpha 9 track P1)
 

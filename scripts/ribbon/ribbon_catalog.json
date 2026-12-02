@@ -29574,6 +29574,18 @@
   },
   {
    "tab": "design",
+   "group": "Construction Stages",
+   "buttons": [
+    {
+     "label": "Shoring & Reshoring",
+     "size": "large",
+     "description": "Loads each floor and shore level as the floors are cast on shores and reshores, and checks the young floors and the shores.",
+     "inspiredBy": "ACI 347.2R"
+    }
+   ]
+  },
+  {
+   "tab": "design",
    "group": "Foundation Design",
    "buttons": [
     {

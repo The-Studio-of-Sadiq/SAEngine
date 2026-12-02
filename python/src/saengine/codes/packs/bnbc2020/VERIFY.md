@@ -363,3 +363,17 @@ practice.
 |---|---|---|---|---|
 | TP1 | steel.tapered.method | `elasticBucklingRatio`: each prismatic piece checked by Chapter 10 with K L = K L0 √(I / Ieq), Ieq = Pcr L² / (π² E) of the stepped member (Pcr by an eigenvalue analysis, pinned ends); lateral-torsional buckling of each piece with its own section over the unbraced length | AISC Design Guide 25 (2nd ed., 2021) Sec 5 (elastic buckling load ratio γe) | Practice |
 | TP2 | steel.tapered.taperRatioMax, taperRatioPerSlenderness | γ = (d1 - d0) / d0 at most 6.0 and at most 0.268 L / d0 | AISC LRFD 1999 Appendix F3.1 (the former US tapered member clauses) | Check |
+
+## Construction loads and shoring (`concreteTime.shoring`)
+
+BNBC 2020 asks for the construction loads (Part 6 Sec 2.6.9, p. 686) and for an analysis before
+shores are removed (Part 6 Sec 5.16.2, p. 865) but gives no values or method.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| SH1 | concreteTime.shoring.live.value | 2.4 kPa on the floor cast | not covered: SAEngine practice (the usual 50 psf of formwork practice) | Practice |
+| SH2 | concreteTime.shoring.formwork | 0.5 kPa | not covered: SAEngine practice | Practice |
+| SH3 | concreteTime.shoring.combinations | 1.4D; 1.2D + 1.6L (construction live load as L) | Part 6 Sec 2.7.3.1 (p. 688) | OK |
+| SH4 | concreteTime.shoring.flexureBlock | k = 1 / (2 × 0.85) = 0.588 | SAEngine practice from the 0.85 f'c stress block, Part 6 Sec 6.3.2.7.1 (p. 908) | Practice |
+| SH5 | concreteTime.shoring.shearExponent | 0.5 (shear in √f'c) | SAEngine practice from Part 6 Sec 6.4.2.1.1 (p. 925) | Practice |
+| SH6 | the load sharing | Grundy and Kabaila (1963) simplified method | not covered: SAEngine practice | Practice |

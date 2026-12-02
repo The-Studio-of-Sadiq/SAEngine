@@ -1383,9 +1383,6 @@ export class FemModelEditor extends EditorPane {
 	/** Chips to the analyses and systems planned after this MVP (see `FemPlanned`). */
 	private renderPlanned(panel: HTMLElement): void {
 		const store = new DisposableStore();
-		store.add(appendPlannedChips(panel, localize('femEditor.plannedAnalyses', "Planned Analyses"), [
-			FemPlanned.stagedConstructionLoads,
-		], this.commandService));
 		store.add(appendPlannedChips(panel, localize('femEditor.plannedSystems', "Planned: Existing Masonry Buildings"), [
 			FemPlanned.existingMasonry,
 		], this.commandService));

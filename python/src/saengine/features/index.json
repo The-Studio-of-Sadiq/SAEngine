@@ -823,6 +823,7 @@
 "design.purlinsGirts": "saengine.features.fem_design",
 "design.rebarDesign": "saengine.features.fem_design",
 "design.shearDesign": "saengine.features.fem_design",
+"design.shoringReshoring": "saengine.features.fem_construction",
 "design.slabFlexureCheck": "saengine.features.fem_design",
 "design.slendernessCheck": "saengine.features.fem_design",
 "design.tendonLayout": "saengine.features.fem_design_pt",

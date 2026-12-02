@@ -1444,7 +1444,7 @@ export class FemResultsEditor extends EditorPane {
 		);
 		if (!found.available || !found.lines) {
 			append(section, $('.fem-results-note', undefined, localize('femResults.noShortening', "No column shortening: {0}", found.reason ?? '')));
-			this.renderStore.add(appendPlannedChips(section, undefined, [FemPlanned.stagedConstructionLoads], this.commandService));
+			append(section, $('.fem-results-note', undefined, localize('femResults.shoringPointer', "Construction loads on the floors and their shores and reshores, stage by stage: Design > Construction Stages > Shoring & Reshoring.")));
 			return;
 		}
 		if (found.model) {
@@ -1550,8 +1550,7 @@ export class FemResultsEditor extends EditorPane {
 				});
 			}
 		}
-		// What stays planned: construction loads and shoring.
-		this.renderStore.add(appendPlannedChips(section, undefined, [FemPlanned.stagedConstructionLoads], this.commandService));
+		append(section, $('.fem-results-note', undefined, localize('femResults.shoringPointer2', "Construction loads on the floors and their shores and reshores, stage by stage: Design > Construction Stages > Shoring & Reshoring.")));
 	}
 
 	/** The linear time-history design (B19): each suite's spectrum against the code's criterion, the suites' base shears and factors, the drifts. */

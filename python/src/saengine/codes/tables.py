@@ -11000,6 +11000,49 @@ class TimeAnalysis(_Row):
     note: str = Field(default="")
 
 
+class ShoringCombination(_Row):
+    """A factored combination of the construction stages: ``dead`` × the dead load (the slab,
+    the formwork) + ``live`` × the construction live load."""
+
+    name: str
+    dead: Positive
+    live: float = Field(ge=0)
+
+
+class ShoringLive(_Row):
+    """The construction live load on the floor being cast: ``value`` [kPa]; or, with
+    ``shareOfSlab``, that share of the fresh slab's weight, kept between ``min`` and ``max``."""
+
+    value: float | None = Field(default=None, gt=0, description="Uniform load [kPa].")
+    shareOfSlab: float | None = Field(
+        default=None, gt=0, le=1, description="Share of the fresh slab's weight."
+    )
+    min: float | None = Field(default=None, gt=0, description="Least load [kPa].")
+    max: float | None = Field(default=None, gt=0, description="Largest load [kPa].")
+
+    @model_validator(mode="after")
+    def _one(self) -> ShoringLive:
+        if (self.value is None) == (self.shareOfSlab is None):
+            raise ValueError("give value or shareOfSlab")
+        return self
+
+
+class Shoring(_Row):
+    """T17: construction loads, shores and reshores of the floors of a multistorey concrete
+    building (:mod:`saengine.fem.shoring`): the loads the pack prescribes for the stages and
+    the scaling of a young slab's strength from its 28-day strength. ``flexureBlock`` k: the
+    flexural strength scales as (1 - k q / r) / (1 - k q) with q = ρ fy / f'c and r = f'c(t) /
+    f'c (from the stress block); ``shearExponent`` e: the shear strength (one-way and
+    punching) as r^e."""
+
+    live: ShoringLive
+    formwork: Positive = Field(description="Weight of the forms of a floor [kPa].")
+    combinations: list[ShoringCombination] = Field(min_length=1)
+    flexureBlock: Positive = Field(description="k of the young slab's flexural strength.")
+    shearExponent: Positive = Field(description="e of the young slab's shear strength.")
+    note: str = ""
+
+
 class ConcreteTimeTable(TableModel):
     """Time-dependent properties of concrete: creep, shrinkage, exposure, the strength gain for
     the modulus at the age of loading, and the lump values of the prestress losses."""
@@ -11020,6 +11063,10 @@ class ConcreteTimeTable(TableModel):
     )
     analysis: TimeAnalysis | None = Field(
         default=None, description="The shortening's analysis method (none: superposition)."
+    )
+    # T17: construction loads and shoring of the floors (none: not covered).
+    shoring: Shoring | None = Field(
+        default=None, description="Construction loads and shoring of the floors."
     )
 
 

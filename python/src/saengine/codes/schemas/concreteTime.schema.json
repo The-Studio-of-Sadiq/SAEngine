@@ -556,6 +556,186 @@
       "title": "PrestressTime",
       "type": "object"
     },
+    "Shoring": {
+      "additionalProperties": false,
+      "description": "T17: construction loads, shores and reshores of the floors of a multistorey concrete\nbuilding (:mod:`saengine.fem.shoring`): the loads the pack prescribes for the stages and\nthe scaling of a young slab's strength from its 28-day strength. ``flexureBlock`` k: the\nflexural strength scales as (1 - k q / r) / (1 - k q) with q = ρ fy / f'c and r = f'c(t) /\nf'c (from the stress block); ``shearExponent`` e: the shear strength (one-way and\npunching) as r^e.",
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Clause (and page) of this row.",
+          "title": "Source"
+        },
+        "live": {
+          "$ref": "#/$defs/ShoringLive"
+        },
+        "formwork": {
+          "description": "Weight of the forms of a floor [kPa].",
+          "exclusiveMinimum": 0,
+          "title": "Formwork",
+          "type": "number"
+        },
+        "combinations": {
+          "items": {
+            "$ref": "#/$defs/ShoringCombination"
+          },
+          "minItems": 1,
+          "title": "Combinations",
+          "type": "array"
+        },
+        "flexureBlock": {
+          "description": "k of the young slab's flexural strength.",
+          "exclusiveMinimum": 0,
+          "title": "Flexureblock",
+          "type": "number"
+        },
+        "shearExponent": {
+          "description": "e of the young slab's shear strength.",
+          "exclusiveMinimum": 0,
+          "title": "Shearexponent",
+          "type": "number"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "live",
+        "formwork",
+        "combinations",
+        "flexureBlock",
+        "shearExponent"
+      ],
+      "title": "Shoring",
+      "type": "object"
+    },
+    "ShoringCombination": {
+      "additionalProperties": false,
+      "description": "A factored combination of the construction stages: ``dead`` × the dead load (the slab,\nthe formwork) + ``live`` × the construction live load.",
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Clause (and page) of this row.",
+          "title": "Source"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "dead": {
+          "exclusiveMinimum": 0,
+          "title": "Dead",
+          "type": "number"
+        },
+        "live": {
+          "minimum": 0,
+          "title": "Live",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "dead",
+        "live"
+      ],
+      "title": "ShoringCombination",
+      "type": "object"
+    },
+    "ShoringLive": {
+      "additionalProperties": false,
+      "description": "The construction live load on the floor being cast: ``value`` [kPa]; or, with\n``shareOfSlab``, that share of the fresh slab's weight, kept between ``min`` and ``max``.",
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Clause (and page) of this row.",
+          "title": "Source"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Uniform load [kPa].",
+          "title": "Value"
+        },
+        "shareOfSlab": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Share of the fresh slab's weight.",
+          "title": "Shareofslab"
+        },
+        "min": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Least load [kPa].",
+          "title": "Min"
+        },
+        "max": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Largest load [kPa].",
+          "title": "Max"
+        }
+      },
+      "title": "ShoringLive",
+      "type": "object"
+    },
     "ShrinkageAci209": {
       "additionalProperties": false,
       "description": "Method ``aci209`` (ACI 209R-92 Eq 2-10 and Sec 2.5): εsh(t) = (t - tc)^α / (f + (t -\ntc)^α) εshu, εshu = ultimate × γcp γλ γvs × other; γcp by the days of moist curing,\nγλ = a - b h per humidity band, γvs = a exp(-b V/S).",
@@ -1323,6 +1503,18 @@
       ],
       "default": null,
       "description": "The shortening's analysis method (none: superposition)."
+    },
+    "shoring": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Shoring"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Construction loads and shoring of the floors."
     }
   },
   "required": [

@@ -20001,6 +20001,171 @@
   "fields": []
  },
  {
+  "id": "design.shoringReshoring",
+  "title": "Shoring & Reshoring",
+  "part": "fem",
+  "help": "Casts the floors one after another on shores and reshores and shares each load between the floors the shores join as their stiffness (Grundy and Kabaila 1963, simplified method): the load ratio of every floor and the shore forces at every stage, each floor checked at its age in flexure and shear under the code pack's combinations, the shores against their safe working load.",
+  "requiresProject": true,
+  "fields": [
+   {
+    "key": "floors",
+    "label": "Floors cast (0: the building's storeys)",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 200,
+    "help": "Suspended floors cast one after another; 0 takes the storeys of 6 BIM."
+   },
+   {
+    "key": "cycle",
+    "label": "Floor cycle [days]",
+    "type": "number",
+    "default": 7,
+    "min": 1,
+    "max": 60
+   },
+   {
+    "key": "shored",
+    "label": "Shored levels",
+    "type": "number",
+    "default": 3,
+    "min": 1,
+    "max": 10,
+    "help": "Levels of shores under the floor cast."
+   },
+   {
+    "key": "reshored",
+    "label": "Reshored levels",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 10,
+    "help": "Levels of reshores under the shores (put in snug after stripping)."
+   },
+   {
+    "key": "slab",
+    "label": "Slab self-weight D [kPa]",
+    "type": "number",
+    "default": 4.8,
+    "min": 0.5,
+    "max": 50,
+    "help": "Thickness × unit weight of the fresh concrete (200 mm: about 4.8 kPa)."
+   },
+   {
+    "key": "formwork",
+    "label": "Forms (0: the code pack's) [kPa]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 10
+   },
+   {
+    "key": "live",
+    "label": "Construction live load (0: the code pack's) [kPa]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 20
+   },
+   {
+    "key": "stiffness",
+    "label": "Load sharing",
+    "type": "select",
+    "default": "equal",
+    "options": [
+     {
+      "value": "equal",
+      "label": "Equal floors (Grundy and Kabaila)"
+     },
+     {
+      "value": "age",
+      "label": "By each floor's modulus at its age"
+     }
+    ]
+   },
+   {
+    "key": "fc",
+    "label": "Specified concrete strength f'c [MPa]",
+    "type": "number",
+    "default": 30,
+    "min": 10,
+    "max": 100
+   },
+   {
+    "key": "superimposed",
+    "label": "Superimposed dead load (design) [kPa]",
+    "type": "number",
+    "default": 1.5,
+    "min": 0,
+    "max": 50,
+    "help": "With D and the live load: the factored load the floor is designed for, taken as its 28-day strength when the capacities below are 0."
+   },
+   {
+    "key": "designLive",
+    "label": "Live load (design) [kPa]",
+    "type": "number",
+    "default": 2.0,
+    "min": 0,
+    "max": 50
+   },
+   {
+    "key": "flexure",
+    "label": "28-day factored capacity in flexure (0: the design load) [kPa]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 200
+   },
+   {
+    "key": "shear",
+    "label": "28-day factored capacity in shear (0: the design load) [kPa]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 200,
+    "help": "One-way or punching shear of the floor as a uniform load: flat plates usually govern in punching at an early age."
+   },
+   {
+    "key": "mechanical",
+    "label": "Reinforcement index q = ρ fy / f'c",
+    "type": "number",
+    "default": 0.08,
+    "min": 0.01,
+    "max": 0.5,
+    "help": "Of the floor's main tension bars, for the young slab's flexural strength."
+   },
+   {
+    "key": "shoreLoad",
+    "label": "Shore safe working load (0: not checked) [kN]",
+    "type": "number",
+    "default": 0,
+    "min": 0
+   },
+   {
+    "key": "shoreArea",
+    "label": "Floor area per shore [m²]",
+    "type": "number",
+    "default": 1.5,
+    "min": 0.1,
+    "max": 20
+   },
+   {
+    "key": "reshoreLoad",
+    "label": "Reshore safe working load (0: as the shores) [kN]",
+    "type": "number",
+    "default": 0,
+    "min": 0
+   },
+   {
+    "key": "reshoreArea",
+    "label": "Floor area per reshore (0: as the shores) [m²]",
+    "type": "number",
+    "default": 0,
+    "min": 0
+   }
+  ]
+ },
+ {
   "id": "design.slabFlexureCheck",
   "title": "Slab Flexure Check",
   "part": "fem",
