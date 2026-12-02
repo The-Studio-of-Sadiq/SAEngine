@@ -12,8 +12,8 @@ value; SAEngine's choice. Everything the pack does not set is the base pack's
 
 | # | Path | Value | Clause | What | Confidence |
 | --- | --- | --- | --- | --- | --- |
-| T1 | locations.*.ss / s1 | Istanbul (Fatih) 0.90 / 0.25, Ankara (Cankaya) 0.38 / 0.11, Izmir (Konak) 1.15 / 0.31, Bursa 1.05 / 0.30, Antalya 0.55 / 0.15, Adana 0.60 / 0.17, Konya 0.25 / 0.09, Erzincan 1.90 / 0.55, Duzce 1.60 / 0.45, Antakya 1.35 / 0.37 g | 2.2, AFAD TDTH map (DD-2) | Example SS, S1 near the city centres | Uncertain (SAEngine readings from memory; the map gives values by coordinates and they vary within a city: always enter the site's values) |
-| T2 | locations.*.windSpeed | 40 m/s | TS 498 | The base pack's ASCE 7 wind speed | SAEngine practice (placeholder: TS 498 gives q by height, 0.5 / 0.8 / 1.1 / 1.3 kN/m² for 0-8 / 9-20 / 21-100 / > 100 m; not covered) |
+| T1 | locations.*.ss / s1 | Istanbul (Fatih) 0.98 / 0.27, Ankara (Cankaya) 0.35 / 0.12, Izmir (Konak) 1.13 / 0.28, Bursa 0.87 / 0.23, Antalya 0.57 / 0.15, Adana 0.53 / 0.13, Konya 0.25 / 0.09, Erzincan 1.44 / 0.41, Duzce 1.35 / 0.37, Antakya 1.06 / 0.28 g | 2.2, AFAD TDTH map (DD-2) | SS, S1 near the city centres | Check (published TDTH readings, researched 2026-12-02; Konya not found, still SAEngine's reading; the site's coordinates govern) |
+| T2 | locations.*.windSpeed | 39.8 m/s | TS 498 Table 4; the steel regulation (2016) 5.3, vb,0 28 m/s | The base pack's ASCE 7 wind speed (50-year 3 s gust, with the pack's 1.3W) | Check (28 m/s 10-minute mean x 1.42; TS 498's height pressures 0.5 / 0.8 / 1.1 / 1.3 kN/m² are not used directly) |
 | T3 | locations.*.tl | 6 s | 2.3.4 | TL | Sure |
 | T4 | seismic.designSpectrum.siteCoefficients.fa | ZA 0.8; ZB 0.9; ZC 1.3, 1.3, 1.2, 1.2, 1.2, 1.2; ZD 1.6, 1.4, 1.2, 1.1, 1.0, 1.0; ZE 2.4, 1.7, 1.3, 1.1, 0.9, 0.8 at SS 0.25 ... 1.50 | Tablo 2.1 | FS (linear between) | Sure (also in the bundled OpenSees Studio `tbdy_site`) |
 | T5 | seismic.designSpectrum.siteCoefficients.fv | ZA 0.8; ZB 0.8; ZC 1.5 ... 1.4; ZD 2.4, 2.2, 2.0, 1.9, 1.8, 1.7; ZE 4.2, 3.3, 2.8, 2.4, 2.2, 2.0 at S1 0.1 ... 0.6 | Tablo 2.2 | F1 | Sure |

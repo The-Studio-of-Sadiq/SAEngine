@@ -7,8 +7,8 @@ lists. Everything the pack does not set is the base pack's (`aci318-asce7-22`).
 
 | # | Path | Value | Clause | What | Confidence |
 | --- | --- | --- | --- | --- | --- |
-| P1 | locations.*.zone | Lima, Callao, Arequipa, Trujillo, Chiclayo, Piura, Ica, Tacna 4; Huancayo, Cajamarca, Puno 3; Cusco, Pucallpa 2; Iquitos 1 | E.030 Anexo I | Towns' zones | Uncertain (the coastal towns 4: Check; the others Uncertain) |
-| P2 | locations.*.windSpeed | 20.8 m/s (75 km/h) | E.020 12.3 | Wind speed | Placeholder (E.020's least design speed; its own map and method are not set) |
+| P1 | locations.*.zone | Lima, Callao, Trujillo, Chiclayo, Piura, Ica, Tacna 4; Arequipa, Huancayo, Cajamarca, Puno 3; Cusco, Pucallpa 2; Iquitos 1 | E.030 2018 Anexo II (capital districts) | Towns' zones | Check (researched 2026-12-02: Arequipa 4 → 3; only peripheral districts of the province are zone 4) |
+| P2 | locations.*.windSpeed | 20.8 m/s (75 km/h) | E.020 12.3, Anexo 2 | Wind speed (50 years, with the pack's 1.25W) | Check (E.020's least design speed; Anexo 2's map has no town table and may give more, e.g. Puno and the Paracas coast near Ica) |
 | P3 | zoneCoefficients.zones | 0.10, 0.25, 0.35, 0.45 | E.030 Table 1 | Z | Sure |
 | P4 | seismic.designSpectrum.shapeFactors.soilFactors | S0 0.80; S1 1.00; S2 1.60 / 1.20 / 1.15 / 1.05; S3 2.00 / 1.40 / 1.20 / 1.10 (Z1 / Z2 / Z3 / Z4) | E.030 Table 3 | Soil factor S | Check |
 | P5 | seismic.siteClasses (TP, TL) | S0 0.3 / 3.0; S1 0.4 / 2.5; S2 0.6 / 2.0; S3 1.0 / 1.6 s | E.030 Table 4 | Periods | Check |

@@ -16,7 +16,7 @@ zones and the wind speeds above all) must be checked before the pack is used for
 | Table | Code | What |
 | --- | --- | --- |
 | `zoneCoefficients` | BCP SP-2007 | Zones 1, 2A, 2B, 3, 4 (ids 1-5) with Z 0.075, 0.15, 0.20, 0.30, 0.40 |
-| `locations` | BCP SP-2007 zoning map | 12 towns with their zone; the wind speed a placeholder |
+| `locations` | BCP SP-2007 zoning map | 12 towns with their zone; BCP-2021's wind speeds |
 | `seismic` | BCP SP-2007 Ch 5 (UBC 1997 form) | The `ubc97` spectrum method: Ca, Cv by soil profile SA-SF and Z, near-source factors Na, Nv in zone 4; R and Ω0; Ct hn^(3/4); the drift limit; zones read as categories B, C, D |
 | `occupancyCategories` | BCP SP-2007 | I = 1.25 for essential and hazardous facilities |
 | `barSchedule` | ACI 315 | Metric lengths (12 m stock) |

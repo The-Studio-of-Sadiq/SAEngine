@@ -17,8 +17,8 @@ ASCE 7 form), a new pack should extend this one and set `seismic.designSpectrum.
 
 | # | Path | Value | Clause | What | Confidence |
 | --- | --- | --- | --- | --- | --- |
-| P1 | locations.*.zone | Islamabad 2B, Rawalpindi 2B, Lahore 2A, Karachi 2B, Hyderabad 2A, Faisalabad 2A, Multan 2A, Peshawar 2B, Quetta 3, Muzaffarabad 3, Gilgit 3, Gwadar 3 | Seismic zoning map and list of towns | Seismic zone of each town | Uncertain (from memory: check every town on the map; Quetta and Muzaffarabad may be zone 4) |
-| P2 | locations.*.windSpeed | 45 m/s (Karachi and Gwadar 50, Hyderabad 47) | - | Basic wind speed V (3-second gust, ASCE 7 form) | SAEngine practice (BCP SP-2007 covers the seismic provisions only; replace with the project's value) |
+| P1 | locations.*.zone | Islamabad, Rawalpindi, Karachi, Peshawar 2B; Lahore, Hyderabad, Faisalabad, Multan 2A; Quetta, Gilgit, Gwadar 3; Muzaffarabad 4 | BCP SP-2007 Table 2.2 | Seismic zone of each town | Check (researched 2026-12-02: Muzaffarabad 3 → 4) |
+| P2 | locations.*.windSpeed | 44.7 m/s inland, 53.6 m/s coastal (Karachi, Gwadar) | BCP-2021 Sec 1609.3 | Basic wind speed V (ultimate 3 s gust, ASCE 7 form) | Check (mountain towns Quetta, Muzaffarabad, Gilgit: the least value, a site study governs) |
 | P3 | zoneCoefficients.zones | 1: 0.075, 2A: 0.15, 2B: 0.20, 3: 0.30, 4: 0.40 (ids 1-5) | Table 5.10 (UBC Table 16-I) | Zone factor Z | Sure (the values); Check (the table number) |
 | P4 | seismic.designSpectrum.ubc97.ca | SA 0.06, 0.12, 0.16, 0.24, 0.32 Na; SB 0.08, 0.15, 0.20, 0.30, 0.40 Na; SC 0.09, 0.18, 0.24, 0.33, 0.40 Na; SD 0.12, 0.22, 0.28, 0.36, 0.44 Na; SE 0.19, 0.30, 0.34, 0.36, 0.36 Na at Z 0.075, 0.15, 0.2, 0.3, 0.4 | Table 5.16 (UBC Table 16-Q) | Seismic coefficient Ca (linear between columns for an entered Z) | Sure (UBC values); Check (the BCP table) |
 | P5 | seismic.designSpectrum.ubc97.cv | SA 0.06, 0.12, 0.16, 0.24, 0.32 Nv; SB 0.08, 0.15, 0.20, 0.30, 0.40 Nv; SC 0.13, 0.25, 0.32, 0.45, 0.56 Nv; SD 0.18, 0.32, 0.40, 0.54, 0.64 Nv; SE 0.26, 0.50, 0.64, 0.84, 0.96 Nv | Table 5.17 (UBC Table 16-R) | Seismic coefficient Cv | Sure (UBC values); Check (the BCP table) |

@@ -15,7 +15,7 @@ cities' SS, S1, TL and the wind speed above all) must be checked before the pack
 
 | Table | Standard | What |
 | --- | --- | --- |
-| `locations` | SNI 1726:2019 Pasal 6.1 maps | 15 cities with SS, S1 and TL; the wind speed a placeholder (no national map) |
+| `locations` | SNI 1726:2019 Pasal 6.1 maps | 15 cities with SS, S1 and TL; the wind speed SAEngine practice (no national map) |
 | `seismic` | SNI 1726:2019 Pasal 5.3, 6.2 | Site classes SA-SF (Tabel 5), Fa and Fv (Tabel 6, 7): SMS = Fa SS, SM1 = Fv S1, SDS, SD1 = 2/3 of them |
 | `wind` | SNI 1727:2020 Pasal 26 | The ASCE 7-16 velocity pressure constants |
 | `concrete` | SNI 2052:2017 | Bar names D10-D36 |

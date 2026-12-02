@@ -15,7 +15,7 @@ standards was available when the pack was written.
 | Table | Standard | What |
 | --- | --- | --- |
 | `zoneCoefficients` | NCh 433 Table 6.2 | A0 = 0.20, 0.30, 0.40 g (zones 1-3) |
-| `locations` | NCh 433 Table 4.1 | 14 towns with their zone; wind speed placeholders (35 m/s) |
+| `locations` | NCh 433 Table 4.1 | 14 towns with their zone; NCh 432-2010 wind speeds |
 | `occupancyCategories` | NCh 433 Table 6.1 | I = 0.6, 1.0, 1.2, 1.2 |
 | `seismic` | NCh 433, DS 61 | Sa = S A0 α / (R*/I), soil types A-E, R* = 1 + T/(0.10 T0 + T/R0), Cmin = A0 S/6g, Cmax by R, drift 0.002 |
 | `combinations` | NCh 3171 | 1.4D, 1.2D + 1.6L, 1.2D + 1.6W + L, 1.2D + 1.4E + L, 0.9D ± 1.6W, 0.9D ± 1.4E |
@@ -38,5 +38,5 @@ rules and sets the DS 60 boundary element trigger of walls. DS 60's compressive 
 
 Not set by this version: the static coefficient of NCh 433 6.2.3 and its Ak distribution, the
 wall-building form of R* (Eq 6-11b), the drift at any point (CM drift + 0.001 h), NCh 1537 live
-loads (the base pack's ASCE 7-22 values), NCh 432 wind (the towns' speeds are placeholders), NCh
+loads (the base pack's ASCE 7-22 values), NCh 432 wind (the towns' speeds are NCh 432-2010's for the base pack's ASCE 7 method), NCh
 427 steel (the base pack's AISC 360-22), soil type F.
