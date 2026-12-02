@@ -174,6 +174,7 @@ scope by decision. The gaps and the first verifications to do are tracked on the
 | Beam-column interaction | ✓ | ✓ | ✓ | – | ✓ | Verified (DT4) | python/src/saengine/verification/cases/steel.py | 8 | Same |
 | Steel seismic systems (moment and braced frames) | ✓ | ✓ | ? | – | ? | Built, untested | python/src/saengine/design/steel/seismic.py, python/src/saengine/design/steel/seismic_braced.py | 8 | AISC seismic design manual-style example |
 | Simple shear and bracing connections | ✓ | ? | add-on | – | ✓ | Verified (block shear by hand, Whitmore) | python/tests/test_design_steel_connections.py; python/src/saengine/design/steel_connections.py | 8 | AISC manual-style example |
+| Tapered and haunched members | ? | ? | ✓ | – | ? | Built, untested (hand-calculation tests: stepped buckling load, piece checks) | python/src/saengine/design/steel/tapered.py, python/src/saengine/library/tapered.py, python/src/saengine/fem/derive.py; python/tests/test_tapered_members.py | 8 | Design-guide tapered portal frame example |
 | Moment end-plate connections | ? | ? | add-on | – | ✓ | Built (tested against hand calculations) | python/src/saengine/design/steel_connections.py (check_end_plate_moment); python/tests/test_end_plate_moment.py | 8 | AISC DG4-style |
 | Base plates | ? | ? | add-on | – | ✓ | Built (tested against hand calculations). Concrete bearing, plate thickness (cantilever method), rod tension and concrete anchorage | python/src/saengine/design/steel_connections.py (check_base_plate), python/src/saengine/design/anchors.py; python/tests/test_base_plate_thickness.py | 8 | AISC DG1-style |
 | Connection FE check (CBFEM) | add-on | add-on | add-on | – | add-on | Built, untested | python/src/saengine/design/connection_fe.py | 8 | Component-method comparison |
@@ -275,12 +276,12 @@ scope by decision. The gaps and the first verifications to do are tracked on the
 
 ### Summary
 
-**Counts (190 rows).**
+**Counts (191 rows).**
 
 | Status | Rows |
 |---|---|
 | Verified | 76 |
-| Built, untested | 95 |
+| Built, untested | 96 |
 | Partial | 13 |
 | Missing | 6 |
 

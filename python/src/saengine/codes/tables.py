@@ -4851,6 +4851,28 @@ class SteelMemberMethods(_Group):
     )
 
 
+class SteelTapered(_Group):
+    """Web-tapered and haunched I-members (:mod:`saengine.design.steel.tapered`): each prismatic
+    piece is checked as a prismatic member with the effective lengths that give it the stepped
+    member's elastic buckling load (the elastic buckling load ratio method)."""
+
+    method: Literal["elasticBucklingRatio"] = Field(
+        default="elasticBucklingRatio",
+        description="elasticBucklingRatio: K L of each piece = π √(E I / Pcr), Pcr of the "
+        "whole stepped member; lateral-torsional buckling of each piece with its own section.",
+    )
+    taperRatioMax: Positive = Field(
+        description="γ = (d1 - d0) / d0 of the taper at most this (larger: flagged)."
+    )
+    taperRatioPerSlenderness: Positive = Field(
+        description="γ also at most this × L / d0 (L the tapered length, d0 the smaller depth)."
+    )
+    clauses: dict[str, str] = Field(
+        default_factory=dict,
+        description="References of the rows: ``method``, ``limits``.",
+    )
+
+
 class SteelTable(TableModel):
     phi: SteelPhi
     slenderness: SteelSlenderness
@@ -4878,6 +4900,9 @@ class SteelTable(TableModel):
     #: B31: None in a pack without the data: torsion, built-up, bar and tension field checks
     #: are not made (the member reports them as not covered by the pack).
     members: SteelMembers | None = None
+    #: Tapered and haunched members; None: they are checked piece by piece with the prismatic
+    #: effective lengths (flagged).
+    tapered: SteelTapered | None = None
 
 
 class StrutAndTie(_Group):

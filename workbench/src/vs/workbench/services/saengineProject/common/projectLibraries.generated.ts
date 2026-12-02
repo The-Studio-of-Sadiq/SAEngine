@@ -1748,6 +1748,19 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 					description: 'Steel beams: an open-web steel joist or joist girder (chords and webs); none: a rolled or built-up beam.',
 					title: 'Steel joist',
 				},
+				taper: {
+					anyOf: [
+						{
+							$ref: '#/$defs/TaperedMember',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Steel I-members: a web-tapered or haunched member (the depth varies along it); none: prismatic.',
+					title: 'Tapered or haunched',
+				},
 				webOpenings: {
 					anyOf: [
 						{
@@ -2892,6 +2905,19 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 					default: null,
 					description: 'Steel I-columns: a bolted cover-plate splice; none: no splice.',
 					title: 'Splice',
+				},
+				taper: {
+					anyOf: [
+						{
+							$ref: '#/$defs/TaperedMember',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Steel I-members: a web-tapered or haunched member (the depth varies along it); none: prismatic.',
+					title: 'Tapered or haunched',
 				},
 				basePlate: {
 					anyOf: [
@@ -9269,6 +9295,49 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 			},
 			required: ['depth', 'flangeWidth', 'webThickness', 'flangeThickness'],
 			title: 'TShapeProfile',
+			type: 'object',
+		},
+		TaperedMember: {
+			additionalProperties: false,
+			description: 'Steel I-members (welded plate girders): a web depth that varies along the member, a\nweb-tapered column or rafter, or haunches at its ends. The flanges and the web thickness\nare the profile\'s; the overall depth varies. Without haunch lengths the depth runs linearly\nfrom ``startDepth`` to ``endDepth``; with them the profile\'s depth holds between the\nhaunches and each haunch runs from its end\'s depth to the profile\'s (an end without a\nhaunch has the profile\'s depth). The analysis takes the member as ``pieces`` prismatic\npieces with the depth at their middles; the design checks every piece.',
+			properties: {
+				startDepth: {
+					description: 'Overall depth at the member\'s start [mm].',
+					exclusiveMinimum: 0,
+					title: 'Start depth',
+					type: 'number',
+				},
+				endDepth: {
+					description: 'Overall depth at the member\'s end [mm].',
+					exclusiveMinimum: 0,
+					title: 'End depth',
+					type: 'number',
+				},
+				haunchStart: {
+					default: 0,
+					description: '[mm]; 0: no haunch (a linear taper when neither end has one).',
+					minimum: 0,
+					title: 'Haunch at the start',
+					type: 'number',
+				},
+				haunchEnd: {
+					default: 0,
+					description: '[mm]; 0: no haunch.',
+					minimum: 0,
+					title: 'Haunch at the end',
+					type: 'number',
+				},
+				pieces: {
+					default: 8,
+					description: 'Prismatic analysis pieces along the member (the tapered part).',
+					maximum: 40,
+					minimum: 2,
+					title: 'Pieces',
+					type: 'integer',
+				},
+			},
+			required: ['startDepth', 'endDepth'],
+			title: 'TaperedMember',
 			type: 'object',
 		},
 		TimberBoltedJoint: {
@@ -22080,9 +22149,49 @@ export const STRUCTURE_SCHEMA: IJSONSchema = {
 					title: 'Rotation',
 					type: 'number',
 				},
+				run: {
+					anyOf: [
+						{
+							$ref: '#/$defs/MemberRun',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'A stretch of a longer member (generated shapes); none: a member of its own.',
+					title: 'Run',
+				},
 			},
 			required: ['id', 'type', 'start', 'end'],
 			title: 'Member',
+			type: 'object',
+		},
+		MemberRun: {
+			additionalProperties: false,
+			description: 'A member that is a stretch of a longer member (a portal frame\'s column or rafter split\nat its girts and purlins): a tapered or haunched type\'s depth follows that whole member.',
+			properties: {
+				offset: {
+					description: 'Distance of this member\'s start along the whole member [mm].',
+					minimum: 0,
+					title: 'Offset',
+					type: 'number',
+				},
+				length: {
+					description: 'Length of the whole member [mm].',
+					exclusiveMinimum: 0,
+					title: 'Length',
+					type: 'number',
+				},
+				reversed: {
+					default: false,
+					description: 'This member points back towards the whole member\'s start.',
+					title: 'Reversed',
+					type: 'boolean',
+				},
+			},
+			required: ['offset', 'length'],
+			title: 'MemberRun',
 			type: 'object',
 		},
 		Opening: {
@@ -23606,6 +23715,19 @@ export const BIM_SCHEMA: IJSONSchema = {
 					title: 'Rotation',
 					type: 'number',
 				},
+				run: {
+					anyOf: [
+						{
+							$ref: '#/$defs/MemberRun',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'A stretch of a longer member (a tapered type\'s depth).',
+					title: 'Run',
+				},
 			},
 			required: ['id', 'type', 'start', 'end'],
 			title: 'MemberElement',
@@ -23701,6 +23823,33 @@ export const BIM_SCHEMA: IJSONSchema = {
 				},
 			},
 			title: 'MemberEndRelease',
+			type: 'object',
+		},
+		MemberRun: {
+			additionalProperties: false,
+			description: 'A member that is a stretch of a longer member (a portal frame\'s column or rafter split\nat its girts and purlins): a tapered or haunched type\'s depth follows that whole member.',
+			properties: {
+				offset: {
+					description: 'Distance of this member\'s start along the whole member [mm].',
+					minimum: 0,
+					title: 'Offset',
+					type: 'number',
+				},
+				length: {
+					description: 'Length of the whole member [mm].',
+					exclusiveMinimum: 0,
+					title: 'Length',
+					type: 'number',
+				},
+				reversed: {
+					default: false,
+					description: 'This member points back towards the whole member\'s start.',
+					title: 'Reversed',
+					type: 'boolean',
+				},
+			},
+			required: ['offset', 'length'],
+			title: 'MemberRun',
 			type: 'object',
 		},
 		MomentMagnifiers: {
@@ -26996,7 +27145,7 @@ export const SHAPE_SCHEMA: IJSONSchema = {
 		},
 		PortalFrame: {
 			additionalProperties: false,
-			description: 'A steel shed of portal frames (a pre-engineered building, PEB): columns and rafters in\nframes across x, repeated along y, tied by purlins on the roof, girts on the walls and\neave struts, with X-bracing in the braced bays of the roof and the side walls.\n\nThe shape\'s origin is the base of the first frame\'s left column; x runs across the\n``width`` (the frames\' plane), y along the ``length``, z up. A gable roof rises from both\neaves to a ridge at mid-width, a mono-slope roof from x = 0 to x = width. ``spans`` > 1\nputs interior columns at equal spacing (a multi-span frame under one roof). Rafters and\ncolumns are split where purlins, girts and braces meet them, so every member joins the\nframes at a node. Bracing uses the bracing type (a tension-only brace type for rods and\nslender angles, Part 4). Frame members are prismatic: tapered and haunched members are a\nplanned feature (``structure.taperedMembers``).',
+			description: 'A steel shed of portal frames (a pre-engineered building, PEB): columns and rafters in\nframes across x, repeated along y, tied by purlins on the roof, girts on the walls and\neave struts, with X-bracing in the braced bays of the roof and the side walls.\n\nThe shape\'s origin is the base of the first frame\'s left column; x runs across the\n``width`` (the frames\' plane), y along the ``length``, z up. A gable roof rises from both\neaves to a ridge at mid-width, a mono-slope roof from x = 0 to x = width. ``spans`` > 1\nputs interior columns at equal spacing (a multi-span frame under one roof). Rafters and\ncolumns are split where purlins, girts and braces meet them, so every member joins the\nframes at a node. Bracing uses the bracing type (a tension-only brace type for rods and\nslender angles, Part 4). A column or rafter type with a taper (a web-tapered or haunched\nI-member) tapers along the whole column (base to roof) and the whole rafter (eave or\ninterior column to the ridge or the next column), though they are split at the girts and\npurlins: each stretch carries its place along the whole member (``run``).',
 			properties: {
 				kind: {
 					const: 'portalFrame',

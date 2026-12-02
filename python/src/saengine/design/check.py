@@ -1074,6 +1074,9 @@ def _design_run(
                 from saengine.design.steel.lengths import LengthOptions
 
                 steel_extra["lengths"] = LengthOptions(slab_on_top=True)
+            run = getattr(element, "run", None)
+            if run is not None:  # a stretch of a longer tapered member
+                steel_extra["run"] = (float(run.offset), float(run.length), bool(run.reversed))
             try:
                 entry, steel_collected = steel_design.design_member(
                     member_id,

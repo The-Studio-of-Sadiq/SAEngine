@@ -885,3 +885,10 @@ design clauses and citations are listed by group, each to check against the prin
 | EC-CF4 | compositeFire.encasedColumn | method `tabulated`: ratings [30, 60, 90, 120, 180, 240] min; minDim [150, 180, 220, 300, 350, 400], minCover [40, 50, 50, 75, 75, 75], minAxis [20, 30, 40, 50, 60, 65] mm | EN 1994-1-2 Table 4.4 | Check (verify every cell against EN 1994-1-2 Table 4.4) |
 | EC-CF5 | compositeFire.slab (insulation) | method `effectiveThickness`: heff = h1 + 0.5 h2 (l1 + l2)/(l1 + l3); ratings [30, 60, 90, 120, 180, 240] min, minThickness [60, 80, 100, 120, 150, 175] mm; lightweightFactor 0.90 | EN 1994-1-2 Sec 4.3.2, Annex D Table D.6, Eq D.4 | Check (lightweight factor 0.90) |
 | EC-CF6 | compositeFire.slab (load-bearing) | unreinforcedMaxHours 0.5 (R30); rib bar temperatures `barTempByRating` at `barAxisMm` [20, 30, 40, 50, 60] mm | EN 1994-1-2 Annex D (bar temperatures approximated; unreinforced R30 SAEngine practice) | Check / Practice |
+
+## Tapered and haunched members (`steel.tapered`)
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| EC-TP1 | steel.tapered.method | `elasticBucklingRatio`: each piece checked by EN 1993-1-1 6.3.1-6.3.3 with the buckling length giving it the stepped member's Ncr | SAEngine practice after AISC Design Guide 25 Sec 5 (EN 1993-1-1 6.3.4 general method not used) | Practice |
+| EC-TP2 | steel.tapered.taperRatioMax, taperRatioPerSlenderness | γ at most 6.0 and 0.268 L / d0 | SAEngine practice after AISC LRFD 1999 Appendix F3.1 | Practice |

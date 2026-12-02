@@ -303,3 +303,13 @@ plates: every value below is SAEngine practice.
 | TS5 | timber.screws.groupDensity | A 750, B 600, C 450 kg/m³ (members without a species) | SAEngine practice (low ends of the groups' typical densities) | Practice |
 | TS6 | timber.screws end, spacing, edge, rows | end 15 D (tension) / 10 D (compression), along the grain 10 D, edge 5 D, rows 5 D | SAEngine practice after the code's nail spacing (Table 6.11.14) | Practice |
 | TS7 | the screws' Z used as the permissible load, times K2 | the yield limit value Z (ASD reference value) as the permissible lateral load | SAEngine practice | Practice |
+
+## Tapered and haunched members (`steel.tapered`)
+
+BNBC 2020 Part 6 Chapter 10 designs prismatic members only: every value below is SAEngine
+practice.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| TP1 | steel.tapered.method | `elasticBucklingRatio`: each prismatic piece checked by Chapter 10 with K L = K L0 √(I / Ieq), Ieq = Pcr L² / (π² E) of the stepped member (Pcr by an eigenvalue analysis, pinned ends); lateral-torsional buckling of each piece with its own section over the unbraced length | AISC Design Guide 25 (2nd ed., 2021) Sec 5 (elastic buckling load ratio γe) | Practice |
+| TP2 | steel.tapered.taperRatioMax, taperRatioPerSlenderness | γ = (d1 - d0) / d0 at most 6.0 and at most 0.268 L / d0 | AISC LRFD 1999 Appendix F3.1 (the former US tapered member clauses) | Check |

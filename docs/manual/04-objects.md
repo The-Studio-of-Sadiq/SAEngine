@@ -26,8 +26,8 @@ hold the type-level calculators.
 
 | Kind | Main fields | New-type default |
 | --- | --- | --- |
-| Beam | Material, profile, reinforcement, seismic role, Ω0 combinations; steel beams: fin-plate, shear end-plate, flange-plate, end-plate moment, or HSS moment connection | B, 250×450, C24.1 |
-| Column | Material, profile, reinforcement, seismic role | C, 400×400 |
+| Beam | Material, profile, reinforcement, seismic role, Ω0 combinations; steel beams: fin-plate, shear end-plate, flange-plate, end-plate moment, or HSS moment connection; steel I-beams: tapered or haunched (start and end depth, haunch lengths, analysis pieces) | B, 250×450, C24.1 |
+| Column | Material, profile, reinforcement, seismic role; steel I-columns: tapered or haunched | C, 400×400 |
 | Brace | Material, profile, gusset connection | BR, L75×75×6, A36 |
 | Slab | Thickness, system (one-way, two-way, flat), planar reinforcement, punching reinforcement | S, 150 mm two-way |
 | Wall | Thickness, structural or not, reinforcement (incl. boundary elements), braced, restrained ends, basement | W, 200 mm |

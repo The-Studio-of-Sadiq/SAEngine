@@ -1818,6 +1818,9 @@ class SteelOptions:
     #: Composite member fire resistance ratings by member kind and concrete aggregate type.
     composite_fire: Any = None
     fire_aggregate: str = "siliceous"
+    #: A tapered member that is a stretch of a longer member: (offset of its start, the whole
+    #: length [mm], reversed) (saengine.design.steel.tapered); None: a member of its own.
+    run: Any = None
 
     @classmethod
     def of(cls, value: SteelOptions | dict[str, Any] | None) -> SteelOptions:
@@ -2541,6 +2544,32 @@ def _mass_per_metre(profile: Any, material: Any) -> float:
 # ─────────────────────────────── serviceability: deflection (B9) ───────────────────────────────
 
 
+def _taper_notes(summary: dict[str, Any]) -> list[str]:
+    """The plate schedule of a tapered member's pieces, as section notes."""
+    pieces = summary["pieces"]
+    first = (
+        f"tapered member ({summary['method']}): {len(pieces)} prismatic pieces, stepped member "
+        f"Pcr,x = {summary['pcr']['x']:g} kN, Pcr,y = {summary['pcr']['y']:g} kN"
+    )
+    lines = [first]
+    lines += [
+        f"plates {p['from']:.0f}-{p['to']:.0f} mm: depth {p['depth']:.0f}, web {p['web']}, "
+        f"flanges {p['flanges']}"
+        for p in pieces
+    ]
+    return lines
+
+
+def _tapered_mass(summary: dict[str, Any], material: Any) -> float:
+    """Mean mass per metre [kg/m] of a tapered member's pieces (by length)."""
+    pieces = summary["pieces"]
+    total = sum(p["to"] - p["from"] for p in pieces)
+    if total <= 0:
+        return 0.0
+    area = sum(p["area"] * (p["to"] - p["from"]) for p in pieces) / total
+    return round(area * 1e-6 * _density(material), 3)
+
+
 def _relative_deflection(
     s: np.ndarray, axis: np.ndarray, moved: np.ndarray, free_end: str
 ) -> float:
@@ -2890,7 +2919,18 @@ def _design_steel_member(
             options.lengths
         )
     stations = member_stations(pieces, combinations, turned)
-    checks = check_member(shape, steel, stations, lengths, kind, options)
+    from saengine.library.tapered import taper_of
+
+    taper = taper_of(object_type)
+    taper_summary: dict[str, Any] | None = None
+    if taper is not None:  # each prismatic piece of a tapered or haunched member
+        from saengine.design.steel.tapered import check_tapered_member
+
+        checks, taper_summary = check_tapered_member(
+            object_type.profile, taper, steel, stations, lengths, kind, options
+        )
+    else:
+        checks = check_member(shape, steel, stations, lengths, kind, options)
     if kind == "brace" and not ls:
         slender = brace_slenderness_check(shape, lengths)
         if slender is not None:
@@ -2937,16 +2977,28 @@ def _design_steel_member(
         "ok": all(c["ok"] for c in strength),
         "section": {
             "family": shape.family,
-            "label": shape.label,
+            "label": shape.label
+            + (
+                f", tapered {taper_summary['pieces'][0]['depth']:.0f}-"
+                f"{taper_summary['pieces'][-1]['depth']:.0f} mm deep"
+                if taper_summary
+                else ""
+            ),
             "area": round(shape.area, 1),
             "class": section_class,
             "elements": described,
-            "massPerMetre": _mass_per_metre(object_type.profile, material),
+            "massPerMetre": (
+                _mass_per_metre(object_type.profile, material)
+                if taper_summary is None
+                else _tapered_mass(taper_summary, material)
+            ),
+            **({"taper": taper_summary} if taper_summary is not None else {}),
             "notes": [
                 *shape.notes,
                 *steel.notes,
                 *(bracing_forces.note_of(b) for b in bracing),
                 *extra,
+                *(_taper_notes(taper_summary) if taper_summary else []),
             ],
         },
         "lengths": slenderness_note(lengths),

@@ -1880,6 +1880,34 @@ class SteelJoist(_Model):
     )
 
 
+class TaperedMember(_Model):
+    """Steel I-members (welded plate girders): a web depth that varies along the member, a
+    web-tapered column or rafter, or haunches at its ends. The flanges and the web thickness
+    are the profile's; the overall depth varies. Without haunch lengths the depth runs linearly
+    from ``startDepth`` to ``endDepth``; with them the profile's depth holds between the
+    haunches and each haunch runs from its end's depth to the profile's (an end without a
+    haunch has the profile's depth). The analysis takes the member as ``pieces`` prismatic
+    pieces with the depth at their middles; the design checks every piece."""
+
+    startDepth: Length = Field(description="Overall depth at the member's start [mm].")
+    endDepth: Length = Field(description="Overall depth at the member's end [mm].")
+    haunchStart: float = Field(
+        default=0,
+        ge=0,
+        title="Haunch at the start",
+        description="[mm]; 0: no haunch (a linear taper when neither end has one).",
+    )
+    haunchEnd: float = Field(
+        default=0, ge=0, title="Haunch at the end", description="[mm]; 0: no haunch."
+    )
+    pieces: int = Field(
+        default=8,
+        ge=2,
+        le=40,
+        description="Prismatic analysis pieces along the member (the tapered part).",
+    )
+
+
 class BeamWebOpenings(_Model):
     """Alpha 9 L7: a castellated (hexagonal openings) or cellular (circular openings) beam
     (saengine.design.steel.web_openings, the code pack's webOpenings table). The type's I
@@ -2524,6 +2552,12 @@ class Beam(_ObjectBase):
         description="Steel beams: an open-web steel joist or joist girder (chords and webs); "
         "none: a rolled or built-up beam.",
     )
+    taper: TaperedMember | None = Field(
+        default=None,
+        title="Tapered or haunched",
+        description="Steel I-members: a web-tapered or haunched member (the depth varies along "
+        "it); none: prismatic.",
+    )
     webOpenings: BeamWebOpenings | None = Field(  # alpha 9 L7
         default=None,
         title="Web openings",
@@ -2570,6 +2604,12 @@ class Column(_ObjectBase):
     splice: SteelSplice | None = Field(
         default=None,
         description="Steel I-columns: a bolted cover-plate splice; none: no splice.",
+    )
+    taper: TaperedMember | None = Field(
+        default=None,
+        title="Tapered or haunched",
+        description="Steel I-members: a web-tapered or haunched member (the depth varies along "
+        "it); none: prismatic.",
     )
     basePlate: ColumnBasePlate | None = Field(
         default=None,

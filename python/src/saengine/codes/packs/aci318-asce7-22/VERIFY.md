@@ -1095,3 +1095,10 @@ cover them, the report lists them).
 | TS3 | reference.dowels.screwFyb | root diameter up to 2.6 mm: 100 000 psi; 3.3 mm: 90 000; 4.0 mm: 80 000; above: 70 000 | NDS 2018 Table 12L footnotes (by screw gauge, here by root diameter) | Check |
 | TS4 | reference.dowels.screwRootShare | root diameter 0.72 D when not given | NDS 2018 Appendix L Table L3 (Dr / D of common gauges) | Check |
 | TS5 | reference.dowels.screwMinPenetration | p at least 6 D | NDS 2018 Sec 12.1.5.6 | Check |
+
+## Tapered and haunched members (`steel.tapered`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| TP1 | steel.tapered.method | `elasticBucklingRatio`: each prismatic piece checked by Chapters E, F and H with K L = K L0 √(I / Ieq), Ieq = Pcr L² / (π² E) of the stepped member (eigenvalue analysis, pinned ends); LTB of each piece with its own section | AISC Design Guide 25 (2nd ed., 2021) Sec 5 | Check (the guide also gives γe for lateral-torsional buckling; here LTB uses each piece's own section) |
+| TP2 | steel.tapered.taperRatioMax, taperRatioPerSlenderness | γ at most 6.0 and 0.268 L / d0 | AISC LRFD 1999 Appendix F3.1 (not in AISC 360-22: SAEngine practice) | Practice |
