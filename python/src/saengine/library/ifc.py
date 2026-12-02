@@ -718,8 +718,11 @@ def export_ifc(
             "the architecture: shown once the building model is built (Build from Floor Plan)"
         )
     elif architecture is not None:
+        from saengine.library.architecture import with_building_walls
         from saengine.library.architecture_ifc import export_architecture
 
+        if not architecture._boundingWalls:
+            with_building_walls(architecture, building, objects)
         arch_ids: dict[str, str] = {}
         elevations = {s.id: s.elevation for s in building.stories}
         export_architecture(w, architecture, elevations, storey_ids, storey_at, arch_ids, skipped)

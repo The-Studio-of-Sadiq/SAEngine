@@ -10,6 +10,7 @@ import { storiesOf } from '../../../services/saengineProject/common/floorPlanMem
 import { DEFAULT_ARCHITECTURE } from '../../../services/saengineProject/common/projectLibraries.generated.js';
 import { distanceToSegment, insidePolygon } from './floorPlanDrawing.js';
 import { ISnapSegment, snapSegments } from './floorPlanSnap.js';
+import { resolvePoint } from './floorPlanEdits.js';
 import {
 	drawComponents,
 	drawInPlaceElements,
@@ -563,6 +564,37 @@ export function elevationsOf(layout: unknown): Map<string, number> {
 	return new Map(storiesOf(layout).map(s => [s.id, s.elevation]));
 }
 
+/** A wall of the floor plan (brick partitions, RC walls): it bounds rooms as the architecture's walls do (as the backend's `with_floor_plan_walls`). */
+export interface IBoundingWall {
+	readonly id: string;
+	readonly start: CadPoint;
+	readonly end: CadPoint;
+	readonly thickness: number;
+	readonly bottom: number;
+	readonly top: number;
+}
+
+/** The floor plan's walls placed on its grid, at their object types' thicknesses (`objects`: 04 Objects). */
+export function boundingWalls(layout: unknown, objects: unknown): IBoundingWall[] {
+	const levels = elevationsOf(layout);
+	const thickness = new Map<string, number>();
+	for (const o of isObject(objects) && Array.isArray(objects.objects) ? objects.objects : []) {
+		if (isObject(o) && o.kind === 'wall' && typeof o.thickness === 'number') {
+			thickness.set(String(o.id), o.thickness);
+		}
+	}
+	const walls = isObject(layout) && Array.isArray(layout.walls) ? layout.walls.filter(isObject) : [];
+	return walls.flatMap(w => {
+		const start = resolvePoint(layout, w.start);
+		const end = resolvePoint(layout, w.end);
+		const bottom = levels.get(String(w.base));
+		const top = levels.get(String(w.top));
+		return start && end && bottom !== undefined && top !== undefined
+			? [{ id: String(w.id), start, end, thickness: thickness.get(String(w.type)) ?? 0, bottom, top }]
+			: [];
+	});
+}
+
 /** The walls standing on `story` or rising through it, with their types and centre lines. */
 export function wallsOnStory(arch: IArchitecture, story: string, elevations: ReadonlyMap<string, number>): { readonly wall: IArchWall; readonly type: IWallType | undefined; readonly centre: CadPoint[]; readonly thickness: number }[] {
 	const level = elevations.get(story);
@@ -630,9 +662,13 @@ interface IEdge { readonly a: number; readonly b: number; readonly half: number 
  * face still close) and the separators are split where they cross, dangling pieces dropped, and
  * the smallest face holding the point is the room. Undefined when the point is not enclosed.
  */
-export function findRoom(arch: IArchitecture, story: string, point: CadPoint, elevations: ReadonlyMap<string, number>): IRoomOutline | undefined {
-	// Curtain walls bound rooms as walls do (as `room_boundary`).
-	const walls = [...wallsOnStory(arch, story, elevations), ...curtainWallsOnStory(arch, story, elevations)];
+export function findRoom(arch: IArchitecture, story: string, point: CadPoint, elevations: ReadonlyMap<string, number>, bounds: readonly IBoundingWall[] = []): IRoomOutline | undefined {
+	// Curtain walls bound rooms as walls do (as `room_boundary`), and so do the floor plan's walls.
+	const level = elevations.get(story);
+	const planWalls = level === undefined ? [] : bounds
+		.filter(w => w.bottom - 1e-6 <= level && level < w.top - 1e-6)
+		.map(w => ({ centre: [w.start, w.end], thickness: w.thickness }));
+	const walls = [...wallsOnStory(arch, story, elevations), ...curtainWallsOnStory(arch, story, elevations), ...planWalls];
 	const reach = Math.max(JOIN_REACH, ...walls.map(w => w.thickness / 2 + JOIN_REACH));
 	const lines: { readonly start: CadPoint; readonly end: CadPoint; readonly half: number }[] = [];
 	for (const { centre, thickness } of walls) {
@@ -885,7 +921,7 @@ const SWING_STEPS = 12;
 const DASH_SCALE = 60;
 
 /** The architecture of `story` drawn for the plan: walls cut at their openings, doors with their swings, windows, rooms with their names and areas. */
-export function architectureDrawing(arch: IArchitecture, story: string, elevations: ReadonlyMap<string, number>): IArchDrawing {
+export function architectureDrawing(arch: IArchitecture, story: string, elevations: ReadonlyMap<string, number>, bounds: readonly IBoundingWall[] = []): IArchDrawing {
 	const entities: CadEntitySpec[] = [];
 	const shapes: IArchShape[] = [];
 	const problems: string[] = [];
@@ -950,7 +986,7 @@ export function architectureDrawing(arch: IArchitecture, story: string, elevatio
 		if (room.story !== story) {
 			continue;
 		}
-		const outline = findRoom(arch, story, room.point, elevations);
+		const outline = findRoom(arch, story, room.point, elevations, bounds);
 		const [x, y] = room.point;
 		const title = room.number ? `${room.number} ${room.name}` : room.name;
 		entities.push({ kind: 'text', layer: ARCH_LAYERS.roomLabels, position: [x, y + ROOM_TEXT * 0.8], height: ROOM_TEXT, text: title });
@@ -1376,8 +1412,8 @@ export function addOpening(arch: IArchitecture, kind: 'doors' | 'windows', type:
 }
 
 /** A room around `point` on `story`; an error when the point is not enclosed or already in a room. */
-export function addRoom(arch: IArchitecture, story: string, point: CadPoint, elevations: ReadonlyMap<string, number>, name?: string): ArchEdit {
-	const outline = findRoom(arch, story, point, elevations);
+export function addRoom(arch: IArchitecture, story: string, point: CadPoint, elevations: ReadonlyMap<string, number>, name?: string, bounds: readonly IBoundingWall[] = []): ArchEdit {
+	const outline = findRoom(arch, story, point, elevations, bounds);
 	if (!outline) {
 		return { ok: false, error: localize('arch.notEnclosed', "That point is not enclosed by walls or room separators: close the walls, or draw a room separator.") };
 	}

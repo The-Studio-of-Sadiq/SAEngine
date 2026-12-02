@@ -110,6 +110,11 @@ class PlanWall:
     thickness: float
     bottom: float
     top: float
+    material: str = ""  # its object type's material id (hatches it on the architecture sheets)
+    structural: bool = True
+    #: The building model's openings in it: (offset of the centre from the start, width,
+    #: height, sill) [mm].
+    openings: list[tuple[float, float, float, float]] = field(default_factory=list)
 
 
 @dataclass
