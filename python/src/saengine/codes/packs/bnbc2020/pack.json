@@ -8,6 +8,7 @@
   "verified": "2026-11-09",
   "extends": null,
   "covers": [
+    "fireSafety",
     "locations",
     "zoneCoefficients",
     "occupancyCategories",
@@ -86,6 +87,9 @@
     }
   ],
   "clauses": {
+    "fireSafety": [
+      "BNBC 2020 Part 3 Chapters 1-2 and Part 4 Chapter 3: classification, construction, means of escape and fire-fighting access"
+    ],
     "fabrication": [
       "BNBC 2020 gives no shop drawing conventions: AWS A2.4 weld symbols (Part 6 Chapter 10 is AISC 360-05 based) and SAEngine practice drilling allowances for the shop drawings and NC files"
     ],

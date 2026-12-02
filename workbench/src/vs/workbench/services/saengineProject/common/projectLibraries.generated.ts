@@ -38014,8 +38014,83 @@ export const MEP_SCHEMA: IJSONSchema = {
 					title: 'Alarm devices',
 					type: 'array',
 				},
+				lifeSafety: {
+					$ref: '#/$defs/FireLifeSafety',
+					description: 'Means of escape, fire-fighting access and the fire resistance provided (the life-safety checks of the fire chapter).',
+					title: 'Life safety',
+				},
 			},
 			title: 'Fire',
+			type: 'object',
+		},
+		FireAccess: {
+			additionalProperties: false,
+			description: 'Fire-fighting access to the building.',
+			properties: {
+				roadWidth: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Clear width [m].',
+					title: 'Access road width',
+				},
+				clearance: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Clear height over the road [m].',
+					title: 'Headroom',
+				},
+				deadEndRoad: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Length of a dead-end access road [m]; empty or 0: none.',
+					title: 'Dead-end road',
+				},
+				turningArea: {
+					default: false,
+					description: 'The dead end has a turning area.',
+					title: 'Turning area',
+					type: 'boolean',
+				},
+				hydrantDistance: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Distance from the nearest hydrant to the building [m].',
+					title: 'Hydrant distance',
+				},
+			},
+			title: 'FireAccess',
 			type: 'object',
 		},
 		FireAlarmDevice: {
@@ -38249,6 +38324,161 @@ export const MEP_SCHEMA: IJSONSchema = {
 				},
 			},
 			title: 'FireBuilding',
+			type: 'object',
+		},
+		FireEgress: {
+			additionalProperties: false,
+			description: 'A storey\'s means of escape as built, for the life-safety checks of the fire chapter.',
+			properties: {
+				story: {
+					description: 'Building-model story.',
+					maxLength: 64,
+					minLength: 1,
+					pattern: '^[A-Za-z0-9._-]+$',
+					title: 'Story',
+					type: 'string',
+				},
+				occupants: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'integer',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Actual occupant load of the storey; the larger of it and the floor area by the code pack\'s factor governs. Empty: by the factor.',
+					title: 'Occupants',
+				},
+				exits: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'integer',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Exits from the storey (exit stairs, exit doors to the outside); empty: the stairs of the building model that serve it.',
+					title: 'Exits',
+				},
+				travel: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Longest travel distance to an exit [m]; empty: not checked.',
+					title: 'Travel',
+				},
+				deadEnd: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Longest dead-end corridor [m].',
+					title: 'Dead end',
+				},
+				separation: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Distance between the two most remote exits [m].',
+					title: 'Separation',
+				},
+				diagonal: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Largest diagonal of the floor area served [m]; empty: of the storey\'s slabs.',
+					title: 'Diagonal',
+				},
+				stairWidths: {
+					description: 'Clear widths of the exit stairs [mm]; empty: the flight widths of the stairs of the building model that serve the storey.',
+					items: {
+						description: '[mm]',
+						exclusiveMinimum: 0,
+						type: 'number',
+					},
+					title: 'Stair widths',
+					type: 'array',
+				},
+				exitDoors: {
+					description: 'Exit doors of 05 Floor Plan (their door types\' clear widths).',
+					items: {
+						maxLength: 64,
+						minLength: 1,
+						pattern: '^[A-Za-z0-9._-]+$',
+						type: 'string',
+					},
+					title: 'Exit doors',
+					type: 'array',
+				},
+				doorWidths: {
+					description: 'Clear widths of exit doors not drawn in 05 Floor Plan [mm].',
+					items: {
+						description: '[mm]',
+						exclusiveMinimum: 0,
+						type: 'number',
+					},
+					title: 'Door widths',
+					type: 'array',
+				},
+			},
+			required: ['story'],
+			title: 'FireEgress',
+			type: 'object',
+		},
+		FireLifeSafety: {
+			additionalProperties: false,
+			description: 'What the life-safety checks read besides the stories\' use: the means of escape of each\nstorey, the fire-fighting access and the fire resistance provided.',
+			properties: {
+				egress: {
+					items: {
+						$ref: '#/$defs/FireEgress',
+					},
+					title: 'Egress',
+					type: 'array',
+				},
+				access: {
+					$ref: '#/$defs/FireAccess',
+					title: 'Access',
+				},
+				provided: {
+					$ref: '#/$defs/FireRatingsProvided',
+					title: 'Provided',
+				},
+			},
+			title: 'FireLifeSafety',
 			type: 'object',
 		},
 		FireMain: {
@@ -38525,6 +38755,112 @@ export const MEP_SCHEMA: IJSONSchema = {
 			},
 			required: ['story', 'outline'],
 			title: 'FirePumpRoom',
+			type: 'object',
+		},
+		FireRatingsProvided: {
+			additionalProperties: false,
+			description: 'Fire resistance provided [h]; empty: of the members\' least sizes where the code pack gives\nthem (columns, floors, walls), else not checked.',
+			properties: {
+				columns: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: '[h]',
+					title: 'Columns',
+				},
+				beams: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: '[h]',
+					title: 'Beams',
+				},
+				floors: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: '[h]',
+					title: 'Floors',
+				},
+				roof: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: '[h]',
+					title: 'Roof',
+				},
+				walls: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Bearing walls [h].',
+					title: 'Walls',
+				},
+				exitEnclosures: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Exit stair enclosures [h].',
+					title: 'Exit enclosures',
+				},
+				shafts: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Shaft enclosures [h].',
+					title: 'Shafts',
+				},
+			},
+			title: 'FireRatingsProvided',
 			type: 'object',
 		},
 		FireRiser: {
