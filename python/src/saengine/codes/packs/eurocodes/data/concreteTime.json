@@ -69,5 +69,26 @@
   },
   "prestress": {
     "source": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)"
+  },
+  "shoring": {
+    "$replace": true,
+    "live": {
+      "shareOfSlab": 0.1,
+      "min": 0.75,
+      "max": 1.5,
+      "source": "EN 1991-1-6 Sec 4.11.2 and Table 4.2: in the working area 10 % of the self-weight of the concrete, at least 0.75 and at most 1.5 kN/m²"
+    },
+    "formwork": 0.5,
+    "combinations": [
+      {
+        "name": "1.35G + 1.5Q",
+        "dead": 1.35,
+        "live": 1.5
+      }
+    ],
+    "flexureBlock": 0.652174,
+    "shearExponent": 0.333333,
+    "source": "EN 1991-1-6 Sec 4.11 (actions during execution: construction loads); EN 1990 Eq 6.10 and Table A1.2(B) (1.35G + 1.5Q); EN 13670 Sec 5.6 (forms removed when the concrete has the strength for the loads)",
+    "note": "The loads are shared between the floors joined by props as their stiffness (the simplified method of Grundy and Kabaila, 1963): SAEngine practice, the Eurocodes give no method. Formwork 0.5 kN/m² when not known: SAEngine practice. flexureBlock k = 0.5 × 1.5 / 1.15 from the 0.8x stress block with γc = 1.5, γs = 1.15 (EN 1992-1-1 Sec 3.1.7(3), Table 2.1N); shearExponent 1/3 from VRd,c in fck^(1/3) (Eq 6.2.a, 6.47)."
   }
 }

@@ -1302,9 +1302,10 @@ class Pushover(_Model):
     fibreWalls: bool = Field(
         default=True,
         title="Fibre walls",
-        description="Reinforced concrete walls without openings become fibre wall elements "
-        "that crack and yield (one per storey, tied to the floors by rigid arms); off: walls "
-        "stay elastic shells.",
+        description="Reinforced concrete walls become fibre wall elements that crack and yield "
+        "(one per storey, tied to the floors by rigid arms); walls with openings become fibre "
+        "piers between the openings and fibre coupling beams over them; off: walls stay "
+        "elastic shells.",
     )
     targetDrift: float = Field(
         default=2.0,
@@ -1323,8 +1324,8 @@ class NonlinearHistory(_Model):
     fibreWalls: bool = Field(
         default=True,
         title="Fibre walls",
-        description="Reinforced concrete walls without openings become fibre wall elements "
-        "(as in the pushover); off: walls stay elastic shells.",
+        description="Reinforced concrete walls become fibre wall elements, walls with openings "
+        "fibre piers and coupling beams (as in the pushover); off: walls stay elastic shells.",
     )
     damping: float | None = Field(
         default=None,
@@ -2578,13 +2579,14 @@ class Analysis(_Model):
         "records.",
         json_schema_extra=_labels(["By the code pack", "Amplitude scaling", "Spectral matching"]),
     )
-    timeHistoryMatching: Literal["pack", "frequencyDomain"] = Field(
+    timeHistoryMatching: Literal["pack", "frequencyDomain", "timeDomainWavelets"] = Field(
         default="pack",
         title="Time history: matching method",
-        description="The spectral matching method: the code pack's, or matching in the "
-        "frequency domain (the Fourier amplitudes adjusted by the ratio of the target to the "
-        "record's spectrum, with a baseline correction).",
-        json_schema_extra=_labels(["By the code pack", "Frequency domain"]),
+        description="The spectral matching method: the code pack's, matching in the frequency "
+        "domain (the Fourier amplitudes adjusted by the ratio of the target to the record's "
+        "spectrum, with a baseline correction), or in the time domain (wavelets added where "
+        "the oscillators peak; the code pack's wavelets).",
+        json_schema_extra=_labels(["By the code pack", "Frequency domain", "Time-domain wavelets"]),
     )
     seismicOrthogonal: Literal["auto", "always", "never"] = Field(
         default="auto",

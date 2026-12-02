@@ -609,6 +609,10 @@ checked before the pack is used for an assessment.
 | H20 | Steel beams, flexure (× θy): compact a 9 b 11 c 0.6, IO 1 LS 9 CP 11; noncompact a 4 b 6 c 0.2, IO 0.25 LS 3 CP 4 | Table 9-7.1 | LS/CP of the one-row 41-17 table as recalled (41-13 primary: LS 6, CP 8) | UNSURE |
 | H21 | Steel columns, P/PCL < 0.2: as beams; 0.2-0.5 compact: a 11(1 − 5/3 P/PCL), b 17(1 − 5/3 P/PCL), c 0.2, IO 0.25, LS 14(…), CP 17(…); noncompact a 1 b 1.5 c 0.2, IO 0.25 LS 1.2 CP 1.2; > 0.5: force-controlled | Table 9-7.1 | 41-17 replaced these by equations (Eqs 9-?); the older form is entered | UNSURE |
 | H22 | Braces (× ΔT or Δc): tension a 11 b 14 c 0.8, IO 0.25 LS 7 CP 9; compression (W, I, 2L, 2C in plane) a 0.5 b 10 c 0.3, IO 0.25 LS 5 CP 7 | Table 9-7.1 | Primary-member values of the older edition | UNSURE |
+| H23 | Coupling beams, conventional bars, conforming transverse: v ≤ 3: a 0.025 b 0.050 c 0.75, IO 0.010 LS 0.025 CP 0.050; v ≥ 6: 0.020 0.040 0.50, 0.005 0.020 0.040 | Table 10-19 (ii) | The 41-13 values as recalled; 41-17 revisions not entered | Check |
+| H24 | Coupling beams, conventional bars, nonconforming: v ≤ 3: 0.020 0.035 0.50, IO 0.006 LS 0.020 CP 0.035; v ≥ 6: 0.010 0.025 0.25, 0.005 0.010 0.025 | Table 10-19 (ii) | As H23 | Check |
+| H25 | Coupling beams, diagonal bars: a 0.030 b 0.050 c 0.80, IO 0.006 LS 0.030 CP 0.050 | Table 10-19 (ii) | The research draft gave LS 0.018 CP 0.030 (the primary-member values of ASCE 41-06) | Check |
+| H26 | Coupling beams checked by their whole chord rotation against H23-H25 (a, b are plastic rotations); v = V/(bw d √f'c); conforming by H2 with the diagonal bars' hoops, else the wall's vertical web bars | Table 10-19 notes | SAEngine practice: the safe side | Practice |
 
 ## Not covered in this version (fall back or absent)
 
@@ -634,7 +638,8 @@ checked before the pack is used for an assessment.
   history (Ch 16), ice (Ch 10): BNBC's tables or not covered.
 - ASCE 41 (pushover, P3): the strength degradation limit μmax (Eq 7-32), the expected
   strength factors, beams with inadequate development or embedment (Table 10-7 iii, iv),
-  columns controlled by inadequate splices, coupling beams, the knowledge factor and the
+  columns controlled by inadequate splices, coupling beams controlled by shear (Table 10-20),
+  the knowledge factor and the
   linear procedures are not covered.
 - The ground loads worksheet of the report covers zone-factor packs only.
 
@@ -1144,3 +1149,45 @@ cover them, the report lists them).
 | L9U-I2 | latticeTowers.ice.thicknessFactor, heightRef, heightExponent, heightCap | tiz = 2.0 ti Kiz, Kiz = (z / 10.06 m)^0.10 at most 1.4; the importance factor Ii and the topographic Kzt^0.35 are taken as 1.0 (the engineer enters ti accordingly) | TIA-222-H 2.6.10 | Check |
 | L9U-I3 | latticeTowers.ice.combinations | 1.2D + 1.0Di + 1.0Wi | TIA-222-H 2.3.2 | Check |
 | L9U-I4 | (input) | ti and the concurrent wind speed Vi from the ice maps are the engineer's | TIA-222-H Annex B | Practice |
+
+## Construction loads and shoring (`concreteTime.shoring`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| SH1 | concreteTime.shoring.live.value | 2.4 kPa (50 psf) on the floor cast | ACI 347R-14 Sec 4.2.2 (75 psf with motorized carts, not entered) | Check (section number) |
+| SH2 | concreteTime.shoring.formwork | 0.5 kPa (10 psf) | ACI 347.2R-17 (usual value when not known) | Practice |
+| SH3 | concreteTime.shoring.combinations | 1.4D; 1.2D + 1.6C | ASCE 37-14 Sec 2.2.1 | Check |
+| SH4 | concreteTime.shoring.flexureBlock | k = 1 / 1.7 | SAEngine practice from ACI 318-19 Sec 22.2.2.4.1 | Practice |
+| SH5 | concreteTime.shoring.shearExponent | 0.5 | SAEngine practice from ACI 318-19 Sec 22.5.5.1, 22.6.5.2 | Practice |
+| SH6 | concreteTime.shoring source | ACI 318-19 Sec 26.11.2.1; ACI 347.2R-17 (Grundy and Kabaila) | ACI 318-19, ACI 347.2R-17 | Check (section number) |
+
+## Existing masonry buildings (`existing.masonry`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EM1 | existing.masonry.strengths.rocking | Vr = 0.9 α PE L / heff | ASCE/SEI 41-17 Sec 11.3.2.2 (rocking) | Check (equation number) |
+| EM2 | existing.masonry.strengths.sliding* | vme = 0.75 (0.75 vt + P / An) / 1.5 | ASCE/SEI 41-17 Sec 11.3.2.2 (bed-joint sliding from in-place shear tests) | Check (equation number) |
+| EM3 | existing.masonry.strengths.toeCrushing | Vtc = α PL (L / heff) (1 - fa / 0.7 f'm) | ASCE/SEI 41-17 Sec 11.3.2.3 | Check (equation number) |
+| EM4 | existing.masonry.strengths.diagonalBeta | β = 0.67 ≤ L / heff ≤ 1.0 | ASCE/SEI 41-17 Sec 11.3.2.3 (diagonal tension) | Check |
+| EM5 | existing.masonry.strengths.lowerBound | 1 / 1.3 | ASCE/SEI 41-17 Table 11-1 (expected over lower-bound masonry strength) | Check |
+| EM6 | existing.masonry.drift | rocking IO 0.1 %, LS 0.3 % heff / L, CP 0.4 % heff / L; sliding IO 0.1 %, LS 0.3 %, CP 0.4 % | ASCE/SEI 41-17 Table 11-4 (in-plane URM, nonlinear procedures) | Check (table values from memory) |
+| EM7 | existing.masonry.outOfPlane | h/t: S1 ≤ 0.24 g 20 / 20 / 14 / 20; ≤ 0.37 g 16 / 18 / 14 / 16; above 13 / 15 / 9 / 13 (one-storey / first / top / other) | ASCE/SEI 41-17 Table 11-5 | Check (table values from memory) |
+| EM8 | existing.masonry.confined | none | ASCE 41-17 has no confined masonry | Sure |
+| EM9 | m-factors of URM piers | not applied (m = 1) | SAEngine practice, on the safe side | Practice |
+
+## Record search and wavelet matching (`seismic.timeHistory.search`, `matching.wavelets`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| RS1 | seismic.timeHistory.search.scaleMin, scaleMax | 0.25 to 4 | SAEngine practice (ASCE 7-22 Sec 16.2.2 sets no bounds) | Practice |
+| RS2 | seismic.timeHistory.search.perEvent | 2 records per earthquake | SAEngine practice | Practice |
+| RS3 | seismic.timeHistory.matching.wavelets.durationFactor, durationExponent | γ = 1.178 f^-0.93 s | Al Atik and Abrahamson (2010), Earthquake Spectra 26(3) | Check |
+| RS4 | seismic.timeHistory.matching.wavelets.relaxation, regularisation | 0.7, 0.1 | SAEngine practice (tuned on synthetic records) | Practice |
+
+## Membrane cutting patterns (`membranes.cutting`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| MC1 | membranes.cutting.compensationWarp, compensationFill | 1 % warp, 1.5 % fill | SAEngine practice (typical PVC-coated polyester; the fabric's biaxial test governs) | Practice |
+| MC2 | membranes.cutting.distortionLimit | 1 % | SAEngine practice after the TensiNet guide Ch 6 | Check |
+| MC3 | membranes.cutting.seamWidth | 50 mm | SAEngine practice (welded seam width of the usual fabrics) | Practice |

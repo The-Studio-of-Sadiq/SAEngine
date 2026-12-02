@@ -1038,6 +1038,12 @@
   },
   "timeHistory": {
     "method": "periodRange",
+    "search": {
+      "scaleMin": 0.25,
+      "scaleMax": 4.0,
+      "perEvent": 2,
+      "note": "Picking records from the user's flatfile: the scale factor from 0.25 to 4 and at most two records of one earthquake are SAEngine practice; the code sets only the suite's criterion."
+    },
     "minimumRecords": 3,
     "periodLower": 0.2,
     "periodUpper": 1.5,

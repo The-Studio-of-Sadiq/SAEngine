@@ -345,104 +345,27 @@ registerWorkbenchContribution2(FemModelEditorResolverContribution.ID, FemModelEd
 
 // T17 / B25 / P2: the construction sequence's staged dead load, the column and wall shortening with
 // the code pack's creep and shrinkage models and the creep and shrinkage forces case CS
-// (fem/staged.py, fem/concrete_time.py) are built. Still planned: the construction loads and
-// shoring of the partly built structure.
-registerPlannedFeature({
-	id: FemPlanned.stagedConstructionLoads,
-	part: 'fem',
-	title: localize('planned.stagedLoads.title', "Construction Loads and Shoring"),
-	summary: localize('planned.stagedLoads.summary', "Applies the erection and construction loads to the partly built structure stage by stage (wet concrete, formwork, stacked materials, equipment), with the shores and props that carry fresh floors added and removed at each stage. Today's construction sequence stages the self-weight only; the column shortening takes the finishes and sustained live load in time."),
-	steps: [
-		localize('planned.stagedLoads.step1', "Define the construction loads and the shoring of each stage."),
-		localize('planned.stagedLoads.step2', "Analyse the stages in sequence, adding and removing the shores."),
-		localize('planned.stagedLoads.step3', "Check the members of each stage under its construction loads."),
-	],
-	inputs: [
-		{ label: localize('planned.stagedLoads.load', "Construction live load"), unit: 'kN/m²' },
-		{ label: localize('planned.stagedLoads.shores', "Shored floors below the one cast"), example: '2' },
-	],
-	outputs: [
-		localize('planned.stagedLoads.out1', "Member forces of every construction stage"),
-		localize('planned.stagedLoads.out2', "Shore loads per floor"),
-	],
-	references: [
-		localize('planned.stagedLoads.ref1', "The code pack requires erection and construction loads to be considered but gives no values"),
-		localize('planned.stagedLoads.ref2', "ACI 347.2R (shoring and reshoring of multistorey buildings)"),
-	],
-});
+// (fem/staged.py, fem/concrete_time.py) are built, and so are the construction loads and the
+// shores and reshores of the floors (fem/shoring.py: Design > Construction Stages > Shoring &
+// Reshoring).
 
 // T21 / B20 / P3: the pushover's target displacement (coefficient, ASCE 41 coefficient, FEMA 440,
 // N2), the hinges with their performance levels and the member acceptance follow the code
-// pack's methods (fem/pushover_target.py, fem/hinges.py, fem/acceptance.py). Still planned:
-// walls with openings as nonlinear piers and spandrels.
-registerPlannedFeature({
-	id: FemPlanned.fibreWalls,
-	part: 'fem',
-	title: localize('planned.fibreWalls.title', "Nonlinear Walls with Openings"),
-	summary: localize('planned.fibreWalls.summary', "Models walls with openings as nonlinear piers and spandrels (coupling beams) in the pushover model. Today walls without openings become fibre wall elements, and walls with openings stay elastic shells, with a note."),
-	steps: [
-		localize('planned.fibreWalls.step1', "Split each wall with openings into piers and spandrels from its openings."),
-		localize('planned.fibreWalls.step2', "Give the piers fibre sections and the spandrels diagonal or flexural models from their bars."),
-		localize('planned.fibreWalls.step3', "Check their strains and shear in the member acceptance."),
-	],
-	outputs: [
-		localize('planned.fibreWalls.out1', "Pier and spandrel forces per step"),
-		localize('planned.fibreWalls.out2', "Their acceptance in the member acceptance table"),
-	],
-	references: [
-		localize('planned.fibreWalls.ref1', "ASCE/SEI 41-17 Sec 10.7 (concrete shear walls and coupling beams)"),
-	],
-});
+// pack's methods (fem/pushover_target.py, fem/hinges.py, fem/acceptance.py), and walls with
+// openings are fibre piers and coupling beams (fem/nonlinear.py fibre_walls; hinges
+// rcCouplingBeam).
 
 // T22 / P4: the assessment and retrofit of existing RC and steel buildings are built
 // (fem/existing_building.py, the code pack's existing table: knowledge factors, as-built
 // strengths from tests, condition, linear and nonlinear procedures, jackets, FRP, added walls
-// and braces, before and after). Still planned: masonry buildings.
-registerPlannedFeature({
-	id: FemPlanned.existingMasonry,
-	part: 'fem',
-	title: localize('planned.existingMasonry.title', "Assessment of Existing Masonry Buildings"),
-	summary: localize('planned.existingMasonry.summary', "Assesses an existing unreinforced or confined masonry building: the piers' rocking, sliding and diagonal tension strengths from the tested masonry, the in-plane and out-of-plane checks, and strengthening by jackets, FRP and ties. Built today: existing reinforced concrete and steel buildings (Project Settings, Analysis model, Existing building)."),
-	steps: [
-		localize('planned.existingMasonry.step1', "Enter the masonry's tested strengths (in-place shear, prisms) and the knowledge level."),
-		localize('planned.existingMasonry.step2', "Find each pier's strength by its governing mode from the run's forces."),
-		localize('planned.existingMasonry.step3', "Check the walls out of plane and the diaphragms' ties."),
-	],
-	outputs: [
-		localize('planned.existingMasonry.out1', "Pier strengths and their governing modes"),
-		localize('planned.existingMasonry.out2', "Strengthening and the re-assessment"),
-	],
-	references: [
-		localize('planned.existingMasonry.ref1', "ASCE/SEI 41-17 Ch 11 (masonry)"),
-		localize('planned.existingMasonry.ref2', "EN 1998-3:2005 Annex C (masonry buildings)"),
-	],
-});
+// and braces, before and after), and existing unreinforced and confined masonry piers
+// (fem/existing_masonry.py, the pack's existing.masonry: strength by failure mode, drift, out of
+// plane; Design > Existing Buildings > Masonry Pier Assessment, Masonry Walls Assessment).
 
-// T35 / B36 / P5: the nonlinear time history design, record scaling and frequency-domain spectral
-// matching are built (fem/nonlinear_history.py, fem/records.py, fem/spectral_matching.py);
-// searching open record databases and time-domain wavelet matching stay planned.
-registerPlannedFeature({
-	id: FemPlanned.recordSearch,
-	part: 'fem',
-	title: localize('planned.records.title', "Record Search and Wavelet Matching"),
-	summary: localize('planned.records.summary', "Picks ground-motion records from open databases, with their licences checked, and matches them in the time domain with wavelets. Built today: importing records (PEER .AT2, two columns, CSV) with their magnitude, distance and Vs30, scaling a suite to the code pack's target, and spectral matching in the frequency domain (Project Settings, Analysis, Time history: modification). SAEngine bundles no third-party records."),
-	steps: [
-		localize('planned.records.step1', "Search an open record database by magnitude, distance and site class."),
-		localize('planned.records.step2', "Download the chosen records with their licence terms."),
-		localize('planned.records.step3', "Match each record to the target in the time domain with wavelets."),
-	],
-	inputs: [
-		{ label: localize('planned.records.range', "Magnitude and distance ranges") },
-		{ label: localize('planned.records.method', "Method"), example: localize('planned.records.methodExample', "Spectral matching in the time domain") },
-	],
-	outputs: [
-		localize('planned.records.out1', "Records with their source and licence"),
-	],
-	references: [
-		localize('planned.records.ref1', "ASCE/SEI 7-22 Sec 16.2 (ground motion selection and modification)"),
-		localize('planned.records.ref2', "Al Atik and Abrahamson (2010), spectral matching in the time domain"),
-	],
-});
+// T35 / B36 / P5: the nonlinear time history design, record scaling, spectral matching in the
+// frequency domain and in the time domain with wavelets (fem/spectral_matching.py), and picking
+// records from a flatfile the user exports from a record database (fem/record_search.py: FEM
+// Seismic > Ground Motion > Record Search; offline, no third-party records bundled) are built.
 
 // T36 / alpha 9 P6: seismic isolators (B37, an option of the column types) and supplemental
 // dampers (an option of the brace types) are built: saengine.fem.isolation, saengine.fem.dampers.
@@ -455,24 +378,22 @@ registerPlannedFeature({
 
 // Alpha 9 L7: steel joists, castellated and cellular beams, aluminium members and joints
 // (partial-factor and LRFD buckling methods), glass, tensile membranes and concrete-filled
-// composite plate walls are designed by the code pack's tables (04 Objects); membrane cutting
-// patterns stay planned.
+// composite plate walls are designed by the code pack's tables (04 Objects), and a fabric
+// membrane's cutting patterns are cut (fem/cutting_patterns.py: Design > Tensile Membranes >
+// Cutting Patterns, DXF). What stays planned: boundaries of any number of corners, masts and
+// ridge and valley cables.
 registerPlannedFeature({
 	id: FemPlanned.membranePatterns,
 	part: 'fem',
-	title: localize('planned.membranePatterns.title', "Membrane Cutting Patterns and Free Shapes"),
-	summary: localize('planned.membranePatterns.summary', "Tensile membranes and cable nets on four corners are form found, loaded and checked today (04 Objects, membrane types). Planned: boundaries of any number of corners, masts and ridge cables inside the surface, and the cutting patterns of the fabric with its compensation."),
+	title: localize('planned.membraneShapes.title', "Membrane Free Shapes"),
+	summary: localize('planned.membraneShapes.summary', "Tensile membranes and cable nets on four corners are form found, loaded and checked today (04 Objects, membrane types), and a fabric membrane's cutting patterns are cut with the compensation (Design > Tensile Membranes > Cutting Patterns). Planned: boundaries of any number of corners, masts and ridge and valley cables inside the surface."),
 	steps: [
-		localize('planned.membranePatterns.step1', "Draw the boundary, the masts and the ridge and valley cables."),
-		localize('planned.membranePatterns.step2', "Find the form and check it under the code pack's cases."),
-		localize('planned.membranePatterns.step3', "Cut the surface into panels along geodesic seams and flatten them with the compensation."),
-	],
-	inputs: [
-		{ label: localize('planned.membranePatterns.width', "Fabric width"), unit: 'mm', example: '2500' },
-		{ label: localize('planned.membranePatterns.compensation', "Compensation"), unit: '%', example: '1.0' },
+		localize('planned.membraneShapes.step1', "Draw the boundary, the masts and the ridge and valley cables."),
+		localize('planned.membraneShapes.step2', "Find the form and check it under the code pack's cases."),
+		localize('planned.membraneShapes.step3', "Cut it into panels with Cutting Patterns."),
 	],
 	outputs: [
-		localize('planned.membranePatterns.out1', "Cutting patterns as DXF"),
+		localize('planned.membraneShapes.out1', "The found form of a free shape and its checks"),
 	],
 	references: [
 		localize('planned.membranePatterns.ref1', "TensiNet European Design Guide for Tensile Surface Structures"),

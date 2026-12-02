@@ -165,7 +165,7 @@ def test_piled_raft_pdr_trilinear_hand_calculation() -> None:
       αrp = 1 - ln(1.89235 / 0.3) / ln(23.625 / 0.3) = 1 - 1.84180 / 4.36628 = 0.57818
     - Group stiffness Kp from pile_group_interaction (rigid, 4×4, 3.0 m c/c)
     - Kpr = (Kp + Kr (1 - 2 αrp)) / (1 - αrp² Kr / Kp)
-    - Pr/Pt = Kr (1 - αrp) / (Kp + Kr (1 - αrp))
+    - Pr/Pt = Kr (1 - αrp) / (Kp + Kr (1 - 2 αrp))  (Randolph 1994, consistent with Kpr)
     - Pile group ultimate Ppu = 16 * 1500 = 24000 kN; Raft ultimate Pru = 450 * 180 = 81000 kN
     - Yield transition P1 = Ppu / (1 - Pr/Pt)
     - In Stage 1 (Pt = 18000 kN <= P1): w = Pt / Kpr, Pp = Pt * (1 - Pr/Pt), Pr = Pt * (Pr/Pt)
@@ -181,7 +181,7 @@ def test_piled_raft_pdr_trilinear_hand_calculation() -> None:
     rm = 23.625
     alpha_rp = 1.0 - math.log(rc / 0.3) / math.log(rm / 0.3)
     kpr = (kp + kr * (1.0 - 2.0 * alpha_rp)) / (1.0 - (alpha_rp**2) * (kr / kp))
-    raft_share = (kr * (1.0 - alpha_rp)) / (kp + kr * (1.0 - alpha_rp))
+    raft_share = (kr * (1.0 - alpha_rp)) / (kp + kr * (1.0 - 2.0 * alpha_rp))
     pile_share = 1.0 - raft_share
 
     s1 = raft.piled_raft_pdr(

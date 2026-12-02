@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -737,12 +738,48 @@ def accelerogram(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
         ),
         number("dtS", "Time step dt", 0.02, unit="s", min=0.001),
         number("damping", "Damping ratio", 0.05, min=0.01, max=0.25),
+        text(
+            "file",
+            "Record file (optional)",
+            "",
+            help="A record file of the project (PEER .AT2, two columns, one value per line with "
+            "dt) instead of the series; path relative to the project folder.",
+        ),
+        select(
+            "method",
+            "Matching",
+            [
+                ("none", "Spectrum only"),
+                ("pack", "By the code pack"),
+                ("frequencyDomain", "Frequency domain"),
+                ("timeDomainWavelets", "Time-domain wavelets"),
+            ],
+            "none",
+            help="Match the record to the project's target spectrum over the suite's period "
+            "range: the code pack's method, Fourier amplitudes, or wavelets added in time.",
+        ),
+        number("periodS", "Period T", 1.0, unit="s", min=0.01, max=10),
+        select(
+            "procedure",
+            "Target",
+            [("linear", "Linear procedure"), ("nonlinear", "Nonlinear procedure")],
+            "linear",
+        ),
     ],
     requires_project=False,
 )
 def spectrum_matching(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Compute response spectrum of seed accelerogram and compare to target site spectrum."""
-    dt, acc = parse_series(values["series"], values["dtS"], "Seed accelerogram")
+    """Compute response spectrum of seed accelerogram and compare to target site spectrum; with
+    a matching method, match it to the target (saengine.fem.spectral_matching.match)."""
+    file = str(values.get("file") or "").strip()
+    if file:
+        path = Path(file) if Path(file).is_absolute() or ctx.root is None else ctx.root / file
+        try:
+            dt, acc = records.read_acceleration(path)
+        except (OSError, ValueError) as error:
+            raise FeatureInputError(f"The record file could not be read: {error}") from None
+    else:
+        dt, acc = parse_series(values["series"], values["dtS"], "Seed accelerogram")
     periods = [0.1, 0.2, 0.5, 1.0, 1.5, 2.0]
     sa_rec = spectral_matching.spectrum(dt, acc, periods, values["damping"])
     settings = load_settings(ctx)
@@ -757,22 +794,102 @@ def spectrum_matching(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, 
         for t, r, tar in zip(periods, sa_rec, sa_tar, strict=True)
     ]
     mean_ratio = sum(r["ratio"] for r in rows) / len(rows)
-    return result(
-        summary={"periods": len(periods), "meanSpectralRatio": mean_ratio},
-        tables=[
+    tables = [
+        table(
+            "Seed vs target response spectrum",
+            [
+                ("periodS", "Period", "s"),
+                ("recordSaG", "Seed Sa", "g"),
+                ("targetSaG", "Target Sa", "g"),
+                ("ratio", "Seed/Target"),
+            ],
+            rows,
+        )
+    ]
+    summary: dict[str, Any] = {"periods": len(periods), "meanSpectralRatio": mean_ratio}
+    notes = ["Computes 5%-damped elastic response spectrum via saengine.fem.spectral_matching."]
+    method = str(values.get("method") or "none")
+    if method != "none":
+        matched, more = _matched(ctx, settings, dt, acc, method, values)
+        summary.update(matched["summary"])
+        tables += matched["tables"]
+        notes += more
+    return result(summary=summary, tables=tables, notes=notes)
+
+
+def _matched(
+    ctx: FeatureContext, settings: Any, dt: float, acc: np.ndarray, method: str, values: dict
+) -> tuple[dict[str, Any], list[str]]:
+    """T35: the record matched to the project's target spectrum by ``method``."""
+    procedure = str(values.get("procedure") or "linear")
+    period = float(values.get("periodS") or 1.0)
+    if method != "pack":
+        settings = settings.model_copy(
+            update={
+                "analysis": settings.analysis.model_copy(update={"timeHistoryMatching": method})
+            }
+        )
+    with in_force(ctx.root, settings):
+        rule = records.matching_rule(settings)
+        if rule is None:
+            raise FeatureInputError("The code pack in force gives no spectral matching.")
+        try:
+            target = records.target_spectrum(settings, "X", procedure)
+        except ValueError as error:
+            raise FeatureInputError(str(error)) from None
+        low, high, _ = records.period_range("X", {"X": period}, period, procedure)
+        if not low:
+            raise FeatureInputError("The code pack gives no period range for the suite.")
+        tp, ts = np.log(np.asarray(target.periods)), np.log(np.asarray(target.sa))
+
+        def goal(p: np.ndarray) -> np.ndarray:
+            return np.exp(np.interp(np.log(p), tp, ts))
+
+        try:
+            found = spectral_matching.match(
+                dt, acc, goal, low, high, rule, float(target.damping_ratio)
+            )
+        except ValueError as error:
+            raise FeatureInputError(str(error)) from None
+    rows = [
+        {"periodS": round(p, 4), "goal": g, "before": b, "after": a}
+        for p, g, b, a in zip(found.periods, found.goal, found.before, found.after, strict=True)
+    ]
+    out = {
+        "summary": {
+            "method": found.method,
+            "misfit": round(found.misfit, 4),
+            "converged": found.converged,
+            "iterations": found.iterations,
+            "peakBefore": round(float(np.max(np.abs(acc))), 4),
+            "peakAfter": round(float(np.max(np.abs(found.accel))), 4),
+        },
+        "tables": [
             table(
-                "Seed vs target response spectrum",
+                "Matched spectrum",
                 [
                     ("periodS", "Period", "s"),
-                    ("recordSaG", "Seed Sa", "g"),
-                    ("targetSaG", "Target Sa", "g"),
-                    ("ratio", "Seed/Target"),
+                    ("goal", "Target Sa", "g"),
+                    ("before", "Before", "g"),
+                    ("after", "After", "g"),
                 ],
                 rows,
             )
         ],
-        notes=["Computes 5%-damped elastic response spectrum via saengine.fem.spectral_matching."],
-    )
+    }
+    notes = [
+        (
+            f"Matched from {low * rule.lowerShare:.3g} to {high * rule.upperShare:.3g} s by "
+            f"'{found.method}' ({found.iterations} iterations); the misfit is the largest |Sa / "
+            f"target - 1| from {low:.3g} to {high:.3g} s, tolerance {rule.tolerance:g}."
+        ),
+    ]
+    if rule.note:
+        notes.append(rule.note)
+    wavelets = getattr(rule, "wavelets", None)
+    if found.method == "timeDomainWavelets" and wavelets is not None and wavelets.note:
+        notes.append(wavelets.note)
+    return out, notes
 
 
 @feature(

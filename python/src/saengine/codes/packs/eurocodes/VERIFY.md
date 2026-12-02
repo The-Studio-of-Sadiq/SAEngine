@@ -521,13 +521,14 @@ Rows numbered S1-S36 (their own series, so the parallel tracks do not collide).
 | N6 | dt* ≤ 3 det* | Annex B.5 Note | | unsure |
 | N7 | Iteration with dm* = dt* (optional) | Annex B.6 | SAEngine iterates until it settles | sure |
 | N8 | Limit states SD (design action, 475 years, main), NC (2475 years, spectrum × 1.73), DL (225 years, × 0.78) | EN 1998-3 2.1(3); scale (TLR/TL)^(1/3) by EN 1998-1 2.1(4) Note, k = 3 | The scales are SAEngine practice where the National Annex gives no spectra | unsure |
-| N9 | θum = (1/γel) 0.016 (0.3^ν) [max(0.01, ω')/max(0.01, ω) fc]^0.225 (LV/h)^0.35 25^(α ρsx fyw/fc) 1.25^(100 ρd), γel = 1.5 (primary) | EN 1998-3 A.3.2.2(1), Eq A.1 | ρ over b·h; ρd = 0; members with seismic detailing; no laps in the hinge | sure |
+| N9 | θum = (1/γel) 0.016 (0.3^ν) [max(0.01, ω')/max(0.01, ω) fc]^0.225 (LV/h)^0.35 25^(α ρsx fyw/fc) 1.25^(100 ρd), γel = 1.5 (primary) | EN 1998-3 A.3.2.2(1), Eq A.1 | ρ over b·h; ρd = 0 but in coupling beams (N16); members with seismic detailing; no laps in the hinge | sure |
 | N10 | Walls: θum × 0.58 | EN 1998-3 A.3.2.2(1) | | unsure |
 | N11 | α = (1 − sh/2bo)(1 − sh/2ho)(1 − Σbi²/6hobo); every bar held by a tie corner or cross-tie | EN 1998-3 A.3.2.2(1) | The held bars are SAEngine practice | sure |
 | N12 | SD = 3/4 θum, NC = θum, DL = θy (the chord rotation at the first yield of the tension bars in the analysis) | EN 1998-3 A.3.2.3, A.3.2.4 | θy from the analysis instead of Eq A.10: SAEngine practice | sure |
 | N13 | Steel beams and columns (× θy): class 1 DL 1.0 SD 6.0 NC 8.0; class 2 DL 0.25 SD 2.0 NC 3.0; columns only up to N/Npl = 0.3 | EN 1998-3 B.5.2 | | unsure |
 | N14 | Braces (× ΔT, Δc): tension DL 0.25 SD 7 NC 9; compression DL 0.25 SD 4 NC 6 | EN 1998-3 B.5.3 | | unsure |
 | N15 | Class 1 / 2 by EN 1993-1-1 Table 5.2: flange c/tf 9ε / 10ε, web 72ε / 83ε, as √(E/fy) multiples 0.301 / 0.334 and 2.41 / 2.78 (E = 210 GPa) | EN 1993-1-1 Table 5.2 | Flange c taken as bf/2 | sure |
+| N16 | Coupling beams of walls with openings: θum by Eq A.1 as beams (no × 0.58), with 1.25^(100 ρd), ρd = one diagonal group's area / (b·h); SD 3/4 θum, NC θum, DL θy | EN 1998-3 A.3.2.2(1), A.3.2.3, A.3.2.4 | ρd over b·h as ρ (the code's d or h basis not checked) | Check |
 
 ## EN ISO 3766:2003 bar schedules (alpha 9 C14)
 
@@ -975,3 +976,44 @@ design clauses and citations are listed by group, each to check against the prin
 | # | Path | Value | Clause | Sure? |
 |---|---|---|---|---|
 | L9E-I1 | latticeTowers.ice | none: not covered (EN 1993-3-1 Annex C points to ISO 12494 ice classes, not a Eurocode; a tower with ice is an error under this pack) | EN 1993-3-1 Annex C | Not covered |
+
+## Construction loads and shoring (`concreteTime.shoring`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EC-SH1 | concreteTime.shoring.live | 10 % of the fresh slab, at least 0.75, at most 1.5 kN/m² | EN 1991-1-6 Sec 4.11.2, Table 4.2 (the research brief gave 1.75 as the upper bound; 1.5 entered) | Check |
+| EC-SH2 | concreteTime.shoring.formwork | 0.5 kN/m² | EN 1991-1-6 Table 4.1 gives the actual weight: SAEngine practice | Practice |
+| EC-SH3 | concreteTime.shoring.combinations | 1.35G + 1.5Q | EN 1990 Eq 6.10, Table A1.2(B) | OK |
+| EC-SH4 | concreteTime.shoring.flexureBlock | k = 0.5 × 1.5 / 1.15 = 0.652 | SAEngine practice from EN 1992-1-1 Sec 3.1.7(3), Table 2.1N | Practice |
+| EC-SH5 | concreteTime.shoring.shearExponent | 1/3 | SAEngine practice from EN 1992-1-1 Eq 6.2.a, 6.47 | Practice |
+| EC-SH6 | concreteTime.shoring source | EN 13670 Sec 5.6 (removal of formwork) | EN 13670 | Check |
+
+## Existing masonry buildings (`existing.masonry`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EC-EM1 | existing.masonry.strengths.flexureFactor | VR = (D N / 2 H0) (1 - 1.15 ν) | EN 1998-3:2005 C.4.2.1 | Check (factor) |
+| EC-EM2 | existing.masonry.strengths.frictionShare, shearCap | fvd = fvm0 + 0.4 N / (D' t) ≤ 0.065 fm, D' = compressed length | EN 1998-3:2005 C.4.3.1 | Check |
+| EC-EM3 | existing.masonry.drift | flexure SD 0.008 H0 / D, shear SD 0.004; NC = 4/3 SD; DL none (strength) | EN 1998-3:2005 C.4.2.1(2), C.4.3.1(2), C.4.2.2 | Check |
+| EC-EM4 | existing.masonry.strengths.brittleFactor | 1.5 on τ0 / CF (diagonal cracking only) | EN 1998-1 Sec 9.6(3) (γm of masonry ≥ 1.5), SAEngine practice | Check |
+| EC-EM5 | existing.masonry.diagonalCracking | Turnšek and Čačovič: 1.5 τ0d / b, 1 ≤ b ≤ 1.5 | SAEngine practice (not in EN 1998-3) | Practice |
+| EC-EM6 | existing.masonry.confined.concreteShear | 0.099 √fck (vmin, k = 2) | EN 1992-1-1 Eq 6.3N; sum rule EN 1996-1-1 Sec 6.9.3 basis; SAEngine practice | Check |
+| EC-EM7 | existing.masonry.outOfPlane | hef / tef ≤ 12 | EN 1998-1 Table 9.2 (new unreinforced masonry, recommended), used for existing walls | Check |
+| EC-EM8 | flexure and shear with mean strengths / CF; shear's D' from the demand's eccentricity | | EN 1998-3:2005 Annex C, SAEngine reading | Practice |
+
+## Record search and wavelet matching (`seismic.timeHistory.search`, `matching.wavelets`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EC-RS1 | seismic.timeHistory.search.scaleMin, scaleMax | 0.25 to 4 | SAEngine practice (EN 1998-1 Sec 3.2.3.1.3 sets no bounds) | Practice |
+| EC-RS2 | seismic.timeHistory.search.perEvent | 2 records per earthquake | SAEngine practice | Practice |
+| EC-RS3 | seismic.timeHistory.matching.wavelets.durationFactor, durationExponent | γ = 1.178 f^-0.93 s | Al Atik and Abrahamson (2010), Earthquake Spectra 26(3) | Check |
+| EC-RS4 | seismic.timeHistory.matching.wavelets.relaxation, regularisation | 0.7, 0.1 | SAEngine practice (tuned on synthetic records) | Practice |
+
+## Membrane cutting patterns (`membranes.cutting`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EC-MC1 | membranes.cutting.compensationWarp, compensationFill | 1 % warp, 1.5 % fill | SAEngine practice (typical PVC-coated polyester; the fabric's biaxial test governs) | Practice |
+| EC-MC2 | membranes.cutting.distortionLimit | 1 % | SAEngine practice after the TensiNet guide Ch 6 | Check |
+| EC-MC3 | membranes.cutting.seamWidth | 50 mm | SAEngine practice (welded seam width of the usual fabrics) | Practice |

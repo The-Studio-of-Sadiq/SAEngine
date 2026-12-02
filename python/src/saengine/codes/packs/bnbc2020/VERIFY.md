@@ -277,7 +277,7 @@ BNBC 2020 gives no elastic pile-group interaction factors (Sec 3.10.5 gives sing
 | PGI-5 | piles.settlement.interaction.baseEta | 1.0 | Uniform shaft η = rb / r0 = 1.0 | SAEngine practice |
 | PGI-6 | piles.settlement.interaction.defaultPileModulus | 25000 MPa | Typical pile concrete modulus fallback | SAEngine practice |
 | PR-1 | piles.piledRaft.defaultInteractionFactor | 0.8 | Poulos (2001), Randolph (1994) default αrp | SAEngine practice |
-| PR-2 | piles.piledRaft.maxInteractionFactor | 0.95 | Upper cap on αrp | SAEngine practice |
+| PR-2 | piles.piledRaft.maxInteractionFactor | 0.8 | Upper cap on αrp (αrp tends to 0.8 for large groups, Randolph 1994) | SAEngine practice |
 | PR-3 | piles.piledRaft.raftPoissonRatio | 0.3 | Gazetas (1991) / Poulos (2001) elastic raft stiffness νs | SAEngine practice |
 | PR-4 | piles.piledRaft.pileCapacityFactor | 1.0 | PDR pile group capacity factor ηp on Σ Qult | SAEngine practice |
 | PR-5 | piles.piledRaft.raftBearingFs | 3.0 | Fallback FS when deriving raft qult from qa | SAEngine practice |
@@ -369,3 +369,48 @@ practice.
 | # | Path | Value | Clause | Sure? |
 |---|---|---|---|---|
 | Y-I1 | latticeTowers.ice | none: not covered (BNBC 2020 has no atmospheric ice loads; a tower with ice is an error under this pack) | — | Not covered |
+
+## Construction loads and shoring (`concreteTime.shoring`)
+
+BNBC 2020 asks for the construction loads (Part 6 Sec 2.6.9, p. 686) and for an analysis before
+shores are removed (Part 6 Sec 5.16.2, p. 865) but gives no values or method.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| SH1 | concreteTime.shoring.live.value | 2.4 kPa on the floor cast | not covered: SAEngine practice (the usual 50 psf of formwork practice) | Practice |
+| SH2 | concreteTime.shoring.formwork | 0.5 kPa | not covered: SAEngine practice | Practice |
+| SH3 | concreteTime.shoring.combinations | 1.4D; 1.2D + 1.6L (construction live load as L) | Part 6 Sec 2.7.3.1 (p. 688) | OK |
+| SH4 | concreteTime.shoring.flexureBlock | k = 1 / (2 × 0.85) = 0.588 | SAEngine practice from the 0.85 f'c stress block, Part 6 Sec 6.3.2.7.1 (p. 908) | Practice |
+| SH5 | concreteTime.shoring.shearExponent | 0.5 (shear in √f'c) | SAEngine practice from Part 6 Sec 6.4.2.1.1 (p. 925) | Practice |
+| SH6 | the load sharing | Grundy and Kabaila (1963) simplified method | not covered: SAEngine practice | Practice |
+
+## Existing masonry buildings (`existing.masonry`)
+
+BNBC 2020 gives no assessment method for existing masonry buildings (Part 10 Sec 1.3.2 asks for
+the analysis without a method): the strengths and drift limits are SAEngine practice on the
+basis of ASCE/SEI 41-17 Ch 11 (see the aci318-asce7-22 pack's VERIFY.md, EM1-EM7).
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EM1 | existing.masonry.strengths | ASCE 41-17 Ch 11 strengths (rocking 0.9, sliding 0.75 / 0.75 / 1.5, toe crushing 0.7, β 0.67-1.0, lower bound 1 / 1.3) | SAEngine practice (BNBC not covered) | Practice |
+| EM2 | existing.masonry.drift | ASCE 41-17 Table 11-4 values | SAEngine practice (BNBC not covered) | Practice |
+| EM3 | existing.masonry.confined | shear = masonry + confining concrete, bars not counted | BNBC 2020 Part 6 Sec 7.11.5.2 (p. 1060) | Sure |
+| EM4 | existing.masonry.confined.concreteShear | 0.17 √f'c | BNBC 2020 Part 6 Sec 6.4.2.1.1, Eq 6.6.49 (p. 925) | Sure |
+| EM5 | existing.masonry.outOfPlane | h/t ≤ 20 everywhere | BNBC 2020 Part 6 Sec 7.4.2.5(a) (p. 1017), the new load-bearing wall's limit used for existing walls | Practice |
+
+## Record search (`seismic.timeHistory.search`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| RS1 | seismic.timeHistory.search.scaleMin, scaleMax | 0.25 to 4 | SAEngine practice (BNBC 2020 Part 6 Sec 2.5.10.2 sets no bounds) | Practice |
+| RS2 | seismic.timeHistory.search.perEvent | 2 records per earthquake | SAEngine practice | Practice |
+| RS3 | seismic.timeHistory.matching (wavelets) | none | BNBC 2020 gives no spectral matching: not covered | Sure |
+
+## Walls with openings in the pushover (fibre piers and coupling beams)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| FW1 | pushover.hinges (none) | Not covered: BNBC 2020 gives no hinge tables for walls or coupling beams (Part 6 Sec 2.5.12) | BNBC 2020 Part 6 Sec 2.5.12, p. 642-644 | Not covered |
+| FW2 | pushover.acceptance (fibreStrain) | The piers and coupling beams are checked by the pack's fibre strain acceptance like any fibre member | BNBC 2020 Part 6 Sec 2.5.12.4, p. 644 | Code |
+| FW3 | the equivalent frame | Piers between the openings, coupling beams at the tie levels between the piers' faces, rigid arms, diagonal groups as horizontal bars of Asd·cos α | SAEngine practice | Practice |
+

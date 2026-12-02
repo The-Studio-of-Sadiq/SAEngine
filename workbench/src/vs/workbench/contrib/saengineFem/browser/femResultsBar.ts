@@ -52,7 +52,6 @@ import {
 	IFemPtLayoutProposal,
 	IFemPtUpdateSettingsResult,
 } from './femPrestress.js';
-import { appendPlannedChips, FemPlanned } from './femPlannedFeatures.js';
 import { timberSection } from './femTimberDesign.js';
 import { checkItems, describeStaircaseVerdict, describeWallsSummary, formatPierForce, IFemPierDiagram, isStaircase, isWall, ownChecks, pierDiagram, staircasesOf, staircaseSection, wallSection } from './femWallsStairs.js';
 import { activeDisplayUnits, convertText, formatQuantity } from '../../../services/saengineProject/common/displayUnits.js';
@@ -532,8 +531,6 @@ export class FemResultsBar extends Disposable {
 	private readonly ptLayoutInputs = new Map<string, IFemPtLayoutInputs>();
 	private readonly ptStatus = new Map<string, string>();
 	private readonly resultsWatch = this._register(new MutableDisposable());
-	/** The "Planned" chips of the properties shown (see `FemPlanned`). */
-	private readonly plannedChips = this._register(new MutableDisposable<DisposableStore>());
 	private readonly reload = this._register(new RunOnceScheduler(() => void this.load(), 400));
 	/** The design checks' own inputs (reinforcement, materials, combinations) changed. */
 	// An edited input (the project settings: response spectrum design, orthogonal rule, torsion)
@@ -1641,7 +1638,6 @@ export class FemResultsBar extends Disposable {
 	renderProperties(container: HTMLElement): boolean {
 		const entry = this.entry;
 		const view = this.view;
-		this.plannedChips.value = new DisposableStore();
 		if (!entry) {
 			return false;
 		}
@@ -1677,11 +1673,11 @@ export class FemResultsBar extends Disposable {
 		if (entry.kind === 'pushover') {
 			appendPropertyHeading(container, localize('femResults.curveHeading', "Capacity Curve"));
 			this.renderCurve(container, entry.frames ?? []);
-			this.appendPlanned(container, [FemPlanned.fibreWalls]);
+			appendPropertyNote(container, localize('femResults.fibreWallsNote', "Walls are fibre elements in the pushover, those with openings fibre piers and coupling beams; their hinges are in the member acceptance (Project Settings, Analysis, Pushover: Fibre walls)."));
 		} else if (entry.kind === 'history') {
-			this.appendPlanned(container, [FemPlanned.recordSearch]);
+			appendPropertyNote(container, localize('femResults.recordSearchNote', "Records for a suite from a flatfile you exported from a record database: FEM Seismic > Ground Motion > Record Search; wavelet matching in the time domain: Spectrum Matching, or Project Settings, Analysis, Time history: matching method."));
 		} else if (entry.kind === 'static' && entry.frames?.length) {
-			this.appendPlanned(container, [FemPlanned.stagedConstructionLoads]);
+			appendPropertyNote(container, localize('femResults.shoringNote', "Construction loads on the floors and their shores and reshores, stage by stage: Design > Construction Stages > Shoring & Reshoring."));
 		}
 		if (!selection && !isDesignShow(this.show)) {
 			this.ssi.render(container);
@@ -1761,11 +1757,6 @@ export class FemResultsBar extends Disposable {
 				: localize('femResults.slabCrackRow', "wk {0} mm, {1} mm allowed", crack.value.toFixed(2), crack.limit.toFixed(2)));
 		}
 		appendPropertyNote(container, localize('femResults.slabServiceNote', "Every strip: Design > Slab Checks > Cracked Deflection and Crack Widths. Contours: Show > Slab Long-Term Deflection, Slab Crack Width."));
-	}
-
-	/** Chips to the planned features that will extend the result shown. */
-	private appendPlanned(container: HTMLElement, ids: readonly string[]): void {
-		this.plannedChips.value?.add(appendPlannedChips(container, undefined, ids, this.commandService));
 	}
 
 	private renderSelection(container: HTMLElement, selection: FemSelection, view: IFemResultView): void {

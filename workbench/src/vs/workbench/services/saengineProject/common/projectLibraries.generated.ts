@@ -11390,9 +11390,9 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 				},
 				timeHistoryMatching: {
 					default: 'pack',
-					description: 'The spectral matching method: the code pack\'s, or matching in the frequency domain (the Fourier amplitudes adjusted by the ratio of the target to the record\'s spectrum, with a baseline correction).',
-					enum: ['pack', 'frequencyDomain'],
-					enumDescriptions: ['By the code pack', 'Frequency domain'],
+					description: 'The spectral matching method: the code pack\'s, matching in the frequency domain (the Fourier amplitudes adjusted by the ratio of the target to the record\'s spectrum, with a baseline correction), or in the time domain (wavelets added where the oscillators peak; the code pack\'s wavelets).',
+					enum: ['pack', 'frequencyDomain', 'timeDomainWavelets'],
+					enumDescriptions: ['By the code pack', 'Frequency domain', 'Time-domain wavelets'],
 					title: 'Time history: matching method',
 					type: 'string',
 				},
@@ -14838,7 +14838,7 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 			properties: {
 				fibreWalls: {
 					default: true,
-					description: 'Reinforced concrete walls without openings become fibre wall elements (as in the pushover); off: walls stay elastic shells.',
+					description: 'Reinforced concrete walls become fibre wall elements, walls with openings fibre piers and coupling beams (as in the pushover); off: walls stay elastic shells.',
 					title: 'Fibre walls',
 					type: 'boolean',
 				},
@@ -15579,7 +15579,7 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 				},
 				fibreWalls: {
 					default: true,
-					description: 'Reinforced concrete walls without openings become fibre wall elements that crack and yield (one per storey, tied to the floors by rigid arms); off: walls stay elastic shells.',
+					description: 'Reinforced concrete walls become fibre wall elements that crack and yield (one per storey, tied to the floors by rigid arms); walls with openings become fibre piers between the openings and fibre coupling beams over them; off: walls stay elastic shells.',
 					title: 'Fibre walls',
 					type: 'boolean',
 				},

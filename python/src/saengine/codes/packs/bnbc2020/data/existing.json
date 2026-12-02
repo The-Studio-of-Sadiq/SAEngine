@@ -217,5 +217,52 @@
     {"id": "slopeFailure", "label": "No slope failure or ground movement at the site", "group": "Site and foundation"},
     {"id": "overturning", "label": "The foundation's width against overturning", "group": "Site and foundation"}
   ],
-  "note": "BNBC 2020 asks for the structural analysis of an existing building (Part 10 Sec 1.3.2) and names strengthening and retrofitting (Part 7 Sec 5.10.3-5.10.4) without a method or values: every method and value of this table is SAEngine practice on the basis of ASCE/SEI 41-17 (knowledge factor, strengths, m-factors), ACI 440.2R-17 (FRP) and EN 1998-3 A.4.2.2 (jackets)."
+  "note": "BNBC 2020 asks for the structural analysis of an existing building (Part 10 Sec 1.3.2) and names strengthening and retrofitting (Part 7 Sec 5.10.3-5.10.4) without a method or values: every method and value of this table is SAEngine practice on the basis of ASCE/SEI 41-17 (knowledge factor, strengths, m-factors), ACI 440.2R-17 (FRP) and EN 1998-3 A.4.2.2 (jackets).",
+  "masonry": {
+    "strengths": {
+      "method": "strengthModes",
+      "rocking": 0.9,
+      "slidingTest": 0.75,
+      "slidingShare": 0.75,
+      "slidingDivisor": 1.5,
+      "toeCrushing": 0.7,
+      "diagonalBeta": [
+        0.67,
+        1.0
+      ],
+      "lowerBound": 0.769231
+    },
+    "drift": {
+      "rocking": {
+        "limits": {
+          "IO": 0.001,
+          "LS": 0.003,
+          "CP": 0.004
+        },
+        "aspect": "height",
+        "unscaled": [
+          "IO"
+        ]
+      },
+      "sliding": {
+        "limits": {
+          "IO": 0.001,
+          "LS": 0.003,
+          "CP": 0.004
+        }
+      }
+    },
+    "confined": {
+      "concreteShear": 0.17
+    },
+    "outOfPlane": [
+      {
+        "single": 20,
+        "first": 20,
+        "top": 20,
+        "other": 20
+      }
+    ],
+    "note": "BNBC 2020 gives no assessment method for existing masonry buildings: the pier strengths and drift limits are SAEngine practice on the basis of ASCE/SEI 41-17 Ch 11. Confined masonry: the shear is the masonry's plus the confining concrete's, the confining bars not counted (BNBC 2020 Part 6 Sec 7.11.5.2, p. 1060), the concrete at 0.17 √f'c (Part 6 Sec 6.4.2.1.1, Eq 6.6.49, p. 925). Out of plane: the slenderness of a load-bearing wall at most 20 (Part 6 Sec 7.4.2.5(a), p. 1017)."
+  }
 }
