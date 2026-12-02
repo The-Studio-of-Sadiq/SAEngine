@@ -41,5 +41,26 @@
       "nMax": "ASCE 7-16 Sec 20.4.2: N at most 100 blows/ft",
       "rockClass": "SAEngine practice: rock without a measured vs taken as C"
     }
+  },
+  "siteResponse": {
+    "rockSiteClass": "SBC",
+    "clause": "ASCE/SEI 7-22 Sec 11.4.8, Sec 20.2.1 and Chapter 21",
+    "note": "ASCE/SEI 7-22 Chapter 21 requires site-specific ground motion analysis for site class F without prescribing a single 1D solver; bedrock Vs = 760 m/s (2500 ft/s B/C boundary), equivalent-linear 1D wave propagation, Imai & Tonouchi (1982) Vs-N correlation, Darendeli (2001) and Vucetic & Dobry (1991) curves, and synthetic matching are SAEngine practice.",
+    "sources": {
+      "vsCorrelation": "Imai & Tonouchi (1982): Vs = 97 N^0.314 [m/s] (SAEngine practice)",
+      "column": "Bedrock Vs = 760 m/s (ASCE 7-22 B/C reference boundary); sublayer criteria h <= min(2.0 m, Vs/(4 fmax)) (SAEngine practice)",
+      "solver": "Kramer (1996) complex-modulus frequency-domain recursion, effective strain = 0.65 x peak strain, 2 % tolerance (SAEngine practice)",
+      "darendeli": "Darendeli (2001) empirical curves (SAEngine practice)",
+      "vuceticDobry": "Vucetic & Dobry (1991) tabulated PI curves (SAEngine practice)",
+      "synthetic": "Trapezoidal-envelope random-phase synthetic rock motions matched to the reference rock spectrum (SAEngine practice)"
+    },
+    "vsCorrelation": {
+      "defaultBySoilType": {
+        "rock": 760.0
+      }
+    },
+    "column": {
+      "defaultBedrockVs": 760.0
+    }
   }
 }

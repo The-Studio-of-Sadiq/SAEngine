@@ -55,6 +55,13 @@ def site_classification() -> Any | None:
     return None if found is None else found.siteClassification
 
 
+def site_response() -> Any | None:
+    """The pack's 1D site response parameters (``siteInvestigation.siteResponse``),
+    or None when the pack does not cover it."""
+    found = table()
+    return None if found is None else found.siteResponse
+
+
 def source(group: Any, key: str, default: str = "") -> str:
     """The clause ``key`` of a group's ``sources`` (``default`` when it names none)."""
     sources = getattr(group, "sources", None) or {}

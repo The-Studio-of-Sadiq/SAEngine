@@ -201,6 +201,7 @@ class SoilLayer:
     c: float = 0.0
     phi: float | None = None
     E: float | None = None  # MPa
+    vs: float | None = None  # m/s
     fines: float | None = None
     pi: float | None = None
     ll: float | None = None
@@ -240,6 +241,7 @@ class SoilLayer:
             "c": r(self.c, 1),
             "phi": r(self.phi, 1),
             "E": r(self.E, 1),
+            "vs": r(self.vs, 1),
             "finesContent": r(self.fines, 1),
             "plasticityIndex": r(self.pi, 1),
             "liquidLimit": r(self.ll, 1),
@@ -452,6 +454,7 @@ class Profile:
             c=value("c") or 0.0,
             phi=value("phi"),
             E=value("E"),
+            vs=value("vs"),
             fines=value("finesContent"),
             pi=pi,
             ll=ll,

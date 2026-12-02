@@ -1926,6 +1926,60 @@
       "title": "PileEarthPressure",
       "type": "object"
     },
+    "PileGroupInteraction": {
+      "additionalProperties": false,
+      "description": "Elastic pile-group interaction factor parameters (Randolph & Wroth / Poulos).",
+      "properties": {
+        "poissonRatio": {
+          "description": "Default soil Poisson's ratio ν.",
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0,
+          "title": "Poissonratio",
+          "type": "number"
+        },
+        "homogeneityFactor": {
+          "description": "Gibson soil homogeneity factor ρ = G(L/2)/G(L).",
+          "exclusiveMinimum": 0,
+          "maximum": 1.0,
+          "title": "Homogeneityfactor",
+          "type": "number"
+        },
+        "rmFactor": {
+          "description": "Magic radius factor in rm = this × L ρ (1 - ν).",
+          "exclusiveMinimum": 0,
+          "title": "Rmfactor",
+          "type": "number"
+        },
+        "minRadiusRatio": {
+          "description": "Minimum rm / r0 ratio so ln(rm/r0) > 0.",
+          "exclusiveMinimum": 0,
+          "title": "Minradiusratio",
+          "type": "number"
+        },
+        "baseEta": {
+          "description": "Base radius factor η = rb / r0 (1.0 for uniform shaft).",
+          "exclusiveMinimum": 0,
+          "title": "Baseeta",
+          "type": "number"
+        },
+        "defaultPileModulus": {
+          "description": "Fallback pile Young's modulus Ep [MPa].",
+          "exclusiveMinimum": 0,
+          "title": "Defaultpilemodulus",
+          "type": "number"
+        }
+      },
+      "required": [
+        "poissonRatio",
+        "homogeneityFactor",
+        "rmFactor",
+        "minRadiusRatio",
+        "baseEta",
+        "defaultPileModulus"
+      ],
+      "title": "PileGroupInteraction",
+      "type": "object"
+    },
     "PileLateral": {
       "additionalProperties": false,
       "description": "Lateral load on piles: the head deflection, the group ratios, unbraced piles.",
@@ -2204,6 +2258,18 @@
         "settlement": {
           "$ref": "#/$defs/PileSettlement"
         },
+        "piledRaft": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PiledRaftRules"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Piled raft (PDR) parameters; empty: not covered."
+        },
         "detailing": {
           "anyOf": [
             {
@@ -2362,6 +2428,18 @@
           },
           "title": "Modulus",
           "type": "array"
+        },
+        "interaction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PileGroupInteraction"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Elastic pile-group interaction factor parameters; empty: not covered."
         }
       },
       "required": [
@@ -2644,6 +2722,93 @@
         "boredBase"
       ],
       "title": "PileStatic",
+      "type": "object"
+    },
+    "PiledRaftRules": {
+      "additionalProperties": false,
+      "description": "Piled raft (Poulos-Davis-Randolph) interaction and load-settlement parameters.",
+      "properties": {
+        "defaultInteractionFactor": {
+          "description": "Default raft-pile interaction factor αrp.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Defaultinteractionfactor",
+          "type": "number"
+        },
+        "maxInteractionFactor": {
+          "description": "Upper cap on αrp.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Maxinteractionfactor",
+          "type": "number"
+        },
+        "raftPoissonRatio": {
+          "description": "Soil Poisson's ratio νs for elastic raft stiffness Kr.",
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0,
+          "title": "Raftpoissonratio",
+          "type": "number"
+        },
+        "pileCapacityFactor": {
+          "description": "Group factor ηp on Σ Qult for PDR pile-group ultimate capacity.",
+          "exclusiveMinimum": 0,
+          "title": "Pilecapacityfactor",
+          "type": "number"
+        },
+        "raftBearingFs": {
+          "description": "Fallback bearing FS when deriving raft ultimate bearing from qa.",
+          "exclusiveMinimum": 0,
+          "title": "Raftbearingfs",
+          "type": "number"
+        },
+        "differentialRatioRigid": {
+          "description": "Estimated Δs / s_avg for a stiff piled raft (Krs >= 1).",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Differentialratiorigid",
+          "type": "number"
+        },
+        "differentialRatioFlexible": {
+          "description": "Estimated Δs / s_avg for a flexible piled raft (Krs <= 0.01).",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Differentialratioflexible",
+          "type": "number"
+        },
+        "targetShareMin": {
+          "description": "Advisory lower bound of typical piled-raft pile load share.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Targetsharemin",
+          "type": "number"
+        },
+        "targetShareMax": {
+          "description": "Advisory upper bound of typical piled-raft pile load share.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Targetsharemax",
+          "type": "number"
+        },
+        "loadTransferStiffnessFactor": {
+          "description": "Secant stiffness factor for load-transfer (t-z, q-z) pile springs vs linear elastic.",
+          "exclusiveMinimum": 0,
+          "title": "Loadtransferstiffnessfactor",
+          "type": "number"
+        }
+      },
+      "required": [
+        "defaultInteractionFactor",
+        "maxInteractionFactor",
+        "raftPoissonRatio",
+        "pileCapacityFactor",
+        "raftBearingFs",
+        "differentialRatioRigid",
+        "differentialRatioFlexible",
+        "targetShareMin",
+        "targetShareMax",
+        "loadTransferStiffnessFactor"
+      ],
+      "title": "PiledRaftRules",
       "type": "object"
     },
     "PresumptiveBearing": {

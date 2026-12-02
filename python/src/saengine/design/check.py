@@ -3361,6 +3361,8 @@ def _design_slabs(
             # needs (bottomX, bottomY, topX, topY), strength only.
             "rebar": {str(k): v for k, v in context.contours.items()},
         }
+        if designs:
+            slab_entry["prestress"] = _slab_prestress_summary(designs, settings)
         # Alpha 9 P8: a composite slab on steel deck (saengine.design.composite_slab).
         _composite_deck(
             slab_entry, object_type, elements_by_id.get(slab_id), outline, axes, level,
@@ -3767,6 +3769,11 @@ def _tendon_designs(
     layers = slab.layers_of(object_type.reinforcement, h)
     ux = np.asarray(axes.x[:2], dtype=float)
     ux = ux / (np.linalg.norm(ux) or 1.0)
+    pt_opts = getattr(getattr(settings, "analysis", None), "prestress", None)
+    loss_method = getattr(pt_opts, "lossMethod", "lump") or "lump"
+    rh = float(getattr(pt_opts, "relativeHumidity", 75.0))
+    vs_ratio = float(getattr(pt_opts, "volumeSurfaceRatio", 100.0))
+    rel_class = getattr(pt_opts, "relaxationClass", "low") or "low"
     designs = []
     for tendon in tendons:
         run = np.array([tendon.x2 - tendon.x1, tendon.y2 - tendon.y1], dtype=float)
@@ -3789,12 +3796,189 @@ def _tendon_designs(
                 cover=float(object_type.reinforcement.cover),
                 deflection=getattr(settings.analysis, "deflection", "sensitive") or "sensitive",
                 roof=roof,
+                loss_method=loss_method,
+                relative_humidity=rh,
+                volume_surface_ratio=vs_ratio,
+                relaxation_class=rel_class,
             )
         except (ValueError, ArithmeticError, np.linalg.LinAlgError) as error:
             notes.append(f"{slab_id}: tendon {tendon.id} not designed: {error}")
             continue
         designs.append((tendon, direction, design))
     return designs
+
+
+def _slab_prestress_summary(
+    designs: list[tuple[Any, str, Any]], settings: ProjectSettings | None
+) -> dict[str, Any]:
+    """Serialisable summary of lump vs time-step AAEM prestress losses for a slab's PT checks."""
+    pt_opts = getattr(getattr(settings, "analysis", None), "prestress", None)
+    loss_method = getattr(pt_opts, "lossMethod", "lump") or "lump"
+    rh = float(getattr(pt_opts, "relativeHumidity", 75.0))
+    vs_ratio = float(getattr(pt_opts, "volumeSurfaceRatio", 100.0))
+    rel_class = getattr(pt_opts, "relaxationClass", "low") or "low"
+    groups: list[dict[str, Any]] = []
+    for tendon, direction, design in designs:
+        lump = design.losses
+        ts = design.time_step
+        lump_total = round(lump.total, 1) if lump is not None else None
+        groups.append(
+            {
+                "id": tendon.id,
+                "direction": direction,
+                "layout": tendon.layout,
+                "strands": int(tendon.count * tendon.strands),
+                "entered": float(tendon.longTermLoss) if tendon.longTermLoss is not None else None,
+                "used": round(float(design.forces.long_term), 1),
+                "lump": (
+                    {
+                        "creep": round(lump.creep, 1),
+                        "shrinkage": round(lump.shrinkage, 1),
+                        "relaxation": round(lump.relaxation, 1),
+                        "total": round(lump.total, 1),
+                    }
+                    if lump is not None
+                    else None
+                ),
+                "timeStep": (
+                    {
+                        "chi": round(ts.chi, 3),
+                        "steps": ts.steps,
+                        "stages": [[round(sh, 3), round(ag, 1)] for sh, ag in ts.stages],
+                        "finalTotal": round(ts.final.total, 1),
+                        "diffVsLump": (
+                            round(ts.final.total - lump.total, 1) if lump is not None else None
+                        ),
+                        "ages": [
+                            {
+                                "ageDays": round(m.age_days, 1),
+                                "label": m.label,
+                                "creep": round(m.creep, 1),
+                                "shrinkage": round(m.shrinkage, 1),
+                                "relaxation": round(m.relaxation, 1),
+                                "total": round(m.total, 1),
+                            }
+                            for m in ts.milestones
+                        ],
+                    }
+                    if ts is not None
+                    else None
+                ),
+                "lumpTotal": lump_total,
+            }
+        )
+    return {
+        "lossMethod": loss_method,
+        "relativeHumidity": rh,
+        "volumeSurfaceRatio": vs_ratio,
+        "relaxationClass": rel_class,
+        "groups": groups,
+    }
+
+
+def propose_slab_tendon_layout(
+    building: BuildingModel,
+    types: dict[str, Any],
+    mats: dict[str, Any],
+    settings: ProjectSettings | None,
+    slab_id: str,
+    *,
+    balanced_share: float | None = None,
+    target_precompression: float | None = None,
+    cover: float | None = None,
+    banded_direction: str = "auto",
+) -> Any:
+    """Extract geometry, column grid, loads and material properties of ``slab_id`` from the
+    building model and propose automatic PT tendon groups."""
+    from saengine.design import prestress
+    from saengine.library.objects import CircleProfile, RectangleProfile
+
+    element = next((e for e in building.elements if e.id == slab_id), None)
+    if element is None:
+        raise ValueError(f"no slab '{slab_id}' in the building model")
+    if isinstance(element, SlabElement):
+        outline = [(float(x), float(y)) for x, y in element.boundary]
+        axes, level = slab.plan_axes(), float(element.elevation)
+    elif isinstance(element, AreaElement):
+        outline = [(float(p[0]), float(p[1])) for p in element.outline]
+        axes = slab.outline_axes(element.outline)
+        level = sum(float(p[2]) for p in element.outline) / len(element.outline)
+    else:
+        raise TypeError(f"element '{slab_id}' is not a slab")
+    object_type = types.get(element.type)
+    if not isinstance(object_type, Slab):
+        raise TypeError(f"'{slab_id}' does not use a slab object type")
+    if axes is None:
+        raise ValueError(f"'{slab_id}' is not a horizontal slab")
+    if getattr(object_type, "ribs", None) is not None:
+        raise ValueError(f"'{slab_id}' is a ribbed slab; tendons are proposed for solid slabs only")
+    concrete = mats.get(object_type.material)
+    if concrete is None or concrete.category != Category.CONCRETE or not concrete.concrete:
+        raise ValueError(f"'{slab_id}' is not a concrete slab")
+
+    fc = float(concrete.concrete.fc)
+    h = float(object_type.thickness)
+    density = concrete.mechanical.density or 2400.0
+    stories = [float(s.elevation) for s in building.stories]
+    top_level = max(stories) if stories else math.inf
+    roof = level >= top_level - 1.0
+    area_loads = {a.id: a for a in settings.areaLoads} if settings else {}
+    load_id = getattr(element, "areaLoad", None) or (
+        (settings.roofLoad if roof else settings.floorLoad) if settings else None
+    )
+    area_load = area_loads.get(load_id) if load_id else None
+    case = partition_case(settings)
+    self_weight = density * 9.80665 * slab_systems.weight_thickness(object_type) * 1e-9
+    loads = prestress.StripLoads(
+        self_weight,
+        (area_load.superimposed(case) * 1e-3) if area_load else 0.0,
+        (area_load.floor_live(case) * 1e-3) if area_load else 0.0,
+    )
+
+    columns: list[Any] = []
+    for col in building.elements:
+        if not isinstance(col, ColumnElement):
+            continue
+        if not (col.bottom < level + 1.0 and col.top > level - 1.0):
+            continue
+        if not slab._inside(np.asarray(col.position, dtype=float), outline):
+            continue
+        profile = getattr(types.get(col.type), "profile", None)
+        if isinstance(profile, RectangleProfile):
+            c1, c2 = float(profile.xDim), float(profile.yDim)
+        elif isinstance(profile, CircleProfile):
+            c1 = c2 = math.sqrt(math.pi) * float(profile.radius)
+        else:
+            c1 = c2 = 400.0
+        columns.append(
+            slab.ColumnJoint(
+                col.id,
+                (float(col.position[0]), float(col.position[1])),
+                c1,
+                c2,
+                float(col.rotation or 0.0),
+            )
+        )
+
+    pt_opts = getattr(getattr(settings, "analysis", None), "prestress", None)
+    return prestress.propose_tendon_layout(
+        slab_id,
+        outline,
+        axes,
+        h,
+        fc,
+        self_weight,
+        columns,
+        balanced_share=balanced_share,
+        target_precompression=target_precompression,
+        cover=cover,
+        banded_direction=banded_direction,
+        loads=loads,
+        loss_method=getattr(pt_opts, "lossMethod", "lump") or "lump",
+        relative_humidity=float(getattr(pt_opts, "relativeHumidity", 75.0)),
+        volume_surface_ratio=float(getattr(pt_opts, "volumeSurfaceRatio", 100.0)),
+        relaxation_class=getattr(pt_opts, "relaxationClass", "low") or "low",
+    )
 
 
 def tendon_designs(

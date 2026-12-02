@@ -7,19 +7,17 @@ import { $, addDisposableListener, append, EventType } from '../../../../base/br
 import { DisposableStore } from '../../../../base/common/lifecycle.js';
 import { localize } from '../../../../nls.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
-import { appendPlannedFeatureChip } from '../../saengineProject/browser/plannedFeatureEditor.js';
 import { formatNumber, ISoilReport, IStrataFence, IStratigraphy, soilTypeLabel } from './soilDocument.js';
 import { appendSoilSwatch, niceStep, patternId, svg } from './soilLog.js';
+import { ISiteResponseState, renderSiteResponse } from './soilSiteResponse.js';
 
 /*
  * The Strata view of the soil report: the 3D stratigraphy of the site as a block diagram (the
  * correlated units between the interpolated surfaces, turned by azimuth and tilt) and the fence
  * diagrams through the boreholes, drawn from `saengine.soil.stratigraphy` (the backend's soil
  * results). The fences and the correlation are stored in the report's `stratigraphy`. The 1D
- * site response is planned (not in this MVP) and shown as a chip.
+ * site response of a borehole's column follows the diagrams (soilSiteResponse.ts).
  */
-
-export const SITE_RESPONSE_FEATURE = 'soil.siteResponse';
 
 /** What the view keeps between renders. */
 export interface IStrataViewState {
@@ -42,6 +40,10 @@ export interface IStrataViewOptions {
 	readonly state: IStrataViewState;
 	readonly disposables: DisposableStore;
 	readonly commandService: ICommandService;
+	/** The inputs and last answer of the 1D site response section. */
+	readonly siteResponse: ISiteResponseState;
+	/** The soil report and the project settings as text, for the site response. */
+	siteResponseRequest(): { soilText: string; settingsText: string | undefined };
 	/** The report changed (fences, correlation): saves and recomputes. */
 	changed(): void;
 	rerender(): void;
@@ -90,14 +92,14 @@ export function renderStrataView(container: HTMLElement, options: IStrataViewOpt
 		append(container, $('p.soil-note', undefined, options.computing
 			? localize('soil.strata.computing', "Building the stratigraphy...")
 			: localize('soil.strata.noModel', "The stratigraphy is built by the SAEngine backend with the other results; it appears here once the results are in.")));
-		renderPlanned(container, options);
+		renderSiteResponseSection(container, options);
 		return;
 	}
 	for (const note of model.notes) {
 		append(container, $('p.soil-note', undefined, note));
 	}
 	if (!model.units.length) {
-		renderPlanned(container, options);
+		renderSiteResponseSection(container, options);
 		return;
 	}
 
@@ -161,7 +163,7 @@ export function renderStrataView(container: HTMLElement, options: IStrataViewOpt
 		}));
 		renderBlockDiagram(append(section, $('.soil-strata-canvas')), model, options);
 	}
-	renderPlanned(container, options);
+	renderSiteResponseSection(container, options);
 }
 
 /** The correlation and the fences, edited in place. */
@@ -240,11 +242,16 @@ function renderSettings(container: HTMLElement, options: IStrataViewOptions): vo
 	});
 }
 
-function renderPlanned(container: HTMLElement, options: IStrataViewOptions): void {
-	const section = append(container, $('.soil-section'));
-	const heading = append(section, $('.soil-section-heading'));
-	append(heading, $('span.soil-section-title', undefined, localize('soil.strata.siteResponse', "Site response")));
-	options.disposables.add(appendPlannedFeatureChip(section, SITE_RESPONSE_FEATURE, options.commandService));
+function renderSiteResponseSection(container: HTMLElement, options: IStrataViewOptions): void {
+	renderSiteResponse(container, {
+		report: options.report,
+		state: options.siteResponse,
+		width: options.width,
+		disposables: options.disposables,
+		commandService: options.commandService,
+		request: () => options.siteResponseRequest(),
+		rerender: () => options.rerender(),
+	});
 }
 
 function value(v: number | null | undefined, fallback: number): number {

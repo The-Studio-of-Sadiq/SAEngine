@@ -264,6 +264,56 @@ Read by `saengine.library.steel_sections` (the section library, the design mode 
 | S286-4 | unequalAngles | L 30x20x3 to L 200x150x15 (45 sizes), root radius r1 | EN 10056-1 | Uncertain (root radii recalled from the standard; masses within 0.2 % of the published ones) |
 | S286-5 | hollow | SHS 350, 400; RHS 140x80, 180x100, 250x100, 300x100, 300x150, 400x200; CHS 33.7, 42.4, 355.6, 406.4, 457 | EN 10219-2 | Check (sizes of the standard's range; walls by the table's b/t and d/t limits) |
 
+## Pile group interaction factors and piled rafts (`foundations.piles`)
+
+BNBC 2020 gives no elastic pile-group interaction factors (Sec 3.10.5 gives single-pile settlement, width/count ratios, and equivalent-raft consolidation) and no piled-raft (PDR) design method. Every parameter below is SAEngine practice.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| PGI-1 | piles.settlement.interaction.poissonRatio | 0.3 | Randolph & Wroth (1978), Poulos & Davis (1980) | SAEngine practice |
+| PGI-2 | piles.settlement.interaction.homogeneityFactor | 0.75 | Randolph & Wroth (1978), Gibson soil ρ = G(L/2)/G(L) | SAEngine practice |
+| PGI-3 | piles.settlement.interaction.rmFactor | 2.5 | Randolph & Wroth (1978), rm = 2.5 L ρ (1 - ν) | SAEngine practice |
+| PGI-4 | piles.settlement.interaction.minRadiusRatio | 2.0 | Numerical guard on rm / r0 > 1 | SAEngine practice |
+| PGI-5 | piles.settlement.interaction.baseEta | 1.0 | Uniform shaft η = rb / r0 = 1.0 | SAEngine practice |
+| PGI-6 | piles.settlement.interaction.defaultPileModulus | 25000 MPa | Typical pile concrete modulus fallback | SAEngine practice |
+| PR-1 | piles.piledRaft.defaultInteractionFactor | 0.8 | Poulos (2001), Randolph (1994) default αrp | SAEngine practice |
+| PR-2 | piles.piledRaft.maxInteractionFactor | 0.95 | Upper cap on αrp | SAEngine practice |
+| PR-3 | piles.piledRaft.raftPoissonRatio | 0.3 | Gazetas (1991) / Poulos (2001) elastic raft stiffness νs | SAEngine practice |
+| PR-4 | piles.piledRaft.pileCapacityFactor | 1.0 | PDR pile group capacity factor ηp on Σ Qult | SAEngine practice |
+| PR-5 | piles.piledRaft.raftBearingFs | 3.0 | Fallback FS when deriving raft qult from qa | SAEngine practice |
+| PR-6 | piles.piledRaft.differentialRatioRigid | 0.25 | Poulos (2001) Δs / s_avg for stiff piled raft (Krs ≥ 1) | SAEngine practice |
+| PR-7 | piles.piledRaft.differentialRatioFlexible | 0.50 | Poulos (2001) Δs / s_avg for flexible piled raft (Krs ≤ 0.01) | SAEngine practice |
+| PR-8 | piles.piledRaft.targetShareMin / Max | 0.20 / 0.80 | ISSMGE CPRF Guideline (2013) typical pile load share band | SAEngine practice |
+| PR-9 | piles.piledRaft.loadTransferStiffnessFactor | 0.85 | Secant t-z/q-z pile spring stiffness reduction vs linear elastic | SAEngine practice |
+
+## Post-tensioned slabs: time-step losses and automatic layout (`concrete.prestress.timeStep`, `concrete.prestress.layout`)
+
+BNBC 2020 Part 6 Chapter 9 gives lump-sum prestress losses (Sec 9.6.5–9.6.7) and minimum average precompression / tendon spacing (Sec 9.12.4), without a time-step AAEM formulation, upper average precompression limit, or flat-slab banding defaults.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| PT-TS1 | (no concreteTime.ageing) | χ = 0.8, the generic AAEM ageing coefficient the engine uses when the pack gives none (Trost 1967 / Bažant 1972); BNBC 2020 gives no χ | SAEngine practice | Practice |
+| PT-TS2 | concrete.prestress.timeStep.method, divisorLow, divisorNormal, threshold | logarithmic, 45.0, 10.0, 0.55 | Magura, Sozen & Siess (1964) logarithmic intrinsic relaxation (`fpi * (log10(t_h)/divisor) * (fpi/fpy - 0.55)`) | SAEngine practice |
+| PT-TS3 | concrete.prestress.timeStep.reductionFactor | 0.8 | Creep/shrinkage interaction reduction factor on intrinsic relaxation | SAEngine practice |
+| PT-TS4 | concrete.prestress.timeStep.finalAgeDays, steps, reportAgesDays | 10950.0, 30, [28.0, 365.0, 10950.0] | 30-year horizon (matches `concreteTime.creep.finalAgeDays`) | SAEngine practice |
+| PT-LY1 | concrete.prestress.layout.maxPrecompression | 2.1 MPa | Common upper average precompression limit for PT slabs (ACI 423.3R / PTI DC20.9) | SAEngine practice |
+| PT-LY2 | concrete.prestress.layout.bandWidth, bandWidthMin, bandWidthMax | 1200 mm, 1000–1500 mm | Typical column-line band width (PTI DC20.9) | SAEngine practice |
+| PT-LY3 | concrete.prestress.layout.ductDiameter, strandArea, fpu, fpyShare, ep, jackingShare, wobble, friction, anchorSet, defaultCover, defaultBalancedShare, defaultTargetPrecompression, twoEndLength | 16 mm, 98.7 mm², 1860 MPa, 0.90, 195000 MPa, 0.75, 0.0033 /m, 0.07, 6 mm, 25 mm, 80 %, 1.4 MPa, 30000 mm | Standard 12.7 mm unbonded monostrand tendon defaults and BNBC Sec 9.5.4 jacking check | SAEngine practice |
+
+## 1D site response (`siteInvestigation.siteResponse`)
+
+BNBC 2020 Part 6 Sec 2.5.3.1 / Table 6.2.13 requires a site-specific study for site classes S1 and S2 without prescribing a 1D solver, modulus-reduction curves, or Vs-N correlation. Every numerical parameter below is SAEngine practice except the bedrock reference class/velocity from Table 6.2.13.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| SR-1 | siteInvestigation.siteResponse.method, rockSiteClass, shortPeriodRange, longPeriodRange | equivalentLinear1D, SA, [0.1, 0.5] s, [0.5, 2.0] s | BNBC 2020 Part 6 Sec 2.5.3.1 / Table 6.2.13 (site class SA); period bands for Fa / Fv reporting | SAEngine practice |
+| SR-2 | siteInvestigation.siteResponse.vsCorrelation | Vs = 97 N^0.314 m/s (field N in 1–100, clamped 60–1200 m/s), soil defaults 100–800 m/s | Imai & Tonouchi (1982), all soils | SAEngine practice |
+| SR-3 | siteInvestigation.siteResponse.column | maxSublayerThickness 2.0 m, minSublayerThickness 0.25 m, fmax 25 Hz, wavelengthPoints 4, defaultBedrockVs 800 m/s, unitWeight 22 kN/m³, damping 1 %, K0 0.5, σ'm min 10 kPa | Kramer (1996) h ≤ Vs/(4 fmax) & BNBC Table 6.2.13 SA (> 800 m/s) | SAEngine practice |
+| SR-4 | siteInvestigation.siteResponse.solver | complexModulusForm exact, effectiveStrainRatio 0.65, tolerance 2 %, maxIterations 15, min/max damping 0.5–30 %, min G/Gmax 0.05, maxStrainLimitPct 1.0 %, spectrumDamping 5 % | Kramer (1996) / SHAKE91 equivalent-linear formulation | SAEngine practice |
+| SR-5 | siteInvestigation.siteResponse.curves.darendeli | φ1–φ12 (0.0352, 0.0010, 0.3246, 0.3483, 0.9190, 0.8005, 0.0129, -0.1069, -0.2889, 0.2919, 0.6329, -0.0057), c1–c3, f = 1 Hz, N = 10, pa = 101.325 kPa, defaultCohesivePi 20 | Darendeli (2001) nonlinear curve model | SAEngine practice |
+| SR-6 | siteInvestigation.siteResponse.curves.vuceticDobry | strains 0.0001–1.0 %, PI = 0, 15, 30, 50, 100, 200 | Vucetic & Dobry (1991) cyclic G/Gmax and damping curves | SAEngine practice |
+| SR-7 | siteInvestigation.siteResponse.synthetic | count 3, duration 20 s, dt 0.01 s, rise/strong/decay 2/12/6 s, seed 20260101, match 0.05–4.0 s, tol 5 %, 15 iter, 40 pts, baselineOrder 3 | Frequency-domain matched synthetic rock-outcrop motions | SAEngine practice |
+
 ## Base plate thickness and end-plate moment connections (`steel`)
 
 BNBC 2020 Part 6 Chapter 10 gives concrete bearing, anchor rods, bolts and welds without a base-plate thickness formula or a yield-line method for end-plate moment connections.

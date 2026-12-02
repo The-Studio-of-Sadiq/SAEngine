@@ -23,9 +23,6 @@ export const FemPlanned = {
 	existingMasonry: 'fem.existingMasonry',
 	/** T35 / B36 / P5: what stays planned of the time histories: searching open record databases and time-domain wavelet matching (scaling, frequency-domain matching and the NLTH design are built). */
 	recordSearch: 'fem.recordSearch',
-	/** T15: automatic tendon layout and time-step long-term losses of PT slabs. */
-	tendonLayout: 'fem.tendonLayout',
-	tendonLongTermLosses: 'fem.tendonLongTermLosses',
 	/** Alpha 9 L7: what stays planned of the special members: membrane cutting patterns. */
 	membranePatterns: 'fem.membranePatterns',
 	/** Alpha 9 L9: what stays planned of the bridges and special structures (the core is built: Project Settings, Bridges and Special Structures). */

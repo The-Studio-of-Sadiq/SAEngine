@@ -394,6 +394,173 @@
       "title": "Corrosivity",
       "type": "object"
     },
+    "DarendeliCurve": {
+      "additionalProperties": false,
+      "description": "Darendeli (2001) hyperbolic modulus reduction and Masing damping parameters.",
+      "properties": {
+        "id": {
+          "default": "darendeli",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "default": "Darendeli (2001)",
+          "title": "Label",
+          "type": "string"
+        },
+        "phi1": {
+          "title": "Phi1",
+          "type": "number"
+        },
+        "phi2": {
+          "title": "Phi2",
+          "type": "number"
+        },
+        "phi3": {
+          "title": "Phi3",
+          "type": "number"
+        },
+        "phi4": {
+          "title": "Phi4",
+          "type": "number"
+        },
+        "phi5": {
+          "title": "Phi5",
+          "type": "number"
+        },
+        "phi6": {
+          "title": "Phi6",
+          "type": "number"
+        },
+        "phi7": {
+          "title": "Phi7",
+          "type": "number"
+        },
+        "phi8": {
+          "title": "Phi8",
+          "type": "number"
+        },
+        "phi9": {
+          "title": "Phi9",
+          "type": "number"
+        },
+        "phi10": {
+          "title": "Phi10",
+          "type": "number"
+        },
+        "phi11": {
+          "title": "Phi11",
+          "type": "number"
+        },
+        "phi12": {
+          "title": "Phi12",
+          "type": "number"
+        },
+        "c1": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "C1",
+          "type": "array"
+        },
+        "c2": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "C2",
+          "type": "array"
+        },
+        "c3": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "C3",
+          "type": "array"
+        },
+        "dampingExponent": {
+          "default": 0.1,
+          "title": "Dampingexponent",
+          "type": "number"
+        },
+        "loadingFrequencyHz": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "title": "Loadingfrequencyhz",
+          "type": "number"
+        },
+        "loadingCycles": {
+          "default": 10.0,
+          "exclusiveMinimum": 0,
+          "title": "Loadingcycles",
+          "type": "number"
+        },
+        "atmKpa": {
+          "default": 101.325,
+          "exclusiveMinimum": 0,
+          "title": "Atmkpa",
+          "type": "number"
+        },
+        "defaultCohesivePi": {
+          "default": 20.0,
+          "title": "Defaultcohesivepi",
+          "type": "number"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "phi1",
+        "phi2",
+        "phi3",
+        "phi4",
+        "phi5",
+        "phi6",
+        "phi7",
+        "phi8",
+        "phi9",
+        "phi10",
+        "phi11",
+        "phi12",
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "title": "DarendeliCurve",
+      "type": "object"
+    },
     "DegreeBand": {
       "additionalProperties": false,
       "properties": {
@@ -1239,6 +1406,371 @@
       "title": "SiteClassification",
       "type": "object"
     },
+    "SiteResponseColumn": {
+      "additionalProperties": false,
+      "description": "Discretisation, bedrock half-space and confining stress defaults for the soil column.",
+      "properties": {
+        "maxSublayerThickness": {
+          "default": 2.0,
+          "description": "Max sublayer thickness [m].",
+          "exclusiveMinimum": 0,
+          "title": "Maxsublayerthickness",
+          "type": "number"
+        },
+        "minSublayerThickness": {
+          "default": 0.25,
+          "description": "Min sublayer thickness [m].",
+          "exclusiveMinimum": 0,
+          "title": "Minsublayerthickness",
+          "type": "number"
+        },
+        "maxFrequencyHz": {
+          "default": 25.0,
+          "description": "Target max frequency [Hz].",
+          "exclusiveMinimum": 0,
+          "title": "Maxfrequencyhz",
+          "type": "number"
+        },
+        "wavelengthPoints": {
+          "default": 4.0,
+          "description": "h <= Vs / (wavelengthPoints * fmax).",
+          "exclusiveMinimum": 0,
+          "title": "Wavelengthpoints",
+          "type": "number"
+        },
+        "defaultBedrockVs": {
+          "default": 760.0,
+          "description": "Default elastic bedrock Vs [m/s].",
+          "exclusiveMinimum": 0,
+          "title": "Defaultbedrockvs",
+          "type": "number"
+        },
+        "defaultBedrockUnitWeight": {
+          "default": 22.0,
+          "description": "Default elastic bedrock unit weight [kN/m^3].",
+          "exclusiveMinimum": 0,
+          "title": "Defaultbedrockunitweight",
+          "type": "number"
+        },
+        "defaultBedrockDamping": {
+          "default": 0.01,
+          "description": "Elastic bedrock damping ratio.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Defaultbedrockdamping",
+          "type": "number"
+        },
+        "k0Default": {
+          "default": 0.5,
+          "description": "Default lateral earth pressure ratio K0.",
+          "exclusiveMinimum": 0,
+          "title": "K0Default",
+          "type": "number"
+        },
+        "sigmaMeanMin": {
+          "default": 10.0,
+          "description": "Floor on mean effective stress [kPa].",
+          "exclusiveMinimum": 0,
+          "title": "Sigmameanmin",
+          "type": "number"
+        }
+      },
+      "title": "SiteResponseColumn",
+      "type": "object"
+    },
+    "SiteResponseCurves": {
+      "additionalProperties": false,
+      "description": "Dynamic modulus reduction and damping curves offered for 1D site response.",
+      "properties": {
+        "default": {
+          "enum": [
+            "darendeli",
+            "vuceticDobry"
+          ],
+          "type": "string",
+          "default": "darendeli",
+          "title": "Default"
+        },
+        "darendeli": {
+          "$ref": "#/$defs/DarendeliCurve"
+        },
+        "vuceticDobry": {
+          "$ref": "#/$defs/VuceticDobryCurve"
+        }
+      },
+      "required": [
+        "darendeli",
+        "vuceticDobry"
+      ],
+      "title": "SiteResponseCurves",
+      "type": "object"
+    },
+    "SiteResponseRules": {
+      "additionalProperties": false,
+      "description": "Equivalent-linear 1D site response parameters for the code pack.",
+      "properties": {
+        "clause": {
+          "default": "",
+          "description": "The clause (and page) the values come from.",
+          "title": "Clause",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "description": "How the values are read, for the report.",
+          "title": "Note",
+          "type": "string"
+        },
+        "sources": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "object"
+        },
+        "method": {
+          "const": "equivalentLinear1D",
+          "default": "equivalentLinear1D",
+          "title": "Method",
+          "type": "string"
+        },
+        "rockSiteClass": {
+          "default": "SA",
+          "title": "Rocksiteclass",
+          "type": "string"
+        },
+        "shortPeriodRange": {
+          "default": [
+            0.1,
+            0.5
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Shortperiodrange",
+          "type": "array"
+        },
+        "longPeriodRange": {
+          "default": [
+            0.5,
+            2.0
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Longperiodrange",
+          "type": "array"
+        },
+        "vsCorrelation": {
+          "$ref": "#/$defs/VsCorrelation"
+        },
+        "column": {
+          "$ref": "#/$defs/SiteResponseColumn"
+        },
+        "solver": {
+          "$ref": "#/$defs/SiteResponseSolver"
+        },
+        "curves": {
+          "$ref": "#/$defs/SiteResponseCurves"
+        },
+        "synthetic": {
+          "$ref": "#/$defs/SiteResponseSynthetic"
+        }
+      },
+      "required": [
+        "vsCorrelation",
+        "column",
+        "solver",
+        "curves",
+        "synthetic"
+      ],
+      "title": "SiteResponseRules",
+      "type": "object"
+    },
+    "SiteResponseSolver": {
+      "additionalProperties": false,
+      "description": "Equivalent-linear frequency-domain solver settings.",
+      "properties": {
+        "complexModulusForm": {
+          "default": "exact",
+          "enum": [
+            "exact",
+            "kelvinVoigt"
+          ],
+          "title": "Complexmodulusform",
+          "type": "string"
+        },
+        "effectiveStrainRatio": {
+          "default": 0.65,
+          "description": "gamma_eff / gamma_max ratio.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Effectivestrainratio",
+          "type": "number"
+        },
+        "tolerance": {
+          "default": 0.02,
+          "description": "Relative change tolerance on G and xi.",
+          "exclusiveMinimum": 0,
+          "title": "Tolerance",
+          "type": "number"
+        },
+        "maxIterations": {
+          "default": 15,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Maxiterations",
+          "type": "integer"
+        },
+        "minDamping": {
+          "default": 0.005,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Mindamping",
+          "type": "number"
+        },
+        "maxDamping": {
+          "default": 0.3,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Maxdamping",
+          "type": "number"
+        },
+        "minModulusRatio": {
+          "default": 0.05,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Minmodulusratio",
+          "type": "number"
+        },
+        "rockDamping": {
+          "default": 0.01,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Rockdamping",
+          "type": "number"
+        },
+        "maxStrainLimitPct": {
+          "default": 1.0,
+          "description": "Peak strain check limit [%].",
+          "exclusiveMinimum": 0,
+          "title": "Maxstrainlimitpct",
+          "type": "number"
+        },
+        "spectrumDamping": {
+          "default": 0.05,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Spectrumdamping",
+          "type": "number"
+        }
+      },
+      "title": "SiteResponseSolver",
+      "type": "object"
+    },
+    "SiteResponseSynthetic": {
+      "additionalProperties": false,
+      "description": "Synthetic rock-outcrop accelerogram and spectral-matching parameters.",
+      "properties": {
+        "count": {
+          "default": 3,
+          "maximum": 11,
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "duration": {
+          "default": 20.0,
+          "exclusiveMinimum": 0,
+          "title": "Duration",
+          "type": "number"
+        },
+        "dt": {
+          "default": 0.01,
+          "exclusiveMinimum": 0,
+          "title": "Dt",
+          "type": "number"
+        },
+        "riseTime": {
+          "default": 2.0,
+          "exclusiveMinimum": 0,
+          "title": "Risetime",
+          "type": "number"
+        },
+        "strongDuration": {
+          "default": 12.0,
+          "exclusiveMinimum": 0,
+          "title": "Strongduration",
+          "type": "number"
+        },
+        "decayTime": {
+          "default": 6.0,
+          "exclusiveMinimum": 0,
+          "title": "Decaytime",
+          "type": "number"
+        },
+        "seed": {
+          "default": 20260101,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "matchLowPeriod": {
+          "default": 0.05,
+          "exclusiveMinimum": 0,
+          "title": "Matchlowperiod",
+          "type": "number"
+        },
+        "matchHighPeriod": {
+          "default": 4.0,
+          "exclusiveMinimum": 0,
+          "title": "Matchhighperiod",
+          "type": "number"
+        },
+        "matchTolerance": {
+          "default": 0.05,
+          "exclusiveMinimum": 0,
+          "title": "Matchtolerance",
+          "type": "number"
+        },
+        "matchIterations": {
+          "default": 15,
+          "maximum": 50,
+          "minimum": 1,
+          "title": "Matchiterations",
+          "type": "integer"
+        },
+        "matchPoints": {
+          "default": 40,
+          "maximum": 200,
+          "minimum": 10,
+          "title": "Matchpoints",
+          "type": "integer"
+        },
+        "baselineOrder": {
+          "default": 3,
+          "maximum": 6,
+          "minimum": 2,
+          "title": "Baselineorder",
+          "type": "integer"
+        }
+      },
+      "title": "SiteResponseSynthetic",
+      "type": "object"
+    },
     "SoftClay": {
       "additionalProperties": false,
       "properties": {
@@ -1484,6 +2016,172 @@
       ],
       "title": "SulphateClass",
       "type": "object"
+    },
+    "VsCorrelation": {
+      "additionalProperties": false,
+      "description": "Power-law correlation for shear wave velocity Vs [m/s] from SPT blow count N.",
+      "properties": {
+        "method": {
+          "const": "power",
+          "default": "power",
+          "title": "Method",
+          "type": "string"
+        },
+        "useN60": {
+          "default": false,
+          "description": "True: use N60; False: use field N (Imai & Tonouchi 1982).",
+          "title": "Usen60",
+          "type": "boolean"
+        },
+        "coefficient": {
+          "description": "Multiplier a in Vs = a * N^b [m/s].",
+          "exclusiveMinimum": 0,
+          "title": "Coefficient",
+          "type": "number"
+        },
+        "exponent": {
+          "description": "Exponent b in Vs = a * N^b.",
+          "title": "Exponent",
+          "type": "number"
+        },
+        "minN": {
+          "default": 1.0,
+          "description": "Minimum N clamped before applying correlation.",
+          "exclusiveMinimum": 0,
+          "title": "Minn",
+          "type": "number"
+        },
+        "maxN": {
+          "default": 100.0,
+          "description": "Maximum N clamped before applying correlation.",
+          "exclusiveMinimum": 0,
+          "title": "Maxn",
+          "type": "number"
+        },
+        "minVs": {
+          "default": 60.0,
+          "description": "Lower bound on correlated Vs [m/s].",
+          "exclusiveMinimum": 0,
+          "title": "Minvs",
+          "type": "number"
+        },
+        "maxVs": {
+          "default": 1200.0,
+          "description": "Upper bound on correlated Vs [m/s].",
+          "exclusiveMinimum": 0,
+          "title": "Maxvs",
+          "type": "number"
+        },
+        "defaultBySoilType": {
+          "additionalProperties": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "description": "Fallback Vs [m/s] by soilType when no SPT exists.",
+          "title": "Defaultbysoiltype",
+          "type": "object"
+        },
+        "label": {
+          "default": "",
+          "description": "Correlation name for display and notes.",
+          "title": "Label",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "description": "Source and caveats of the correlation.",
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "coefficient",
+        "exponent"
+      ],
+      "title": "VsCorrelation",
+      "type": "object"
+    },
+    "VuceticDobryCurve": {
+      "additionalProperties": false,
+      "description": "Tabulated Vucetic & Dobry (1991) curves indexed by plasticity index PI.",
+      "properties": {
+        "id": {
+          "default": "vuceticDobry",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "default": "Vucetic & Dobry (1991)",
+          "title": "Label",
+          "type": "string"
+        },
+        "strainsPercent": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "minItems": 2,
+          "title": "Strainspercent",
+          "type": "array"
+        },
+        "curves": {
+          "items": {
+            "$ref": "#/$defs/VuceticDobryRow"
+          },
+          "minItems": 1,
+          "title": "Curves",
+          "type": "array"
+        },
+        "defaultCohesivePi": {
+          "default": 20.0,
+          "title": "Defaultcohesivepi",
+          "type": "number"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "strainsPercent",
+        "curves"
+      ],
+      "title": "VuceticDobryCurve",
+      "type": "object"
+    },
+    "VuceticDobryRow": {
+      "additionalProperties": false,
+      "description": "One plasticity-index row of Vucetic & Dobry (1991) G/Gmax and damping [%] curves.",
+      "properties": {
+        "pi": {
+          "title": "Pi",
+          "type": "number"
+        },
+        "gRatio": {
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "title": "Gratio",
+          "type": "array"
+        },
+        "dampingPercent": {
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "title": "Dampingpercent",
+          "type": "array"
+        }
+      },
+      "required": [
+        "pi",
+        "gRatio",
+        "dampingPercent"
+      ],
+      "title": "VuceticDobryRow",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -1657,6 +2355,17 @@
       "anyOf": [
         {
           "$ref": "#/$defs/SiteClassification"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "siteResponse": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SiteResponseRules"
         },
         {
           "type": "null"

@@ -12,6 +12,7 @@ import { URI } from '../../../../base/common/uri.js';
 import { displayUnit, isConverted, significantText, toDisplay } from '../../../services/saengineProject/common/displayUnits.js';
 import { formatNumber } from '../../../services/saengineProject/common/formatting.js';
 import { femSettingsStamp, sourceStamp } from '../../../services/saengineProject/common/partSources.js';
+import { IFemSlabPrestress } from './femPrestress.js';
 
 /**
  * Desktop command running the reinforced-concrete design checks of an analysed model with the
@@ -123,6 +124,8 @@ export interface IFemDesignElement {
 	 * per design strip bay, with the per-shell contours; absent for slabs not analysed as shells.
 	 */
 	readonly service?: IFemSlabService;
+	/** Post-tensioned slab lump and time-step AAEM long-term losses per tendon group. */
+	readonly prestress?: IFemSlabPrestress;
 }
 
 /** One check of a bay's deflection: its value and limit [mm]. */

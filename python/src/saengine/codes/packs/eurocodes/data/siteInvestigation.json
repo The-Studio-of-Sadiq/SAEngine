@@ -342,5 +342,21 @@
       "table": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
       "nMax": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)"
     }
+  },
+  "siteResponse": {
+    "rockSiteClass": "SA",
+    "clause": "EN 1998-1 Sec 3.1.2(4) and Table 3.1",
+    "note": "EN 1998-1 Sec 3.1.2(4) asks for special studies for ground types S1 and S2 without prescribing a 1D solver; bedrock Vs = 800 m/s (EN 1998-1 Table 3.1 Ground Type A), equivalent-linear 1D wave propagation, Imai & Tonouchi (1982) Vs-N correlation, Darendeli (2001) and Vucetic & Dobry (1991) curves, and synthetic matching are SAEngine practice.",
+    "sources": {
+      "vsCorrelation": "Imai & Tonouchi (1982): Vs = 97 N^0.314 [m/s] (SAEngine practice)",
+      "column": "Bedrock Vs = 800 m/s (EN 1998-1 Table 3.1 Ground Type A); sublayer criteria h <= min(2.0 m, Vs/(4 fmax)) (SAEngine practice)",
+      "solver": "Kramer (1996) complex-modulus frequency-domain recursion, effective strain = 0.65 x peak strain, 2 % tolerance (SAEngine practice)",
+      "darendeli": "Darendeli (2001) empirical curves (SAEngine practice)",
+      "vuceticDobry": "Vucetic & Dobry (1991) tabulated PI curves (SAEngine practice)",
+      "synthetic": "Trapezoidal-envelope random-phase synthetic rock motions matched to the Ground Type A elastic spectrum (SAEngine practice)"
+    },
+    "column": {
+      "defaultBedrockVs": 800.0
+    }
   }
 }

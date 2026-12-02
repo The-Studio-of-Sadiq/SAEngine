@@ -2176,6 +2176,36 @@ class FloorSpectra(_Model):
     )
 
 
+class PrestressOptions(_Model):
+    """Post-tensioned slab long-term loss method and time-dependent inputs."""
+
+    lossMethod: Literal["lump", "timeStep"] = Field(
+        default="lump",
+        title="Long-term loss method",
+        description="How long-term prestress losses are computed when a tendon group leaves longTermLoss empty: lump sum from the code pack or step-by-step age-adjusted effective modulus (AAEM).",
+        json_schema_extra=_labels(["Lump sum (code pack)", "Time-step (AAEM)"]),
+    )
+    relativeHumidity: float = Field(
+        default=75.0,
+        ge=20.0,
+        le=100.0,
+        title="Relative humidity",
+        description="Ambient relative humidity [%] for time-step creep and shrinkage losses.",
+    )
+    volumeSurfaceRatio: float = Field(
+        default=100.0,
+        gt=0.0,
+        title="Volume / surface ratio",
+        description="Volume-to-surface ratio V/S [mm] of the slab for time-step creep and shrinkage losses.",
+    )
+    relaxationClass: Literal["low", "normal"] = Field(
+        default="low",
+        title="Strand relaxation class",
+        description="Prestressing strand relaxation class for time-step losses.",
+        json_schema_extra=_labels(["Low relaxation", "Normal relaxation"]),
+    )
+
+
 class Analysis(_Model):
     """How the analysis model (Part 8) represents the building."""
 
@@ -2660,6 +2690,11 @@ class Analysis(_Model):
     settlement: Settlement = Field(default_factory=Settlement, title="Support settlement")
     timeDependent: TimeDependent = Field(
         default_factory=TimeDependent, title="Creep, shrinkage and column shortening"
+    )
+    prestress: PrestressOptions = Field(
+        default_factory=PrestressOptions,
+        title="Post-tensioned slabs",
+        description="Long-term loss method (lump sum or time-step AAEM) and time-dependent inputs for post-tensioned slabs.",
     )
     fireResistance: FireResistance = Field(
         default_factory=FireResistance,

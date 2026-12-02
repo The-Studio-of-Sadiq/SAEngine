@@ -987,7 +987,7 @@ addItem(RibbonMenus.Foundations, '2_Sizing', 2, 'saengine.substructure.importFoo
 addItem(RibbonMenus.Foundations, '2_Sizing', 3, 'saengine.substructure.recompute', localize('fdn.rib.recompute', "Check Again"), Codicon.refresh, 'small', { precondition: projectOpen });
 
 addItem(RibbonMenus.Foundations, '3_Geotechnical', 1, 'saengine.substructure.sizeSummary', localize('fdn.rib.sizeSum', "Sizing Summary"), Codicon.symbolRuler, 'large', { precondition: projectOpen });
-addItem(RibbonMenus.Foundations, '3_Geotechnical', 2, 'saengine.substructure.piledRaft', localize('fdn.rib.piledRaft', "Piled Raft"), Codicon.lightbulb, 'small');
+addItem(RibbonMenus.Foundations, '3_Geotechnical', 2, 'saengine.substructure.piledRaft', localize('fdn.rib.piledRaft', "Piled Raft"), Codicon.layers, 'small', { precondition: projectOpen });
 
 // Piles
 addItem(RibbonMenus.FoundationsPiles, '1_Piles', 1, 'saengine.substructure.addPileCap', localize('fdn.rib.addCap', "Add Pile Cap"), Codicon.circleLargeOutline, 'large', { precondition: projectOpen });
@@ -1009,7 +1009,7 @@ addItem(RibbonMenus.FoundationsPileAnalysis, '1_AxialCapacity', 2, 'saengine.sub
 
 addItem(RibbonMenus.FoundationsPileAnalysis, '2_LateralAndSettlement', 1, 'saengine.substructure.pileLateral', localize('fdn.rib.plat', "Lateral & Broms Hu"), Codicon.arrowRight, 'large', { precondition: projectOpen });
 addItem(RibbonMenus.FoundationsPileAnalysis, '2_LateralAndSettlement', 2, 'saengine.substructure.pileSettlement', localize('fdn.rib.psett', "Group Settlement"), Codicon.graphLine, 'large', { precondition: projectOpen });
-addItem(RibbonMenus.FoundationsPileAnalysis, '2_LateralAndSettlement', 3, 'saengine.substructure.pileGroupInteraction', localize('fdn.rib.grpInt', "Group Interaction"), Codicon.lightbulb, 'small');
+addItem(RibbonMenus.FoundationsPileAnalysis, '2_LateralAndSettlement', 3, 'saengine.substructure.pileGroupInteraction', localize('fdn.rib.grpInt', "Group Interaction"), Codicon.pulse, 'small', { precondition: projectOpen });
 
 // Retaining & Excavation
 addItem(RibbonMenus.FoundationsRetaining, '1_RetainingElements', 1, 'saengine.substructure.addRetainingWall', localize('fdn.rib.addRetWall', "Add Retaining Wall"), Codicon.layoutSidebarLeft, 'large', { precondition: projectOpen });

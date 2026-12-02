@@ -711,3 +711,43 @@
 	flex: 1 1 0;
 	text-align: left;
 }
+
+/* T15: PT slab time-step losses and automatic tendon layout controls and summary tables */
+.fem-pt-section {
+	display: flex;
+	flex-direction: column;
+	gap: var(--sa-space-1, 4px);
+	margin: var(--sa-space-1, 4px) 0 var(--sa-space-2, 8px);
+}
+.fem-pt-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin: 4px 0;
+}
+.fem-pt-actions .monaco-button {
+	flex: 1 1 auto;
+	width: auto;
+}
+.fem-pt-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 11px;
+	font-variant-numeric: tabular-nums;
+	margin: 4px 0;
+}
+.fem-pt-table th,
+.fem-pt-table td {
+	padding: 2px 4px;
+	text-align: right;
+	border-bottom: 1px solid var(--sa-border, var(--vscode-panel-border));
+}
+.fem-pt-table th:first-child,
+.fem-pt-table td:first-child,
+.fem-pt-table th:nth-child(2),
+.fem-pt-table td:nth-child(2) {
+	text-align: left;
+}
+.fem-pt-table tr.fail td {
+	color: var(--vscode-errorForeground);
+}

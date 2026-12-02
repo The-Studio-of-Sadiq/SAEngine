@@ -385,6 +385,32 @@ CommandsRegistry.registerCommand('saengine.soil.compute', async (accessor, args:
 });
 
 /**
+ * Equivalent-linear 1D site response (`saengine.soil.site_response.run_site_response`).
+ * Internal: the Soil Report editor calls it by id.
+ */
+CommandsRegistry.registerCommand('saengine.soil.runSiteResponse', async (accessor, args: {
+	readonly soilText: string;
+	readonly settingsText?: string;
+	readonly borehole?: string;
+	readonly curveSet?: string;
+	readonly bedrockVs?: number;
+	readonly motionSource?: string;
+	readonly maxIterations?: number;
+}) => {
+	const python = accessor.get(IInstantiationService).createInstance(FemAnalysisRunner).resolvePython();
+	return accessor.get(IFemSolverService).engine(python, 'soil/siteResponse', {
+		soilText: args.soilText,
+		settingsText: args.settingsText,
+		borehole: args.borehole,
+		curveSet: args.curveSet,
+		bedrockVs: args.bedrockVs,
+		motionSource: args.motionSource,
+		maxIterations: args.maxIterations,
+		projectRoot: accessor.get(ISaengineProjectService).project?.root.fsPath,
+	});
+});
+
+/**
  * Boreholes of a CSV or Excel file merged into the soil report: `{text, problems?}` with the
  * import's remarks (beyond the boreholes added) as `problems`, or `{problems}` when nothing
  * was imported. Internal: the Soil Report editor calls it by id.
@@ -774,6 +800,40 @@ CommandsRegistry.registerCommand('saengine.fem.specialStructures', async (access
 CommandsRegistry.registerCommand('saengine.fem.connectionFe', async (accessor, model: URI, member?: string) => {
 	const python = accessor.get(IInstantiationService).createInstance(FemAnalysisRunner).resolvePython();
 	return accessor.get(IFemSolverService).engine(python, 'design/connectionFe', { outDir: resultsFolder(model).fsPath, projectPath: model.fsPath, member });
+});
+
+/** Automatic PT tendon layout proposal and application, plus PT time-step loss settings. Internal. */
+CommandsRegistry.registerCommand('saengine.fem.ptProposeLayout', async (accessor, args: {
+	readonly projectPath: string;
+	readonly slabId: string;
+	readonly balancedShare?: number;
+	readonly targetPrecompression?: number;
+	readonly cover?: number;
+	readonly bandedDirection?: string;
+}) => {
+	const python = accessor.get(IInstantiationService).createInstance(FemAnalysisRunner).resolvePython();
+	return accessor.get(IFemSolverService).engine(python, 'design/ptProposeLayout', args);
+});
+
+CommandsRegistry.registerCommand('saengine.fem.ptApplyLayout', async (accessor, args: {
+	readonly projectPath: string;
+	readonly slabId: string;
+	readonly tendons: readonly object[];
+	readonly replaceExisting?: boolean;
+}) => {
+	const python = accessor.get(IInstantiationService).createInstance(FemAnalysisRunner).resolvePython();
+	return accessor.get(IFemSolverService).engine(python, 'design/ptApplyLayout', args);
+});
+
+CommandsRegistry.registerCommand('saengine.fem.ptUpdateSettings', async (accessor, args: {
+	readonly projectPath: string;
+	readonly lossMethod?: 'lump' | 'timeStep';
+	readonly relativeHumidity?: number;
+	readonly volumeSurfaceRatio?: number;
+	readonly relaxationClass?: 'low' | 'normal';
+}) => {
+	const python = accessor.get(IInstantiationService).createInstance(FemAnalysisRunner).resolvePython();
+	return accessor.get(IFemSolverService).engine(python, 'design/ptUpdateSettings', args);
 });
 
 CommandsRegistry.registerCommand('saengine.fem.memberForces',async (accessor, model: URI, member: string) => {
