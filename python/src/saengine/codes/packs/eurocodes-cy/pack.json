@@ -1,0 +1,34 @@
+{
+  "schema": "saengine.codePack/1",
+  "id": "eurocodes-cy",
+  "name": "Eurocodes with the National Annexes of Cyprus",
+  "edition": "CYS EN 1990-1998 with the National Annexes (CYS EN 199x/NA)",
+  "country": "CY",
+  "version": "0.1.0",
+  "extends": "eurocodes",
+  "covers": [
+    "concreteMethods"
+  ],
+  "description": "The Eurocodes with the National Annexes of Cyprus (batch Y): only the Nationally Determined Parameters that differ from the recommended values (the partial and combination factors of EN 1990, the imposed loads of EN 1991-1-1, the concrete and steel partial factors, the geotechnical design approach and the seismic importance factors where the annex changes them); everything else is the base pack Eurocodes. The national snow, wind and seismic maps are not included: enter sk, vb,0 and agR as the site's custom values. No copy of the annexes was available; every value is in VERIFY.md, marked Check or Uncertain until confirmed.",
+  "sources": [
+    {
+      "id": "CYNA",
+      "title": "National Annexes to EN 1990-EN 1998 (CYS EN 199x/NA)",
+      "edition": "as adopted",
+      "publisher": "CYS"
+    }
+  ],
+  "clauses": {
+    "concreteMethods": [
+      "CYS EN 1992-1-1 NA 2.4.2.4, 3.1.6"
+    ]
+  },
+  "basis": {
+    "general": "CYS EN 1990, CYS EN 1991 with the National Annexes of Cyprus",
+    "concrete": "CYS EN 1992-1-1 with its National Annex",
+    "steel": "CYS EN 1993-1-1 with its National Annex"
+  },
+  "author": "SAEngine",
+  "licence": "AGPL-3.0-only",
+  "hooks": null
+}

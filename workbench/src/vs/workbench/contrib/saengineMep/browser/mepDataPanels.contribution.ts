@@ -3156,6 +3156,196 @@ registerMepPanel({
 	},
 });
 
+/** The rows of one of the fire chapter's string tables, keyed as the columns. */
+function chapterRows(value: unknown, keys: readonly string[]): DataPanelRow[] {
+	return asArray(value).map(row => {
+		const cells = asArray(row);
+		const out: Record<string, string> = {};
+		keys.forEach((key, i) => out[key] = str(cells[i], '–'));
+		return out;
+	});
+}
+
+registerMepPanel({
+	id: 'saengine.mep.fire.chapter',
+	title: localize('u3.mep.fireChap.title', "Fire Protection Report Chapter"),
+	part: 'mep',
+	icon: Codicon.fileText,
+	help: localize('u3.mep.fireChap.help', "The fire protection chapter as the design report prints it, from the saved MEP: the systems the code pack requires, the floors, the water and reservoir, the pumps, the fire tanks and their loads on the structure, the hanger loads, the sleeves still missing, the test pressures and the checks with their clauses."),
+	secondaryActions: openMepSectionAction('fire', localize('u3.mep.fireChap.openSec', "Open MEP Fire")),
+	run: async ctx => {
+		const raw = asBag(await ctx.engineRequest('mep/fireChapter', {
+			projectRoot: ctx.project!.root.fsPath,
+		}));
+		if (raw.available !== true) {
+			const problem = str(raw.problem);
+			return {
+				metrics: [],
+				tables: [],
+				notes: asStrings(raw.notes),
+				problems: [problem || localize('u3.mep.fireChap.none', "The MEP has no fire section yet: add the fire protection in MEP > Fire first.")],
+			};
+		}
+		const failed = num(raw.failed) ?? 0;
+		const checks = asArray(raw.checks);
+		const text = (key: string, label: string): DataPanelRow[] => str(raw[key]) ? [{ item: label, value: str(raw[key]) }] : [];
+		const general: DataPanelRow[] = [
+			...text('highRise', localize('u3.mep.fireChap.highRise', "Building height")),
+			...text('firePlan', localize('u3.mep.fireChap.firePlan', "Fire plan")),
+			...text('pumpRoom', localize('u3.mep.fireChap.pumpRoom', "Pump room")),
+			...chapterRows(raw.water, ['item', 'value']),
+		];
+		const itemValue = [
+			{ key: 'item', title: localize('u3.mep.fireChap.colItem', "Item") },
+			{ key: 'value', title: localize('u3.mep.fireChap.colValue', "Value") },
+		];
+		return {
+			metrics: [
+				{ label: localize('u3.mep.fireChap.mSystems', "Systems"), value: String(asArray(raw.systems).length) },
+				{ label: localize('u3.mep.fireChap.mStories', "Stories"), value: String(asArray(raw.stories).length) },
+				{ label: localize('u3.mep.fireChap.mTanks', "Fire Tanks"), value: String(asArray(raw.tanks).length) },
+				{ label: localize('u3.mep.fireChap.mFail', "Failing Checks"), value: `${failed} / ${checks.length}`, tone: failed ? 'fail' : 'ok' },
+			],
+			tables: [
+				{
+					id: 'summary',
+					title: localize('u3.mep.fireChap.summaryTab', "Summary"),
+					columns: [
+						{ key: 'n', title: '#' },
+						{ key: 'line', title: localize('u3.mep.fireChap.colLine', "Finding") },
+					],
+					rows: chapterRows(raw.summary, ['n', 'line']),
+				},
+				{
+					id: 'systems',
+					title: localize('u3.mep.fireChap.systemsTab', "Required Systems"),
+					columns: [
+						{ key: 'system', title: localize('u3.mep.fireChap.colSystem', "System") },
+						{ key: 'status', title: localize('u3.mep.fireChap.colStatus', "Requirement") },
+						{ key: 'provided', title: localize('u3.mep.fireChap.colProvided', "Designed") },
+						{ key: 'reasons', title: localize('u3.mep.fireChap.colReasons', "Clauses & Basis") },
+					],
+					rows: chapterRows(raw.systems, ['system', 'status', 'provided', 'reasons']),
+				},
+				{
+					id: 'stories',
+					title: localize('u3.mep.fireChap.storiesTab', "Floors"),
+					columns: [
+						{ key: 'story', title: localize('u3.mep.fireChap.colStory', "Story") },
+						{ key: 'occupancy', title: localize('u3.mep.fireChap.colOcc', "Occupancy") },
+						{ key: 'hazard', title: localize('u3.mep.fireChap.colHazard', "Hazard") },
+						{ key: 'area', title: localize('u3.mep.fireChap.colArea', "Area [m²]"), align: 'right' },
+						{ key: 'heads', title: localize('u3.mep.fireChap.colHeads', "Sprinkler Heads"), align: 'right' },
+						{ key: 'extinguishers', title: localize('u3.mep.fireChap.colExt', "Extinguishers"), align: 'right' },
+						{ key: 'callPoints', title: localize('u3.mep.fireChap.colCall', "Call Points"), align: 'right' },
+						{ key: 'detectors', title: localize('u3.mep.fireChap.colDet', "Detectors"), align: 'right' },
+					],
+					rows: chapterRows(raw.stories, ['story', 'occupancy', 'hazard', 'area', 'heads', 'extinguishers', 'callPoints', 'detectors']),
+				},
+				{
+					id: 'water',
+					title: localize('u3.mep.fireChap.waterTab', "Building, Water and Pump Room"),
+					columns: itemValue,
+					rows: general,
+				},
+				{
+					id: 'pumps',
+					title: localize('u3.mep.fireChap.pumpsTab', "Fire Pumps"),
+					columns: [
+						{ key: 'id', title: localize('u3.mep.fireChap.colPump', "Pump") },
+						{ key: 'duty', title: localize('u3.mep.fireChap.colDuty', "Duty") },
+						{ key: 'story', title: localize('u3.mep.fireChap.colPStory', "Story") },
+						{ key: 'rating', title: localize('u3.mep.fireChap.colRating', "Rating") },
+						{ key: 'power', title: localize('u3.mep.fireChap.colPower', "Power [kW]"), align: 'right' },
+						{ key: 'size', title: localize('u3.mep.fireChap.colSize', "Size [mm]") },
+						{ key: 'load', title: localize('u3.mep.fireChap.colLoad', "Load on the Structure") },
+					],
+					rows: chapterRows(raw.pumps, ['id', 'duty', 'story', 'rating', 'power', 'size', 'load']),
+				},
+				{
+					id: 'requiredPumps',
+					title: localize('u3.mep.fireChap.reqPumpsTab', "Pumps the Demand Needs"),
+					columns: [
+						{ key: 'duty', title: localize('u3.mep.fireChap.colRDuty', "Duty") },
+						{ key: 'rating', title: localize('u3.mep.fireChap.colRRating', "Rating") },
+						{ key: 'power', title: localize('u3.mep.fireChap.colRPower', "Power [kW]"), align: 'right' },
+						{ key: 'size', title: localize('u3.mep.fireChap.colRSize', "Size [mm]") },
+						{ key: 'weight', title: localize('u3.mep.fireChap.colRWeight', "Operating Weight [kN]"), align: 'right' },
+					],
+					rows: chapterRows(raw.requiredPumps, ['duty', 'rating', 'power', 'size', 'weight']),
+				},
+				{
+					id: 'tanks',
+					title: localize('u3.mep.fireChap.tanksTab', "Fire Tanks"),
+					columns: [
+						{ key: 'id', title: localize('u3.mep.fireChap.colTank', "Tank") },
+						{ key: 'kind', title: localize('u3.mep.fireChap.colKind', "Kind") },
+						{ key: 'size', title: localize('u3.mep.fireChap.colTSize', "L x W x Water Depth [mm]") },
+						{ key: 'design', title: localize('u3.mep.fireChap.colDesign', "Design") },
+						{ key: 'load', title: localize('u3.mep.fireChap.colTLoad', "Load on the Structure") },
+					],
+					rows: chapterRows(raw.tanks, ['id', 'kind', 'size', 'design', 'load']),
+				},
+				{
+					id: 'supports',
+					title: localize('u3.mep.fireChap.supportsTab', "Pipe Hangers and Supports"),
+					columns: [
+						{ key: 'size', title: localize('u3.mep.fireChap.colSSize', "Pipe") },
+						{ key: 'kind', title: localize('u3.mep.fireChap.colSKind', "Kind") },
+						{ key: 'spacing', title: localize('u3.mep.fireChap.colSpacing', "Spacing [m]"), align: 'right' },
+						{ key: 'load', title: localize('u3.mep.fireChap.colSLoad', "Load [kN]"), align: 'right' },
+						{ key: 'basis', title: localize('u3.mep.fireChap.colBasis', "Basis") },
+					],
+					rows: chapterRows(raw.supports, ['size', 'kind', 'spacing', 'load', 'basis']),
+				},
+				{
+					id: 'openings',
+					title: localize('u3.mep.fireChap.openingsTab', "Sleeves Still Missing"),
+					columns: [
+						{ key: 'id', title: localize('u3.mep.fireChap.colOId', "Sleeve") },
+						{ key: 'host', title: localize('u3.mep.fireChap.colHost', "Slab or Beam") },
+						{ key: 'diameter', title: localize('u3.mep.fireChap.colDia', "Diameter [mm]"), align: 'right' },
+						{ key: 'service', title: localize('u3.mep.fireChap.colService', "Service") },
+					],
+					rows: chapterRows(raw.openings, ['id', 'host', 'diameter', 'service']),
+				},
+				{
+					id: 'tests',
+					title: localize('u3.mep.fireChap.testsTab', "Test Pressures"),
+					columns: [
+						{ key: 'system', title: localize('u3.mep.fireChap.colTSystem', "System") },
+						{ key: 'pressure', title: localize('u3.mep.fireChap.colPressure', "Pressure") },
+						{ key: 'note', title: localize('u3.mep.fireChap.colTNote', "Note") },
+					],
+					rows: chapterRows(raw.tests, ['system', 'pressure', 'note']),
+				},
+				{
+					id: 'checks',
+					title: localize('u3.mep.fireChap.checksTab', "Checks"),
+					columns: [
+						{ key: 'name', title: localize('u3.mep.fireChap.colCheck', "Check") },
+						{ key: 'demand', title: localize('u3.mep.fireChap.colDemand', "Demand"), align: 'right' },
+						{ key: 'capacity', title: localize('u3.mep.fireChap.colCapacity', "Capacity"), align: 'right' },
+						{ key: 'unit', title: localize('u3.mep.fireChap.colUnit', "Unit") },
+						{ key: 'utilisation', title: localize('u3.mep.fireChap.colUtil', "Utilisation"), align: 'right' },
+						{ key: 'result', title: localize('u3.mep.fireChap.colResult', "Result") },
+						{ key: 'clause', title: localize('u3.mep.fireChap.colClause', "Clause") },
+					],
+					rows: chapterRows(raw.checks, ['name', 'demand', 'capacity', 'unit', 'utilisation', 'result', 'clause']),
+				},
+				{
+					id: 'method',
+					title: localize('u3.mep.fireChap.methodTab', "Method"),
+					columns: [{ key: 'line', title: localize('u3.mep.fireChap.colMethod', "Step") }],
+					rows: asStrings(raw.method).map(line => ({ line })),
+				},
+			],
+			notes: asStrings(raw.notes),
+			problems: [],
+		};
+	},
+});
+
 registerMepPanel({
 	id: 'saengine.mep.fire.hydraulics',
 	title: localize('u3.mep.fireHyd.title', "Fire Water Demand, Hydraulics & Supports"),

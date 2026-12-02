@@ -424,3 +424,14 @@ def test_part_status_counts_the_fire_checks() -> None:
     assert status(base) == ("inProgress", "fire not checked")
     assert status({**base, "fire": {"failed": 2}}) == ("failed", "2 fire checks fail")
     assert status({**base, "fire": {"failed": 0}}) == ("done", "services checked")
+
+
+def test_chapter_handler_reads_the_saved_project(tmp_path: Path) -> None:
+    from saengine.rpc import handlers
+
+    chapter = handlers.fire_chapter(str(SAMPLE))
+    assert chapter["available"], chapter.get("problem")
+    assert chapter["systems"] and chapter["stories"]
+    assert chapter["failed"] == 0
+    missing = handlers.fire_chapter(str(tmp_path))
+    assert missing["available"] is False and "could not be read" in missing["problem"]

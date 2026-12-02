@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../schemas/steelLimitState.schema.json",
+  "$sources": [
+    "NS-EN 1993-1-1 National Annex, 6.1(1)"
+  ],
+  "memberResistance": {
+    "gammaM0": 1.05,
+    "gammaM1": 1.05
+  },
+  "sources": {
+    "memberResistance": "NS-EN 1993-1-1 NA 6.1(1): gammaM0 1.05, gammaM1 1.05 (research T06d, see VERIFY.md)"
+  }
+}

@@ -1,6 +1,8 @@
-"""Screwed timber joints by the limit state method (``timber.limitState.screws`` of the code
-pack; the Eurocodes pack: EN 1995-1-1 8.2.2, 8.2.3, 8.3.1, 8.5.1 and 8.7). Every number is the
-pack's.
+"""Screwed timber joints by the limit state method. The screw-only values are the pack's
+``timber.limitState.screws`` (the Eurocodes pack: EN 1995-1-1 8.7); γM, the embedment strength,
+the yield moment, the yield modes of 8.2.2 / 8.2.3, the rope share and the effective number
+of the bolt rules are the joints group's, computed by :mod:`saengine.design.timber.dowel_joints`
+(one place for the Johansen formulas).
 
 One screw in single shear through a side plate into the member (the member's strength class,
 ρk):
@@ -11,10 +13,10 @@ One screw in single shear through a side plate into the member (the member's str
 - yield moment My,Rk = 0.3 fu,k def^2.6;
 - withdrawal fax,k = 0.52 d^-0.5 lef^-0.1 ρk^0.8, Fax,Rk = kd fax,k d lef / (1.2 cos²α +
   sin²α), kd = min(d / 8, 1), α = 90° (the screw across the grain); the rope effect Fax,Rk / 4
-  at most the pack's share of the Johansen part;
-- a timber side plate t1 into a penetration t2 (single shear, modes a-f of 8.2.2, β = 1: the
-  same timber); a steel plate thin (ts <= 0.5 d: modes a, b), thick (ts >= d: modes c, d, e)
-  or interpolated between;
+  at most the joints group's share for screws;
+- a timber side plate t1 into a penetration t2 (single shear, modes a-f, β = 1: the same
+  timber); a steel plate thin (ts <= 0.5 d: modes a, b), thick (ts >= d: modes c, d, e) or
+  interpolated between;
 - per row n_ef = n^kef (nail rules, kef by a1 / d) or min(n, n^0.9 (a1 / 13 d)^0.25) (bolt
   rules); Fv,Rd = rows × n_ef × Fv,Rk kmod / γM; axially n_ef = n^0.9;
 - combined (Fax,Ed / Fax,Rd)² + (Fv,Ed / Fv,Rd)² <= 1;
@@ -30,14 +32,19 @@ import math
 from collections.abc import Sequence
 from typing import Any
 
+from saengine.design.timber import dowel_joints as dj
 from saengine.design.timber.members import TimberDesignError
 
 
 def table() -> Any | None:
+    """The pack's ``timber.limitState.screws``; None when the pack has it or the joints group
+    missing (screws are then not covered)."""
     from saengine.design.timber import limit_state
 
     t = limit_state.table()
-    return getattr(t, "screws", None) if t is not None else None
+    if t is None or getattr(t, "joints", None) is None:
+        return None
+    return getattr(t, "screws", None)
 
 
 def effective_diameter(d: float, d1: float | None) -> float:
@@ -47,22 +54,18 @@ def effective_diameter(d: float, d1: float | None) -> float:
 
 
 def embedment(rho_k: float, d_ef: float, alpha: float, predrilled: bool, hardwood: bool) -> float:
-    """fh,k [MPa] at ``alpha`` [rad] to the grain."""
-    t = table()
-    a, b, c = t.embedment
-    if d_ef <= t.smallDiameter:
-        if predrilled:
-            return a * (1.0 - c * d_ef) * rho_k
-        return a * rho_k * d_ef**b
-    f0 = a * (1.0 - c * d_ef) * rho_k
-    k1, k2 = t.k90["hardwood" if hardwood else "softwood"]
-    k90 = k1 + k2 * d_ef
-    return f0 / (k90 * math.sin(alpha) ** 2 + math.cos(alpha) ** 2)
+    """fh,k [MPa] at ``alpha`` [rad] to the grain: the joints group's nail rules up to the small
+    diameter, its bolt rules above."""
+    if d_ef <= table().smallDiameter:
+        fastener = "nailPredrilled" if predrilled else "nail"
+    else:
+        fastener = "bolt"
+    wood = "hardwood" if hardwood else "softwood"
+    return dj.embedment(d_ef, rho_k, math.degrees(alpha), wood, fastener)
 
 
 def yield_moment(fu: float, d_ef: float) -> float:
-    a, b = table().yieldMoment
-    return a * fu * d_ef**b
+    return dj.yield_moment(fu, d_ef)
 
 
 def withdrawal(d: float, lef: float, rho_k: float, angle: float = math.pi / 2) -> float:
@@ -75,72 +78,28 @@ def withdrawal(d: float, lef: float, rho_k: float, angle: float = math.pi / 2) -
     return kd * fax * d * lef / (w["cosFactor"] * math.cos(angle) ** 2 + math.sin(angle) ** 2)
 
 
-def _rope(johansen: float, fax: float) -> float:
-    return johansen + min(fax / 4.0, table().ropeShare * johansen)
+def _governing(modes: dict[str, float]) -> tuple[float, str]:
+    name = min(modes, key=lambda k: modes[k])
+    return modes[name], name
 
 
 def shear_steel(ts: float, d: float, t1: float, fh: float, my: float, fax: float):
     """(Fv,Rk [N], mode) of one screw, steel plate ``ts`` into timber ``t1`` (single shear)."""
-    t = table()
-    thin = {
-        "a": 0.4 * fh * t1 * d,
-        "b": _rope(1.15 * math.sqrt(2.0 * my * fh * d), fax),
-    }
-    thick = {
-        "c": fh * t1 * d,
-        "d": _rope(fh * t1 * d * (math.sqrt(2.0 + 4.0 * my / (fh * d * t1**2)) - 1.0), fax),
-        "e": _rope(2.3 * math.sqrt(my * fh * d), fax),
-    }
-    f_thin = min(thin.items(), key=lambda x: x[1])
-    f_thick = min(thick.items(), key=lambda x: x[1])
-    lo, hi = t.steelThin * d, t.steelThick * d
-    if ts <= lo:
-        return f_thin[1], f"thin plate, mode {f_thin[0]}"
-    if ts >= hi:
-        return f_thick[1], f"thick plate, mode {f_thick[0]}"
-    share = (ts - lo) / (hi - lo)
-    value = f_thin[1] + share * (f_thick[1] - f_thin[1])
-    return value, f"plate between thin and thick (modes {f_thin[0]}/{f_thick[0]} interpolated)"
+    value, name = _governing(
+        dj.modes("steelSingle", d, t1, t1, fh, fh, my, fax, fastener="screw", plate=ts)
+    )
+    if name == "interpolated":
+        return value, "plate between thin and thick (interpolated)"
+    kind, mode = name.split(" ", 1)
+    return value, f"{kind} plate, mode {mode}"
 
 
 def shear_timber(t1: float, t2: float, d: float, fh1: float, fh2: float, my: float, fax: float):
     """(Fv,Rk [N], mode) of one screw, timber side ``t1`` into ``t2`` (single shear)."""
-    beta = fh2 / fh1
-    r = t2 / t1
-    base = fh1 * t1 * d
-    c_ = (
-        base
-        / (1 + beta)
-        * (math.sqrt(beta + 2 * beta**2 * (1 + r + r**2) + beta**3 * r**2) - beta * (1 + r))
+    value, name = _governing(
+        dj.modes("timberSingle", d, t1, t2, fh1, fh2, my, fax, fastener="screw")
     )
-    d_ = (
-        1.05
-        * base
-        / (2 + beta)
-        * (math.sqrt(2 * beta * (1 + beta) + 4 * beta * (2 + beta) * my / (fh1 * d * t1**2)) - beta)
-    )
-    e_ = (
-        1.05
-        * fh1
-        * t2
-        * d
-        / (1 + 2 * beta)
-        * (
-            math.sqrt(2 * beta**2 * (1 + beta) + 4 * beta * (1 + 2 * beta) * my / (fh1 * d * t2**2))
-            - beta
-        )
-    )
-    f_ = 1.15 * math.sqrt(2 * beta / (1 + beta)) * math.sqrt(2 * my * fh1 * d)
-    modes = {
-        "a": fh1 * t1 * d,
-        "b": fh2 * t2 * d,
-        "c": _rope(c_, fax),
-        "d": _rope(d_, fax),
-        "e": _rope(e_, fax),
-        "f": _rope(f_, fax),
-    }
-    name = min(modes, key=lambda k: modes[k])
-    return modes[name], f"mode {name}"
+    return value, f"mode {name}"
 
 
 def effective_number(n: int, a1: float, d_ef: float) -> tuple[float, str]:
@@ -162,9 +121,9 @@ def effective_number(n: int, a1: float, d_ef: float) -> tuple[float, str]:
                     kef = y0 + (y1 - y0) * (ratio - x0) / (x1 - x0)
                     break
         return n**kef, f"n^kef, kef = {kef:.3f} at a1 = {ratio:.1f} d"
-    a, b = t.nefBolt
-    value = min(n, n**a * (a1 / (b * d_ef)) ** 0.25)
-    return value, f"min(n, n^{a:g} (a1 / {b:g} d)^0.25)"
+    p, q, r = dj.joints_table().groupFactor
+    value = dj.effective_number(n, a1, d_ef, 0.0, "bolt")
+    return value, f"min(n, n^{p:g} (a1 / {q:g} d)^{r:g}) (the bolt rules)"
 
 
 def spacing_rules(d: float, alpha: float, predrilled: bool, steel: bool) -> dict[str, float]:
@@ -224,7 +183,7 @@ def check(
     rows_n = max(int(joint.rowCount), 1)
     per_row = max(math.ceil(joint.count / rows_n), 1)
     n_ef, n_note = effective_number(per_row, float(joint.spacing), d_ef)
-    gm = t.gammaM
+    gm = float(dj.joints_table().gammaM)
     forces = end_forces(stations)
     order = {st.combination: i for i, st in enumerate(stations)}
 

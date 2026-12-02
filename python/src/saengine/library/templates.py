@@ -81,6 +81,7 @@ _SPECIAL_TEMPLATES: dict[str, dict[str, Any]] = {
     "GirderPrestress": {"area": 2800, "depth": 1350},
     "BridgeBearing": {"support": 0, "kind": "fixed"},
     "BridgeRating": {"condition": 1.0, "system": 1.0},
+    "BridgeStages": {"slabAge": 28, "humidity": 70},
     "LatticeTower": {
         "id": "TW1",
         "name": "Telecom tower",

@@ -24,6 +24,28 @@ SAME_FAMILY = {
     "eurocodes-my": "Eurocodes",
     "eurocodes-sg": "Eurocodes",
     "eurocodes-uk": "Eurocodes",
+    **{
+        f"eurocodes-{c}": "Eurocodes"
+        for c in [
+            "at",
+            "be",
+            "cy",
+            "cz",
+            "dk",
+            "es",
+            "fi",
+            "fr",
+            "gr",
+            "ie",
+            "it",
+            "nl",
+            "no",
+            "pl",
+            "pt",
+            "ro",
+            "se",
+        ]
+    },
     "srilanka": "Eurocodes",
     "bhutan": "Indian Standards",
     "nepal-nbc": "Indian Standards",

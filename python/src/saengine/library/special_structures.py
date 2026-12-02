@@ -131,6 +131,41 @@ class BridgeBearing(_Model):
     )
 
 
+class BridgeStages(_Model):
+    """Staged construction (batch Y): precast girders carry their own weight and the wet deck
+    slab alone; the deck, barriers, surfacing and traffic act on the composite section. A
+    continuous bridge made continuous after the deck is cast has its earlier loads redistributed
+    by creep."""
+
+    slabAge: float = Field(
+        default=28,
+        gt=0,
+        title="Girder age at deck casting",
+        description="[days].",
+    )
+    continuityAge: float | None = Field(
+        default=None,
+        gt=0,
+        title="Girder age at continuity",
+        description="Continuous bridges: when the girders are made continuous [days]; "
+        "empty: continuous from the start (no redistribution).",
+    )
+    humidity: float = Field(
+        default=70, gt=0, le=100, title="Ambient humidity", description="Relative humidity [%]."
+    )
+    finalAge: float = Field(
+        default=36500,
+        gt=0,
+        title="Age at the end of the design life",
+        description="The creep after continuity runs to this girder age [days].",
+    )
+    deckConcrete: Id | None = Field(
+        default=None,
+        title="Deck concrete",
+        description="Cast-in-place deck concrete (03 Materials); empty: the girder's.",
+    )
+
+
 class BridgeRating(_Model):
     """Load rating of an existing bridge (the code pack's ``bridgeDesign.rating``)."""
 
@@ -199,6 +234,20 @@ class Bridge(_Model):
     )
     rating: BridgeRating | None = Field(
         default=None, description="Rate this existing bridge (load rating)."
+    )
+    stages: BridgeStages | None = Field(
+        default=None,
+        title="Staged construction",
+        description="Precast girders made composite with a cast-in-place deck; empty: the "
+        "composite section carries every load.",
+    )
+    fatigueLambda: float | None = Field(
+        default=None,
+        gt=0,
+        title="Fatigue damage equivalent factor λs",
+        description="When the code pack checks fatigue by a damage equivalent stress range: "
+        "the bars' λs for the span, traffic and design life (the engineer's); empty: that "
+        "check is not made.",
     )
 
     @model_validator(mode="after")
@@ -270,6 +319,19 @@ class LatticeTower(_Model):
         title="Base elevation",
         description="Of the tower's base above the ground [m] (the roof height for a rooftop "
         "tower).",
+    )
+    iceThickness: float = Field(
+        default=0,
+        ge=0,
+        title="Nominal ice thickness",
+        description="Radial ice at the site from the ice map [mm]; 0: no ice.",
+    )
+    iceWindSpeed: float | None = Field(
+        default=None,
+        gt=0,
+        title="Wind speed with ice",
+        description="The concurrent wind speed with the ice [m/s]; empty: the ice is checked "
+        "without wind.",
     )
 
 

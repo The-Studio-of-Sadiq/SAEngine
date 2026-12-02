@@ -201,6 +201,192 @@
       "title": "CylinderPressureRow",
       "type": "object"
     },
+    "ShellBucklingComponent": {
+      "additionalProperties": false,
+      "description": "One membrane stress component of the buckling check: χ = 1 up to λ0, 1 - β ((λ - λ0) /\n(λp - λ0))^η up to λp = √(α / (1 - β)), α / λ² beyond.",
+      "properties": {
+        "alpha": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "exclusiveMinimum": 0,
+                "maximum": 1,
+                "type": "number"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "α by fabrication quality class (circumferential, shear).",
+          "title": "Alpha"
+        },
+        "beta": {
+          "description": "Plastic range factor β.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Beta",
+          "type": "number"
+        },
+        "eta": {
+          "description": "Interaction exponent η.",
+          "exclusiveMinimum": 0,
+          "title": "Eta",
+          "type": "number"
+        },
+        "lambda0": {
+          "description": "Squash limit relative slenderness λ0.",
+          "exclusiveMinimum": 0,
+          "title": "Lambda0",
+          "type": "number"
+        }
+      },
+      "required": [
+        "beta",
+        "eta",
+        "lambda0"
+      ],
+      "title": "ShellBucklingComponent",
+      "type": "object"
+    },
+    "ShellBucklingRules": {
+      "additionalProperties": false,
+      "description": "Batch Y: buckling of unstiffened steel cylinders by the stress design of the membrane\nstresses (meridional, circumferential, shear). Elastic critical stresses σx,Rcr = 0.605 E Cx\nt / r, σθ,Rcr = 0.92 E (Cθ / ω) t / r (long: E (t / r)² (0.275 + 2.03 (Cθ r / (ω t))⁴)) and\nτRcr = 0.75 E Cτ √(1 / ω) t / r of the length parameter ω = l / √(r t); the meridional\nimperfection αx = a / (1 + b (Δwk / t)^c), Δwk = √(r t) / Q; χ of each component; design\nresistances χ fy / γM1 (shear fy / √3) and the interaction Σ (σ / σRd)^k - ki (σx / σx,Rd)\n(σθ / σθ,Rd) <= 1.",
+      "properties": {
+        "method": {
+          "const": "stressDesign",
+          "default": "stressDesign",
+          "title": "Method",
+          "type": "string"
+        },
+        "gammaM1": {
+          "description": "γM1 of shell buckling.",
+          "exclusiveMinimum": 0,
+          "title": "Gammam1",
+          "type": "number"
+        },
+        "quality": {
+          "additionalProperties": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "description": "Fabrication quality parameter Q by class (A, B, C).",
+          "minProperties": 1,
+          "title": "Quality",
+          "type": "object"
+        },
+        "meridionalAlpha": {
+          "description": "αx = a / (1 + b (Δwk / t)^c): [a, b, c].",
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            }
+          ],
+          "title": "Meridionalalpha",
+          "type": "array"
+        },
+        "meridional": {
+          "$ref": "#/$defs/ShellBucklingComponent"
+        },
+        "circumferential": {
+          "$ref": "#/$defs/ShellBucklingComponent"
+        },
+        "shear": {
+          "$ref": "#/$defs/ShellBucklingComponent"
+        },
+        "longMeridional": {
+          "additionalProperties": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "description": "Cxb of long cylinders by the boundary pair (BC1-BC1, BC1-BC2, BC2-BC2); Cx = max(1 + 0.2 / Cxb (1 - 2 ω t / r), the floor).",
+          "title": "Longmeridional",
+          "type": "object"
+        },
+        "longMeridionalFloor": {
+          "description": "The least Cx of long cylinders.",
+          "exclusiveMinimum": 0,
+          "title": "Longmeridionalfloor",
+          "type": "number"
+        },
+        "hoopFactor": {
+          "additionalProperties": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "description": "Cθ of medium and long cylinders by the boundary pair.",
+          "title": "Hoopfactor",
+          "type": "object"
+        },
+        "shortHoop": {
+          "additionalProperties": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "description": "Cθs of short cylinders by the boundary pair: Σ c ω^-p as [[c, p], ...].",
+          "title": "Shorthoop",
+          "type": "object"
+        },
+        "interaction": {
+          "additionalProperties": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "description": "kx, kθ, kτ = a + b χ of the component (x, theta, tau); ki = (χx χθ)^n as ki: [n, 0].",
+          "title": "Interaction",
+          "type": "object"
+        }
+      },
+      "required": [
+        "gammaM1",
+        "quality",
+        "meridionalAlpha",
+        "meridional",
+        "circumferential",
+        "shear",
+        "longMeridional",
+        "longMeridionalFloor",
+        "hoopFactor",
+        "shortHoop",
+        "interaction"
+      ],
+      "title": "ShellBucklingRules",
+      "type": "object"
+    },
     "SiloRules": {
       "additionalProperties": false,
       "description": "Silo pressures by Janssen's theory: on filling ph(z) = γ K z0 (1 - e^(-z/z0)), z0 =\nA / (K μ U), pw = μ ph; on discharge × the discharge factors.",
@@ -309,7 +495,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Silos, chimneys and cooling towers: the loads the code gives for them (the shells are\ndesigned by the pack's concrete or steel methods).",
+  "description": "Silos, chimneys and cooling towers: the loads the code gives for them (the shells are\ndesigned by the pack's concrete or steel methods); and the buckling of steel shells.",
   "properties": {
     "source": {
       "default": "",
@@ -359,6 +545,17 @@
       "anyOf": [
         {
           "$ref": "#/$defs/CoolingTowerRules"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "buckling": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ShellBucklingRules"
         },
         {
           "type": "null"

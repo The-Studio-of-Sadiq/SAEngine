@@ -26,7 +26,7 @@ the pack's; its VERIFY.md gives the clauses.
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
@@ -173,6 +173,38 @@ class BridgePrestress(_Group):
     relaxedYield: Share = Field(default=0.9, description="fpy = this fpu (low relaxation).")
 
 
+class BridgeFatigue(_Group):
+    """Batch Y: fatigue of the girders' reinforcing bars and strands under the fatigue vehicle
+    (one lane, the girder's share of it). ``thresholdRange``: γ (1 + IM) Δf against the bars'
+    a - b fmin or the strands' constant range; ``damageEquivalent``: γF λs Δσ (the vehicle's
+    axles × ``vehicleFactor``) against ΔσRsk / γs,fat."""
+
+    method: Literal["thresholdRange", "damageEquivalent"]
+    vehicle: list[tuple[Positive, Annotated[float, Field(ge=0)]]] = Field(
+        min_length=1,
+        description="The fatigue vehicle's axles: [load kN, distance from the first m].",
+    )
+    loadFactor: Positive = Field(description="γ of the fatigue load.")
+    dynamic: Annotated[float, Field(ge=0)] = Field(
+        default=0.0, description="Dynamic allowance added to the vehicle (a share)."
+    )
+    vehicleFactor: Positive = Field(
+        default=1.0, description="The axle loads × this (bars and strands of concrete bridges)."
+    )
+    barThreshold: tuple[Positive, Annotated[float, Field(ge=0)]] | None = Field(
+        default=None, description="thresholdRange: the bars' a - b fmin [MPa]: [a, b]."
+    )
+    barRange: Positive | None = Field(
+        default=None, description="damageEquivalent: ΔσRsk of straight bars [MPa]."
+    )
+    strandRange: Positive | None = Field(
+        default=None, description="The strands' stress range resistance [MPa]."
+    )
+    steelFactor: Positive = Field(
+        default=1.0, description="γs,fat dividing the resistance (damageEquivalent)."
+    )
+
+
 class BridgeDesignTable(TableModel):
     """The bridge girders' checks: strength and service load factors, the prestressed girders'
     stress limits and the load rating of existing bridges. The resistances are the pack's
@@ -188,6 +220,7 @@ class BridgeDesignTable(TableModel):
     )
     prestress: BridgePrestress | None = None
     rating: BridgeRating | None = None
+    fatigue: BridgeFatigue | None = None
     thermalCoefficient: Positive = Field(
         default=1.0e-5, description="α of the deck for its expansion joints [1/°C]."
     )
@@ -219,6 +252,30 @@ class TowerLengths(_Group):
     bracing: Positive
 
 
+class IceCombination(_Group):
+    """A strength combination with ice: factors on the dead load, the ice weight and the wind on
+    the iced tower."""
+
+    name: str
+    dead: Positive
+    ice: Positive
+    wind: Annotated[float, Field(ge=0)]
+
+
+class TowerIce(_Group):
+    """Batch Y: radial ice on lattice towers. The design thickness at height z is tz = factor t
+    min((z / zref)^p, cap) of the site's nominal thickness t; the ice weighs density × π tz (w +
+    tz) per metre of each member (w its width) and widens it by 2 tz for the wind, which blows at
+    the concurrent speed given with the ice."""
+
+    density: Positive = Field(description="Ice density [kg/m³].")
+    thicknessFactor: Positive = Field(description="Design thickness / the nominal thickness.")
+    heightRef: Positive = Field(description="zref of the height factor [m].")
+    heightExponent: Annotated[float, Field(ge=0)] = Field(description="p of the height factor.")
+    heightCap: Positive = Field(description="The height factor at most this.")
+    combinations: list[IceCombination] = Field(min_length=1)
+
+
 class LatticeTowersTable(TableModel):
     """Lattice towers: the face's force coefficient by its solidity ratio ε (``quadratic``: a ε²
     + b ε + c by cross-section, × the round member factor; ``annexB``: base C1 (1 - C2 ε + ε²)),
@@ -241,6 +298,7 @@ class LatticeTowersTable(TableModel):
     antennaShielding: Share = Field(
         default=1.0, description="On the antennas' effective projected areas."
     )
+    ice: TowerIce | None = Field(default=None, description="Ice on the tower (batch Y).")
 
     @model_validator(mode="after")
     def _method_data(self) -> LatticeTowersTable:
@@ -328,13 +386,63 @@ class CoolingTowerRules(_Group):
     loadFactor: Positive = Field(description="γQ of the wind.")
 
 
+class ShellBucklingComponent(_Group):
+    """One membrane stress component of the buckling check: χ = 1 up to λ0, 1 - β ((λ - λ0) /
+    (λp - λ0))^η up to λp = √(α / (1 - β)), α / λ² beyond."""
+
+    alpha: dict[str, Share] | None = Field(
+        default=None, description="α by fabrication quality class (circumferential, shear)."
+    )
+    beta: Share = Field(description="Plastic range factor β.")
+    eta: Positive = Field(description="Interaction exponent η.")
+    lambda0: Positive = Field(description="Squash limit relative slenderness λ0.")
+
+
+class ShellBucklingRules(_Group):
+    """Batch Y: buckling of unstiffened steel cylinders by the stress design of the membrane
+    stresses (meridional, circumferential, shear). Elastic critical stresses σx,Rcr = 0.605 E Cx
+    t / r, σθ,Rcr = 0.92 E (Cθ / ω) t / r (long: E (t / r)² (0.275 + 2.03 (Cθ r / (ω t))⁴)) and
+    τRcr = 0.75 E Cτ √(1 / ω) t / r of the length parameter ω = l / √(r t); the meridional
+    imperfection αx = a / (1 + b (Δwk / t)^c), Δwk = √(r t) / Q; χ of each component; design
+    resistances χ fy / γM1 (shear fy / √3) and the interaction Σ (σ / σRd)^k - ki (σx / σx,Rd)
+    (σθ / σθ,Rd) <= 1."""
+
+    method: Literal["stressDesign"] = "stressDesign"
+    gammaM1: Positive = Field(description="γM1 of shell buckling.")
+    quality: dict[str, Positive] = Field(
+        min_length=1, description="Fabrication quality parameter Q by class (A, B, C)."
+    )
+    meridionalAlpha: tuple[Positive, Positive, Positive] = Field(
+        description="αx = a / (1 + b (Δwk / t)^c): [a, b, c]."
+    )
+    meridional: ShellBucklingComponent
+    circumferential: ShellBucklingComponent
+    shear: ShellBucklingComponent
+    longMeridional: dict[str, Positive] = Field(
+        description="Cxb of long cylinders by the boundary pair (BC1-BC1, BC1-BC2, BC2-BC2); "
+        "Cx = max(1 + 0.2 / Cxb (1 - 2 ω t / r), the floor)."
+    )
+    longMeridionalFloor: Positive = Field(description="The least Cx of long cylinders.")
+    hoopFactor: dict[str, Annotated[float, Field(ge=0)]] = Field(
+        description="Cθ of medium and long cylinders by the boundary pair."
+    )
+    shortHoop: dict[str, list[tuple[float, float]]] = Field(
+        description="Cθs of short cylinders by the boundary pair: Σ c ω^-p as [[c, p], ...]."
+    )
+    interaction: dict[str, tuple[float, float]] = Field(
+        description="kx, kθ, kτ = a + b χ of the component (x, theta, tau); ki = (χx χθ)^n "
+        "as ki: [n, 0]."
+    )
+
+
 class ShellStructuresTable(TableModel):
     """Silos, chimneys and cooling towers: the loads the code gives for them (the shells are
-    designed by the pack's concrete or steel methods)."""
+    designed by the pack's concrete or steel methods); and the buckling of steel shells."""
 
     silos: SiloRules | None = None
     chimneys: ChimneyRules | None = None
     coolingTowers: CoolingTowerRules | None = None
+    buckling: ShellBucklingRules | None = None
 
 
 # ───────────────────────────────────── offshore ─────────────────────────────────────

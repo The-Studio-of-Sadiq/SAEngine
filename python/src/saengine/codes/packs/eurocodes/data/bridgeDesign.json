@@ -16,8 +16,19 @@
     "tensionForm": "absolute",
     "relaxedYield": 0.88
   },
+  "fatigue": {
+    "method": "damageEquivalent",
+    "vehicle": [[120, 0], [120, 1.2], [120, 7.2], [120, 8.4]],
+    "loadFactor": 1.0,
+    "dynamic": 0.0,
+    "vehicleFactor": 1.4,
+    "barRange": 162.5,
+    "strandRange": 185,
+    "steelFactor": 1.15
+  },
   "thermalCoefficient": 1.0e-5,
   "clauses": {
+    "fatigue": "EN 1991-2 4.6.4 (FLM3); EN 1992-2 6.8.4, Annex NN.2.1; EN 1992-1-1 Table 6.3N, 2.4.2.4",
     "code": "EN 1990 Annex A2 / EN 1992-2",
     "strength": "EN 1990 Table A2.4(B)",
     "service": "EN 1990 A2.4.1",

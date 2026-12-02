@@ -1,5 +1,127 @@
 {
   "$defs": {
+    "BridgeFatigue": {
+      "additionalProperties": false,
+      "description": "Batch Y: fatigue of the girders' reinforcing bars and strands under the fatigue vehicle\n(one lane, the girder's share of it). ``thresholdRange``: γ (1 + IM) Δf against the bars'\na - b fmin or the strands' constant range; ``damageEquivalent``: γF λs Δσ (the vehicle's\naxles × ``vehicleFactor``) against ΔσRsk / γs,fat.",
+      "properties": {
+        "method": {
+          "enum": [
+            "thresholdRange",
+            "damageEquivalent"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "vehicle": {
+          "description": "The fatigue vehicle's axles: [load kN, distance from the first m].",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "minimum": 0,
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "minItems": 1,
+          "title": "Vehicle",
+          "type": "array"
+        },
+        "loadFactor": {
+          "description": "γ of the fatigue load.",
+          "exclusiveMinimum": 0,
+          "title": "Loadfactor",
+          "type": "number"
+        },
+        "dynamic": {
+          "default": 0.0,
+          "description": "Dynamic allowance added to the vehicle (a share).",
+          "minimum": 0,
+          "title": "Dynamic",
+          "type": "number"
+        },
+        "vehicleFactor": {
+          "default": 1.0,
+          "description": "The axle loads × this (bars and strands of concrete bridges).",
+          "exclusiveMinimum": 0,
+          "title": "Vehiclefactor",
+          "type": "number"
+        },
+        "barThreshold": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "exclusiveMinimum": 0,
+                  "type": "number"
+                },
+                {
+                  "minimum": 0,
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "thresholdRange: the bars' a - b fmin [MPa]: [a, b].",
+          "title": "Barthreshold"
+        },
+        "barRange": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "damageEquivalent: ΔσRsk of straight bars [MPa].",
+          "title": "Barrange"
+        },
+        "strandRange": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The strands' stress range resistance [MPa].",
+          "title": "Strandrange"
+        },
+        "steelFactor": {
+          "default": 1.0,
+          "description": "γs,fat dividing the resistance (damageEquivalent).",
+          "exclusiveMinimum": 0,
+          "title": "Steelfactor",
+          "type": "number"
+        }
+      },
+      "required": [
+        "method",
+        "vehicle",
+        "loadFactor"
+      ],
+      "title": "BridgeFatigue",
+      "type": "object"
+    },
     "BridgeLoadFactors": {
       "additionalProperties": false,
       "description": "Load factors of the components (DC), the wearing surface and utilities (DW) and the\ntraffic with its dynamic allowance (LL).",
@@ -219,6 +341,17 @@
       "anyOf": [
         {
           "$ref": "#/$defs/BridgeRating"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "fatigue": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BridgeFatigue"
         },
         {
           "type": "null"

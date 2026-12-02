@@ -403,24 +403,25 @@ registerPlannedFeature({
 // Alpha 9 L9: bridges (traffic loads moved along influence lines, girders by the code pack's
 // concrete methods, bearings, joints and load rating), lattice towers, silos, chimneys, cooling
 // towers, offshore jackets and piping are built (Project Settings, Bridges and Special
-// Structures; results in the analysis charts). What stays planned:
+// Structures; results in the analysis charts). Batch Y: staged composite construction of
+// prestressed girders and the bars' fatigue (saengine.special.bridge_stages). What stays planned:
 registerPlannedFeature({
 	id: FemPlanned.bridgeStages,
 	part: 'fem',
-	title: localize('planned.bridgeStages.title', "Bridge Construction Stages, Substructure and Fatigue"),
-	summary: localize('planned.bridgeStages.summary', "Girder and slab bridges are analysed and checked today for the code pack's traffic (line girders or a deck grillage), with their bearings, joints and load rating. Planned: staged (non-composite then composite) and segmental construction with creep and shrinkage, the deck slab's own design, skewed and curved decks, cantilever overhangs, fatigue and deflection of the girders, piers and abutments in 9 Substructure, and the choice of bearing and joint products."),
+	title: localize('planned.bridgeStages.titleY', "Bridge Segmental Construction, Deck Slab and Substructure"),
+	summary: localize('planned.bridgeStages.summaryY', "Girder and slab bridges are analysed and checked today for the code pack's traffic (line girders or a deck grillage), with their bearings, joints and load rating; precast prestressed girders made composite with a cast-in-place deck are checked stage by stage (transfer, deck casting, service, continuity made later with creep), and the girders' bottom bars for fatigue under the pack's fatigue vehicle (Project Settings > Bridges and Special Structures > Staged construction; results in the Staged construction and Fatigue sheets). Planned: segmental and balanced cantilever construction, differential shrinkage, the deck slab's own design, skewed and curved decks, cantilever overhangs, the strands' fatigue and the girders' deflection, piers and abutments in 9 Substructure, and the choice of bearing and joint products."),
 	steps: [
-		localize('planned.bridgeStages.step1', "Set the construction stages and the times the girders are made composite."),
-		localize('planned.bridgeStages.step2', "Follow the stresses stage by stage with creep, shrinkage and relaxation."),
+		localize('planned.bridgeStages.step1Y', "Set the segments, their casting sequence and the closure pours."),
+		localize('planned.bridgeStages.step2Y', "Follow the segments' stresses with creep, shrinkage and relaxation."),
 		localize('planned.bridgeStages.step3', "Design the deck slab, the piers and the abutments for the bearings' reactions."),
 	],
 	inputs: [
-		{ label: localize('planned.bridgeStages.stage', "Stage duration"), unit: 'd', example: '28' },
+		{ label: localize('planned.bridgeStages.segment', "Segment length"), unit: 'm', example: '3.5' },
 		{ label: localize('planned.bridgeStages.skew', "Skew angle"), unit: '°', example: '15' },
 	],
 	outputs: [
-		localize('planned.bridgeStages.out1', "Stresses at every stage and the long-term state"),
-		localize('planned.bridgeStages.out2', "Fatigue stress ranges and the deck slab's bars"),
+		localize('planned.bridgeStages.out1Y', "Segmental stresses at every stage and the long-term state"),
+		localize('planned.bridgeStages.out2Y', "The deck slab's bars and the piers' and abutments' checks"),
 	],
 	references: [
 		localize('planned.bridgeStages.ref1', "AASHTO LRFD Bridge Design Specifications; EN 1992-2; IRC:112"),
@@ -431,13 +432,13 @@ registerPlannedFeature({
 	id: FemPlanned.specialStructuresMore,
 	part: 'fem',
 	title: localize('planned.specialStructuresMore.title', "More of the Special Structures"),
-	summary: localize('planned.specialStructuresMore.summary', "Lattice towers, silos, chimneys, cooling towers, offshore jackets and piping are designed today by the code packs that cover them. Planned: guyed masts and transmission towers (ASCE 10, IS 802), ice on towers, silo hoppers and eccentric discharge, the US and Indian packs' silo and chimney rules (ACI 313, ACI 307, IS 4998), cooling tower buckling, offshore fatigue, buoyancy and pile-soil interaction, and the flexibility of pipe bends and branch connections (ASME B31.1, B31.4, B31.8)."),
+	summary: localize('planned.specialStructuresMore.summaryY', "Lattice towers, silos, chimneys, cooling towers, offshore jackets and piping are designed today by the code packs that cover them; lattice towers carry radial ice (its weight and the wind on the iced members, by the pack's ice rules: Nominal ice thickness and Wind speed with ice in the tower's settings), and unstiffened steel cylinders are checked for shell buckling (Nonlinear > Shell Buckling). Planned: guyed masts and transmission towers (ASCE 10, IS 802), silo hoppers and eccentric discharge, the US and Indian packs' silo and chimney rules (ACI 313, ACI 307, IS 4998), cooling tower buckling, offshore fatigue, buoyancy and pile-soil interaction, and the flexibility of pipe bends and branch connections (ASME B31.1, B31.4, B31.8)."),
 	steps: [
 		localize('planned.specialStructuresMore.step1', "Add the structure's form and its code's loads to the code pack."),
 		localize('planned.specialStructuresMore.step2', "Check it under the pack's combinations as the built structures are."),
 	],
 	inputs: [
-		{ label: localize('planned.specialStructuresMore.ice', "Ice thickness"), unit: 'mm', example: '12' },
+		{ label: localize('planned.specialStructuresMore.hopper', "Hopper apex angle"), unit: '°', example: '30' },
 	],
 	outputs: [
 		localize('planned.specialStructuresMore.out1', "The added structures' checks in the analysis charts and the report"),

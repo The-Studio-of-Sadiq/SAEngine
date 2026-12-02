@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schemas/areaLoads.schema.json",
+  "$sources": [
+    "NEN-EN 1991-1-1 National Annex, Table 6.2 (qk)"
+  ],
+  "uses": {
+    "residential": {
+      "live": 1.75
+    },
+    "dwelling": {
+      "live": 1.75
+    },
+    "office": {
+      "live": 2.5
+    }
+  }
+}

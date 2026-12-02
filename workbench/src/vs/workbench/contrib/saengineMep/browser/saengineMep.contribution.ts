@@ -25,10 +25,7 @@ import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase 
 import { EditorExtensions, IEditorFactoryRegistry } from '../../../common/editor.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { IEditorResolverService, RegisteredEditorPriority } from '../../../services/editor/common/editorResolverService.js';
-import { defaultCodeName } from '../../../services/saengineProject/common/activeCodePack.js';
-import { registerPlannedFeature } from '../../../services/saengineProject/common/plannedFeatures.js';
 import { ISaengineProjectService, partById } from '../../../services/saengineProject/common/saengineProject.js';
-import { OPEN_PLANNED_FEATURE_COMMAND } from '../../saengineProject/browser/plannedFeatureEditor.js';
 import { MepEditor } from './mepEditor.js';
 import { MepEditorInput, MepEditorInputSerializer } from './mepEditorInput.js';
 import { registerPartEditor } from '../../saengineProject/browser/projectParts.js';
@@ -220,44 +217,5 @@ registerAction2(class extends Action2 {
 		} catch {
 			// Backend may not be running in browser-only sessions.
 		}
-	}
-});
-
-const FIRE_CHAPTER_FEATURE = 'mep.fire.chapter';
-
-registerPlannedFeature({
-	id: FIRE_CHAPTER_FEATURE,
-	part: 'mep',
-	title: localize('mep.planned.fireChapter', "Fire Protection Report Chapter"),
-	summary: localize('mep.planned.fireChapterSummary', "Compiles the standalone Fire Protection chapter for the project design report (requirements, floor hazard tables, water demand, reservoir, pump sets, tank designs, support loads, missing sleeves and code checks)."),
-	steps: [
-		localize('mep.planned.fireChapter1', "Collect the fire protection requirements and storey classifications from the active code pack."),
-		localize('mep.planned.fireChapter2', "Tabulate hydraulic demand, reservoir storage, pump duties and tank support loads on the structure."),
-		localize('mep.planned.fireChapter3', "Format the pipe hanger loads, missing slab/beam sleeves and code compliance checks into the printable report chapter."),
-	],
-	inputs: [
-		{ label: localize('mep.planned.fireChapterIn1', "Active fire protection setup"), example: '07 MEP/mep.json (fire)' },
-		{ label: localize('mep.planned.fireChapterIn2', "Code pack fire provisions"), example: defaultCodeName() },
-	],
-	outputs: [
-		localize('mep.planned.fireChapterOut1', "Structured Fire Protection report tables and clause citations"),
-		localize('mep.planned.fireChapterOut2', "Printable report chapter section integrated into Design Report"),
-	],
-	references: [localize('mep.planned.fireChapterRef', "{0} Part 4 (Fire Protection)", defaultCodeName()), 'NFPA 13 / NFPA 14 / NFPA 20'],
-});
-
-registerAction2(class extends Action2 {
-	constructor() {
-		super({
-			id: 'saengine.mep.fire.chapter',
-			title: localize2('mep.planned.fireChapterTitle', "Fire Protection Report Chapter"),
-			category: localize2('saengine.category', "SAEngine"),
-			icon: Codicon.fileText,
-			f1: true,
-		});
-	}
-
-	override async run(accessor: ServicesAccessor): Promise<void> {
-		await accessor.get(ICommandService).executeCommand(OPEN_PLANNED_FEATURE_COMMAND, FIRE_CHAPTER_FEATURE);
 	}
 });

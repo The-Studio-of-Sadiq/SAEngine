@@ -19,8 +19,11 @@ station of every combination:
   with compression the combined check of the code.
 
 Rectangular sections only (other shapes: an error the run lists). The deflection is not
-checked by this method (said in the notes). Screwed end joints by
-:mod:`saengine.design.timber.screws_limit_state`; other joints are reported not covered.
+checked in the member run (said in the notes): the pack's serviceability group checks it in its
+own tools (:mod:`saengine.design.timber.serviceability`). The member's screwed end joints are
+checked here by :mod:`saengine.design.timber.screws_limit_state` (with the yield modes of
+:mod:`saengine.design.timber.dowel_joints`); other end joints are reported not covered, and
+dowelled joints have their own tool.
 """
 
 from __future__ import annotations
@@ -277,10 +280,11 @@ def joint_checks(
     if kind != "screws":
         row = _row(
             f"Joint ({kind})", 0.0, 0.0, 1.0, "kN", None,
-            "not covered: the code pack's limit state method checks screwed joints only",
+            "not covered in the member run (screwed joints only; bolts, dowels and nails: the "
+            "Dowelled Joint tool)",
             _clause("screws"), flag=True,
         )  # fmt: skip
-        return [row], "joints other than screws: not covered by the limit state method"
+        return [row], "joints other than screws: not checked in the member run"
     name, sc = strength_class(material)
     props = getattr(material, "timber", None)
     service = SERVICE_CLASS.get(getattr(props, "location", "inside"), t.defaultServiceClass)
@@ -341,7 +345,10 @@ def design_member(
             "code": code,
             "basis": _clause("chapter"),
             "notes": [
-                "deflection: not checked by the code pack's limit state method",
+                (
+                    "deflection: not checked in the member run (the Timber Deflection and Timber "
+                    "Floor Vibration tools check it)"
+                ),
                 joint_note,
             ],
         },
@@ -360,8 +367,8 @@ def method_lines() -> list[str]:
             "bending with km, shear with kcr, tension, compression and their combinations with "
             f"bending ({_clause('combinedCompression')}), columns by kc and beams by kcrit "
             f"({_clause('columns')}); lef the member's length. Rectangular sections; the "
-            "deflection is not checked by this method; screwed joints by "
-            f"{_clause('screws') or 'the pack'}, other joints not covered."
+            "deflection is checked by its own tools, not in the member run; screwed end joints "
+            f"by {_clause('screws') or 'the pack'}, other end joints not covered."
         )
     ]
 

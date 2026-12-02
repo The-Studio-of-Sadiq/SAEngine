@@ -386,32 +386,23 @@
     ],
     "columnPlateau": 0.3,
     "criticalBending": 0.78,
-    "clauses": {
-      "chapter": "EN 1995-1-1 Sections 2, 3, 6",
-      "bending": "EN 1995-1-1 6.1.6, Eqs 6.11-6.12",
-      "shear": "EN 1995-1-1 6.1.7, Eqs 6.13-6.13a",
-      "tension": "EN 1995-1-1 6.1.2, Eq 6.1",
-      "compression": "EN 1995-1-1 6.1.4, Eq 6.2",
-      "combinedTension": "EN 1995-1-1 6.2.3, Eqs 6.17-6.18",
-      "combinedCompression": "EN 1995-1-1 6.2.4, Eqs 6.19-6.20",
-      "columns": "EN 1995-1-1 6.3.2, Eqs 6.21-6.29",
-      "lateralTorsional": "EN 1995-1-1 6.3.3, Eqs 6.30-6.35",
-      "screws": "EN 1995-1-1 8.2.2 (Eq 8.6 modes a-f), 8.2.3 (Eqs 8.9, 8.10, thin/thick steel plates with interpolation), 8.3.1 (Eq 8.14-8.16, Tables 8.1, 8.2), 8.5.1 (Eq 8.31-8.34, Table 8.4), 8.7.1 (def = 1.1 d1), 8.7.2 (Eqs 8.38, 8.40a, kd), 8.7.3 (Eq 8.41 combined), Table 2.3 (γM 1.3)"
-    },
-    "screws": {
+    "joints": {
       "gammaM": 1.3,
-      "smallDiameter": 6.0,
-      "effectiveDiameter": 1.1,
-      "rootShare": 0.65,
-      "screwFu": 400.0,
       "embedment": [
         0.082,
-        -0.3,
         0.01
+      ],
+      "nailEmbedment": [
+        0.082,
+        -0.3
       ],
       "k90": {
         "softwood": [
           1.35,
+          0.015
+        ],
+        "lvl": [
+          1.3,
           0.015
         ],
         "hardwood": [
@@ -423,6 +414,74 @@
         0.3,
         2.6
       ],
+      "modeFactors": [
+        1.05,
+        1.15
+      ],
+      "ropeShare": {
+        "bolt": 0.25,
+        "dowel": 0.0,
+        "nail": 0.15,
+        "nailPredrilled": 0.15,
+        "screw": 1.0
+      },
+      "groupFactor": [
+        0.9,
+        13,
+        0.25
+      ],
+      "slip": {
+        "dowel": [
+          1.0,
+          23
+        ],
+        "bolt": [
+          1.0,
+          23
+        ],
+        "nailPredrilled": [
+          1.0,
+          23
+        ],
+        "nail": [
+          0.8,
+          30
+        ]
+      },
+      "thinPlateShare": 0.4,
+      "steelFactor": 2.0,
+      "ultimateShare": 0.6667
+    },
+    "serviceability": {
+      "instantaneous": 300,
+      "netFinal": 250,
+      "final": 150,
+      "frequencyMin": 8.0,
+      "pointDeflection": 1.5,
+      "impulseBase": 100,
+      "damping": 0.01
+    },
+    "clauses": {
+      "chapter": "EN 1995-1-1 Sections 2, 3, 6",
+      "bending": "EN 1995-1-1 6.1.6, Eqs 6.11-6.12",
+      "shear": "EN 1995-1-1 6.1.7, Eqs 6.13-6.13a",
+      "tension": "EN 1995-1-1 6.1.2, Eq 6.1",
+      "compression": "EN 1995-1-1 6.1.4, Eq 6.2",
+      "combinedTension": "EN 1995-1-1 6.2.3, Eqs 6.17-6.18",
+      "combinedCompression": "EN 1995-1-1 6.2.4, Eqs 6.19-6.20",
+      "columns": "EN 1995-1-1 6.3.2, Eqs 6.21-6.29",
+      "lateralTorsional": "EN 1995-1-1 6.3.3, Eqs 6.30-6.35",
+      "screws": "EN 1995-1-1 8.7.1 (def = 1.1 d1; the nail rules up to 6 mm, the bolt rules above), 8.7.2 (Eqs 8.38, 8.40a, kd), 8.7.3 (Eq 8.41 combined), 8.3.1 (Table 8.1 kef, Table 8.2), 8.5.1 (Eq 8.34, Table 8.4); the yield modes, embedment and My,Rk of the joints group (8.2.2, 8.2.3)",
+      "joints": "EN 1995-1-1 8.2.2-8.2.3 Eqs 8.6-8.13, 8.3.1.1, 8.5.1.1, Table 2.3",
+      "slip": "EN 1995-1-1 7.1 Table 7.1, 2.2.2",
+      "deflection": "EN 1995-1-1 2.2.3, 7.2 Table 7.2",
+      "vibration": "EN 1995-1-1 7.3.3 Eqs 7.3-7.7"
+    },
+    "screws": {
+      "smallDiameter": 6.0,
+      "effectiveDiameter": 1.1,
+      "rootShare": 0.65,
+      "screwFu": 400.0,
       "withdrawal": {
         "coefficient": 0.52,
         "diameterExp": -0.5,
@@ -432,9 +491,6 @@
         "cosFactor": 1.2,
         "minLength": 6.0
       },
-      "ropeShare": 1.0,
-      "steelThin": 0.5,
-      "steelThick": 1.0,
       "nefSmall": [
         [
           7.0,
@@ -448,10 +504,6 @@
           14.0,
           1.0
         ]
-      ],
-      "nefBolt": [
-        0.9,
-        13.0
       ],
       "nefAxial": 0.9,
       "steelSpacing": 0.7,
@@ -705,6 +757,6 @@
     "nails": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
     "bolts": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
     "connectors": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
-    "screws": "Screwed joints by the limit state method (limitState.screws): EN 1995-1-1 8.2.2 (Eq 8.6 modes a-f), 8.2.3 (Eqs 8.9, 8.10, thin/thick steel plates with interpolation), 8.3.1 (Eq 8.14-8.16, Tables 8.1, 8.2), 8.5.1 (Eq 8.31-8.34, Table 8.4), 8.7.1 (def = 1.1 d1), 8.7.2 (Eqs 8.38, 8.40a, kd), 8.7.3 (Eq 8.41 combined), Table 2.3 (γM 1.3); SAEngine practice: the root diameter 0.65 d and fu,k 400 MPa when the joint gives none (the product's declared values govern), the penetration taken as both t1 and lef, β = 1 (the side timber of the member's class), α of the screw axis 90° for the withdrawal"
+    "screws": "Screwed joints by the limit state method: the screw-only values (limitState.screws) EN 1995-1-1 8.7.1 (def = 1.1 d1; the nail rules up to 6 mm, the bolt rules above), 8.7.2 (Eqs 8.38, 8.40a, kd), 8.7.3 (Eq 8.41 combined), 8.3.1 (Table 8.1 kef, Table 8.2), 8.5.1 (Eq 8.34, Table 8.4); the yield modes, embedment and My,Rk of the joints group (8.2.2, 8.2.3) with γM, the embedment, My,Rk, the modes and the rope share of limitState.joints; SAEngine practice: the root diameter 0.65 d and fu,k 400 MPa when the joint gives none (the product's declared values govern), the penetration taken as both t1 and lef, β = 1 (the side timber of the member's class), α of the screw axis 90° for the withdrawal"
   }
 }
