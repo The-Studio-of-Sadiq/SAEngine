@@ -4,7 +4,7 @@
   "$sources": [
     "ASCE/SEI 7-22 Sec 4.8.1, 7.3, 8.2, 12.3.1, Commentary Table C3.1-2; AISC 360-22 Appendix 2; ACI 318-19 6.4"
   ],
-  "source": "ASCE 7-22, AISC 360-22 Appendix 2 and ACI 318-19: the values of the load checks (see VERIFY.md, LC1-LC20)",
+  "source": "ASCE 7-22, AISC 360-22 Appendix 2 and ACI 318-19: the values of the load checks (see VERIFY.md, US-LC1 to US-LC16)",
   "unitWeights": {
     "concretePlain": 22.6,
     "concreteReinforced": 23.6,

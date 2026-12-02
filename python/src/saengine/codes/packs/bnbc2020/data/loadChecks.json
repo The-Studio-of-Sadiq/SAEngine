@@ -3,7 +3,7 @@
   "$sources": [
     "BNBC 2020 Part 6 Sec 2.1 (flexible diaphragm), 2.2.4 Table 6.2.1, 2.3.14.1, 2.4.1, 2.6.2, 6.1.12.2, 10.16.1"
   ],
-  "source": "BNBC 2020 Part 6 Chapters 2, 6 and 10: the values of the load checks (see VERIFY.md, LC1-LC20)",
+  "source": "BNBC 2020 Part 6 Chapters 2, 6 and 10: the values of the load checks (see VERIFY.md, LC1-LC18)",
   "unitWeights": {
     "concretePlain": 22.8,
     "concreteReinforced": null,
