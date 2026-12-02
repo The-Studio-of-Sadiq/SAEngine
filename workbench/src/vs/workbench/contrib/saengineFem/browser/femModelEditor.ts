@@ -47,7 +47,6 @@ import { RibbonSelectModel } from '../../saengineRibbon/browser/ribbonControls.j
 import { FemDerivation, IFemDeriveOutcome, IFemWindSummary } from './femDerivationBar.js';
 import { DESIGN_REINFORCEMENT_COMMAND, designKindLabel, IFemDesignReport, sortedChecks } from './femDesign.js';
 import { FemModelEditorInput } from './femModelEditorInput.js';
-import { appendPlannedChips, FemPlanned } from './femPlannedFeatures.js';
 import { errorSummary, FEM_RUN_CASES_COMMAND, FEM_SHOW_CHARTS_COMMAND, FEM_SHOW_LOG_COMMAND, FEM_SHOW_MEMBER_COMMAND, FemDisplayShow, FemResultsBar, IFemRun, IFemRunOptions, IFemRunOutcome, IFemRunTracker } from './femResultsBar.js';
 import { baseReactionTable, displayTable, exportCell, FEM_STORY_RESPONSE_COMMAND, filterRows, formatCell, IFemSheet, IFemStoryResponse, modalTable, sortRows, storeyTable, supportReactions } from './femChartData.js';
 import { renderSheetRows } from './femChart.js';
@@ -777,7 +776,6 @@ export class FemModelEditor extends EditorPane {
 	private readonly pill = this._register(new MutableDisposable());
 	private readonly emptyStore = this._register(new MutableDisposable());
 	private readonly propertiesStore = this._register(new MutableDisposable());
-	private readonly plannedStore = this._register(new MutableDisposable());
 	/** The model shown and the node or element picked in it (for the member details). */
 	private femModel: FemModel | undefined;
 	private selection: FemSelection | undefined;
@@ -1344,7 +1342,6 @@ export class FemModelEditor extends EditorPane {
 				appendPropertyNote(panel, note);
 			}
 		}
-		this.renderPlanned(panel);
 	}
 
 	/** The measurement taken in the view: its value and the points picked. */
@@ -1378,15 +1375,6 @@ export class FemModelEditor extends EditorPane {
 		if (developed) {
 			appendPropertyNote(panel, localize('femEditor.measureDeveloped', "Measured in the developed elevation: s is the distance along the path."));
 		}
-	}
-
-	/** Chips to the analyses and systems planned after this MVP (see `FemPlanned`). */
-	private renderPlanned(panel: HTMLElement): void {
-		const store = new DisposableStore();
-		store.add(appendPlannedChips(panel, localize('femEditor.plannedSystems', "Planned: Existing Masonry Buildings"), [
-			FemPlanned.existingMasonry,
-		], this.commandService));
-		this.plannedStore.value = store;
 	}
 
 	/** The wind's gust factor per direction and its cladding pressures by zone (BNBC 2020 Part 6 Sec 2.4.8, 2.4.11.5). */

@@ -931,3 +931,16 @@ design clauses and citations are listed by group, each to check against the prin
 | EC-SH4 | concreteTime.shoring.flexureBlock | k = 0.5 × 1.5 / 1.15 = 0.652 | SAEngine practice from EN 1992-1-1 Sec 3.1.7(3), Table 2.1N | Practice |
 | EC-SH5 | concreteTime.shoring.shearExponent | 1/3 | SAEngine practice from EN 1992-1-1 Eq 6.2.a, 6.47 | Practice |
 | EC-SH6 | concreteTime.shoring source | EN 13670 Sec 5.6 (removal of formwork) | EN 13670 | Check |
+
+## Existing masonry buildings (`existing.masonry`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EC-EM1 | existing.masonry.strengths.flexureFactor | VR = (D N / 2 H0) (1 - 1.15 ν) | EN 1998-3:2005 C.4.2.1 | Check (factor) |
+| EC-EM2 | existing.masonry.strengths.frictionShare, shearCap | fvd = fvm0 + 0.4 N / (D' t) ≤ 0.065 fm, D' = compressed length | EN 1998-3:2005 C.4.3.1 | Check |
+| EC-EM3 | existing.masonry.drift | flexure SD 0.008 H0 / D, shear SD 0.004; NC = 4/3 SD; DL none (strength) | EN 1998-3:2005 C.4.2.1(2), C.4.3.1(2), C.4.2.2 | Check |
+| EC-EM4 | existing.masonry.strengths.brittleFactor | 1.5 on τ0 / CF (diagonal cracking only) | EN 1998-1 Sec 9.6(3) (γm of masonry ≥ 1.5), SAEngine practice | Check |
+| EC-EM5 | existing.masonry.diagonalCracking | Turnšek and Čačovič: 1.5 τ0d / b, 1 ≤ b ≤ 1.5 | SAEngine practice (not in EN 1998-3) | Practice |
+| EC-EM6 | existing.masonry.confined.concreteShear | 0.099 √fck (vmin, k = 2) | EN 1992-1-1 Eq 6.3N; sum rule EN 1996-1-1 Sec 6.9.3 basis; SAEngine practice | Check |
+| EC-EM7 | existing.masonry.outOfPlane | hef / tef ≤ 12 | EN 1998-1 Table 9.2 (new unreinforced masonry, recommended), used for existing walls | Check |
+| EC-EM8 | flexure and shear with mean strengths / CF; shear's D' from the demand's eccentricity | | EN 1998-3:2005 Annex C, SAEngine reading | Practice |

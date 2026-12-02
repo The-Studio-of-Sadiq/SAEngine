@@ -19556,6 +19556,289 @@
   "fields": []
  },
  {
+  "id": "design.masonryPierAssessment",
+  "title": "Masonry Pier Assessment",
+  "part": "fem",
+  "help": "An existing masonry pier's in-plane strength by failure mode (rocking, sliding, toe crushing, diagonal tension or the pack's), the governing one against the shear, the drift limits and the out-of-plane h/t, by the code pack's existing masonry rules.",
+  "requiresProject": true,
+  "fields": [
+   {
+    "key": "length",
+    "label": "Pier length L [m]",
+    "type": "number",
+    "default": 2.0,
+    "min": 0.1,
+    "max": 50
+   },
+   {
+    "key": "height",
+    "label": "Effective height heff [m]",
+    "type": "number",
+    "default": 2.6,
+    "min": 0.1,
+    "max": 20
+   },
+   {
+    "key": "thickness",
+    "label": "Thickness t [m]",
+    "type": "number",
+    "default": 0.25,
+    "min": 0.05,
+    "max": 2
+   },
+   {
+    "key": "axial",
+    "label": "Axial load P (gravity) [kN]",
+    "type": "number",
+    "default": 180,
+    "min": 0,
+    "max": 100000.0
+   },
+   {
+    "key": "shearForce",
+    "label": "In-plane shear V [kN]",
+    "type": "number",
+    "default": 100,
+    "min": 0,
+    "max": 100000.0
+   },
+   {
+    "key": "fixed",
+    "label": "Fixed at both ends",
+    "type": "checkbox",
+    "default": true,
+    "help": "Off: a cantilever pier (α 0.5, H0 = heff)."
+   },
+   {
+    "key": "fm",
+    "label": "Masonry strength fm [MPa]",
+    "type": "number",
+    "default": 4.5,
+    "min": 0.5,
+    "max": 40,
+    "help": "Expected (mean) compressive strength from prism tests or the drawings."
+   },
+   {
+    "key": "shear",
+    "label": "Bed-joint shear vt / fvm0 [MPa]",
+    "type": "number",
+    "default": 0.3,
+    "min": 0.01,
+    "max": 5,
+    "help": "In-place shear test strength (vt) or the initial shear strength fvm0, by the code pack's method."
+   },
+   {
+    "key": "tension",
+    "label": "Diagonal tension fdt / τ0 [MPa]",
+    "type": "number",
+    "default": 0.0,
+    "min": 0,
+    "max": 5,
+    "help": "Diagonal tension strength (0: the mode is not checked)."
+   },
+   {
+    "key": "ties",
+    "label": "Tie columns (confined; 0: none)",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 10
+   },
+   {
+    "key": "tieWidth",
+    "label": "Tie column width [m]",
+    "type": "number",
+    "default": 0.25,
+    "min": 0.1,
+    "max": 1
+   },
+   {
+    "key": "tieDepth",
+    "label": "Tie column depth [m]",
+    "type": "number",
+    "default": 0.25,
+    "min": 0.1,
+    "max": 1
+   },
+   {
+    "key": "tieFc",
+    "label": "Tie column f'c [MPa]",
+    "type": "number",
+    "default": 20,
+    "min": 10,
+    "max": 80
+   },
+   {
+    "key": "drift",
+    "label": "Drift (0: not checked) [rad]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 0.1
+   },
+   {
+    "key": "place",
+    "label": "Wall's place (out of plane)",
+    "type": "select",
+    "default": "other",
+    "options": [
+     {
+      "value": "other",
+      "label": "Other storeys"
+     },
+     {
+      "value": "first",
+      "label": "First storey"
+     },
+     {
+      "value": "top",
+      "label": "Top storey"
+     },
+     {
+      "value": "single",
+      "label": "One-storey building"
+     }
+    ]
+   },
+   {
+    "key": "level",
+    "label": "Performance level",
+    "type": "select",
+    "default": "",
+    "options": [
+     {
+      "value": "",
+      "label": "The pack's main level"
+     },
+     {
+      "value": "IO",
+      "label": "IO"
+     },
+     {
+      "value": "LS",
+      "label": "LS"
+     },
+     {
+      "value": "CP",
+      "label": "CP"
+     },
+     {
+      "value": "DL",
+      "label": "DL"
+     },
+     {
+      "value": "SD",
+      "label": "SD"
+     },
+     {
+      "value": "NC",
+      "label": "NC"
+     }
+    ],
+    "help": "A level of the code pack (IO / LS / CP or DL / SD / NC)."
+   },
+   {
+    "key": "s1",
+    "label": "S1 (0: strictest band) [g]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 3,
+    "help": "The 1-s spectral acceleration that picks the out-of-plane h/t band."
+   }
+  ]
+ },
+ {
+  "id": "design.masonryWallsAssessment",
+  "title": "Masonry Walls Assessment",
+  "part": "fem",
+  "help": "Every masonry wall pier of the run assessed as an existing pier: its length, height and thickness from the model, its axial load and shear from the governing combination of the design, the tested masonry strengths entered here.",
+  "requiresProject": true,
+  "fields": [
+   {
+    "key": "fm",
+    "label": "Masonry strength fm [MPa]",
+    "type": "number",
+    "default": 4.5,
+    "min": 0.5,
+    "max": 40,
+    "help": "Expected (mean) compressive strength from prism tests or the drawings."
+   },
+   {
+    "key": "shear",
+    "label": "Bed-joint shear vt / fvm0 [MPa]",
+    "type": "number",
+    "default": 0.3,
+    "min": 0.01,
+    "max": 5,
+    "help": "In-place shear test strength (vt) or the initial shear strength fvm0, by the code pack's method."
+   },
+   {
+    "key": "tension",
+    "label": "Diagonal tension fdt / τ0 [MPa]",
+    "type": "number",
+    "default": 0.0,
+    "min": 0,
+    "max": 5,
+    "help": "Diagonal tension strength (0: the mode is not checked)."
+   },
+   {
+    "key": "drift",
+    "label": "Storey drift (0: not checked) [rad]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 0.1
+   },
+   {
+    "key": "level",
+    "label": "Performance level",
+    "type": "select",
+    "default": "",
+    "options": [
+     {
+      "value": "",
+      "label": "The pack's main level"
+     },
+     {
+      "value": "IO",
+      "label": "IO"
+     },
+     {
+      "value": "LS",
+      "label": "LS"
+     },
+     {
+      "value": "CP",
+      "label": "CP"
+     },
+     {
+      "value": "DL",
+      "label": "DL"
+     },
+     {
+      "value": "SD",
+      "label": "SD"
+     },
+     {
+      "value": "NC",
+      "label": "NC"
+     }
+    ],
+    "help": "A level of the code pack (IO / LS / CP or DL / SD / NC)."
+   },
+   {
+    "key": "s1",
+    "label": "S1 (0: strictest band) [g]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 3,
+    "help": "The 1-s spectral acceleration that picks the out-of-plane h/t band."
+   }
+  ]
+ },
+ {
   "id": "design.pileCapCheck",
   "title": "Pile Cap Check",
   "part": "fem",

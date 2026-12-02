@@ -1135,3 +1135,17 @@ cover them, the report lists them).
 | SH4 | concreteTime.shoring.flexureBlock | k = 1 / 1.7 | SAEngine practice from ACI 318-19 Sec 22.2.2.4.1 | Practice |
 | SH5 | concreteTime.shoring.shearExponent | 0.5 | SAEngine practice from ACI 318-19 Sec 22.5.5.1, 22.6.5.2 | Practice |
 | SH6 | concreteTime.shoring source | ACI 318-19 Sec 26.11.2.1; ACI 347.2R-17 (Grundy and Kabaila) | ACI 318-19, ACI 347.2R-17 | Check (section number) |
+
+## Existing masonry buildings (`existing.masonry`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EM1 | existing.masonry.strengths.rocking | Vr = 0.9 α PE L / heff | ASCE/SEI 41-17 Sec 11.3.2.2 (rocking) | Check (equation number) |
+| EM2 | existing.masonry.strengths.sliding* | vme = 0.75 (0.75 vt + P / An) / 1.5 | ASCE/SEI 41-17 Sec 11.3.2.2 (bed-joint sliding from in-place shear tests) | Check (equation number) |
+| EM3 | existing.masonry.strengths.toeCrushing | Vtc = α PL (L / heff) (1 - fa / 0.7 f'm) | ASCE/SEI 41-17 Sec 11.3.2.3 | Check (equation number) |
+| EM4 | existing.masonry.strengths.diagonalBeta | β = 0.67 ≤ L / heff ≤ 1.0 | ASCE/SEI 41-17 Sec 11.3.2.3 (diagonal tension) | Check |
+| EM5 | existing.masonry.strengths.lowerBound | 1 / 1.3 | ASCE/SEI 41-17 Table 11-1 (expected over lower-bound masonry strength) | Check |
+| EM6 | existing.masonry.drift | rocking IO 0.1 %, LS 0.3 % heff / L, CP 0.4 % heff / L; sliding IO 0.1 %, LS 0.3 %, CP 0.4 % | ASCE/SEI 41-17 Table 11-4 (in-plane URM, nonlinear procedures) | Check (table values from memory) |
+| EM7 | existing.masonry.outOfPlane | h/t: S1 ≤ 0.24 g 20 / 20 / 14 / 20; ≤ 0.37 g 16 / 18 / 14 / 16; above 13 / 15 / 9 / 13 (one-storey / first / top / other) | ASCE/SEI 41-17 Table 11-5 | Check (table values from memory) |
+| EM8 | existing.masonry.confined | none | ASCE 41-17 has no confined masonry | Sure |
+| EM9 | m-factors of URM piers | not applied (m = 1) | SAEngine practice, on the safe side | Practice |

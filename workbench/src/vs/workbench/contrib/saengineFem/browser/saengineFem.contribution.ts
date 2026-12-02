@@ -375,26 +375,9 @@ registerPlannedFeature({
 // T22 / P4: the assessment and retrofit of existing RC and steel buildings are built
 // (fem/existing_building.py, the code pack's existing table: knowledge factors, as-built
 // strengths from tests, condition, linear and nonlinear procedures, jackets, FRP, added walls
-// and braces, before and after). Still planned: masonry buildings.
-registerPlannedFeature({
-	id: FemPlanned.existingMasonry,
-	part: 'fem',
-	title: localize('planned.existingMasonry.title', "Assessment of Existing Masonry Buildings"),
-	summary: localize('planned.existingMasonry.summary', "Assesses an existing unreinforced or confined masonry building: the piers' rocking, sliding and diagonal tension strengths from the tested masonry, the in-plane and out-of-plane checks, and strengthening by jackets, FRP and ties. Built today: existing reinforced concrete and steel buildings (Project Settings, Analysis model, Existing building)."),
-	steps: [
-		localize('planned.existingMasonry.step1', "Enter the masonry's tested strengths (in-place shear, prisms) and the knowledge level."),
-		localize('planned.existingMasonry.step2', "Find each pier's strength by its governing mode from the run's forces."),
-		localize('planned.existingMasonry.step3', "Check the walls out of plane and the diaphragms' ties."),
-	],
-	outputs: [
-		localize('planned.existingMasonry.out1', "Pier strengths and their governing modes"),
-		localize('planned.existingMasonry.out2', "Strengthening and the re-assessment"),
-	],
-	references: [
-		localize('planned.existingMasonry.ref1', "ASCE/SEI 41-17 Ch 11 (masonry)"),
-		localize('planned.existingMasonry.ref2', "EN 1998-3:2005 Annex C (masonry buildings)"),
-	],
-});
+// and braces, before and after), and existing unreinforced and confined masonry piers
+// (fem/existing_masonry.py, the pack's existing.masonry: strength by failure mode, drift, out of
+// plane; Design > Existing Buildings > Masonry Pier Assessment, Masonry Walls Assessment).
 
 // T35 / B36 / P5: the nonlinear time history design, record scaling and frequency-domain spectral
 // matching are built (fem/nonlinear_history.py, fem/records.py, fem/spectral_matching.py);

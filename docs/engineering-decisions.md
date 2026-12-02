@@ -772,8 +772,20 @@ week (owner, 2026-11-05): the tests are written, not run.
     with fl/f'c at least the pack's minimum makes the member conforming in the m and hinge
     tables; the FRP force of a flexural laminate is reduced by ψf and the substrate's initial
     strain is taken as 0.
-- **Not built (placeholders kept or added):** masonry buildings (planned page "Assessment of
-  Existing Masonry Buildings"), steel members' minor-axis bending and shear, walls in the linear
+- **Built 2026-12-02 (T22): existing masonry piers** (fem/existing_masonry.py, the pack's
+  `existing.masonry`; Design > Existing Buildings > Masonry Pier Assessment, Masonry Walls
+  Assessment). Unreinforced piers by failure mode: the US pack and BNBC (SAEngine practice, no
+  BNBC method) by ASCE 41-17 Ch 11 (rocking and bed-joint sliding deformation-controlled with
+  expected strengths; toe crushing and diagonal tension force-controlled with the lower-bound
+  strengths and 0.9 P), the Eurocode pack by EN 1998-3 Annex C (flexure and shear on the
+  compressed length, mean strengths over CF) plus diagonal cracking (Turnšek and Čačovič, practice);
+  every strength × κ; drift limits by level; out-of-plane h/t (BNBC: 20, Part 6 Sec 7.4.2.5).
+  Confined piers (BNBC, Eurocodes): the masonry's strength over its length less the tie columns
+  plus the tie columns' concrete (BNBC Part 6 Sec 7.11.5.2); ASCE 41 has no confined masonry.
+  The linear procedure's m-factors are not applied (m = 1, on the safe side), and the run-based
+  button takes each pier's forces of its governing design combination, fixed at both ends.
+  Strengthening of masonry (jackets, FRP, ties) and the diaphragms' ties are not built.
+- **Not built (placeholders kept or added):** steel members' minor-axis bending and shear, walls in the linear
   procedure (they are assessed by the nonlinear procedure's fibre walls), base isolation as a
   retrofit (B37's isolators are designed as for a new building; P6 later).
 

@@ -761,8 +761,8 @@ export class FemResultsEditor extends EditorPane {
 		if (found.checklist?.length) {
 			renderSheet(section, checklistSheet(found));
 		}
-		// What stays planned: masonry buildings.
-		this.renderStore.add(appendPlannedChips(section, undefined, [FemPlanned.existingMasonry], this.commandService));
+		// T22: existing masonry piers are assessed by their own buttons.
+		append(section, $('.fem-results-note', undefined, localize('femResults.masonryPointer', "Existing masonry piers (unreinforced or confined), by failure mode, drift and out of plane: Design > Existing Buildings > Masonry Pier Assessment, Masonry Walls Assessment.")));
 	}
 
 	private async loadRequired(): Promise<void> {

@@ -29586,6 +29586,24 @@
   },
   {
    "tab": "design",
+   "group": "Existing Buildings",
+   "buttons": [
+    {
+     "label": "Masonry Pier Assessment",
+     "size": "large",
+     "description": "Assesses an existing unreinforced or confined masonry pier by failure mode, drift and out-of-plane slenderness.",
+     "inspiredBy": "ASCE 41 Ch 11"
+    },
+    {
+     "label": "Masonry Walls Assessment",
+     "size": "large",
+     "description": "Assesses every masonry wall pier of the run as an existing pier with the tested masonry strengths.",
+     "inspiredBy": "EN 1998-3 Annex C"
+    }
+   ]
+  },
+  {
+   "tab": "design",
    "group": "Foundation Design",
    "buttons": [
     {

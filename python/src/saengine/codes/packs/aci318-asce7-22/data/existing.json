@@ -853,5 +853,63 @@
       "group": "Site and foundation"
     }
   ],
-  "note": "ASCE/SEI 41-17 Tier 3 linear procedures (m-factors), the ASCE 41 hinges of the pushover for the nonlinear procedure, FRP by ACI 440.2R-17 and jackets as monolithic members."
+  "note": "ASCE/SEI 41-17 Tier 3 linear procedures (m-factors), the ASCE 41 hinges of the pushover for the nonlinear procedure, FRP by ACI 440.2R-17 and jackets as monolithic members.",
+  "masonry": {
+    "strengths": {
+      "method": "strengthModes",
+      "rocking": 0.9,
+      "slidingTest": 0.75,
+      "slidingShare": 0.75,
+      "slidingDivisor": 1.5,
+      "toeCrushing": 0.7,
+      "diagonalBeta": [
+        0.67,
+        1.0
+      ],
+      "lowerBound": 0.769231
+    },
+    "drift": {
+      "rocking": {
+        "limits": {
+          "IO": 0.001,
+          "LS": 0.003,
+          "CP": 0.004
+        },
+        "aspect": "height",
+        "unscaled": [
+          "IO"
+        ]
+      },
+      "sliding": {
+        "limits": {
+          "IO": 0.001,
+          "LS": 0.003,
+          "CP": 0.004
+        }
+      }
+    },
+    "outOfPlane": [
+      {
+        "upTo": 0.24,
+        "single": 20,
+        "first": 20,
+        "top": 14,
+        "other": 20
+      },
+      {
+        "upTo": 0.37,
+        "single": 16,
+        "first": 18,
+        "top": 14,
+        "other": 16
+      },
+      {
+        "single": 13,
+        "first": 15,
+        "top": 9,
+        "other": 13
+      }
+    ],
+    "note": "ASCE/SEI 41-17 Ch 11: URM pier strengths Sec 11.3.2.2-11.3.2.3 (rocking, bed-joint sliding, toe crushing, diagonal tension), expected over lower-bound masonry strength 1.3 (Table 11-1), drift limits of the nonlinear procedures (Table 11-4), out-of-plane h/t (Table 11-5). Confined masonry: not covered by ASCE 41."
+  }
 }
