@@ -50,7 +50,6 @@ import { loadViewerModule } from '../../saengineFem/browser/viewerModule.js';
 import { formatPropertyValue, schemaUnit } from '../../saengineModel/browser/propertySheetView.js';
 import { appendPropertyHeading, appendPropertyNote, appendPropertyRow, EditorFrame } from '../../saengineProject/browser/editorFrame.js';
 import { RibbonElementControl, RibbonSegmentedModel, RibbonSelectModel } from '../../saengineRibbon/browser/ribbonControls.js';
-import { appendPlannedFeatureChip } from '../../saengineProject/browser/plannedFeatureEditor.js';
 import { LibraryEditorInput } from '../../saengineLibrary/browser/libraryEditorInput.js';
 import { humanize, ISchemaFormContext, JsonObject, SchemaForm } from '../../saengineLibrary/browser/schemaForm.js';
 import { addArea, addBlock, addMember, addSupport, copyElements, divideMember, EditResult, isStructure, mirrorElements, moveElements, parseOffset, removeElements } from './structureEdits.js';
@@ -137,9 +136,6 @@ const SCRIPTS_FOLDER = 'scripts';
 /** Output channel of model scripts (registered by the contribution). */
 export const SCRIPT_OUTPUT_CHANNEL_ID = 'saengine.structureScripts';
 
-/** Planned feature (registered in the contribution): tapered and haunched portal frame members. */
-export const PLANNED_TAPERED_MEMBERS = 'structure.taperedMembers';
-
 function clone<T>(value: T): T {
 	return JSON.parse(JSON.stringify(value));
 }
@@ -215,8 +211,6 @@ export class StructureModelerEditor extends EditorPane {
 	/** The coded template being generated (round M5), with its form; undefined for a built-in shape. */
 	private coded: { readonly preset: IStructurePreset; readonly schema: IJSONSchema; readonly value: JsonObject; readonly form: SchemaForm } | undefined;
 	private readonly codedForm = this._register(new DisposableStore());
-	/** Planned feature chips under the Generate form (a portal frame's tapered members). */
-	private readonly plannedChips = this._register(new DisposableStore());
 	private readonly renderScheduler = this._register(new RunOnceScheduler(() => this.render(), 50));
 
 	private model: ITextModel | undefined;
@@ -1135,11 +1129,6 @@ export class StructureModelerEditor extends EditorPane {
 		} else if (source.kind === 'shape' && this.shapeValue) {
 			this.panelTitle.textContent = localize('modeler.generateTitleShort', "Generate Shape");
 			this.shapeForm.render(this.panelForm, SHAPE_SCHEMA, this.shapeValue);
-			this.plannedChips.clear();
-			if ((this.shapeValue.shape as JsonObject | undefined)?.kind === 'portalFrame') {
-				const chips = append(this.panelForm, $('.saengine-planned-chips'));
-				this.plannedChips.add(appendPlannedFeatureChip(chips, PLANNED_TAPERED_MEMBERS, this.commandService));
-			}
 		} else if (source.kind === 'import' && this.importValue) {
 			this.panelTitle.textContent = localize('modeler.importFile', "Import {0}", basename(source.file));
 			this.importForm.render(this.panelForm, IMPORT_SCHEMA, this.importValue);

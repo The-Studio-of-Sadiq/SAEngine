@@ -57,6 +57,11 @@ chapter J and K structure):
   yielding (5k + lb) Fy tw, web crippling 0.80 tw² [1 + 3 (lb/d)(tw/tf)^1.5] √(E Fy tf / tw),
   panel zone shear (Eqs 6.10.193-196), web compression buckling, stiffeners and doublers; on an
   HSS column the transverse plate checks of Sec 10.11.1.3.
+- ``endPlateMoment`` (beams, :func:`check_end_plate_moment`): a bolted end-plate moment
+  connection (flush 2-bolt or extended 4-bolt unstiffened): tension bolts without prying
+  (Eq 6.10.168), end plate and column flange flexural yielding by the yield-line method
+  (``momentEndPlate``), compression-side bolt shear and bearing, end plate shear yielding and
+  rupture, beam flange and web welds, and the column side web and panel zone checks.
 - ``coverPlate`` splices (beams and columns, :func:`check_splice`): the flange force
   M / (d - tf) plus the flange's share of the axial force (compression left out where the
   ends are finished to bear, Sec 10.10.1.4), checked as the flange plate above on each side of
@@ -64,13 +69,13 @@ chapter J and K structure):
   and rupture, Sec 10.10.4.2) for V and the web's share of the axial force; splices designed
   for the forces at the splice, Sec 10.10.6.
 - ``basePlate`` (columns at a support, :func:`check_base_plate`): concrete bearing φc Pp,
-  Pp = 0.8 f'c A1 √(A2/A1) <= 1.7 f'c A1 (Sec 10.10.8, as printed), the anchor rods' steel in tension and
-  shear as threaded parts (Table 6.10.10: Fnt 0.75 Fu, Fnv 0.40 / 0.50 Fu; combined Sec
-  10.10.3.7) and the column-to-plate fillet welds. Track B26: the rods' tension from uplift and
-  the base moment (Sec 10.10.9; method ``bearingBlock`` of the pack, a rigid plate on a
-  rectangular bearing block) and their anchorage in the concrete by the shared anchor engine
-  :mod:`saengine.design.anchors` (Appendix K). The plate thickness by the cantilever method of
-  the steel design guides is a planned feature: stated, not checked.
+  Pp = 0.8 f'c A1 √(A2/A1) <= 1.7 f'c A1 (Sec 10.10.8, as printed), the plate thickness by
+  the cantilever method (``basePlateThickness``), the anchor rods' steel in tension and shear
+  as threaded parts (Table 6.10.10: Fnt 0.75 Fu, Fnv 0.40 / 0.50 Fu; combined Sec 10.10.3.7)
+  and the column-to-plate fillet welds. Track B26: the rods' tension from uplift and the base
+  moment (Sec 10.10.9; method ``bearingBlock`` of the pack, a rigid plate on a rectangular
+  bearing block) and their anchorage in the concrete by the shared anchor engine
+  :mod:`saengine.design.anchors` (Appendix K).
 - ``hssJoint`` (braces, :func:`check_hss_joint`): a welded HSS-to-HSS truss joint, Sec 10.11.2:
   round chords (chord plastification of T/Y, X and gapped K joints, punching shear) and
   rectangular chords (chord wall plastification, punching shear, sidewall yielding and
@@ -90,7 +95,7 @@ the beam's axial tension (bolt tension with shear and prying).
 from __future__ import annotations
 
 import math
-from typing import Any
+from typing import Any, Literal
 
 from saengine.design.steel import capacity_factor_joints as cfj
 from saengine.design.steel import joint_resistances as jr
@@ -99,6 +104,7 @@ from saengine.library.objects import (  # the connection models live with the ob
     BraceGussetConnection,
     ColumnBasePlate,
     EndPlateConnection,
+    EndPlateMomentConnection,
     FinPlateConnection,
     FlangePlateConnection,
     HssCapPlate,
@@ -1386,6 +1392,7 @@ def column_side_checks(
     doubler: float = 0.0,
     weld: float = 6.0,
     electrode: float = 480.0,
+    skip_flange_bending: bool = False,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """Checks of a column flange and web under a beam flange force ``force`` [N] (Sec
     10.10.10), and assumptions: flange local bending (tension flange), web local yielding, web
@@ -1400,6 +1407,7 @@ def column_side_checks(
             force, comb, column, column_material, bearing_length, stiffened,
             delivering_thickness=delivering_thickness, double_sided=double_sided,
             axial_ratio=axial_ratio, doubler=doubler, weld=weld, end_distance=end_distance,
+            skip_flange_bending=skip_flange_bending,
         )  # fmt: skip
     fy, e = column_material.fy, column_material.E
     tf, tw, dc, bf = column.tf, column.tw, column.h, column.b
@@ -1416,11 +1424,14 @@ def column_side_checks(
         )
     ]
     local: list[tuple[str, float, str, str]] = []  # name, φRn, note, "t"/"c"/"both"
-    if loaded_width is not None and loaded_width < 0.15 * bf:
-        notes.append("flange local bending not checked: loaded width < 0.15 bf (Sec 10.10.10.1)")
-    else:
-        cap, note = flange_local_bending(tf, fy, end_distance)
-        local.append(("column flange local bending", cap, note, "t"))
+    if not skip_flange_bending:
+        if loaded_width is not None and loaded_width < 0.15 * bf:
+            notes.append(
+                "flange local bending not checked: loaded width < 0.15 bf (Sec 10.10.10.1)"
+            )
+        else:
+            cap, note = flange_local_bending(tf, fy, end_distance)
+            local.append(("column flange local bending", cap, note, "t"))
     cap, note = web_local_yielding(k, bearing_length, tw, fy, dc, end_distance)
     local.append(("column web local yielding", cap, note, "both"))
     cap, note = web_crippling(bearing_length, dc, tw, tf, fy, e, end_distance)
@@ -1966,6 +1977,375 @@ def check_flange_plate(
     return _result("flangePlate", checks, assumptions)
 
 
+def _end_plate_moment_yp(
+    config: str, bp: float, g: float, pfi: float, pfo: float, h1: float, h0: float
+) -> tuple[float, float]:
+    """Yield-line parameter ``(Yp [mm], s [mm])`` of a flush 2-bolt or extended 4-bolt
+    unstiffened end plate."""
+    s = 0.5 * math.sqrt(bp * g)
+    if config == "flush2":
+        yp = (bp / 2.0) * (h1 * (1.0 / pfi + 1.0 / s) - 0.5) + (2.0 / g) * (h1 * (pfi + s))
+        return yp, s
+    pfi_eff = min(pfi, s)
+    yp = (bp / 2.0) * (h1 * (1.0 / pfi_eff + 1.0 / s) + h0 * (1.0 / pfo) - 0.5) + (2.0 / g) * (
+        h1 * (pfi_eff + s)
+    )
+    return yp, s
+
+
+def _column_flange_yc(
+    config: str,
+    bcf: float,
+    g: float,
+    pfi: float,
+    pfo: float,
+    tbf: float,
+    h1: float,
+    h0: float,
+    stiffened: bool,
+    stiffener_t: float,
+) -> tuple[float, float]:
+    """Yield-line parameter ``(Yc [mm], s [mm])`` of an I-column flange at a moment end plate."""
+    s = 0.5 * math.sqrt(bcf * g)
+    if config == "flush2":
+        if not stiffened:
+            yc = (bcf / 2.0) * (2.0 * h1 / s) + (2.0 / g) * (2.0 * h1 * s)
+        else:
+            ts = stiffener_t or tbf
+            psi = min(max(pfi + (tbf - ts) / 2.0, 1.0), s)
+            yc = (bcf / 2.0) * (h1 * (1.0 / s + 1.0 / psi)) + (2.0 / g) * (h1 * (psi + s))
+        return yc, s
+    c_dist = pfo + tbf + pfi
+    if not stiffened:
+        yc = (
+            (bcf / 2.0) * (h1 / s + h0 / s)
+            + (2.0 / g) * (h1 * (s + 0.75 * c_dist) + h0 * (s + 0.25 * c_dist) + 0.5 * c_dist**2)
+            + g / 2.0
+        )
+    else:
+        ts = stiffener_t or tbf
+        psi = min(max(pfi + (tbf - ts) / 2.0, 1.0), s)
+        pso = min(max(pfo + (tbf - ts) / 2.0, 1.0), s)
+        yc = (bcf / 2.0) * (h1 * (1.0 / s + 1.0 / psi) + h0 * (1.0 / s + 1.0 / pso)) + (2.0 / g) * (
+            h1 * (psi + s) + h0 * (pso + s)
+        )
+    return yc, s
+
+
+def check_end_plate_moment(
+    c: EndPlateMomentConnection,
+    beam: SteelSection,
+    beam_material: SteelMaterial,
+    plate_material: SteelMaterial | None,
+    demands: list[tuple[str | None, float, float]],
+    column: SteelSection | None = None,
+    column_material: SteelMaterial | None = None,
+) -> dict[str, Any]:
+    """Checks of a bolted end-plate moment connection (flush 2-bolt or extended 4-bolt
+    unstiffened) for the beam end forces ``[(combination, M [N·mm], V [N])]``."""
+    if not _is_i(beam):
+        raise ValueError("end-plate moment connections are for I-section beams")
+    plate = plate_material or beam_material
+    m_row = _governing_vector(demands, 1) or (None, 0.0, 0.0)
+    v_row = _governing_vector(demands, 2) or (None, 0.0, 0.0)
+    comb_m, m_u = m_row[0], abs(m_row[1])
+    comb_v, v_u = v_row[0], abs(v_row[2])
+
+    d_beam, bf, tbf, tbw = beam.h, beam.b, beam.tf, beam.tw
+    d_bolt = c.boltDiameter
+    tp, bp, g = c.plateThickness, c.plateWidth, c.gauge
+    pfi, pfo, de = c.pfi, c.pfo, c.endDistance
+    dn = net_hole(d_bolt)
+    extended = c.configuration == "extended4"
+
+    h1 = d_beam - 1.5 * tbf - pfi
+    if h1 <= 0:
+        raise ValueError("inner bolt row lies past the beam compression flange")
+    h0 = (d_beam - 0.5 * tbf + pfo) if extended else 0.0
+    h_list = [h0, h1] if extended else [h1]
+    n_comp = 4 if extended else 2
+    f_fu = m_u / max(d_beam - tbf, 1.0)
+
+    checks: list[dict[str, Any]] = []
+    assumptions: list[str] = [
+        (
+            "extended four-bolt unstiffened end plate (two tension rows straddling the flange)"
+            if extended
+            else "flush two-bolt end plate (one tension row inside the flange)"
+        )
+        + ", "
+        + ("bearing-type" if c.slipCritical == "none" else f"slip-critical ({c.slipCritical})"),
+        (
+            f"flange force Ffu = Mu / (d - tbf) = {f_fu / 1e3:.0f} kN "
+            f"(Mu = {m_u / 1e6:.1f} kN·m); thick-plate design: the plate and column flange "
+            "yield lines carry the moment, so the bolts are taken without prying)"
+        ),
+        f"end shear carried by the {n_comp} compression-side bolts in single shear",
+        "the beam end is kept rigid in the analysis (a moment connection)",
+    ]
+
+    # Bolt rupture in tension (no prying): φ Mnp = φ 2 Pt Σhi
+    phi_pt, pt_note = bolt_tension_capacity(c.boltGrade, d_bolt, 0.0)
+    phi_mnp = 2.0 * phi_pt * sum(h_list)
+    checks.append(
+        _check(
+            "bolt tension rupture (moment)",
+            m_u / 1e6,
+            phi_mnp / 1e6,
+            "kN·m",
+            comb_m,
+            f"φ Mnp = φ 2 Pt Σhi, Σhi = {sum(h_list):.0f} mm; {pt_note}",
+        )
+    )
+
+    # End plate flexural yielding by yield lines: φb Mpl = φb Fyp tp² Yp
+    has_yl = method("momentEndPlate") == "yieldLine"
+    src_yl = clause("momentEndPlate").split(" (")[0] or "SAEngine practice"
+    phi_ey = phi("endPlateYielding", 0.9)
+    if has_yl:
+        yp, s_p = _end_plate_moment_yp(c.configuration, bp, g, pfi, pfo, h1, h0)
+        phi_mpl = phi_ey * plate.fy * tp**2 * yp
+        checks.append(
+            _check(
+                "end plate flexural yielding",
+                m_u / 1e6,
+                phi_mpl / 1e6,
+                "kN·m",
+                comb_m,
+                f"yield-line method ({src_yl}): φb Fyp tp² Yp, Yp = {yp:.0f} mm, "
+                f"s = {s_p:.0f} mm, φb = {phi_ey:g}",
+            )
+        )
+    else:
+        assumptions.append(
+            "end plate and column flange yield lines not checked: the code pack names no "
+            "moment end-plate method"
+        )
+
+    # Compression-side bolt shear, slip and bearing on the end plate
+    phi_vb = bolt_shear_capacity(c.boltGrade, d_bolt, 1)
+    checks.append(
+        _check(
+            "compression-side bolt shear",
+            v_u / n_comp / 1e3,
+            phi_vb / 1e3,
+            "kN",
+            comb_v,
+            f"Eq 6.10.168, {n_comp} compression-side bolts in single shear",
+        )
+    )
+    checks += slip_checks(c, "compression-side bolt", v_u / n_comp, comb_v)
+    plate_bear = (
+        2.0 * bearing_line(d_bolt, tp, plate.fu, 2, pfo + tbf + pfi, de)
+        if extended
+        else 2.0 * bearing_line(d_bolt, tp, plate.fu, 1, 0.0, pfi + tbf)
+    )
+    checks.append(
+        _check(
+            "bearing on the end plate",
+            v_u / 1e3,
+            plate_bear / 1e3,
+            "kN",
+            comb_v,
+            "Eq 6.10.173a, compression-side bolts",
+        )
+    )
+
+    # End-plate shear yielding and rupture for the flange force (extended: 2 planes)
+    planes = 2.0 if extended else 1.0
+    an_plate = max((bp - 2.0 * dn) * tp, 0.0)
+    checks.append(
+        _check(
+            "end plate shear yielding",
+            f_fu / 1e3,
+            phi("shearYielding", 1.0) * 0.6 * plate.fy * bp * tp * planes / 1e3,
+            "kN",
+            comb_m,
+            f"Eq 6.10.176, {'two planes (extended)' if extended else 'one plane (flush)'}",
+        )
+    )
+    checks.append(
+        _check(
+            "end plate shear rupture",
+            f_fu / 1e3,
+            phi("shearRupture", 0.75) * 0.6 * plate.fu * an_plate * planes / 1e3,
+            "kN",
+            comb_m,
+            f"Eq 6.10.177, {'two planes (extended)' if extended else 'one plane (flush)'}",
+        )
+    )
+
+    # Beam flange-to-plate and web-to-plate welds
+    if c.flangeWeld == "fillet":
+        l_wf = max(2.0 * bf - tbw, bf)
+        cap_wf = l_wf * fillet_capacity_per_mm(c.flangeWeldSize, c.electrode, 90.0)
+        checks.append(
+            _check(
+                "beam flange welds to the end plate",
+                f_fu / 1e3,
+                cap_wf / 1e3,
+                "kN",
+                comb_m,
+                f"Eq 6.10.162-163, transverse fillet welds around flange, L = {l_wf:.0f} mm, θ = 90°",
+            )
+        )
+        checks += _weld_rules(c.flangeWeldSize, min(tp, tbf), None)
+    else:
+        assumptions.append("beam flanges CJP groove welded to the end plate (beam flange governs)")
+
+    h_w = max(d_beam - 2.0 * tbf - 2.0 * beam.r, 1.0)
+    cap_ww = 2.0 * h_w * fillet_capacity_per_mm(c.webWeldSize, c.electrode, 0.0)
+    checks.append(
+        _check(
+            "beam web welds to the end plate",
+            v_u / 1e3,
+            cap_ww / 1e3,
+            "kN",
+            comb_v,
+            f"Eq 6.10.162-163, two fillet welds along the web, L = {h_w:.0f} mm each, θ = 0",
+        )
+    )
+    checks.append(
+        _check(
+            "beam web shear at the welds",
+            v_u / 1e3,
+            phi("shearYielding", 1.0) * 0.6 * beam_material.fy * tbw * h_w / 1e3,
+            "kN",
+            comb_v,
+            "Eq 6.10.176, the web over the clear depth",
+        )
+    )
+    checks += _weld_rules(c.webWeldSize, min(tp, tbw), None)
+
+    # Detailing minimums and maximums on the end plate
+    data = connection_data()
+    edge_h = (bp - g) / 2.0
+    checks.append(
+        _min_rule("bolt gauge", g, min_spacing(d_bolt), f"Sec 10.10.3.3: {data.minSpacing:.3g} d")
+    )
+    checks.append(
+        _min_rule("edge distance", edge_h, min_edge(d_bolt, c.shearedEdges), "Table 6.10.12")
+    )
+    if extended:
+        checks.append(
+            _min_rule("end distance", de, min_edge(d_bolt, c.shearedEdges), "Table 6.10.12")
+        )
+        checks.append(
+            _min_rule(
+                "bolt pitch across flange",
+                pfo + tbf + pfi,
+                min_spacing(d_bolt),
+                f"Sec 10.10.3.3: {data.minSpacing:.3g} d",
+            )
+        )
+    limit = min(data.maxEdgeThickness * tp, data.maxEdge)
+    checks.append(
+        _max_rule(
+            "largest edge distance",
+            max(edge_h, de) if extended else edge_h,
+            limit,
+            f"Sec 10.10.3.5: {data.maxEdgeThickness:g} t, at most {data.maxEdge:g} mm",
+        )
+    )
+    checks.append(_min_rule("end plate width", bp, bf, "the end plate covers the beam flange"))
+    if c.slipCritical == "none" and c.holeType != "standard":
+        checks.append(
+            _check(
+                "holes of a bearing-type connection",
+                1.0,
+                0.0,
+                "-",
+                None,
+                "Sec 10.10.3.2: oversized holes (and slots along the load) need a slip-critical "
+                "connection; standard holes taken for the bearing checks",
+                flag=True,
+            )
+        )
+
+    # Column side: bolt bearing, column flange yield lines, web & panel zone
+    if column is not None:
+        cm = column_material or beam_material
+        if not _is_i(column):
+            assumptions.append("column side not checked: the column is not an I-section")
+        else:
+            col_bear = (
+                2.0 * bearing_line(d_bolt, column.tf, cm.fu, 2, pfo + tbf + pfi, None)
+                if extended
+                else 2.0 * bearing_line(d_bolt, column.tf, cm.fu, 1, 0.0, None)
+            )
+            checks.append(
+                _check(
+                    "bearing on the column flange",
+                    v_u / 1e3,
+                    col_bear / 1e3,
+                    "kN",
+                    comb_v,
+                    "Eq 6.10.173a, compression-side bolts",
+                )
+            )
+            if has_yl:
+                yc, s_c = _column_flange_yc(
+                    c.configuration,
+                    column.b,
+                    g,
+                    pfi,
+                    pfo,
+                    tbf,
+                    h1,
+                    h0,
+                    c.columnStiffeners,
+                    c.stiffenerThickness,
+                )
+                phi_mcf = phi_ey * cm.fy * column.tf**2 * yc
+                checks.append(
+                    _check(
+                        "column flange flexural yielding",
+                        m_u / 1e6,
+                        phi_mcf / 1e6,
+                        "kN·m",
+                        comb_m,
+                        f"yield-line method ({'stiffened' if c.columnStiffeners else 'unstiffened'}, "
+                        f"{src_yl}): φb Fyc tcf² Yc, Yc = {yc:.0f} mm, s = {s_c:.0f} mm, φb = {phi_ey:g}",
+                    )
+                )
+            lb = tbf + 2.0 * tp + (2.0 * c.flangeWeldSize if c.flangeWeld == "fillet" else 0.0)
+            more, notes = column_side_checks(
+                f_fu,
+                comb_m,
+                column,
+                cm,
+                lb,
+                c.columnStiffeners,
+                loaded_width=bp,
+                delivering_thickness=tbf,
+                end_distance=c.columnEndDistance,
+                double_sided=c.doubleSided,
+                axial_ratio=c.columnAxialRatio,
+                panel_in_analysis=c.panelZoneInAnalysis,
+                beam_depth=d_beam,
+                stiffener_width=c.stiffenerWidth,
+                stiffener_thickness=c.stiffenerThickness,
+                doubler=c.doublerThickness,
+                weld=c.flangeWeldSize,
+                electrode=c.electrode,
+                skip_flange_bending=has_yl,
+            )
+            checks += more
+            assumptions += notes
+            checks.append(
+                _min_rule(
+                    "edge distance on the column flange",
+                    (column.b - g) / 2.0,
+                    min_edge(d_bolt, False),
+                    "Table 6.10.12",
+                )
+            )
+    else:
+        assumptions.append("column side not checked: no column section given")
+
+    return _result("endPlateMoment", checks, assumptions)
+
+
 # ─────────────────────────────────────── splices ───────────────────────────────────────
 
 
@@ -2254,6 +2634,171 @@ def _anchor_group(c: ColumnBasePlate, points: list[tuple[float, float]]) -> Any:
     )
 
 
+def _base_plate_cantilevers(c: ColumnBasePlate, column: SteelSection) -> tuple[float, float, float]:
+    """(m, n, n') [mm] of a column base plate for the column shape."""
+    data = connection_data()
+    d, bf = column.h, column.b
+    if column.shape == "circleHollow":
+        m = max((c.length - data.basePlateRoundFactor * d) / 2.0, 0.0)
+        n = max((c.width - data.basePlateRoundFactor * d) / 2.0, 0.0)
+        return m, n, 0.0
+    m = max((c.length - data.basePlateDepthFactor * d) / 2.0, 0.0)
+    if column.shape == "rectangleHollow":
+        n = max((c.width - data.basePlateHssFactor * bf) / 2.0, 0.0)
+        return m, n, 0.0
+    n = max((c.width - data.basePlateFlangeFactor * bf) / 2.0, 0.0)
+    n_prime = math.sqrt(d * bf) / 4.0 if column.shape == "I" else 0.0
+    return m, n, n_prime
+
+
+def _base_plate_lambda(p: float, phi_pp: float, d: float, bf: float) -> float:
+    """Yield-line factor λ = 2 √X / (1 + √(1 - X)) <= 1 for an I-section base plate."""
+    if p <= 0 or phi_pp <= 0 or d <= 0 or bf <= 0:
+        return 0.0
+    x_val = min(max((4.0 * d * bf / (d + bf) ** 2) * (p / phi_pp), 0.0), 1.0)
+    return min(2.0 * math.sqrt(x_val) / (1.0 + math.sqrt(max(1.0 - x_val, 0.0))), 1.0)
+
+
+def _compression_cantilever_thickness(
+    fp: float, y: float, cant: float, phi_b: float, fy: float
+) -> float:
+    """Required plate thickness [mm] on the compression cantilever ``cant`` under bearing stress
+    ``fp`` [MPa] over bearing length ``y`` [mm]: √(4 fp Y (m - Y/2) / (φb Fy)) when Y < m,
+    else √(2 fp m² / (φb Fy))."""
+    if cant <= 0 or fp <= 0 or y <= 0:
+        return 0.0
+    if y < cant:
+        return math.sqrt(4.0 * fp * y * (cant - y / 2.0) / (phi_b * fy))
+    return math.sqrt(2.0 * fp * cant**2 / (phi_b * fy))
+
+
+def base_plate_required_thickness(
+    c: ColumnBasePlate,
+    column: SteelSection,
+    plate: SteelMaterial,
+    p: float,
+    m: float,
+    *,
+    axis: Literal["both", "N", "B"] = "both",
+) -> tuple[float, str]:
+    """Required base plate thickness [mm] and note by the cantilever method (SAEngine practice
+    after the base-plate design guides; ``methods.basePlateThickness`` = ``cantilever``) under
+    axial force ``p`` [N] (compression +) and base moment ``m`` [N·mm]."""
+    if method("basePlateThickness") != "cantilever":
+        raise ValueError("the code pack names no base plate thickness method")
+    phi_b = phi("basePlateBending", 0.9)
+    fy = plate.fy
+    phi_pp = bearing_on_concrete(c)
+    fp_max = phi_pp / (c.length * c.width)
+    m_cant, n_cant, n_prime = _base_plate_cantilevers(c, column)
+    m_abs = abs(m)
+    src = clause("basePlateThickness").split(" (")[0] or "SAEngine practice"
+    if m_abs <= 1e-6:
+        if p <= 0:
+            if p == 0:
+                return 0.0, "no base force"
+            # Pure uplift: rods take tension on each axis; check both axes.
+        else:
+            lam = _base_plate_lambda(p, phi_pp, column.h, column.b) if n_prime > 0 else 0.0
+            ln_prime = lam * n_prime
+            ell = max(m_cant, n_cant, ln_prime)
+            tp = ell * math.sqrt(2.0 * p / (phi_b * fy * c.width * c.length))
+            parts = f"m = {m_cant:.1f}, n = {n_cant:.1f}"
+            if n_prime > 0:
+                parts += f", λn' = {ln_prime:.1f}"
+            return tp, (
+                f"cantilever method ({src}): {parts}, l = {ell:.1f} mm, φb = {phi_b:g}, "
+                f"tp = l √(2 Pu / (φb Fy B N))"
+            )
+
+    points = anchor_points(c)
+    axes = ("N", "B") if axis == "both" else (axis,)
+    best: tuple[float, str] | None = None
+    for ax_name in axes:
+        if ax_name == "N":
+            ax_i, length, width = 0, c.length, c.width
+            cant, trans = m_cant, n_cant
+            col_dim, col_t = column.h, column.tf
+        else:
+            ax_i, length, width = 1, c.width, c.length
+            cant, trans = n_cant, m_cant
+            col_dim, col_t = column.b, column.tf
+        coords = [pt[ax_i] for pt in points]
+        f = max(coords, default=0.0)
+        x_arm = max(f - col_dim / 2.0 + col_t / 2.0, 0.0)
+        if p <= 0:
+            sxx = sum(xc * xc for xc in coords)
+            tensions = [
+                max(-p / len(points) + (m_abs * xc / sxx if sxx > 0 else 0.0), 0.0) for xc in coords
+            ]
+            tu = sum(t for xc, t in zip(coords, tensions, strict=True) if xc >= f - 1.0)
+            tp = (
+                math.sqrt(4.0 * tu * x_arm / (phi_b * fy * width))
+                if (tu > 0 and x_arm > 0)
+                else 0.0
+            )
+            note = (
+                f"cantilever tension side about {ax_name} ({src}): Tu = {tu / 1e3:.1f} kN, "
+                f"x = {x_arm:.1f} mm, φb = {phi_b:g}, tp = √(4 Tu x / (φb Fy B))"
+            )
+        else:
+            q_max = fp_max * width
+            e = m_abs / p
+            e_crit = length / 2.0 - p / (2.0 * q_max)
+            if e <= e_crit:
+                y = max(length - 2.0 * e, 1e-6)
+                fp = p / (width * y)
+                tp_long = _compression_cantilever_thickness(fp, y, cant, phi_b, fy)
+                tp_trans = math.sqrt(2.0 * fp * trans**2 / (phi_b * fy)) if trans > 0 else 0.0
+                lam = _base_plate_lambda(p, phi_pp, column.h, column.b) if n_prime > 0 else 0.0
+                tp_yield = (
+                    lam * n_prime * math.sqrt(2.0 * fp / (phi_b * fy)) if n_prime > 0 else 0.0
+                )
+                tp = max(tp_long, tp_trans, tp_yield)
+                note = (
+                    f"cantilever small eccentricity about {ax_name} ({src}): Y = {y:.1f} mm, "
+                    f"fp = {fp:.2f} MPa, φb = {phi_b:g}"
+                )
+            else:
+                lever = f + length / 2.0
+                need = math.sqrt(2.0 * p * (e + f) / q_max)
+                if need <= lever and f > 0:
+                    y = lever - math.sqrt(lever**2 - need**2)
+                    tu = max(q_max * y - p, 0.0)
+                    tp_c_long = _compression_cantilever_thickness(fp_max, y, cant, phi_b, fy)
+                    tp_c_trans = (
+                        math.sqrt(2.0 * fp_max * trans**2 / (phi_b * fy)) if trans > 0 else 0.0
+                    )
+                    tp_c = max(tp_c_long, tp_c_trans)
+                    y_txt = f"Y = {y:.1f} mm"
+                else:
+                    tu = max(p * (e - f) / (2.0 * f), 0.0) if f > 0 else math.inf
+                    tp_c = max(cant, trans) * math.sqrt(2.0 * fp_max / (phi_b * fy))
+                    y_txt = "no equilibrium Y"
+                if not math.isfinite(tu):
+                    tp_t = math.inf
+                elif tu > 0 and x_arm > 0:
+                    tp_t = math.sqrt(4.0 * tu * x_arm / (phi_b * fy * width))
+                else:
+                    tp_t = 0.0
+                if tp_t >= tp_c:
+                    tp = tp_t
+                    note = (
+                        f"cantilever tension side about {ax_name} ({src}): Tu = {tu / 1e3:.1f} kN, "
+                        f"x = {x_arm:.1f} mm, φb = {phi_b:g}, tp = √(4 Tu x / (φb Fy B))"
+                    )
+                else:
+                    tp = tp_c
+                    note = (
+                        f"cantilever compression side about {ax_name} ({src}): {y_txt}, "
+                        f"fp = {fp_max:.2f} MPa, φb = {phi_b:g}"
+                    )
+        if best is None or tp > best[0]:
+            best = (tp, note)
+    assert best is not None
+    return best
+
+
 def check_base_plate(
     c: ColumnBasePlate,
     column: SteelSection,
@@ -2389,26 +2934,49 @@ def check_base_plate(
     checks += _weld_rules(c.weldSize, min(c.thickness, column.tf), None)
     checks.append(_min_rule("plate length N", c.length, column.h, "the plate covers the column"))
     checks.append(_min_rule("plate width B", c.width, column.b, "the plate covers the column"))
-    return _result(
-        "basePlate",
-        checks,
-        [
-            (
-                "column ends finished to bear on the plate: compression by bearing, the welds for "
-                "uplift and shear"
-            ),
-            (
-                f"{n} anchor rods in two rows across B, {c.anchorEdge:g} mm in from the plate "
-                "edges; the base moment (the resultant of both axes) about each plate axis in "
-                "turn, the worse kept: a rigid plate on a rectangular bearing block at φc Pp / A1 "
-                "with the outer rods in tension (SAEngine practice); under net uplift the rods "
-                "alone"
-            ),
-            "the base shear taken by the anchor rods in bearing (no friction, no shear key)",
-            *anchorage["assumptions"],
-            "not checked (planned feature): the plate thickness (cantilever method)",
-        ],
-    )
+    plate = plate_material or column_material
+    assumptions = [
+        (
+            "column ends finished to bear on the plate: compression by bearing, the welds for "
+            "uplift and shear"
+        ),
+        (
+            f"{n} anchor rods in two rows across B, {c.anchorEdge:g} mm in from the plate "
+            "edges; the base moment (the resultant of both axes) about each plate axis in "
+            "turn, the worse kept: a rigid plate on a rectangular bearing block at φc Pp / A1 "
+            "with the outer rods in tension (SAEngine practice); under net uplift the rods "
+            "alone"
+        ),
+        "the base shear taken by the anchor rods in bearing (no friction, no shear key)",
+        *anchorage["assumptions"],
+    ]
+    if method("basePlateThickness") == "cantilever":
+        worst_tp: tuple[float, str, str | None] | None = None
+        for comb, p, _v, m in demands:
+            tp_req, tp_note = base_plate_required_thickness(c, column, plate, p, m)
+            if worst_tp is None or tp_req > worst_tp[0]:
+                worst_tp = (tp_req, tp_note, comb)
+        if worst_tp is not None:
+            checks.append(
+                _check(
+                    "plate bending (thickness)",
+                    worst_tp[0],
+                    c.thickness,
+                    "mm",
+                    worst_tp[2],
+                    worst_tp[1],
+                )
+            )
+        assumptions.append(
+            "plate thickness by the cantilever method (concentric m, n, λn'; moment bases: "
+            "bearing block on the compression side and rod-line bending across B on the tension "
+            "side)"
+        )
+    else:
+        assumptions.append(
+            "plate thickness not checked: the code pack names no plate thickness method"
+        )
+    return _result("basePlate", checks, assumptions)
 
 
 # ─────────────────────────────────────── HSS truss joints ───────────────────────────────────────

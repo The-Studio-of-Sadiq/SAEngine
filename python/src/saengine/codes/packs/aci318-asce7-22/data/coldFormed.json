@@ -61,5 +61,73 @@
     "shear": "S100-16 G2.1",
     "combined": "S100-16 H1.2",
     "limits": "S100-16 B4.1 (largest w/t)"
+  },
+  "purlin": {
+    "restraint": {
+      "method": "rFactor",
+      "throughFastened": {
+        "simpleC": 0.4,
+        "simpleZ": 0.5,
+        "continuousC": 0.6,
+        "continuousZ": 0.7
+      },
+      "standingSeam": null,
+      "depthMax": 292.0,
+      "flangeMin": 19.0
+    },
+    "webCrippling": {
+      "method": "aisiG5",
+      "channelEnd": {
+        "C": 4.0,
+        "CR": 0.14,
+        "CN": 0.35,
+        "Ch": 0.02,
+        "phi": 0.85
+      },
+      "channelInterior": {
+        "C": 13.0,
+        "CR": 0.23,
+        "CN": 0.14,
+        "Ch": 0.01,
+        "phi": 0.9
+      },
+      "zEnd": {
+        "C": 4.0,
+        "CR": 0.14,
+        "CN": 0.35,
+        "Ch": 0.02,
+        "phi": 0.85
+      },
+      "zInterior": {
+        "C": 13.0,
+        "CR": 0.23,
+        "CN": 0.14,
+        "Ch": 0.01,
+        "phi": 0.9
+      },
+      "rtMax": 9.0,
+      "htMax": 200.0,
+      "interaction": {
+        "aP": 0.91,
+        "aM": 1.0,
+        "limit": 1.33,
+        "phi": 0.9
+      }
+    },
+    "bendingShear": {
+      "method": "quadratic"
+    },
+    "deflection": {
+      "roofDivisor": 180.0,
+      "girtDivisor": 120.0
+    },
+    "clauses": {
+      "uplift": "AISI S100-16 Sec I6.2.1, Table I6.2.1-1",
+      "webCrippling": "AISI S100-16 Sec G5, Eq G5-1, Tables G5-3 / G5-4",
+      "bendingCrippling": "AISI S100-16 Sec H3, Eq H3.2-1",
+      "bendingShear": "AISI S100-16 Sec H2, Eq H2-1",
+      "deflection": "SAEngine practice (L/180 roof purlins, L/120 wall girts)",
+      "laps": "SAEngine practice (continuous-beam moment at lap end; doubled section over lap)"
+    }
   }
 }

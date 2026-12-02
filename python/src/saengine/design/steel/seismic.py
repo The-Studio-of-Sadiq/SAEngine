@@ -1208,7 +1208,7 @@ def _role(member: SteelMember) -> str | None:
 
 def _moment_connected(object_type: Any) -> bool:
     connection = getattr(object_type, "connection", None)
-    return connection is None or connection.type in ("flangePlate", "hssMoment")
+    return connection is None or connection.type in ("flangePlate", "endPlateMoment", "hssMoment")
 
 
 def _capacity(entry: dict[str, Any], prefix: str) -> float:
@@ -1386,7 +1386,7 @@ def apply(
         checks += connection_checks(
             hinge, _capacity(m.entry, "Shear along y"), frame, connection, t
         )
-        if connection is not None and connection.type == "flangePlate":
+        if connection is not None and connection.type in ("flangePlate", "endPlateMoment"):
             try:
                 section = section_of_profile(m.object.profile)
                 moment = (
@@ -1400,7 +1400,12 @@ def apply(
                 )
                 plate = mats.get(connection.plateMaterial) if connection.plateMaterial else None
                 col = mats.get(connection.columnMaterial) if connection.columnMaterial else None
-                found = sc.check_flange_plate(
+                checker = (
+                    sc.check_flange_plate
+                    if connection.type == "flangePlate"
+                    else sc.check_end_plate_moment
+                )
+                found = checker(
                     connection,
                     section,
                     SteelMaterial.from_material(m.material),
@@ -1507,7 +1512,7 @@ def apply(
                     doubler = 0.0
                     for bid in major_beams:
                         conn = getattr(by_id[bid].object, "connection", None)
-                        if conn is not None and conn.type == "flangePlate":
+                        if conn is not None and conn.type in ("flangePlate", "endPlateMoment"):
                             doubler = max(doubler, float(conn.doublerThickness or 0.0))
                     s = side(j.below)
                     pr = (s.puc / (s.area * s.fy)) if s else 0.0
@@ -1519,11 +1524,12 @@ def apply(
         elif frame == "omf":
             for bid, h in zip(major_beams, major, strict=False):
                 conn = getattr(by_id[bid].object, "connection", None)
-                if conn is None or conn.type != "flangePlate":
+                if conn is None or conn.type not in ("flangePlate", "endPlateMoment"):
                     continue
                 provided = None
                 if conn.columnStiffeners:
-                    provided = float(conn.stiffenerThickness or conn.plateThickness)
+                    fallback_t = conn.plateThickness if conn.type == "flangePlate" else h.tf
+                    provided = float(conn.stiffenerThickness or fallback_t)
                 rows += continuity_plate_checks(
                     cshape.dims["tf"],
                     info[bid]["shape"].dims.get("bf", 0.0),

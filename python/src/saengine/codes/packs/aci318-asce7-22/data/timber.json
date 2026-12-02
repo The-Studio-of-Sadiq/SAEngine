@@ -712,7 +712,29 @@
       },
       "spacingFull": 4.0,
       "spacingMin": 3.0,
-      "wetService": 0.7
+      "wetService": 0.7,
+      "steelShare": 1.5,
+      "groupGammaSteel": 270000.0,
+      "screwFyb": [
+        [
+          2.6,
+          100000.0
+        ],
+        [
+          3.3,
+          90000.0
+        ],
+        [
+          4.0,
+          80000.0
+        ],
+        [
+          9.0,
+          70000.0
+        ]
+      ],
+      "screwRootShare": 0.72,
+      "screwMinPenetration": 6.0
     }
   },
   "clauses": {
@@ -738,12 +760,12 @@
     "deflection": "Sec 3.5.2 (Kcr 1.5); the limits L/240, L/360 with brittle finishes, cantilevers L/120 are SAEngine practice (IBC Table 1604.3 is not in the pack)",
     "lrfd": "Appendix N, Tables N1, N2 (KF, φ)",
     "timeEffect": "Appendix N, Table N3 (λ)",
-    "dowels": "Sec 12.3 (yield limit equations), Tables 12.3.1A, 12.3.1B, 12.3.3",
+    "dowels": "Sec 12.3 (yield limit equations), Tables 12.3.1A, 12.3.1B, 12.3.3; wood screws 12.1.5, Table 12L; steel side plates Table 12.3.3B",
     "group": "Sec 11.3.6 (Cg)",
     "geometry": "Sec 12.5.1 (CΔ, Tables 12.5.1A, 12.5.1B)"
   },
   "sources": {
-    "reference": "NDS 2018: reference design values in psi (NDS Supplement Tables 4A, 4D, 5A); CD Table 2.3.2 (permanent 0.9, ten years 1.0, two months 1.15, seven days 1.25, ten minutes 1.6, impact 2.0); CM of dimension lumber Fb 0.85 (1.0 when Fb CF <= 1150 psi), Fv 0.97, Fc⊥ 0.67, Fc 0.8 (1.0 when Fc CF <= 750 psi), E 0.9; timbers Fc⊥ 0.67, Fc 0.91; glulam Fb 0.8, Ft 0.8, Fv 0.875, Fc⊥ 0.53, Fc 0.73, E 0.833; Ct Table 2.3.3; Ci Table 4.3.8; CF and Cfu Table 4A footnotes; timbers CF = (12/d)^(1/9); CV = (21/L)^(1/x) (12/d)^(1/x) (5.125/b)^(1/x), x = 10; Cr 1.15; CL Sec 3.3.3 with le of Table 3.3.3 (the 'any loading' row), RB <= 50, FbE = 1.20 Emin'/RB²; CP Sec 3.7.1, c 0.8 sawn, 0.9 glulam, FcE = 0.822 Emin'/(le/d)², le/d <= 50; Cb = (lb + 0.375)/lb under 6 in.; Appendix N: KF Fb 2.54, Ft 2.70, Fv 2.88, Fc 2.40, Fc⊥ 1.67, Emin 1.76, connections 3.32; φ 0.85, 0.80, 0.75, 0.90, 0.90, 0.85, connections 0.65; λ 0.6 (dead), 0.7 / 0.8 / 1.25 (storage / occupancy / impact live), 0.8 (roof live, snow), 1.0 (wind, earthquake); Chapter 12: Fe∥ = 11200 G, Fe⊥ = 6100 G^1.45 / √D (D >= 1/4 in.), 16600 G^1.84 (D < 1/4 in.), Rd 4 Kθ, 3.6 Kθ, 3.2 Kθ (Kθ = 1 + 0.25 θ/90), KD 2.2 (D <= 0.17 in.), 10 D + 0.5; Fyb 45 ksi bolts, nails by diameter; Cg Sec 11.3.6 (γ = 180 000 D^1.5); CΔ Table 12.5.1A, B; CM of fasteners in wet service 0.7 (Table 11.3.3)",
+    "reference": "NDS 2018: reference design values in psi (NDS Supplement Tables 4A, 4D, 5A); CD Table 2.3.2 (permanent 0.9, ten years 1.0, two months 1.15, seven days 1.25, ten minutes 1.6, impact 2.0); CM of dimension lumber Fb 0.85 (1.0 when Fb CF <= 1150 psi), Fv 0.97, Fc⊥ 0.67, Fc 0.8 (1.0 when Fc CF <= 750 psi), E 0.9; timbers Fc⊥ 0.67, Fc 0.91; glulam Fb 0.8, Ft 0.8, Fv 0.875, Fc⊥ 0.53, Fc 0.73, E 0.833; Ct Table 2.3.3; Ci Table 4.3.8; CF and Cfu Table 4A footnotes; timbers CF = (12/d)^(1/9); CV = (21/L)^(1/x) (12/d)^(1/x) (5.125/b)^(1/x), x = 10; Cr 1.15; CL Sec 3.3.3 with le of Table 3.3.3 (the 'any loading' row), RB <= 50, FbE = 1.20 Emin'/RB²; CP Sec 3.7.1, c 0.8 sawn, 0.9 glulam, FcE = 0.822 Emin'/(le/d)², le/d <= 50; Cb = (lb + 0.375)/lb under 6 in.; Appendix N: KF Fb 2.54, Ft 2.70, Fv 2.88, Fc 2.40, Fc⊥ 1.67, Emin 1.76, connections 3.32; φ 0.85, 0.80, 0.75, 0.90, 0.90, 0.85, connections 0.65; λ 0.6 (dead), 0.7 / 0.8 / 1.25 (storage / occupancy / impact live), 0.8 (roof live, snow), 1.0 (wind, earthquake); Chapter 12: Fe∥ = 11200 G, Fe⊥ = 6100 G^1.45 / √D (D >= 1/4 in.), 16600 G^1.84 (D < 1/4 in.), Rd 4 Kθ, 3.6 Kθ, 3.2 Kθ (Kθ = 1 + 0.25 θ/90), KD 2.2 (D <= 0.17 in.), 10 D + 0.5; Fyb 45 ksi bolts, nails by diameter; Cg Sec 11.3.6 (γ = 180 000 D^1.5); CΔ Table 12.5.1A, B; CM of fasteners in wet service 0.7 (Table 11.3.3); steel side plates: dowel bearing strength Fes = 1.5 Fu (NDS 2018 Table 12.3.3B, hot-rolled steel), load/slip modulus 270000 D^1.5 (Sec 11.3.6); wood screws (NDS 2018 Sec 12.1.5, 12.3): the yield limit equations with the root diameter (0.72 D when not given, Table L3), Fyb by root diameter (Table 12L footnotes), penetration at least 6 D (12.1.5.6)",
     "durationCases": "SAEngine practice: the load case names to durations (D, SD, F, H, T permanent; L the material's live load duration; Lr and R seven days; S two months; W, E and the flood load ten minutes); a live load named 'continuous' (the default) takes ten years (occupancy), λ 0.8",
     "location": "SAEngine practice: a material 'wet' or 'outside' is in wet service (moisture content above 19 %, NDS Sec 4.1.4)",
     "lengths": "SAEngine practice: le of columns is the member length (pinned ends, Ke = 1.0), lu of beams the type's restraint spacing (else the length); side members of bolted and nailed joints of the member's species, as deep as the member"

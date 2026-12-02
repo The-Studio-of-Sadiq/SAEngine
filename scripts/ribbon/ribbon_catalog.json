@@ -29597,6 +29597,18 @@
    ]
   },
   {
+   "tab": "design",
+   "group": "Cold-Formed Steel",
+   "buttons": [
+    {
+     "label": "Purlins & Girts",
+     "size": "large",
+     "description": "Check cold-formed C and Z purlins and girts for gravity, wind uplift, laps, web crippling, shear and deflection, with a schedule.",
+     "inspiredBy": ""
+    }
+   ]
+  },
+  {
    "tab": "femDetailing",
    "group": "Reinforcement",
    "buttons": [

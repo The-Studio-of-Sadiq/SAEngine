@@ -314,4 +314,52 @@ BNBC 2020 Part 6 Sec 2.5.3.1 / Table 6.2.13 requires a site-specific study for s
 | SR-6 | siteInvestigation.siteResponse.curves.vuceticDobry | strains 0.0001–1.0 %, PI = 0, 15, 30, 50, 100, 200 | Vucetic & Dobry (1991) cyclic G/Gmax and damping curves | SAEngine practice |
 | SR-7 | siteInvestigation.siteResponse.synthetic | count 3, duration 20 s, dt 0.01 s, rise/strong/decay 2/12/6 s, seed 20260101, match 0.05–4.0 s, tol 5 %, 15 iter, 40 pts, baselineOrder 3 | Frequency-domain matched synthetic rock-outcrop motions | SAEngine practice |
 
+## Base plate thickness and end-plate moment connections (`steel`)
 
+BNBC 2020 Part 6 Chapter 10 gives concrete bearing, anchor rods, bolts and welds without a base-plate thickness formula or a yield-line method for end-plate moment connections.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| C1 | steel.phi.basePlateBending | 0.90 | SAEngine practice (after AISC Design Guide 1 / Part 6 Sec 10.6 φb 0.90) | Practice |
+| C2 | steel.phi.endPlateYielding | 0.90 | SAEngine practice (after AISC Design Guides 4 and 16 / AISC 358 φb 0.90) | Practice |
+| C3 | steel.connections.basePlateDepthFactor, basePlateFlangeFactor | 0.95, 0.80 | SAEngine practice (AISC Design Guide 1: m = (N - 0.95 d)/2, n = (B - 0.80 bf)/2 for I columns) | Practice |
+| C4 | steel.connections.basePlateHssFactor, basePlateRoundFactor | 0.95, 0.80 | SAEngine practice (AISC Design Guide 1: 0.95 b for rectangular HSS, 0.80 D for round HSS) | Practice |
+| C5 | steel.connections.methods.basePlateThickness | cantilever | SAEngine practice (AISC Design Guide 1 cantilever method; BNBC gives no plate thickness rule) | Practice |
+| C6 | steel.connections.methods.momentEndPlate | yieldLine | SAEngine practice (AISC Design Guides 4 and 16 / AISC 358 yield-line method, flush 2-bolt and extended 4-bolt unstiffened; BNBC gives no method) | Practice |
+
+## Fire resistance of composite members (`composite.compositeFire`)
+
+BNBC 2020 gives no structural fire design method for steel-concrete composite beams, columns or composite slabs on steel deck: every value below is SAEngine practice.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| CF1 | compositeFire.loadRatio, phiFire, concreteBlock | ηfi 0.60, φ 1.0, concreteBlock 0.85 | SAEngine practice (EN 1994-1-2 / ASCE 7-22 load ratio) | Practice |
+| CF2 | compositeFire.beam, heating, retention | lumped heat capacity in ISO 834 standard fire, carbon steel retention factors (20–1200 °C), cool slab concrete | SAEngine practice (after EN 1994-1-2) | Practice |
+| CF3 | compositeFire.filledColumn | tabulated ratings [30, 60, 90, 120, 180] min by load band (0.28 / 0.47 / 0.66) | SAEngine practice (after EN 1994-1-2 Table 4.7) | Practice |
+| CF4 | compositeFire.encasedColumn | tabulated ratings [30, 60, 90, 120, 180, 240] min (minDim, minCover, minAxis) | SAEngine practice (after EN 1994-1-2 Table 4.4) | Practice |
+| CF5 | compositeFire.slab | effective thickness heff >= [60, 80, 100, 120, 150, 175] mm; unreinforcedMaxHours 0.5 (R30); rib bar temperatures | SAEngine practice (after EN 1994-1-2 Annex D) | Practice |
+
+## Timber wood screws and steel side plates (`timber.screws`, `timber.bolts`)
+
+BNBC 2020 Part 6 Chapter 11 gives no wood screw values and its bolt tables are for wooden side
+plates: every value below is SAEngine practice.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| TS1 | timber.bolts.steelSideParallel, steelSidePerpendicular | × 1.25 along the grain, × 1.0 across | The steel side plate rule of the bolt tables of IS 883 and the former US timber specification (NDS before 1991) | Check |
+| TS2 | timber.screws.dowels | The yield limit equations' constants of the US pack (Fe = 11200 G, 6100 G^1.45/√D, 16600 G^1.84 below 6.35 mm; Rd 4 / 3.6 / 3.2 Kθ, KD 2.2 to 4.32 mm, 10 D + 0.5 above; steel side plates 1.5 Fu) | NDS 2018 Sec 12.3, Tables 12.3.1B, 12.3.3, 12.3.3B | Practice |
+| TS3 | timber.screws.dowels.screwFyb, screwRootShare, screwMinPenetration | Fyb 100 000 / 90 000 / 80 000 / 70 000 psi by root diameter up to 2.6 / 3.3 / 4.0 mm / above; root 0.72 D; p at least 6 D | NDS 2018 Table 12L footnotes, Table L3, Sec 12.1.5.6 | Practice |
+| TS4 | timber.screws.specificGravityPerDensity | G = 0.00089 × density (kg/m³): oven-dry mass over the volume at about 12 % moisture | SAEngine practice (the species table gives the density) | Practice |
+| TS5 | timber.screws.groupDensity | A 750, B 600, C 450 kg/m³ (members without a species) | SAEngine practice (low ends of the groups' typical densities) | Practice |
+| TS6 | timber.screws end, spacing, edge, rows | end 15 D (tension) / 10 D (compression), along the grain 10 D, edge 5 D, rows 5 D | SAEngine practice after the code's nail spacing (Table 6.11.14) | Practice |
+| TS7 | the screws' Z used as the permissible load, times K2 | the yield limit value Z (ASD reference value) as the permissible lateral load | SAEngine practice | Practice |
+
+## Tapered and haunched members (`steel.tapered`)
+
+BNBC 2020 Part 6 Chapter 10 designs prismatic members only: every value below is SAEngine
+practice.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| TP1 | steel.tapered.method | `elasticBucklingRatio`: each prismatic piece checked by Chapter 10 with K L = K L0 √(I / Ieq), Ieq = Pcr L² / (π² E) of the stepped member (Pcr by an eigenvalue analysis, pinned ends); lateral-torsional buckling of each piece with its own section over the unbraced length | AISC Design Guide 25 (2nd ed., 2021) Sec 5 (elastic buckling load ratio γe) | Practice |
+| TP2 | steel.tapered.taperRatioMax, taperRatioPerSlenderness | γ = (d1 - d0) / d0 at most 6.0 and at most 0.268 L / d0 | AISC LRFD 1999 Appendix F3.1 (the former US tapered member clauses) | Check |

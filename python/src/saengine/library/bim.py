@@ -38,7 +38,7 @@ from saengine.library.modifiers import (
     ShellModifiers,
 )
 from saengine.library.objects import ObjectLibrary
-from saengine.library.structure import StructuralModel
+from saengine.library.structure import MemberRun, StructuralModel
 from saengine.library.substructure import DEFAULT_FOUNDING_DEPTH
 
 SCHEMA_ID = "saengine.bim/2"
@@ -215,6 +215,9 @@ class MemberElement(_Element):
     start: Point3
     end: Point3
     rotation: float = Field(default=0, description="About the member's axis [°].")
+    run: MemberRun | None = Field(
+        default=None, description="A stretch of a longer member (a tapered type's depth)."
+    )
 
 
 class AreaElement(_Element):
@@ -955,6 +958,7 @@ def generate_from_structure(
             start=[m.start.x, m.start.y, m.start.z],
             end=[m.end.x, m.end.y, m.end.z],
             rotation=m.rotation,
+            run=m.run,
         )
         for m in structure.members
     ]

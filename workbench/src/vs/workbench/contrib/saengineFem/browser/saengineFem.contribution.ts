@@ -38,7 +38,6 @@ import { FemModelEditorInput, FemModelEditorInputSerializer } from './femModelEd
 import { PUSHOVER_FILE } from './femDerivationBar.js';
 import { FemDisplayShow, FEM_SHOW_CHARTS_COMMAND, FEM_SHOW_MEMBER_COMMAND } from './femResultsBar.js';
 import { FemResultsEditor, FemResultsInput, FemResultsInputSerializer, IFemResultsEditorOptions, memberNames } from './femResultsView.js';
-import { defaultCodeName } from '../../../services/saengineProject/common/activeCodePack.js';
 
 Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
 	EditorPaneDescriptor.create(
@@ -454,140 +453,10 @@ registerPlannedFeature({
 // T15: automatic tendon layout and time-step long-term losses are built in
 // saengine.design.prestress and shown in the slab properties panel.
 
-// T27: the steel connection methods the code pack does not give (base plate thickness,
-// end-plate moment connections by yield lines). B26 built the anchors in concrete and the
-// anchor rod tension of moment bases.
-registerPlannedFeature({
-	id: FemPlanned.basePlateDesign,
-	part: 'fem',
-	title: localize('planned.basePlateThickness.title', "Base Plate Thickness"),
-	summary: localize('planned.basePlateThickness.summary', "Sizes the base plate thickness of a steel column by the cantilever method, from the bearing stress and the anchor rod tension. Today the base plate is checked for bearing (with the base moment), the anchor rods' tension, steel and anchorage in the concrete, and the welds; the code pack gives no plate thickness method."),
-	steps: [
-		localize('planned.basePlateThickness.step1', "Take the bearing length and stress and the anchor rod tension the base plate checks already find."),
-		localize('planned.basePlateThickness.step2', "Work out the plate thickness from the cantilevers m, n and λn' and from the anchor rod tension."),
-		localize('planned.basePlateThickness.step3', "Propose the plate size and thickness, and draw the base detail."),
-	],
-	inputs: [
-		{ label: localize('planned.basePlateDesign.size', "Plate N × B"), unit: 'mm', example: '450 × 350' },
-		{ label: localize('planned.basePlateDesign.thickness', "Plate thickness"), unit: 'mm', example: '30' },
-	],
-	outputs: [
-		localize('planned.basePlateDesign.out1', "Required plate thickness and the plate bending check per combination"),
-		localize('planned.basePlateDesign.out3', "A base plate detail on the steel drawings"),
-	],
-	references: [
-		localize('planned.basePlateThickness.ref1', "The active code pack's column base clauses (bearing on concrete; no plate thickness method)"),
-		localize('planned.basePlateDesign.ref2', "AISC Design Guide 1 (base plate and anchor rod design)"),
-	],
-});
-
-registerPlannedFeature({
-	id: FemPlanned.endPlateMoment,
-	part: 'fem',
-	title: localize('planned.endPlateMoment.title', "End-Plate Moment Connections"),
-	summary: localize('planned.endPlateMoment.summary', "Designs flush and extended end-plate moment connections: the end plate and the column flange by yield lines, the bolts in tension with prying, and the stiffeners. Today moment connections are checked as bolted flange plates."),
-	steps: [
-		localize('planned.endPlateMoment.step1', "Choose the end-plate configuration: flush, extended four-bolt or eight-bolt, stiffened or not."),
-		localize('planned.endPlateMoment.step2', "Find the bolt tension and the plate thickness from the yield-line mechanism of the plate."),
-		localize('planned.endPlateMoment.step3', "Check the column flange by its yield lines, and the web, panel zone and stiffeners."),
-		localize('planned.endPlateMoment.step4', "Check the shear bolts and welds, and draw the connection."),
-	],
-	inputs: [
-		{ label: localize('planned.endPlateMoment.configuration', "Configuration"), example: localize('planned.endPlateMoment.configurationExample', "Extended, four bolts") },
-		{ label: localize('planned.endPlateMoment.bolts', "Bolts"), example: 'M24 10.9' },
-		{ label: localize('planned.endPlateMoment.plate', "End plate thickness"), unit: 'mm', example: '25' },
-	],
-	outputs: [
-		localize('planned.endPlateMoment.out1', "End plate, bolt and column flange checks per combination"),
-		localize('planned.endPlateMoment.out2', "An end-plate detail on the steel drawings"),
-	],
-	references: [
-		localize('planned.endPlateMoment.ref1', "{0} Part 6 Sec 10.10 (bolts and welds; no yield-line method)", defaultCodeName()),
-		localize('planned.endPlateMoment.ref2', "AISC Design Guide 4 and 16 (end-plate moment connections)"),
-		localize('planned.endPlateMoment.ref3', "AISC 358 (prequalified connections)"),
-	],
-});
-
-// T30: cold-formed steel purlins and girts. Alpha 9 C12: lipped C and Z members (the 04 Objects
-// profiles "C" and "Z") are designed by the code pack's coldFormed table (AISI S100, EN 1993-1-3,
-// IS 801; BNBC 2020 has no cold-formed provisions); the purlin and girt systems stay planned.
-registerPlannedFeature({
-	id: FemPlanned.coldFormedSteel,
-	part: 'fem',
-	title: localize('planned.coldFormed.title', "Cold-Formed Purlins and Girts"),
-	summary: localize('planned.coldFormed.summary', "Cold-formed lipped C and Z members are designed as steel members by the code pack's cold-formed method (effective widths, distortional buckling, member resistances). Planned: the purlin and girt systems of steel sheds: the restraint from the sheeting, laps and continuity over the frames, web crippling at the supports, the wind uplift case and the schedule."),
-	steps: [
-		localize('planned.coldFormed.step1', "Pick a C or Z section, its span arrangement (simple, lapped or continuous) and the sag rods."),
-		localize('planned.coldFormed.step2', "Take the roof and wall loads with the wind pressure and uplift from the cladding areas."),
-		localize('planned.coldFormed.step3', "Check the members with the sheeting restraint, the laps and web crippling at the supports, for downward load and uplift."),
-		localize('planned.coldFormed.step4', "Check the deflection and list the purlins and girts with their sizes for the BOQ."),
-	],
-	inputs: [
-		{ label: localize('planned.coldFormed.section', "Section"), example: 'Z200×2.0' },
-		{ label: localize('planned.coldFormed.spacing', "Spacing"), unit: 'mm', example: '1500' },
-		{ label: localize('planned.coldFormed.continuity', "Continuity"), example: localize('planned.coldFormed.continuityExample', "Lapped over the frames") },
-		{ label: localize('planned.coldFormed.restraint', "Sheeting restraint"), example: localize('planned.coldFormed.restraintExample', "Through-fastened sheeting") },
-	],
-	outputs: [
-		localize('planned.coldFormed.out1', "Purlin and girt design ratios for gravity and uplift"),
-		localize('planned.coldFormed.out2', "A purlin and girt schedule"),
-	],
-	references: [
-		localize('planned.coldFormed.ref1', "{0} Part 6 Chapter 10 (hot-rolled and built-up steel; no cold-formed provisions: the US, Eurocodes and IS packs design C and Z members)", defaultCodeName()),
-		localize('planned.coldFormed.ref2', "AISI S100 (North American specification for cold-formed steel structural members)"),
-	],
-});
-
-// T44 / P8: composite beams (studs, deck, partial connection, construction stage, camber,
-// longitudinal shear), encased and filled columns and composite slabs on steel deck are designed
-// by the code pack's composite and compositeSlab tables; their fire resistance stays planned.
-registerPlannedFeature({
-	id: FemPlanned.compositeFire,
-	part: 'fem',
-	title: localize('planned.compositeFire.title', "Fire Resistance of Composite Members"),
-	summary: localize('planned.compositeFire.summary', "Checks composite beams, encased and concrete-filled columns and composite slabs on steel deck in a standard fire: the temperatures of the steel, the bars and the concrete over the fire rating, and the reduced resistances. Today the composite members are designed at normal temperature; steel members alone are checked in fire where the code pack has a steel fire method."),
-	steps: [
-		localize('planned.compositeFire.step1', "Give the fire rating and the protection of each composite member type."),
-		localize('planned.compositeFire.step2', "Find the temperatures of the section's parts from the code pack's tables or a heat transfer."),
-		localize('planned.compositeFire.step3', "Check the members under the fire combination with the reduced strengths."),
-	],
-	inputs: [
-		{ label: localize('planned.compositeFire.rating', "Fire rating"), unit: 'min', example: '90' },
-		{ label: localize('planned.compositeFire.protection', "Protection"), example: localize('planned.compositeFire.protectionExample', "None (filled column)") },
-	],
-	outputs: [
-		localize('planned.compositeFire.out1', "Utilisation of each composite member in fire"),
-	],
-	references: [
-		localize('planned.compositeFire.ref1', "EN 1994-1-2 (structural fire design of composite members)"),
-		localize('planned.compositeFire.ref2', "AISC 360 Appendix 4 (structural design for fire conditions)"),
-	],
-});
-
-// Alpha 9 L7: steel joists, castellated and cellular beams, aluminium joints (EN 1999), glass,
-// tensile membranes and concrete-filled composite plate walls are designed by the code pack's
-// tables (04 Objects); aluminium by the US Aluminum Design Manual and membrane cutting patterns
-// stay planned.
-registerPlannedFeature({
-	id: FemPlanned.aluminiumAdm,
-	part: 'fem',
-	title: localize('planned.aluminiumAdm.title', "Aluminium by the Aluminum Design Manual"),
-	summary: localize('planned.aluminiumAdm.summary', "Aluminium members and joints are designed today by a code pack with partial-factor aluminium rules (EN 1999-1-1 in the Eurocodes pack). Planned: the US Aluminum Design Manual's member and connection checks in the US pack (its buckling constants by alloy and temper, element slenderness limits, welded members)."),
-	steps: [
-		localize('planned.aluminiumAdm.step1', "Pick the alloy and temper of the US pack's aluminium table."),
-		localize('planned.aluminiumAdm.step2', "Check the members by the manual's limit states and the joints by its bolt and weld rules."),
-	],
-	inputs: [
-		{ label: localize('planned.aluminiumAdm.alloy', "Alloy and temper"), example: '6061-T6' },
-	],
-	outputs: [
-		localize('planned.aluminiumAdm.out1', "Aluminium member and joint utilisations by the US pack"),
-	],
-	references: [
-		localize('planned.aluminiumAdm.ref1', "Aluminum Design Manual 2020 (Specification for Aluminum Structures)"),
-	],
-});
-
+// Alpha 9 L7: steel joists, castellated and cellular beams, aluminium members and joints
+// (partial-factor and LRFD buckling methods), glass, tensile membranes and concrete-filled
+// composite plate walls are designed by the code pack's tables (04 Objects); membrane cutting
+// patterns stay planned.
 registerPlannedFeature({
 	id: FemPlanned.membranePatterns,
 	part: 'fem',
@@ -657,30 +526,9 @@ registerPlannedFeature({
 	],
 });
 
-// B6: timber joints. Nailed, bolted (wooden splice plates), split-ring and disc-dowel joints are
-// checked with the code pack's timber table (saengine.design.timber.connections); wood screws and
-// steel side plates stay planned: the pack gives no design values for them.
-registerPlannedFeature({
-	id: FemPlanned.timberConnections,
-	part: 'fem',
-	title: localize('fem.planned.timberScrews.title', "Timber Screwed Joints and Steel Side Plates"),
-	summary: localize('fem.planned.timberScrews.summary', "Checks wood-screw joints and bolted joints with steel side plates at the ends of timber members. The active code pack gives no design values for them; nailed, bolted (wooden splice plates), split-ring and disc-dowel joints are already checked."),
-	steps: [
-		localize('fem.planned.timberScrews.step1', "Choose wood screws, or bolts through steel side plates, as the joint of the timber member's type."),
-		localize('fem.planned.timberScrews.step2', "Take the end forces of the member under the allowable stress combinations."),
-		localize('fem.planned.timberScrews.step3', "Check the fasteners' permissible loads, the load angle to the grain and the spacing, edge and end distances."),
-	],
-	inputs: [
-		{ label: localize('fem.planned.timberScrews.fastener', "Fastener"), example: localize('fem.planned.timberScrews.screw', "No. 12 wood screws") },
-		{ label: localize('fem.planned.timberScrews.plates', "Side plates"), example: localize('fem.planned.timberScrews.steelPlates', "6 mm steel") },
-	],
-	outputs: [
-		localize('fem.planned.timberScrews.out1', "Joint capacity and utilisation per end"),
-	],
-	references: [
-		localize('fem.planned.timberScrews.ref', "Not covered by the active code pack's timber table: it gives no screw or steel side-plate design values"),
-	],
-});
+// B6: timber joints. Nailed, bolted (wooden or steel side plates), screwed, split-ring and
+// disc-dowel joints are checked with the code pack's timber table
+// (saengine.design.timber.connections and .reference).
 
 // T31 / B34: confined masonry is built (design/confined_masonry.py, Sec 7.11).
 

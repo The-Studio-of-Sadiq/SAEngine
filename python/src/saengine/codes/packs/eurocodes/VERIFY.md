@@ -882,4 +882,41 @@ design clauses and citations are listed by group, each to check against the prin
 | SR-2 | siteInvestigation.siteResponse.column.defaultBedrockVs | 800.0 m/s | EN 1998-1 Table 3.1 Ground Type A (vs,30 > 800 m/s) | Sure |
 | SR-3 | siteInvestigation.siteResponse.vsCorrelation, column, solver, curves, synthetic | Imai & Tonouchi (1982) Vs = 97 N^0.314 m/s, h ≤ min(2 m, Vs/100 Hz), exact complex modulus, effective strain 0.65, tol 2 %, Darendeli (2001) & Vucetic–Dobry (1991), 3 synthetic rock motions | EN 1998-1 gives no mandatory 1D equivalent-linear procedure or dynamic curves | SAEngine practice |
 
+| W29 | steel.phi.basePlateBending, endPlateYielding | 0.90, 0.90 | SAEngine practice (EN 1993-1-8 Sec 6.2.5 / 6.2.6.5 equivalent T-stub not implemented; AISC Design Guides 1, 4, 16 φb 0.90) | Practice |
+| W30 | steel.connections.basePlateDepthFactor, basePlateFlangeFactor, basePlateHssFactor, basePlateRoundFactor | 0.95, 0.80, 0.95, 0.80 | SAEngine practice (AISC Design Guide 1 cantilever factors) | Practice |
+| W31 | steel.connections.methods.basePlateThickness | cantilever | SAEngine practice (EN 1993-1-8 Sec 6.2.5 equivalent T-stub not implemented; cantilever method after AISC Design Guide 1) | Practice |
+| W32 | steel.connections.methods.momentEndPlate | yieldLine | SAEngine practice (EN 1993-1-8 Sec 6.2.6.5 equivalent T-stub not implemented; yield-line method after AISC Design Guides 4 and 16) | Practice |
 
+## Cold-formed purlins and girts (`coldFormed.purlin`)
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| CF-P1 | coldFormed.purlin.restraint.throughFastened | simpleC 0.40, simpleZ 0.50, continuousC 0.60, continuousZ 0.70; depthMax 292 mm, flangeMin 19 mm; standingSeam null | SAEngine practice under EN 1993-1-3 Sec 10.1 (R-factor uplift reduction in place of free-flange spring model) | Practice |
+| CF-P2 | coldFormed.purlin.webCrippling | method `en1993Web`: αEnd 0.057 (cat. 1), αInterior 0.115 (cat. 2), laEnd 10 mm, laMax 200 mm, γM1 1.0, rtMax 6.0 | EN 1993-1-3 Sec 6.1.7.2, Eq 6.18, Table 6.7 | Check (θ = 90° vertical web; la = 10 mm at end support) |
+| CF-P3 | coldFormed.purlin.webCrippling.interaction | F/Rw,Rd + M/Mc,Rd <= 1.25 | EN 1993-1-3 Sec 6.1.11, Eq 6.28 | Sure |
+| CF-P4 | coldFormed.purlin.bendingShear | en1993Threshold: above V/Vw = 0.5, M/Mc + (2 V/Vw - 1)² <= 1 | EN 1993-1-3 Sec 6.1.10, Eq 6.27 | Check |
+| CF-P5 | coldFormed.purlin.deflection | roofDivisor 200, girtDivisor 150 | SAEngine practice | Practice |
+
+## Fire resistance of composite members (`composite.compositeFire`)
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| EC-CF1 | compositeFire.loadRatio, phiFire, concreteBlock | ηfi 0.65, 1/γM,fi 1.0, concreteBlock 0.85 | EN 1994-1-2 Sec 2.3, 2.4.2, 4.3.4.2 | Sure |
+| EC-CF2 | compositeFire.beam | method `perPart`, topFlangeFactor 0.85 (per-part section factor for bottom flange, web, top flange; cool concrete compression zone) | EN 1994-1-2 Sec 4.3.4.2.2 | Check |
+| EC-CF3 | compositeFire.filledColumn | method `tabulated`: ratings [30, 60, 90, 120, 180] min; ηfi <= 0.28: b/d [160, 200, 220, 260, 400] mm, ρs [0, 1.5, 3, 6, 6] %, us [0, 30, 40, 50, 60] mm; <= 0.47: [260, 260, 400, 450, 500] mm, [0, 3, 6, 6, 6] %, [0, 30, 40, 50, 60] mm; <= 0.66: [260, 450, 550, –, –] mm, [3, 6, 6, –, –] %, [30, 40, 50, –, –] mm | EN 1994-1-2 Table 4.7 | Check (verify every cell against EN 1994-1-2 Table 4.7) |
+| EC-CF4 | compositeFire.encasedColumn | method `tabulated`: ratings [30, 60, 90, 120, 180, 240] min; minDim [150, 180, 220, 300, 350, 400], minCover [40, 50, 50, 75, 75, 75], minAxis [20, 30, 40, 50, 60, 65] mm | EN 1994-1-2 Table 4.4 | Check (verify every cell against EN 1994-1-2 Table 4.4) |
+| EC-CF5 | compositeFire.slab (insulation) | method `effectiveThickness`: heff = h1 + 0.5 h2 (l1 + l2)/(l1 + l3); ratings [30, 60, 90, 120, 180, 240] min, minThickness [60, 80, 100, 120, 150, 175] mm; lightweightFactor 0.90 | EN 1994-1-2 Sec 4.3.2, Annex D Table D.6, Eq D.4 | Check (lightweight factor 0.90) |
+| EC-CF6 | compositeFire.slab (load-bearing) | unreinforcedMaxHours 0.5 (R30); rib bar temperatures `barTempByRating` at `barAxisMm` [20, 30, 40, 50, 60] mm | EN 1994-1-2 Annex D (bar temperatures approximated; unreinforced R30 SAEngine practice) | Check / Practice |
+
+## Tapered and haunched members (`steel.tapered`)
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| EC-TP1 | steel.tapered.method | `elasticBucklingRatio`: each piece checked by EN 1993-1-1 6.3.1-6.3.3 with the buckling length giving it the stepped member's Ncr | SAEngine practice after AISC Design Guide 25 Sec 5 (EN 1993-1-1 6.3.4 general method not used) | Practice |
+| EC-TP2 | steel.tapered.taperRatioMax, taperRatioPerSlenderness | γ at most 6.0 and 0.268 L / d0 | SAEngine practice after AISC LRFD 1999 Appendix F3.1 | Practice |
+
+## Timber wood screws and steel side plates (`timber.screws`)
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| EC-TS1 | timber.screws | none: not entered (the limit state timber method checks no joints; EN 1995-1-1 8.2.3 steel-to-timber and 8.7 screws not covered) | EN 1995-1-1 8.2.3, 8.7 | Practice |

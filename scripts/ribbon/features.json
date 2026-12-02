@@ -19747,6 +19747,244 @@
   "fields": []
  },
  {
+  "id": "design.purlinsGirts",
+  "title": "Purlins & Girts",
+  "part": "fem",
+  "help": "Check cold-formed C/Z purlins and girts for gravity, uplift, laps, web crippling, shear and deflection.",
+  "requiresProject": false,
+  "fields": [
+   {
+    "key": "role",
+    "label": "Member role",
+    "type": "select",
+    "default": "purlin",
+    "options": [
+     {
+      "value": "purlin",
+      "label": "Roof purlin"
+     },
+     {
+      "value": "girt",
+      "label": "Wall girt"
+     }
+    ]
+   },
+   {
+    "key": "profile",
+    "label": "Section shape",
+    "type": "select",
+    "default": "Z",
+    "options": [
+     {
+      "value": "Z",
+      "label": "Lipped Z"
+     },
+     {
+      "value": "C",
+      "label": "Lipped C"
+     }
+    ]
+   },
+   {
+    "key": "depthMm",
+    "label": "Overall depth [mm]",
+    "type": "number",
+    "default": 200.0,
+    "min": 50.0,
+    "max": 600.0
+   },
+   {
+    "key": "flangeMm",
+    "label": "Flange width [mm]",
+    "type": "number",
+    "default": 75.0,
+    "min": 20.0,
+    "max": 250.0
+   },
+   {
+    "key": "lipMm",
+    "label": "Lip depth [mm]",
+    "type": "number",
+    "default": 20.0,
+    "min": 5.0,
+    "max": 80.0
+   },
+   {
+    "key": "thicknessMm",
+    "label": "Thickness [mm]",
+    "type": "number",
+    "default": 2.0,
+    "min": 0.6,
+    "max": 12.0
+   },
+   {
+    "key": "radiusMm",
+    "label": "Inside bend radius [mm]",
+    "type": "number",
+    "default": 3.0,
+    "min": 0.0,
+    "max": 20.0
+   },
+   {
+    "key": "fyMpa",
+    "label": "Steel yield strength fy [MPa]",
+    "type": "number",
+    "default": 350.0,
+    "min": 150.0,
+    "max": 700.0
+   },
+   {
+    "key": "spanM",
+    "label": "Bay span [m]",
+    "type": "number",
+    "default": 6.0,
+    "min": 1.0,
+    "max": 20.0
+   },
+   {
+    "key": "spacingM",
+    "label": "Spacing [m]",
+    "type": "number",
+    "default": 1.5,
+    "min": 0.3,
+    "max": 6.0
+   },
+   {
+    "key": "spans",
+    "label": "Number of spans",
+    "type": "number",
+    "default": 2.0,
+    "min": 1.0,
+    "max": 20.0
+   },
+   {
+    "key": "continuity",
+    "label": "Continuity",
+    "type": "select",
+    "default": "lapped",
+    "options": [
+     {
+      "value": "lapped",
+      "label": "Lapped over frames"
+     },
+     {
+      "value": "continuous",
+      "label": "Continuous"
+     },
+     {
+      "value": "simple",
+      "label": "Simple spans"
+     }
+    ]
+   },
+   {
+    "key": "lapLengthMm",
+    "label": "Total lap length [mm]",
+    "type": "number",
+    "default": 600.0,
+    "min": 0.0,
+    "max": 3000.0
+   },
+   {
+    "key": "restraint",
+    "label": "Sheeting restraint",
+    "type": "select",
+    "default": "throughFastened",
+    "options": [
+     {
+      "value": "throughFastened",
+      "label": "Through-fastened sheeting"
+     },
+     {
+      "value": "standingSeam",
+      "label": "Standing-seam sheeting"
+     },
+     {
+      "value": "none",
+      "label": "Unrestrained"
+     }
+    ]
+   },
+   {
+    "key": "sagRods",
+    "label": "Sag rod lines per span",
+    "type": "select",
+    "default": "1",
+    "options": [
+     {
+      "value": "0",
+      "label": "0"
+     },
+     {
+      "value": "1",
+      "label": "1"
+     },
+     {
+      "value": "2",
+      "label": "2"
+     }
+    ]
+   },
+   {
+    "key": "deadKpa",
+    "label": "Roof dead load (excl. self-weight) [kPa]",
+    "type": "number",
+    "default": 0.5,
+    "min": 0.0
+   },
+   {
+    "key": "liveKpa",
+    "label": "Roof live / snow load [kPa]",
+    "type": "number",
+    "default": 0.6,
+    "min": 0.0
+   },
+   {
+    "key": "windDownKpa",
+    "label": "Wind pressure (downward / inward) [kPa]",
+    "type": "number",
+    "default": 0.0,
+    "min": 0.0
+   },
+   {
+    "key": "windUpliftKpa",
+    "label": "Wind uplift (suction) [kPa]",
+    "type": "number",
+    "default": 1.0,
+    "min": 0.0
+   },
+   {
+    "key": "bearingLengthMm",
+    "label": "Support bearing length [mm]",
+    "type": "number",
+    "default": 100.0,
+    "min": 10.0,
+    "max": 400.0
+   },
+   {
+    "key": "deflectionDivisor",
+    "label": "Deflection limit L / ...",
+    "type": "number",
+    "default": 0.0,
+    "min": 0.0,
+    "help": "0 uses the active code pack's default divisor."
+   },
+   {
+    "key": "lines",
+    "label": "Number of lines (BOQ)",
+    "type": "number",
+    "default": 10.0,
+    "min": 1.0
+   },
+   {
+    "key": "mark",
+    "label": "Schedule mark",
+    "type": "text",
+    "default": "P1"
+   }
+  ]
+ },
+ {
   "id": "design.rebarDesign",
   "title": "Rebar Design",
   "part": "fem",

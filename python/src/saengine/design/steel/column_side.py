@@ -87,6 +87,7 @@ def checks(
     doubler: float = 0.0,
     weld: float = 6.0,
     end_distance: float | None = None,
+    skip_flange_bending: bool = False,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """The column side rows and notes of the pack's method (the format of
     :func:`saengine.design.steel_connections.column_side_checks`)."""
@@ -141,18 +142,20 @@ def checks(
                 f"{_cite('webTension')}: ω beff twc fy / γM0, {how}",
             )
         )
-        k = min(tf / tfb, 1.0) if tfb > 0 else 1.0
-        bfc = tw + 2 * s + float(t.flangeSpread or 7.0) * k * tf
-        local.append(
-            (
-                "column flange (welded, unstiffened)",
-                bfc * tfb * fy / g0,
+        if not skip_flange_bending:
+            k = min(tf / tfb, 1.0) if tfb > 0 else 1.0
+            bfc = tw + 2 * s + float(t.flangeSpread or 7.0) * k * tf
+            local.append(
                 (
-                    f"{_cite('flange')}: beff = twc + 2s + {float(t.flangeSpread or 7.0):g} k tfc = "
-                    f"{bfc:.0f} mm, k = {k:.2f}, × tfb fy / γM0 (the plate's fy taken as the column's)"
-                ),
+                    "column flange (welded, unstiffened)",
+                    bfc * tfb * fy / g0,
+                    (
+                        f"{_cite('flange')}: beff = twc + 2s + "
+                        f"{float(t.flangeSpread or 7.0):g} k tfc = {bfc:.0f} mm, k = {k:.2f}, × "
+                        "tfb fy / γM0 (the plate's fy taken as the column's)"
+                    ),
+                )
             )
-        )
         panel = float(t.panelShare or 0.9) * fy * avc / (math.sqrt(3) * g0)
         panel_note = (
             f"{_cite('panel')}: {float(t.panelShare or 0.9):g} fy Avc / (√3 γM0), Avc = {avc:.0f}"
@@ -189,14 +192,15 @@ def checks(
                 ),
             )
         )
-        cap, note = flange_local_bending(tf, fy, end_distance)
-        local.append(
-            (
-                "column flange local bending",
-                cap,
-                f"{note} (the default pack's rule: {_cite('code') or 'the pack'} gives none)",
+        if not skip_flange_bending:
+            cap, note = flange_local_bending(tf, fy, end_distance)
+            local.append(
+                (
+                    "column flange local bending",
+                    cap,
+                    f"{note} (the default pack's rule: {_cite('code') or 'the pack'} gives none)",
+                )
             )
-        )
         panel = dc * tw * fy / (math.sqrt(3) * g0)
         if doubler > 0:
             panel += (dc - 2 * (tf + r)) * doubler * fy / (math.sqrt(3) * g0)

@@ -582,6 +582,38 @@
           "title": "Concretebearingmax",
           "type": "number"
         },
+        "basePlateDepthFactor": {
+          "default": 0.95,
+          "description": "Base plate cantilever m = (N - this × d) / 2 for I and rectangular HSS columns.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Baseplatedepthfactor",
+          "type": "number"
+        },
+        "basePlateFlangeFactor": {
+          "default": 0.8,
+          "description": "Base plate cantilever n = (B - this × bf) / 2 for I columns.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Baseplateflangefactor",
+          "type": "number"
+        },
+        "basePlateHssFactor": {
+          "default": 0.95,
+          "description": "Base plate cantilever n = (B - this × b) / 2 for rectangular HSS columns.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Baseplatehssfactor",
+          "type": "number"
+        },
+        "basePlateRoundFactor": {
+          "default": 0.8,
+          "description": "Base plate cantilever m = n = (N - this × D) / 2 for round HSS columns.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Baseplateroundfactor",
+          "type": "number"
+        },
         "methods": {
           "additionalProperties": {
             "type": "string"
@@ -1147,6 +1179,45 @@
       "title": "SteelSlip",
       "type": "object"
     },
+    "SteelTapered": {
+      "additionalProperties": false,
+      "description": "Web-tapered and haunched I-members (:mod:`saengine.design.steel.tapered`): each prismatic\npiece is checked as a prismatic member with the effective lengths that give it the stepped\nmember's elastic buckling load (the elastic buckling load ratio method).",
+      "properties": {
+        "method": {
+          "const": "elasticBucklingRatio",
+          "default": "elasticBucklingRatio",
+          "description": "elasticBucklingRatio: K L of each piece = π √(E I / Pcr), Pcr of the whole stepped member; lateral-torsional buckling of each piece with its own section.",
+          "title": "Method",
+          "type": "string"
+        },
+        "taperRatioMax": {
+          "description": "γ = (d1 - d0) / d0 of the taper at most this (larger: flagged).",
+          "exclusiveMinimum": 0,
+          "title": "Taperratiomax",
+          "type": "number"
+        },
+        "taperRatioPerSlenderness": {
+          "description": "γ also at most this × L / d0 (L the tapered length, d0 the smaller depth).",
+          "exclusiveMinimum": 0,
+          "title": "Taperratioperslenderness",
+          "type": "number"
+        },
+        "clauses": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "References of the rows: ``method``, ``limits``.",
+          "title": "Clauses",
+          "type": "object"
+        }
+      },
+      "required": [
+        "taperRatioMax",
+        "taperRatioPerSlenderness"
+      ],
+      "title": "SteelTapered",
+      "type": "object"
+    },
     "SteelTensionField": {
       "additionalProperties": false,
       "description": "Stiffened webs: kv, tension field action and the transverse stiffeners.",
@@ -1514,6 +1585,17 @@
       "anyOf": [
         {
           "$ref": "#/$defs/SteelMembers"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "tapered": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SteelTapered"
         },
         {
           "type": "null"

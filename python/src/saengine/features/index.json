@@ -820,6 +820,7 @@
 "design.ptStresses": "saengine.features.fem_design_pt",
 "design.ptUltimate": "saengine.features.fem_design_pt",
 "design.punchingCheck": "saengine.features.fem_design",
+"design.purlinsGirts": "saengine.features.fem_design",
 "design.rebarDesign": "saengine.features.fem_design",
 "design.shearDesign": "saengine.features.fem_design",
 "design.slabFlexureCheck": "saengine.features.fem_design",
