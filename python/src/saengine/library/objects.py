@@ -1469,6 +1469,31 @@ class TimberScrewedJoint(_TimberJointBase):
     species: str | None = Field(
         default=None, description="Species of the member's timber; none: the member's."
     )
+    rowCount: int = Field(
+        default=1,
+        ge=1,
+        le=20,
+        title="Rows",
+        description="Rows of screws along the grain; the count is shared between them "
+        "(limit state method: the effective number per row).",
+    )
+    predrilled: bool = Field(
+        default=False, description="Pre-drilled holes (limit state method: embedment, spacing)."
+    )
+    screwFu: float | None = Field(
+        default=None,
+        gt=0,
+        title="Screw fu,k",
+        description="Characteristic tensile strength of the screw wire [MPa] (limit state "
+        "method: the yield moment); none: the code pack's value.",
+    )
+    withdrawal: float = Field(
+        default=0,
+        ge=0,
+        title="Axial force on the screws",
+        description="Design tension along the screws at each end [kN] (forces pulling the side "
+        "plate off; limit state method: withdrawal and combined checks).",
+    )
 
 
 class TimberSplitRingJoint(_TimberJointBase):

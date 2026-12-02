@@ -930,7 +930,17 @@ design clauses and citations are listed by group, each to check against the prin
 
 | # | Path | Value | Clause | Sure? |
 |---|---|---|---|---|
-| EC-TS1 | timber.screws | none: not entered (the limit state timber method checks no joints; EN 1995-1-1 8.2.3 steel-to-timber and 8.7 screws not covered) | EN 1995-1-1 8.2.3, 8.7 | Practice |
+| EC-TS1 | timber.screws | none: the permissible stress screws are not used; screwed joints by timber.limitState.screws | EN 1995-1-1 8.2.3, 8.7 | Sure |
+| EC-TS2 | timber.limitState.screws.gammaM | 1.3 (connections) | EN 1995-1-1 Table 2.3 | Sure |
+| EC-TS3 | timber.limitState.screws.smallDiameter, effectiveDiameter | 6 mm (nail rules up to it, bolt rules above), def = 1.1 d1 | EN 1995-1-1 8.7.1(3)-(5) | Sure |
+| EC-TS4 | timber.limitState.screws.rootShare, screwFu | d1 = 0.65 d, fu,k 400 MPa when the joint gives none | SAEngine practice (EN 14592: the product's declared values) | Practice |
+| EC-TS5 | timber.limitState.screws.embedment, k90 | 0.082 ρk d^-0.3; 0.082 (1 - 0.01 d) ρk; k90 1.35 + 0.015 d (softwood), 0.90 + 0.015 d (hardwood) | EN 1995-1-1 Eqs 8.15, 8.16, 8.32, 8.33 | Sure |
+| EC-TS6 | timber.limitState.screws.yieldMoment | My,Rk = 0.3 fu,k def^2.6 | EN 1995-1-1 Eqs 8.14 (round), 8.30 | Sure |
+| EC-TS7 | timber.limitState.screws.withdrawal | fax,k = 0.52 d^-0.5 lef^-0.1 ρk^0.8, kd = min(d / 8, 1), 1.2 cos²α + sin²α, lef >= 6 d | EN 1995-1-1 8.7.2, Eqs 8.38, 8.40a | Check (Eq 8.40a is for 6 <= d <= 12 mm: smaller screws take it too) |
+| EC-TS8 | timber.limitState.screws.ropeShare, steelThin, steelThick | rope effect <= 100 % of the Johansen part; thin <= 0.5 d, thick >= d, interpolated | EN 1995-1-1 8.2.2(2), 8.2.3(1)-(3) | Sure |
+| EC-TS9 | timber.limitState.screws.nefSmall, nefBolt, nefAxial | kef 0.7 / 0.85 / 1.0 at a1 = 7 d / 10 d / 14 d (interpolated); n^0.9 (a1 / 13 d)^0.25; axial n^0.9 | EN 1995-1-1 Table 8.1, Eq 8.34, 8.7.2(8) | Check (kef of pre-drilled screws taken the same) |
+| EC-TS10 | timber.limitState.screws.spacing, steelSpacing | Table 8.2 not pre-drilled a1 (5 + 5|cos|) d below 5 mm, (5 + 7|cos|) d from 5 mm, a2 5 d, a3,t (10 + 5 cos) d, a3,c 10 d, a4,t (5 + 2 sin) d / (5 + 5 sin) d, a4,c 5 d; pre-drilled (4 + |cos|) d, (3 + |sin|) d, (7 + 5 cos) d, 7 d, (3 + 2 sin) d / (3 + 4 sin) d, 3 d; bolt rules (Table 8.4) (4 + |cos|) d, 4 d, max(7 d, 80), 4 d, (2 + 2 sin) d, 3 d; steel plates a1, a2 × 0.7 | EN 1995-1-1 Tables 8.2, 8.4, 8.3.1.4(1) | Check (ρk <= 420 rows only; a3,c of the bolt rules simplified to 4 d; a4,t of the bolt rules at least 3 d not applied) |
+| EC-TS11 | joint geometry in code | t1 = lef = the threaded penetration; β = 1 (timber side of the member's class); α = 90° of the screw axis for withdrawal; the head pull-through and the screw's tensile resistance not checked | SAEngine practice | Practice |
 
 ## Construction loads and shoring (`concreteTime.shoring`)
 

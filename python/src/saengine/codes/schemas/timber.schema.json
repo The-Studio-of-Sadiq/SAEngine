@@ -1339,6 +1339,18 @@
           "title": "Criticalbending",
           "type": "number"
         },
+        "screws": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TimberLimitStateScrews"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Screwed joints (timber or steel side plates); None: not covered."
+        },
         "clauses": {
           "additionalProperties": {
             "type": "string"
@@ -1365,6 +1377,224 @@
         "criticalBending"
       ],
       "title": "TimberLimitState",
+      "type": "object"
+    },
+    "TimberLimitStateScrews": {
+      "additionalProperties": false,
+      "description": "Screws in single shear through a timber or steel side plate by the limit state method\n(EN 1995-1-1 8.2.2, 8.2.3, 8.3, 8.5 and 8.7 type): the embedment strength, the yield\nmoment, the withdrawal resistance and its rope effect, the shear modes of the side plate\n(timber; thin, thick or between for steel), the effective number in a row, the combined\naxial and lateral check and the spacings.",
+      "properties": {
+        "gammaM": {
+          "description": "γM of connections.",
+          "exclusiveMinimum": 0,
+          "title": "Gammam",
+          "type": "number"
+        },
+        "smallDiameter": {
+          "description": "Screws up to this effective diameter [mm] follow the nail rules, larger the bolt rules.",
+          "exclusiveMinimum": 0,
+          "title": "Smalldiameter",
+          "type": "number"
+        },
+        "effectiveDiameter": {
+          "description": "def = this × the root diameter d1.",
+          "exclusiveMinimum": 0,
+          "title": "Effectivediameter",
+          "type": "number"
+        },
+        "rootShare": {
+          "description": "d1 = this × d when the joint gives no root diameter.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Rootshare",
+          "type": "number"
+        },
+        "screwFu": {
+          "description": "fu,k of the screw wire [MPa] when the joint gives none.",
+          "exclusiveMinimum": 0,
+          "title": "Screwfu",
+          "type": "number"
+        },
+        "embedment": {
+          "description": "fh,k: [a, b, c]: not pre-drilled a ρk d^b, pre-drilled (and bolt rules) a (1 - c d) ρk.",
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            }
+          ],
+          "title": "Embedment",
+          "type": "array"
+        },
+        "k90": {
+          "additionalProperties": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "description": "Bolt rules: k90 = a + b d by kind (softwood, hardwood).",
+          "title": "K90",
+          "type": "object"
+        },
+        "yieldMoment": {
+          "description": "My,Rk = a fu,k def^b.",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            }
+          ],
+          "title": "Yieldmoment",
+          "type": "array"
+        },
+        "withdrawal": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "fax,k = coefficient d^diameterExp lef^lengthExp ρk^densityExp; kd = min(d / kdDiameter, 1); Fax,Rk = kd fax,k d lef / (cosFactor cos²α + sin²α); lef >= minLength d.",
+          "title": "Withdrawal",
+          "type": "object"
+        },
+        "ropeShare": {
+          "description": "The rope effect at most this × the Johansen part.",
+          "exclusiveMinimum": 0,
+          "title": "Ropeshare",
+          "type": "number"
+        },
+        "steelThin": {
+          "description": "A steel plate up to this × d is thin ...",
+          "exclusiveMinimum": 0,
+          "title": "Steelthin",
+          "type": "number"
+        },
+        "steelThick": {
+          "description": "... from this × d thick (between: interpolated).",
+          "exclusiveMinimum": 0,
+          "title": "Steelthick",
+          "type": "number"
+        },
+        "nefSmall": {
+          "description": "Nail rules, not pre-drilled: kef by a1 / d ([[a1/d, kef], ...] ascending, interpolated), n_ef = n^kef.",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Nefsmall",
+          "type": "array"
+        },
+        "nefBolt": {
+          "description": "Bolt rules: n_ef = min(n, n^a (a1 / (b d))^0.25): [a, b].",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            }
+          ],
+          "title": "Nefbolt",
+          "type": "array"
+        },
+        "nefAxial": {
+          "description": "Axially loaded screws: n_ef = n^this.",
+          "exclusiveMinimum": 0,
+          "title": "Nefaxial",
+          "type": "number"
+        },
+        "steelSpacing": {
+          "description": "Steel-to-timber, nail rules: a1 and a2 times this.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Steelspacing",
+          "type": "number"
+        },
+        "spacing": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "object"
+          },
+          "description": "Least spacings by table (smallUnder5, small, smallPredrilledUnder5, smallPredrilled, bolt) -> a1, a2, a3t, a3c, a4t, a4c -> [c0, c|cos α|, c|sin α|, least mm]: (c0 + ...) d, at least the mm.",
+          "title": "Spacing",
+          "type": "object"
+        }
+      },
+      "required": [
+        "gammaM",
+        "smallDiameter",
+        "effectiveDiameter",
+        "rootShare",
+        "screwFu",
+        "embedment",
+        "k90",
+        "yieldMoment",
+        "withdrawal",
+        "ropeShare",
+        "steelThin",
+        "steelThick",
+        "nefSmall",
+        "nefBolt",
+        "nefAxial",
+        "steelSpacing",
+        "spacing"
+      ],
+      "title": "TimberLimitStateScrews",
       "type": "object"
     },
     "TimberLowDurability": {

@@ -4633,7 +4633,7 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 		},
 		EndPlateMomentConnection: {
 			additionalProperties: false,
-			description: 'Bolted end-plate moment connection of an I-beam to a column flange (flush 2-bolt or\nextended 4-bolt unstiffened; 8-bolt stiffened not included): end plate and column flange\nchecked by yield lines, tension bolts without prying, compression bolts for shear, and the\nbeam-to-plate welds. The beam end is kept rigid in the analysis.',
+			description: 'Bolted end-plate moment connection of an I-beam to a column flange (flush 2-bolt,\nextended 4-bolt unstiffened or stiffened, extended 8-bolt stiffened): end plate and column\nflange checked by the code pack\'s method (yield lines with thick-plate design, or the\nT-stub component method with the joint\'s stiffness and classification), the tension bolts,\ncompression bolts for shear, and the beam-to-plate welds. The beam end is kept rigid in the\nanalysis.',
 			properties: {
 				type: {
 					const: 'endPlateMoment',
@@ -4643,11 +4643,51 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 				},
 				configuration: {
 					default: 'extended4',
-					description: 'End-plate layout: flush (2 tension bolts inside the flange) or extended (4 tension bolts: 2 outside and 2 inside the flange).',
-					enum: ['flush2', 'extended4'],
-					enumDescriptions: ['Flush (2-bolt)', 'Extended (4-bolt unstiffened)'],
+					description: 'End-plate layout: flush (2 tension bolts inside the flange), extended (4 tension bolts: 2 outside and 2 inside the flange), the same with a stiffener on the extension, or extended 8-bolt stiffened (two rows outside and two inside).',
+					enum: ['flush2', 'extended4', 'extended4Stiffened', 'extended8Stiffened'],
+					enumDescriptions: ['Flush (2-bolt)', 'Extended (4-bolt unstiffened)', 'Extended (4-bolt stiffened)', 'Extended (8-bolt stiffened)'],
 					title: 'Configuration',
 					type: 'string',
+				},
+				boltPitch: {
+					default: 90,
+					description: '8-bolt stiffened plate: distance between the two bolt rows on each side of a beam flange, pb [mm].',
+					exclusiveMinimum: 0,
+					title: 'Bolt pitch pb',
+					type: 'number',
+				},
+				plateStiffenerThickness: {
+					default: 0,
+					description: 'Stiffened plates: thickness of the stiffener on the extension ts [mm]; 0: the beam web\'s.',
+					minimum: 0,
+					title: 'Extension stiffener thickness',
+					type: 'number',
+				},
+				seismic: {
+					default: false,
+					description: 'Design for the probable moment at the column face Mf = Mpr + Vu Sh of a plastic hinge in the beam, within the prequalification limits of the code pack.',
+					title: 'Seismic (prequalified) design',
+					type: 'boolean',
+				},
+				hingeSpan: {
+					default: 0,
+					description: 'Seismic design: distance between the beam\'s plastic hinges Lh [mm]; 0: the member length.',
+					minimum: 0,
+					title: 'Hinge span Lh',
+					type: 'number',
+				},
+				gravityShear: {
+					default: 0,
+					description: 'Seismic design: beam shear from the gravity loads of the seismic combination at the hinge [kN].',
+					minimum: 0,
+					title: 'Gravity shear',
+					type: 'number',
+				},
+				frameBraced: {
+					default: false,
+					description: 'The frame is braced (for the rigid / semi-rigid / pinned classification of the joint\'s stiffness).',
+					title: 'Braced frame',
+					type: 'boolean',
 				},
 				boltGrade: {
 					default: 'A490N',
@@ -9860,6 +9900,41 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 					default: null,
 					description: 'Species of the member\'s timber; none: the member\'s.',
 					title: 'Species',
+				},
+				rowCount: {
+					default: 1,
+					description: 'Rows of screws along the grain; the count is shared between them (limit state method: the effective number per row).',
+					maximum: 20,
+					minimum: 1,
+					title: 'Rows',
+					type: 'integer',
+				},
+				predrilled: {
+					default: false,
+					description: 'Pre-drilled holes (limit state method: embedment, spacing).',
+					title: 'Predrilled',
+					type: 'boolean',
+				},
+				screwFu: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Characteristic tensile strength of the screw wire [MPa] (limit state method: the yield moment); none: the code pack\'s value.',
+					title: 'Screw fu,k',
+				},
+				withdrawal: {
+					default: 0,
+					description: 'Design tension along the screws at each end [kN] (forces pulling the side plate off; limit state method: withdrawal and combined checks).',
+					minimum: 0,
+					title: 'Axial force on the screws',
+					type: 'number',
 				},
 			},
 			title: 'TimberScrewedJoint',
