@@ -77,6 +77,8 @@ export interface IPlumbingStory {
 	population?: number;
 	fixtures: IFixtures;
 	fixturesFrom?: FixturesFrom | string;
+	/** Fed by a booster pump from the overhead tank. */
+	booster?: boolean;
 	[key: string]: unknown;
 }
 

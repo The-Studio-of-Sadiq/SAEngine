@@ -4004,6 +4004,7 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 		const columns = [
 			{ label: localize('plb.f.story', "Storey"), width: 110 }, { label: localize('plb.f.occupancy', "Occupancy"), width: 270 },
 			{ label: localize('plb.f.fixturesFrom', "Fixtures from"), width: 150, title: localize('plb.f.fixturesFromTitle', "Auto: the counts typed here when any is given (they override the rooms), else the wet rooms of the architecture") },
+			{ label: localize('plb.f.booster', "Booster"), width: 70, title: localize('plb.f.boosterTitle', "Fed by a booster pump from the overhead tank, where the tank is too low to give this floor its pressure: the check gives the pump's flow and head") },
 			{ label: P.population.label, numeric: true, width: 80 },
 			...FIXTURES.map(key => ({ label: fixtureLabel(key), numeric: true, width: 62 })), { label: '', width: 28 },
 		];
@@ -4054,6 +4055,15 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 			if (fromRooms) {
 				tr.classList.add('plb-from-rooms');
 			}
+			append(append(tr, $('td.plb-booster')), this.checkbox(row?.booster === true, value => {
+				const r = target();
+				if (value) {
+					r.booster = true;
+				} else {
+					delete r.booster;
+				}
+				this.changed(true);
+			}, localize('plb.f.boosterOf', "{0} fed by a booster pump", this.storyName(storyId))));
 			// Blank: the population the backend used (from the rooms, or the floor area over the area per person of the occupancy, N-E11).
 			const used = this.plumbingReport?.demand.find(d => d.story === storyId)?.population;
 			const populationHint = row?.population !== undefined ? undefined
