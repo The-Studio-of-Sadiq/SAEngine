@@ -277,7 +277,7 @@ BNBC 2020 gives no elastic pile-group interaction factors (Sec 3.10.5 gives sing
 | PGI-5 | piles.settlement.interaction.baseEta | 1.0 | Uniform shaft η = rb / r0 = 1.0 | SAEngine practice |
 | PGI-6 | piles.settlement.interaction.defaultPileModulus | 25000 MPa | Typical pile concrete modulus fallback | SAEngine practice |
 | PR-1 | piles.piledRaft.defaultInteractionFactor | 0.8 | Poulos (2001), Randolph (1994) default αrp | SAEngine practice |
-| PR-2 | piles.piledRaft.maxInteractionFactor | 0.95 | Upper cap on αrp | SAEngine practice |
+| PR-2 | piles.piledRaft.maxInteractionFactor | 0.8 | Upper cap on αrp (αrp tends to 0.8 for large groups, Randolph 1994) | SAEngine practice |
 | PR-3 | piles.piledRaft.raftPoissonRatio | 0.3 | Gazetas (1991) / Poulos (2001) elastic raft stiffness νs | SAEngine practice |
 | PR-4 | piles.piledRaft.pileCapacityFactor | 1.0 | PDR pile group capacity factor ηp on Σ Qult | SAEngine practice |
 | PR-5 | piles.piledRaft.raftBearingFs | 3.0 | Fallback FS when deriving raft qult from qa | SAEngine practice |
