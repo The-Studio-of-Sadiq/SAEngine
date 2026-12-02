@@ -1237,7 +1237,7 @@
     },
     "piledRaft": {
       "defaultInteractionFactor": 0.8,
-      "maxInteractionFactor": 0.95,
+      "maxInteractionFactor": 0.8,
       "raftPoissonRatio": 0.3,
       "pileCapacityFactor": 1.0,
       "raftBearingFs": 3.0,
