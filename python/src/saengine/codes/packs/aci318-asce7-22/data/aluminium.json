@@ -1,0 +1,283 @@
+{
+  "$schema": "../../../schemas/aluminium.schema.json",
+  "$sources": [
+    "Aluminum Design Manual 2020 (Specification for Aluminum Structures, LRFD): Tables A.3.3M, A.3.4M, B.4.1, B.4.2; Chapters B, D, E, F, G, H, J"
+  ],
+  "source": "Aluminum Design Manual 2020 (Specification for Aluminum Structures, LRFD, method lrfdBuckling); SI values in MPa (VERIFY.md)",
+  "method": "lrfdBuckling",
+  "modulus": 70000,
+  "shearModulus": 26000,
+  "density": 2700,
+  "alloys": {
+    "6061-T6": {
+      "label": "6061-T6 extrusions",
+      "Ftu": 260,
+      "Fty": 240,
+      "Fcy": 240,
+      "Fsu": 165,
+      "Ftuw": 165,
+      "Ftyw": 105,
+      "Fcyw": 105,
+      "Fsuw": 105,
+      "temperClass": "artificiallyAged",
+      "kt": 1.0
+    },
+    "6063-T5": {
+      "label": "6063-T5 extrusions (t <= 12.5 mm)",
+      "Ftu": 150,
+      "Fty": 110,
+      "Fcy": 110,
+      "Fsu": 90,
+      "Ftuw": 115,
+      "Ftyw": 55,
+      "Fcyw": 55,
+      "Fsuw": 75,
+      "temperClass": "artificiallyAged",
+      "kt": 1.0
+    },
+    "6063-T6": {
+      "label": "6063-T6 extrusions",
+      "Ftu": 205,
+      "Fty": 170,
+      "Fcy": 170,
+      "Fsu": 130,
+      "Ftuw": 115,
+      "Ftyw": 55,
+      "Fcyw": 55,
+      "Fsuw": 75,
+      "temperClass": "artificiallyAged",
+      "kt": 1.0
+    },
+    "6005-T5": {
+      "label": "6005-T5 extrusions",
+      "Ftu": 260,
+      "Fty": 240,
+      "Fcy": 240,
+      "Fsu": 165,
+      "Ftuw": 165,
+      "Ftyw": 90,
+      "Fcyw": 90,
+      "Fsuw": 105,
+      "temperClass": "artificiallyAged",
+      "kt": 1.0
+    },
+    "5052-H32": {
+      "label": "5052-H32 sheet and plate",
+      "Ftu": 215,
+      "Fty": 160,
+      "Fcy": 145,
+      "Fsu": 130,
+      "Ftuw": 170,
+      "Ftyw": 65,
+      "Fcyw": 65,
+      "Fsuw": 110,
+      "temperClass": "other",
+      "kt": 1.0
+    },
+    "3003-H14": {
+      "label": "3003-H14 sheet and plate",
+      "Ftu": 140,
+      "Fty": 115,
+      "Fcy": 97,
+      "Fsu": 83,
+      "Ftuw": 95,
+      "Ftyw": 35,
+      "Fcyw": 35,
+      "Fsuw": 69,
+      "temperClass": "other",
+      "kt": 1.0
+    }
+  },
+  "lrfdBuckling": {
+    "phi": {
+      "tensionYield": 0.9,
+      "tensionRupture": 0.75,
+      "compression": 0.9,
+      "flexure": 0.9,
+      "shear": 0.9
+    },
+    "weldedBucklingClass": "other",
+    "netTension": 1.0,
+    "elements": {
+      "oneEdgeCompression": 5.0,
+      "bothEdgesCompression": 1.6,
+      "bothEdgesFlexure": 0.67,
+      "oneEdgeFlexure": 3.5,
+      "shearWeb": 1.25,
+      "flexureShapeCap": 1.5,
+      "flexureWebK1": 0.5,
+      "flexureWebK2": 2.04,
+      "roundElasticDivisor": 16.0,
+      "roundImperfectionDivisor": 35.0,
+      "shearYieldFactor": 0.6
+    },
+    "bucklingConstants": {
+      "artificiallyAged": {
+        "column": {
+          "multiplier": 1.0,
+          "exponent": 0.5,
+          "reference": 15500,
+          "dDivisor": 10,
+          "dFactor": 1.0,
+          "dExponent": 0.5,
+          "cFactor": 0.41
+        },
+        "flatCompression": {
+          "multiplier": 1.0,
+          "exponent": 0.3333333,
+          "divisor": 21.7,
+          "dDivisor": 10,
+          "dFactor": 1.0,
+          "dExponent": 0.5,
+          "cFactor": 0.41
+        },
+        "flatFlexure": {
+          "multiplier": 1.3,
+          "exponent": 0.3333333,
+          "divisor": 13.3,
+          "dDivisor": 20,
+          "dFactor": 6.0,
+          "dExponent": 0.5,
+          "cFactor": 0.6666667
+        },
+        "shear": {
+          "multiplier": 1.0,
+          "exponent": 0.3333333,
+          "divisor": 17.7,
+          "dDivisor": 10,
+          "dFactor": 1.0,
+          "dExponent": 0.5,
+          "cFactor": 0.41
+        },
+        "roundCompression": {
+          "multiplier": 1.0,
+          "exponent": 0.2,
+          "divisor": 12.8,
+          "dDivisor": 4.5,
+          "dFactor": 1.0,
+          "dExponent": 0.3333333
+        },
+        "roundFlexure": {
+          "multiplier": 1.5,
+          "exponent": 0.2,
+          "divisor": 12.8,
+          "dDivisor": 2.7,
+          "dFactor": 1.0,
+          "dExponent": 0.3333333
+        },
+        "k1": 0.35,
+        "k2": 2.27
+      },
+      "other": {
+        "column": {
+          "multiplier": 1.0,
+          "exponent": 0.5,
+          "reference": 6895,
+          "dDivisor": 20,
+          "dFactor": 6.0,
+          "dExponent": 0.5,
+          "cFactor": 0.6666667
+        },
+        "flatCompression": {
+          "multiplier": 1.0,
+          "exponent": 0.3333333,
+          "divisor": 14.5,
+          "dDivisor": 20,
+          "dFactor": 6.0,
+          "dExponent": 0.5,
+          "cFactor": 0.6666667
+        },
+        "flatFlexure": {
+          "multiplier": 1.3,
+          "exponent": 0.3333333,
+          "divisor": 13.3,
+          "dDivisor": 20,
+          "dFactor": 6.0,
+          "dExponent": 0.5,
+          "cFactor": 0.6666667
+        },
+        "shear": {
+          "multiplier": 1.0,
+          "exponent": 0.3333333,
+          "divisor": 11.8,
+          "dDivisor": 20,
+          "dFactor": 6.0,
+          "dExponent": 0.5,
+          "cFactor": 0.6666667
+        },
+        "roundCompression": {
+          "multiplier": 1.0,
+          "exponent": 0.2,
+          "divisor": 8.53,
+          "dDivisor": 3.7,
+          "dFactor": 1.0,
+          "dExponent": 0.3333333
+        },
+        "roundFlexure": {
+          "multiplier": 1.5,
+          "exponent": 0.2,
+          "divisor": 8.53,
+          "dDivisor": 2.7,
+          "dFactor": 1.0,
+          "dExponent": 0.3333333
+        },
+        "k1": 0.5,
+        "k2": 2.04
+      }
+    }
+  },
+  "joints": {
+    "phiBolt": 0.65,
+    "phiBearing": 0.75,
+    "phiWeld": 0.75,
+    "holeClearance": 1.6,
+    "bearingEdgeFactor": 1.0,
+    "bearingMaxFactor": 2.0,
+    "bolts": {
+      "2024-T4": {
+        "fsu": 255,
+        "stressArea": 0.75
+      },
+      "7075-T73": {
+        "fsu": 280,
+        "stressArea": 0.75
+      },
+      "6061-T6": {
+        "fsu": 165,
+        "stressArea": 0.75
+      },
+      "A307": {
+        "fsu": 165,
+        "stressArea": 1.0
+      },
+      "A325": {
+        "fsu": 372,
+        "stressArea": 1.0
+      },
+      "304": {
+        "fsu": 275,
+        "stressArea": 0.75
+      }
+    },
+    "weldStrength": {
+      "4043": 80,
+      "5356": 115,
+      "6063-T5|5356": 83,
+      "6063-T6|5356": 83
+    }
+  },
+  "clauses": {
+    "chapter": "ADM 2020 Specification Ch B, D-H (LRFD)",
+    "tension": "ADM 2020 D.2",
+    "compression": "ADM 2020 B.5.4, E.4",
+    "buckling": "ADM 2020 B.4, E.3, E.4.2",
+    "bending": "ADM 2020 B.5.5, F.2, F.3",
+    "lateralTorsional": "ADM 2020 F.4",
+    "shear": "ADM 2020 G.2, G.3",
+    "combined": "ADM 2020 H.1",
+    "interaction": "ADM 2020 H.1",
+    "bolts": "ADM 2020 J.3 (bolt shear and bearing)",
+    "welds": "ADM 2020 J.2.2.2, Table J.2.1 (fillet welds)",
+    "haz": "ADM 2020 J.2.2, Table A.3.4M (welded base metal / HAZ)"
+  }
+}

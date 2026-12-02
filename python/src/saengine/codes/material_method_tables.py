@@ -34,7 +34,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from saengine.codes.steel_remainder_tables import DissipativeLinks  # alpha 9 C12
 from saengine.codes.tables import Positive, Share, TableModel, _Group
@@ -534,20 +534,39 @@ class MasonryPartialFactors(_Group):
     clauses: dict[str, str] = Field(default_factory=dict)
 
 
-# ───────────────────────────── aluminium (EN 1999 type) ─────────────────────────────
+# ───────────────────────────── aluminium (partialFactors / lrfdBuckling) ─────────────────────────────
 
 
 class AluminiumAlloy(_Group):
-    """One alloy and temper: f0, fu by product and thickness, the heat-affected zone and the
-    buckling class."""
+    """One alloy and temper: strengths and buckling class (partialFactors or lrfdBuckling)."""
 
     label: str
-    f0: Positive = Field(description="0.2 % proof strength [MPa].")
-    fu: Positive = Field(description="Ultimate tensile strength [MPa].")
     thicknessMax: Positive | None = Field(default=None, description="Up to this thickness [mm].")
-    rhoHazProof: Share = Field(description="ρo,haz = fo,haz / fo.")
-    rhoHazUltimate: Share = Field(description="ρu,haz = fu,haz / fu.")
-    bucklingClass: Literal["A", "B"]
+    f0: Positive | None = Field(default=None, description="0.2 % proof strength [MPa].")
+    fu: Positive | None = Field(default=None, description="Ultimate tensile strength [MPa].")
+    rhoHazProof: Share | None = Field(default=None, description="ρo,haz = fo,haz / fo.")
+    rhoHazUltimate: Share | None = Field(default=None, description="ρu,haz = fu,haz / fu.")
+    bucklingClass: Literal["A", "B"] | None = None
+    Ftu: Positive | None = Field(
+        default=None, description="Minimum tensile ultimate strength [MPa]."
+    )
+    Fty: Positive | None = Field(default=None, description="Minimum tensile yield strength [MPa].")
+    Fcy: Positive | None = Field(
+        default=None, description="Minimum compressive yield strength [MPa]."
+    )
+    Fsu: Positive | None = Field(default=None, description="Minimum shear ultimate strength [MPa].")
+    Ftuw: Positive | None = Field(
+        default=None, description="Welded tensile ultimate strength [MPa]."
+    )
+    Ftyw: Positive | None = Field(default=None, description="Welded tensile yield strength [MPa].")
+    Fcyw: Positive | None = Field(
+        default=None, description="Welded compressive yield strength [MPa]."
+    )
+    Fsuw: Positive | None = Field(default=None, description="Welded shear ultimate strength [MPa].")
+    temperClass: Literal["artificiallyAged", "other"] | None = Field(
+        default=None, description="Buckling-constant temper class."
+    )
+    kt: Positive = Field(default=1.0, description="Tension coefficient kt (rupture Ftu / kt).")
 
 
 class AluminiumClassLimits(_Group):
@@ -577,50 +596,203 @@ class AluminiumBuckling(_Group):
     )
 
 
-class AluminiumBolt(_Group):
-    """A bolt material of aluminium joints: fub and αv of its shear resistance."""
+class AluminiumBucklingFormula(_Group):
+    """Formula coefficients for buckling constants B, D and intercept C in SI [MPa]."""
 
-    fub: Positive = Field(description="Ultimate strength of the bolt [MPa].")
-    alphaV: Share = Field(description="Fv,Rd = αv fub A / γM2 (A the stress area).")
+    multiplier: Positive = 1.0
+    exponent: Positive
+    reference: Positive | None = None
+    divisor: Positive | None = None
+    dDivisor: Positive
+    dFactor: Positive = 1.0
+    dExponent: Positive = 0.5
+    cFactor: Positive | None = None
+
+    @model_validator(mode="after")
+    def _check_b_term(self) -> AluminiumBucklingFormula:
+        if self.reference is None and self.divisor is None:
+            raise ValueError("either 'reference' or 'divisor' must be set")
+        return self
+
+
+class AluminiumTemperBuckling(_Group):
+    """Buckling constant formulas and postbuckling coefficients of one temper class."""
+
+    column: AluminiumBucklingFormula
+    flatCompression: AluminiumBucklingFormula
+    flatFlexure: AluminiumBucklingFormula
+    shear: AluminiumBucklingFormula
+    roundCompression: AluminiumBucklingFormula
+    roundFlexure: AluminiumBucklingFormula
+    k1: Positive
+    k2: Positive
+
+
+class AluminiumLrfdPhi(_Group):
+    """LRFD resistance factors φ for aluminium members."""
+
+    tensionYield: Share
+    tensionRupture: Share
+    compression: Share
+    flexure: Share
+    shear: Share
+
+
+class AluminiumElementFactors(_Group):
+    """Element slenderness multipliers, shape caps and round-tube divisors."""
+
+    oneEdgeCompression: Positive
+    bothEdgesCompression: Positive
+    bothEdgesFlexure: Positive
+    oneEdgeFlexure: Positive
+    shearWeb: Positive
+    flexureShapeCap: Positive = 1.5
+    flexureWebK1: Positive = 0.5
+    flexureWebK2: Positive = 2.04
+    roundElasticDivisor: Positive = 16.0
+    roundImperfectionDivisor: Positive = 35.0
+    shearYieldFactor: Share = 0.6
+
+
+class AluminiumLrfdBuckling(_Group):
+    """LRFD buckling method parameters for aluminium members."""
+
+    phi: AluminiumLrfdPhi
+    bucklingConstants: dict[Literal["artificiallyAged", "other"], AluminiumTemperBuckling]
+    weldedBucklingClass: Literal["artificiallyAged", "other"] = "other"
+    elements: AluminiumElementFactors
+    netTension: Share = 1.0
+
+
+class AluminiumBolt(_Group):
+    """A bolt material of aluminium joints."""
+
+    fub: Positive | None = Field(default=None, description="Ultimate strength of the bolt [MPa].")
+    alphaV: Share | None = Field(
+        default=None, description="Fv,Rd = αv fub A / γM2 (A the stress area)."
+    )
+    fsu: Positive | None = Field(
+        default=None, description="Shear ultimate strength of the bolt [MPa]."
+    )
     stressArea: Share = Field(
         default=0.78, description="The threaded part's stress area As = this × π d² / 4."
     )
 
 
 class AluminiumJoints(_Group):
-    """Alpha 9 L7: bolted and welded joints of aluminium members (EN 1999 type): bolts in
-    shear and bearing, fillet welds by their throat with the filler's fw, and the heat-affected
-    zone beside the weld at fu,haz."""
+    """Alpha 9 L7: bolted and welded joints of aluminium members."""
 
-    gammaM2: Positive = Field(description="γM2 of bolts and the members' bearing.")
-    gammaMw: Positive = Field(description="γMw of welds and the heat-affected zone.")
+    gammaM2: Positive | None = Field(
+        default=None, description="γM2 of bolts and the members' bearing."
+    )
+    gammaMw: Positive | None = Field(
+        default=None, description="γMw of welds and the heat-affected zone."
+    )
     bolts: dict[str, AluminiumBolt] = Field(min_length=1)
-    bearingK1Max: Positive = Field(description="k1 = min(2.8 e2/d0 - 1.7, this).")
+    bearingK1Max: Positive | None = Field(
+        default=None, description="k1 = min(2.8 e2/d0 - 1.7, this)."
+    )
     holeClearance: float = Field(ge=0, description="d0 = d + this [mm].")
     weldStrength: dict[str, Positive] = Field(
-        description="fw [MPa] of the weld metal by '<alloy key>|<filler>' or '<filler>'."
+        description="fw or Fsw [MPa] of the weld metal by '<alloy key>|<filler>' or '<filler>'."
     )
     weldCriterion: Positive = Field(
         default=3.0, description="Fillet welds: √(σ⊥² + this (τ⊥² + τ∥²)) ≤ fw / γMw."
     )
+    phiBolt: Share | None = Field(
+        default=None, description="LRFD resistance factor for bolt shear."
+    )
+    phiBearing: Share | None = Field(
+        default=None, description="LRFD resistance factor for bearing."
+    )
+    phiWeld: Share | None = Field(
+        default=None, description="LRFD resistance factor for fillet welds and HAZ."
+    )
+    bearingEdgeFactor: Positive = Field(
+        default=1.0, description="Bearing edge distance multiplier."
+    )
+    bearingMaxFactor: Positive = Field(
+        default=2.0, description="Maximum bearing length factor on d."
+    )
 
 
 class AluminiumTable(TableModel):
-    """Alpha 9 C6: aluminium members (EN 1999 type): the alloys, γM1, γM2, the cross-section
-    classes, the local and flexural buckling and the combined checks."""
+    """Aluminium members and joints (partialFactors or lrfdBuckling)."""
 
-    method: Literal["partialFactors"] = "partialFactors"
-    gammaM1: Positive
-    gammaM2: Positive
+    method: Literal["partialFactors", "lrfdBuckling"] = "partialFactors"
+    gammaM1: Positive | None = None
+    gammaM2: Positive | None = None
     modulus: Positive = Field(description="E [MPa].")
     shearModulus: Positive = Field(description="G [MPa].")
     density: Positive = Field(description="[kg/m³].")
     alloys: dict[str, AluminiumAlloy] = Field(min_length=1)
-    classes: AluminiumClassLimits
-    localBuckling: AluminiumLocalBuckling
-    buckling: AluminiumBuckling
-    netTension: Share = Field(description="Nu,Rd = this Anet fu / γM2.")
-    shearSlenderness: Positive = Field(description="hw/tw <= this ε: no shear buckling.")
+    classes: AluminiumClassLimits | None = None
+    localBuckling: AluminiumLocalBuckling | None = None
+    buckling: AluminiumBuckling | None = None
+    netTension: Share | None = Field(default=None, description="Nu,Rd = this Anet fu / γM2.")
+    shearSlenderness: Positive | None = Field(
+        default=None, description="hw/tw <= this ε: no shear buckling."
+    )
+    lrfdBuckling: AluminiumLrfdBuckling | None = None
     # Alpha 9 L7: joints (None: aluminium joints are not covered).
     joints: AluminiumJoints | None = None
     clauses: dict[str, str] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _validate_method_fields(self) -> AluminiumTable:
+        if self.method == "partialFactors":
+            missing = [
+                name
+                for name in (
+                    "gammaM1",
+                    "gammaM2",
+                    "classes",
+                    "localBuckling",
+                    "buckling",
+                    "netTension",
+                    "shearSlenderness",
+                )
+                if getattr(self, name) is None
+            ]
+            if missing:
+                raise ValueError(f"partialFactors requires: {', '.join(missing)}")
+            for key, alloy in self.alloys.items():
+                for field_name in ("f0", "fu", "rhoHazProof", "rhoHazUltimate", "bucklingClass"):
+                    if getattr(alloy, field_name) is None:
+                        raise ValueError(f"alloy '{key}' missing '{field_name}' for partialFactors")
+            if self.joints is not None:
+                for field_name in ("gammaM2", "gammaMw", "bearingK1Max"):
+                    if getattr(self.joints, field_name) is None:
+                        raise ValueError(f"joints missing '{field_name}' for partialFactors")
+                for bkey, bolt in self.joints.bolts.items():
+                    if bolt.fub is None or bolt.alphaV is None:
+                        raise ValueError(
+                            f"bolt '{bkey}' missing 'fub' or 'alphaV' for partialFactors"
+                        )
+        elif self.method == "lrfdBuckling":
+            if self.lrfdBuckling is None:
+                raise ValueError("lrfdBuckling requires 'lrfdBuckling' settings")
+            for tclass in ("artificiallyAged", "other"):
+                if tclass not in self.lrfdBuckling.bucklingConstants:
+                    raise ValueError(f"lrfdBuckling.bucklingConstants missing '{tclass}'")
+            for key, alloy in self.alloys.items():
+                for field_name in (
+                    "Ftu",
+                    "Fty",
+                    "Fcy",
+                    "Fsu",
+                    "Ftuw",
+                    "Ftyw",
+                    "Fcyw",
+                    "temperClass",
+                ):
+                    if getattr(alloy, field_name) is None:
+                        raise ValueError(f"alloy '{key}' missing '{field_name}' for lrfdBuckling")
+            if self.joints is not None:
+                for field_name in ("phiBolt", "phiBearing", "phiWeld"):
+                    if getattr(self.joints, field_name) is None:
+                        raise ValueError(f"joints missing '{field_name}' for lrfdBuckling")
+                for bkey, bolt in self.joints.bolts.items():
+                    if bolt.fsu is None:
+                        raise ValueError(f"bolt '{bkey}' missing 'fsu' for lrfdBuckling")
+        return self

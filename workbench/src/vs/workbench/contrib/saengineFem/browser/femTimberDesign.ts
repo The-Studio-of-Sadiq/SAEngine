@@ -25,8 +25,8 @@ export interface IFemTimberDesign {
 	/** The code pack's name and the chapter clause the member is designed to. */
 	readonly code?: string | null;
 	readonly basis?: string | null;
-	/** The end joint: type ("nails", "bolts", "splitRing", "discDowel") and count. */
-	readonly joint?: { readonly type?: string; readonly count?: number; readonly size?: string; readonly diameter?: number } | null;
+	/** The end joint: type ("nails", "bolts", "screws", "splitRing", "discDowel"), count and, for bolts, "steel" side plates. */
+	readonly joint?: { readonly type?: string; readonly count?: number; readonly size?: string; readonly diameter?: number; readonly sides?: string } | null;
 	/** Member length, the column's Le [mm]. */
 	readonly length?: number | null;
 	/** Alpha 9 C3b: "referenceDesign" when the pack designs timber by reference design values and adjustment factors. */
@@ -53,7 +53,10 @@ function jointLabel(joint: NonNullable<IFemTimberDesign['joint']>): string {
 	const count = joint.count ?? 0;
 	switch (joint.type) {
 		case 'nails': return localize('femTimber.nails', "{0} nails {1} mm per end", count, joint.size ?? '');
-		case 'bolts': return localize('femTimber.bolts', "{0} bolts M{1} per end", count, joint.diameter ?? '');
+		case 'bolts': return joint.sides === 'steel'
+			? localize('femTimber.boltsSteel', "{0} bolts M{1} per end, steel side plates", count, joint.diameter ?? '')
+			: localize('femTimber.bolts', "{0} bolts M{1} per end", count, joint.diameter ?? '');
+		case 'screws': return localize('femTimber.screws', "{0} wood screws {1} mm per end", count, joint.diameter ?? '');
 		case 'splitRing': return localize('femTimber.rings', "{0} split rings {1} mm per end", count, joint.diameter ?? '');
 		case 'discDowel': return localize('femTimber.dowels', "{0} disc-dowels {1} mm per end", count, joint.diameter ?? '');
 		default: return joint.type ?? '';

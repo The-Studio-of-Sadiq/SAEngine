@@ -760,6 +760,391 @@
       "title": "CompositeFilled",
       "type": "object"
     },
+    "CompositeFireBeam": {
+      "additionalProperties": false,
+      "description": "Composite beam heating method in standard fire.",
+      "properties": {
+        "method": {
+          "default": "lumped",
+          "enum": [
+            "lumped",
+            "perPart"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "topFlangeFactor": {
+          "default": 0.85,
+          "description": "Shielding factor applied to the top flange section factor when heating per part.",
+          "exclusiveMinimum": 0,
+          "title": "Topflangefactor",
+          "type": "number"
+        }
+      },
+      "title": "CompositeFireBeam",
+      "type": "object"
+    },
+    "CompositeFireEncasedColumn": {
+      "additionalProperties": false,
+      "description": "Tabulated fire resistance limits for concrete-encased steel columns.",
+      "properties": {
+        "method": {
+          "const": "tabulated",
+          "default": "tabulated",
+          "title": "Method",
+          "type": "string"
+        },
+        "ratingsMin": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "title": "Ratingsmin",
+          "type": "array"
+        },
+        "minDim": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "title": "Mindim",
+          "type": "array"
+        },
+        "minCover": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "title": "Mincover",
+          "type": "array"
+        },
+        "minAxis": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "title": "Minaxis",
+          "type": "array"
+        }
+      },
+      "required": [
+        "ratingsMin",
+        "minDim",
+        "minCover",
+        "minAxis"
+      ],
+      "title": "CompositeFireEncasedColumn",
+      "type": "object"
+    },
+    "CompositeFireFilledBand": {
+      "additionalProperties": false,
+      "description": "One load-level band of tabulated fire ratings for concrete-filled hollow columns.",
+      "properties": {
+        "loadLevelMax": {
+          "description": "Maximum fire load level ηfi,t.",
+          "exclusiveMinimum": 0,
+          "title": "Loadlevelmax",
+          "type": "number"
+        },
+        "minDim": {
+          "description": "Minimum cross-section dimension [mm] per rating.",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Mindim",
+          "type": "array"
+        },
+        "minRebarRatio": {
+          "description": "Minimum reinforcement ratio per rating.",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Minrebarratio",
+          "type": "array"
+        },
+        "minAxis": {
+          "description": "Minimum axis distance of bars [mm] per rating.",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Minaxis",
+          "type": "array"
+        }
+      },
+      "required": [
+        "loadLevelMax",
+        "minDim",
+        "minRebarRatio",
+        "minAxis"
+      ],
+      "title": "CompositeFireFilledBand",
+      "type": "object"
+    },
+    "CompositeFireFilledColumn": {
+      "additionalProperties": false,
+      "description": "Fire resistance rules for concrete-filled hollow columns.",
+      "properties": {
+        "method": {
+          "enum": [
+            "tabulated",
+            "ibcFormula"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "ratingsMin": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "title": "Ratingsmin",
+          "type": "array"
+        },
+        "bands": {
+          "items": {
+            "$ref": "#/$defs/CompositeFireFilledBand"
+          },
+          "title": "Bands",
+          "type": "array"
+        },
+        "aCircularSiliceous": {
+          "default": 0.07,
+          "exclusiveMinimum": 0,
+          "title": "Acircularsiliceous",
+          "type": "number"
+        },
+        "aCircularCarbonate": {
+          "default": 0.08,
+          "exclusiveMinimum": 0,
+          "title": "Acircularcarbonate",
+          "type": "number"
+        },
+        "aRectSiliceous": {
+          "default": 0.06,
+          "exclusiveMinimum": 0,
+          "title": "Arectsiliceous",
+          "type": "number"
+        },
+        "aRectCarbonate": {
+          "default": 0.07,
+          "exclusiveMinimum": 0,
+          "title": "Arectcarbonate",
+          "type": "number"
+        },
+        "barBonus": {
+          "default": 0.005,
+          "minimum": 0,
+          "title": "Barbonus",
+          "type": "number"
+        },
+        "barBonusRatio": {
+          "default": 0.015,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Barbonusratio",
+          "type": "number"
+        },
+        "maxRatingMin": {
+          "default": 180.0,
+          "exclusiveMinimum": 0,
+          "title": "Maxratingmin",
+          "type": "number"
+        },
+        "fcOffset": {
+          "default": 20.0,
+          "exclusiveMinimum": 0,
+          "title": "Fcoffset",
+          "type": "number"
+        },
+        "klOffset": {
+          "default": 1000.0,
+          "exclusiveMinimum": 0,
+          "title": "Kloffset",
+          "type": "number"
+        }
+      },
+      "required": [
+        "method"
+      ],
+      "title": "CompositeFireFilledColumn",
+      "type": "object"
+    },
+    "CompositeFireRules": {
+      "additionalProperties": false,
+      "description": "Fire resistance of composite beams, columns and slabs on profiled steel deck.",
+      "properties": {
+        "loadRatio": {
+          "default": 0.65,
+          "description": "ηfi: fire demand over ambient demand.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Loadratio",
+          "type": "number"
+        },
+        "phiFire": {
+          "default": 1.0,
+          "description": "φ or 1/γM,fi in fire.",
+          "exclusiveMinimum": 0,
+          "title": "Phifire",
+          "type": "number"
+        },
+        "concreteBlock": {
+          "default": 0.85,
+          "description": "Cool-zone concrete stress block factor.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Concreteblock",
+          "type": "number"
+        },
+        "beam": {
+          "$ref": "#/$defs/CompositeFireBeam"
+        },
+        "filledColumn": {
+          "$ref": "#/$defs/CompositeFireFilledColumn"
+        },
+        "encasedColumn": {
+          "$ref": "#/$defs/CompositeFireEncasedColumn"
+        },
+        "slab": {
+          "$ref": "#/$defs/CompositeFireSlab"
+        },
+        "heating": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SteelFireHeating"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "retention": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SteelFireRetention"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "protection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SteelFireProtection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "clauses": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Clauses",
+          "type": "object"
+        }
+      },
+      "required": [
+        "filledColumn",
+        "encasedColumn",
+        "slab"
+      ],
+      "title": "CompositeFireRules",
+      "type": "object"
+    },
+    "CompositeFireSlab": {
+      "additionalProperties": false,
+      "description": "Composite slab fire insulation and load-bearing parameters.",
+      "properties": {
+        "method": {
+          "enum": [
+            "effectiveThickness",
+            "toppingThickness"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "ratingsMin": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "title": "Ratingsmin",
+          "type": "array"
+        },
+        "minThickness": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "title": "Minthickness",
+          "type": "array"
+        },
+        "lightweightFactor": {
+          "default": 0.9,
+          "exclusiveMinimum": 0,
+          "title": "Lightweightfactor",
+          "type": "number"
+        },
+        "unreinforcedMaxHours": {
+          "default": 0.5,
+          "exclusiveMinimum": 0,
+          "title": "Unreinforcedmaxhours",
+          "type": "number"
+        },
+        "barAxisMm": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "title": "Baraxismm",
+          "type": "array"
+        },
+        "barTempByRating": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "title": "Bartempbyrating",
+          "type": "object"
+        }
+      },
+      "required": [
+        "method",
+        "ratingsMin",
+        "minThickness"
+      ],
+      "title": "CompositeFireSlab",
+      "type": "object"
+    },
     "CompositeLongitudinalShear": {
       "additionalProperties": false,
       "description": "``flangeStrut``: the slab's longitudinal shear per unit length through each shear plane,\nvEd = ΔFd / (hf Δx), ΔFd the share of the slab's compression force beyond the plane over\nΔx (the largest positive moment to the nearest zero moment), against the transverse bars\ncrossing the plane, Asf fyd / sf >= vEd hf / cot θf, and the struts, vEd <= ν fcd sin θf\ncos θf with ν = nu[0] (1 - fck / nu[1]).",
@@ -1439,6 +1824,284 @@
       ],
       "title": "CompositeStuds",
       "type": "object"
+    },
+    "SteelFireHeating": {
+      "additionalProperties": false,
+      "description": "Steel temperature in the standard fire by the lumped heat capacity of the section:\nunprotected Δθ = ksh (Am/V) hnet Δt / (ca ρa), protected by the insulation's λp, cp, ρp,\ndp; the gas by θg = 20 + a log10(b t + 1) (t in minutes, ``curve`` [a, b]).",
+      "properties": {
+        "method": {
+          "const": "lumpedCapacitance",
+          "default": "lumpedCapacitance",
+          "title": "Method",
+          "type": "string"
+        },
+        "curve": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            }
+          ],
+          "title": "Curve",
+          "type": "array"
+        },
+        "convection": {
+          "description": "αc [W/m²K].",
+          "exclusiveMinimum": 0,
+          "title": "Convection",
+          "type": "number"
+        },
+        "emissivity": {
+          "description": "εm of the steel surface (× εf of the fire).",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Emissivity",
+          "type": "number"
+        },
+        "fireEmissivity": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Fireemissivity",
+          "type": "number"
+        },
+        "specificHeat": {
+          "description": "ca [J/kgK] (constant).",
+          "exclusiveMinimum": 0,
+          "title": "Specificheat",
+          "type": "number"
+        },
+        "density": {
+          "description": "ρa [kg/m³].",
+          "exclusiveMinimum": 0,
+          "title": "Density",
+          "type": "number"
+        },
+        "shadow": {
+          "description": "I-sections: the shadow effect ksh = shadowFactor [Am/V]b / [Am/V] (else 1).",
+          "title": "Shadow",
+          "type": "boolean"
+        },
+        "shadowFactor": {
+          "default": 1.0,
+          "description": "ksh = this [Am/V]b / [Am/V].",
+          "exclusiveMinimum": 0,
+          "title": "Shadowfactor",
+          "type": "number"
+        },
+        "step": {
+          "default": 5.0,
+          "description": "Δt [s].",
+          "exclusiveMinimum": 0,
+          "title": "Step",
+          "type": "number"
+        }
+      },
+      "required": [
+        "curve",
+        "convection",
+        "emissivity",
+        "specificHeat",
+        "density",
+        "shadow"
+      ],
+      "title": "SteelFireHeating",
+      "type": "object"
+    },
+    "SteelFireProtection": {
+      "additionalProperties": false,
+      "description": "The fire protection of the steel members (a project value; thickness 0: unprotected).",
+      "properties": {
+        "thickness": {
+          "default": 0.0,
+          "description": "dp [mm].",
+          "minimum": 0,
+          "title": "Thickness",
+          "type": "number"
+        },
+        "conductivity": {
+          "default": 0.12,
+          "description": "λp [W/mK].",
+          "exclusiveMinimum": 0,
+          "title": "Conductivity",
+          "type": "number"
+        },
+        "specificHeat": {
+          "default": 1200.0,
+          "description": "cp [J/kgK].",
+          "exclusiveMinimum": 0,
+          "title": "Specificheat",
+          "type": "number"
+        },
+        "density": {
+          "default": 300.0,
+          "description": "ρp [kg/m³].",
+          "exclusiveMinimum": 0,
+          "title": "Density",
+          "type": "number"
+        },
+        "encasement": {
+          "default": "contour",
+          "enum": [
+            "contour",
+            "box"
+          ],
+          "title": "Encasement",
+          "type": "string"
+        }
+      },
+      "title": "SteelFireProtection",
+      "type": "object"
+    },
+    "SteelFireRetention": {
+      "additionalProperties": false,
+      "description": "Strength and stiffness of steel at temperature θ [°C].\n\n``tabulated``: ky,θ and kE,θ at the temperatures ``points`` (linear between).\n``formula``: ky = 1 to ``yieldFlat`` °C, then (``yieldZero`` - θ) / ``yieldSpan``; kE = 1 +\nθ / (``modulusA`` ln(θ / ``modulusB``)) to ``modulusSplit`` °C, then ``modulusC`` (1 - θ /\n1000) / (θ - ``modulusD``).",
+      "properties": {
+        "method": {
+          "enum": [
+            "tabulated",
+            "formula"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "points": {
+          "description": "tabulated: [θ °C, ky, kE] rows, rising θ.",
+          "items": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Points",
+          "type": "array"
+        },
+        "yieldFlat": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Yieldflat"
+        },
+        "yieldZero": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Yieldzero"
+        },
+        "yieldSpan": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Yieldspan"
+        },
+        "modulusA": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Modulusa"
+        },
+        "modulusB": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Modulusb"
+        },
+        "modulusSplit": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Modulussplit"
+        },
+        "modulusC": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Modulusc"
+        },
+        "modulusD": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Modulusd"
+        }
+      },
+      "required": [
+        "method"
+      ],
+      "title": "SteelFireRetention",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -1500,6 +2163,17 @@
       "anyOf": [
         {
           "$ref": "#/$defs/CompositePartialFactors"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "compositeFire": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CompositeFireRules"
         },
         {
           "type": "null"

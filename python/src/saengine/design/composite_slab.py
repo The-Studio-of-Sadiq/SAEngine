@@ -553,7 +553,9 @@ def composite_rows(
     summary = {
         "span": round(span, 0),
         "wEd": round(w_ed, 2),
+        "mEd": round(m_ed / 1e6, 2),
         "MRd": round(m_rd / 1e6, 2),
+        "fc": float(inp.fck),
         "Ap": round(sec.ap, 0),
         "deckWeight": round(sec.weight, 3),
         "meanThickness": round(mean, 1),

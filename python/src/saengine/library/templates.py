@@ -219,6 +219,8 @@ TEMPLATES: dict[str, dict[str, Any]] = {
     "SteelJoist": {},
     "JoistMember": {"profile": {"shape": "L", "depth": 50, "width": 50, "thickness": 5}},
     "BeamWebOpenings": {},
+    "TaperedMember": {"startDepth": 300, "endDepth": 900, "pieces": 8},
+    "MemberRun": {"offset": 0, "length": 6000},
     "GlassPanel": {},
     "GlassFin": {},
     "AluminiumJoint": {},
@@ -262,6 +264,7 @@ TEMPLATES: dict[str, dict[str, Any]] = {
             ("EndPlateConnection", "endPlate"),
             ("BraceGussetConnection", "gusset"),
             ("FlangePlateConnection", "flangePlate"),
+            ("EndPlateMomentConnection", "endPlateMoment"),
             ("HssJointConnection", "hssJoint"),
             ("HssMomentConnection", "hssMoment"),
         )
@@ -309,6 +312,7 @@ TEMPLATES: dict[str, dict[str, Any]] = {
     "TimberSpaced": {"pieces": 2, "connectors": "end20"},
     "TimberNailedJoint": {"type": "nails", "size": "3.55", "count": 8},
     "TimberBoltedJoint": {"type": "bolts", "diameter": 16, "count": 4},
+    "TimberScrewedJoint": {"type": "screws", "diameter": 6, "count": 8},
     "TimberSplitRingJoint": {"type": "splitRing", "diameter": 100, "count": 2},
     "TimberDiscDowelJoint": {"type": "discDowel", "diameter": 100, "thickness": 30, "count": 2},
     "NominalMix": {

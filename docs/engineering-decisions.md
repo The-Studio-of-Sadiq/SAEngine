@@ -396,9 +396,11 @@ the default pack (BNBC 2020) has none of them, so its results do not change.
   types. A pack without `webOpenings` fails the beam with a "not covered" row (the gross-section
   checks alone would be unsafe).
 - **SAEngine practice, aluminium joints.** The joint is checked for the largest resultant end
-  force; fillet welds and the heat-affected zone take the whole force as shear (the criterion's
-  least favourable direction). The US Aluminum Design Manual is not built (planned feature): the
-  US pack does not cover aluminium.
+  force; under partial-factor rules fillet welds and the heat-affected zone take the whole
+  force as shear (the criterion's least favourable direction), and under LRFD buckling rules
+  bolted shear/bearing and fillet weld / HAZ shear use the pack's resistance factors. Welded
+  members under both methods apply the welded strengths over the whole cross-section (on the
+  safe side).
 - **SAEngine practice, glass.** Glass panels, floors, balustrades and fins are designed per type
   from their own size and actions (characteristic wind, snow, live load; balustrades the pack's
   barrier line load), on linear plate theory (Timoshenko's simply supported plate; no
@@ -601,8 +603,7 @@ the default pack (BNBC 2020) has none of them, so its results do not change.
 - **BOQ.** Shear studs (number, from the type's spacing) and the steel deck (m², the slab's
   soffit) are a new group, "Composite" (SC), kept out of the structural steel's kg. A composite
   slab's concrete is the volume over and in the ribs; the deck replaces the soffit formwork.
-- **Planned.** The fire resistance of composite members (EN 1994-1-2, AISC 360 Appendix 4) stays
-  a planned feature; the US pack's composite slabs (ANSI/SDI C-2017) are not entered.
+- **Composite fire and US slabs.** The fire resistance of composite members (beams, columns and composite slabs) is built under `composite.compositeFire` in `fire.py`; the US pack's composite slabs (ANSI/SDI C-2017) are not entered.
 
 ## 2026-11-05: base isolators and supplemental dampers (alpha 9 track P6)
 

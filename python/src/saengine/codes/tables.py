@@ -4552,6 +4552,22 @@ class SteelConnectionData(_Group):
         description="Pp / (f'c A1 √(A2/A1)) on part of the concrete area ..."
     )
     concreteBearingMax: Positive = Field(description="... and Pp / (f'c A1) at most this.")
+    basePlateDepthFactor: Share = Field(
+        default=0.95,
+        description="Base plate cantilever m = (N - this × d) / 2 for I and rectangular HSS columns.",
+    )
+    basePlateFlangeFactor: Share = Field(
+        default=0.80,
+        description="Base plate cantilever n = (B - this × bf) / 2 for I columns.",
+    )
+    basePlateHssFactor: Share = Field(
+        default=0.95,
+        description="Base plate cantilever n = (B - this × b) / 2 for rectangular HSS columns.",
+    )
+    basePlateRoundFactor: Share = Field(
+        default=0.80,
+        description="Base plate cantilever m = n = (N - this × D) / 2 for round HSS columns.",
+    )
     methods: dict[str, str] = Field(
         default_factory=dict,
         description="Method ids where the code gives a requirement but no method (e.g. "
@@ -4835,6 +4851,28 @@ class SteelMemberMethods(_Group):
     )
 
 
+class SteelTapered(_Group):
+    """Web-tapered and haunched I-members (:mod:`saengine.design.steel.tapered`): each prismatic
+    piece is checked as a prismatic member with the effective lengths that give it the stepped
+    member's elastic buckling load (the elastic buckling load ratio method)."""
+
+    method: Literal["elasticBucklingRatio"] = Field(
+        default="elasticBucklingRatio",
+        description="elasticBucklingRatio: K L of each piece = π √(E I / Pcr), Pcr of the "
+        "whole stepped member; lateral-torsional buckling of each piece with its own section.",
+    )
+    taperRatioMax: Positive = Field(
+        description="γ = (d1 - d0) / d0 of the taper at most this (larger: flagged)."
+    )
+    taperRatioPerSlenderness: Positive = Field(
+        description="γ also at most this × L / d0 (L the tapered length, d0 the smaller depth)."
+    )
+    clauses: dict[str, str] = Field(
+        default_factory=dict,
+        description="References of the rows: ``method``, ``limits``.",
+    )
+
+
 class SteelTable(TableModel):
     phi: SteelPhi
     slenderness: SteelSlenderness
@@ -4862,6 +4900,9 @@ class SteelTable(TableModel):
     #: B31: None in a pack without the data: torsion, built-up, bar and tension field checks
     #: are not made (the member reports them as not covered by the pack).
     members: SteelMembers | None = None
+    #: Tapered and haunched members; None: they are checked piece by piece with the prismatic
+    #: effective lengths (flagged).
+    tapered: SteelTapered | None = None
 
 
 class StrutAndTie(_Group):
@@ -7497,6 +7538,14 @@ class TimberBolts(_Group):
     bearing: list[TimberBoltBearing] = Field(min_length=1)
     diameterFactor: dict[str, Positive] = Field(description="Bolt diameter [mm] -> df.")
     spacing: TimberBoltSpacing
+    steelSideParallel: Positive | None = Field(
+        default=None,
+        description="Steel side plates: the permissible load along the grain × this; none: "
+        "steel side plates not covered.",
+    )
+    steelSidePerpendicular: Positive | None = Field(
+        default=None, description="Steel side plates: the load across the grain × this."
+    )
 
 
 class TimberConnectors(_Group):
@@ -7685,6 +7734,46 @@ class TimberDowels(_Group):
     spacingFull: Positive = Field(description="Spacing in a row for CΔ = 1, in diameters.")
     spacingMin: Positive = Field(description="Least spacing in a row, in diameters.")
     wetService: Positive = Field(description="CM of the lateral values in wet service.")
+    steelShare: Positive | None = Field(
+        default=None,
+        description="Steel side plates: Fe = this × Fu of the steel; none: not covered.",
+    )
+    groupGammaSteel: Positive | None = Field(
+        default=None,
+        description="Steel side plates: load/slip modulus γ = this × D^1.5 (lb/in, in.).",
+    )
+    screwFyb: list[tuple[Positive, Positive]] | None = Field(
+        default=None,
+        description="Wood screws: [[root diameter up to (mm), Fyb], ...]; none: screws not "
+        "covered.",
+    )
+    screwRootShare: Share | None = Field(
+        default=None, description="Wood screws: root diameter = this × D when not given."
+    )
+    screwMinPenetration: Positive | None = Field(
+        default=None, description="Wood screws: least penetration p, in diameters D."
+    )
+
+
+class TimberScrews(_Group):
+    """Wood screws and steel side plates under the permissible stress method: the yield limit
+    equations of dowel-type fasteners (``dowels``), the timber's specific gravity from its
+    density, and the screws' spacing in diameters."""
+
+    dowels: TimberDowels
+    units: str = Field(description="Unit of the dowels' stresses, e.g. psi.")
+    toMPa: Positive = Field(description="× this gives MPa.")
+    specificGravityPerDensity: Positive = Field(
+        description="G = this × the species' density [kg/m³]."
+    )
+    groupDensity: dict[str, Positive] = Field(
+        description="Density [kg/m³] by strength group, for a member without a species."
+    )
+    endTension: Positive = Field(description="End distance, member in tension, × D.")
+    endCompression: Positive = Field(description="End distance, member in compression, × D.")
+    spacing: Positive = Field(description="Spacing along the grain × D.")
+    edge: Positive = Field(description="Edge distance × D.")
+    rows: Positive = Field(description="Between rows across the grain × D.")
 
 
 class TimberReference(_Group):
@@ -7755,6 +7844,7 @@ class TimberTable(TableModel):
     nails: TimberNails
     bolts: TimberBolts
     connectors: TimberConnectors
+    screws: TimberScrews | None = None
     clauses: dict[str, str] = Field(default_factory=dict)
     # Alpha 9 C3b: the design method (``referenceDesign``: reference values and adjustment
     # factors, saengine.design.timber.reference) and its data. Alpha 9 C6: ``partialFactors``
@@ -10858,6 +10948,7 @@ class CompositeTable(TableModel):
     #: Alpha 9 C6: partial factors, connectors by PRd, Ecm, the least degree of connection,
     #: columns by χ (None: φ and the nominal strengths).
     partialFactors: CompositePartialFactors | None = None
+    compositeFire: CompositeFireRules | None = None
 
 
 # ─────────────────────── slab, wall, stair and composite methods (B33) ───────────────────────
@@ -12469,7 +12560,11 @@ from saengine.codes.stability_tables import (  # L4, L6: GMNIA and cables, CBFEM
     ConnectionFeTable,
     NonlinearStabilityTable,
 )
-from saengine.codes.steel_remainder_tables import ColdFormedTable, SteelFireTable  # C12
+from saengine.codes.steel_remainder_tables import (
+    ColdFormedTable,
+    CompositeFireRules,
+    SteelFireTable,
+)  # C12
 
 for _model in (  # alpha 9 C6: the groups above are defined after the tables that hold them
     StabilityNotional,

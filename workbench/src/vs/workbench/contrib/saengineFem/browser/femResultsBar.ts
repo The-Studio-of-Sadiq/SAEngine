@@ -39,7 +39,7 @@ import { FemSsiPanel } from './femSsi.js';
 import { describeJointsSummary, describeJointVerdict, detailingSection, FemDetailingItem, generalChecks, IFemDetailingModel, IFemJoint, jointAtNode, jointColouring, jointHeading, jointItems, jointNodeUtilisation, jointOk, jointsOf, jointsOfMember } from './femSeismicDetailing.js';
 import { describeSteelSummary, memberConnectionChecks, steelSection } from './femSteelDesign.js';
 import { connectionFeItems, FEM_CONNECTION_FE_COMMAND, hasFeCheck, IFemConnectionFe } from './femConnectionFe.js';
-import { appendPlannedChips, FemPlanned, STEEL_COMPOSITE_PLANNED, STEEL_CONNECTIONS_PLANNED, STEEL_SHEDS_PLANNED } from './femPlannedFeatures.js';
+import { appendPlannedChips, FemPlanned } from './femPlannedFeatures.js';
 import { timberSection } from './femTimberDesign.js';
 import { checkItems, describeStaircaseVerdict, describeWallsSummary, formatPierForce, IFemPierDiagram, isStaircase, isWall, ownChecks, pierDiagram, staircasesOf, staircaseSection, wallSection } from './femWallsStairs.js';
 import { activeDisplayUnits, convertText, formatQuantity } from '../../../services/saengineProject/common/displayUnits.js';
@@ -1878,7 +1878,6 @@ export class FemResultsBar extends Disposable {
 			const steelMembers = describeSteelSummary(report);
 			if (steelMembers) {
 				appendPropertyRow(container, localize('femResults.designSteel', "Steel members"), steelMembers);
-				this.appendPlanned(container, [...STEEL_CONNECTIONS_PLANNED, ...STEEL_SHEDS_PLANNED, ...STEEL_COMPOSITE_PLANNED]);
 			}
 			this.renderStairs(container, report);
 			this.renderDiaphragms(container, report);
@@ -1957,12 +1956,8 @@ export class FemResultsBar extends Disposable {
 		const steel = steelSection(element);
 		this.renderDetailing(container, steel);
 		this.renderConnectionFe(container, element);
-		// A timber member's section, stresses and end joint, then the joints still planned (screws).
-		const timber = timberSection(element);
-		this.renderDetailing(container, timber);
-		if (timber.length) {
-			this.appendPlanned(container, [FemPlanned.timberConnections]);
-		}
+		// A timber member's section, stresses and end joint.
+		this.renderDetailing(container, timberSection(element));
 		this.renderDetailing(container, detailingSection(report, element, this.model));
 		if (isWall(element)) {
 			const diagram = pierDiagram(element, selection.id);

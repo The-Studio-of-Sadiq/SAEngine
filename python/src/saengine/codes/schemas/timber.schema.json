@@ -274,6 +274,34 @@
         },
         "spacing": {
           "$ref": "#/$defs/TimberBoltSpacing"
+        },
+        "steelSideParallel": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Steel side plates: the permissible load along the grain × this; none: steel side plates not covered.",
+          "title": "Steelsideparallel"
+        },
+        "steelSidePerpendicular": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Steel side plates: the load across the grain × this.",
+          "title": "Steelsideperpendicular"
         }
       },
       "required": [
@@ -725,6 +753,91 @@
           "exclusiveMinimum": 0,
           "title": "Wetservice",
           "type": "number"
+        },
+        "steelShare": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Steel side plates: Fe = this × Fu of the steel; none: not covered.",
+          "title": "Steelshare"
+        },
+        "groupGammaSteel": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Steel side plates: load/slip modulus γ = this × D^1.5 (lb/in, in.).",
+          "title": "Groupgammasteel"
+        },
+        "screwFyb": {
+          "anyOf": [
+            {
+              "items": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "exclusiveMinimum": 0,
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Wood screws: [[root diameter up to (mm), Fyb], ...]; none: screws not covered.",
+          "title": "Screwfyb"
+        },
+        "screwRootShare": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Wood screws: root diameter = this × D when not given.",
+          "title": "Screwrootshare"
+        },
+        "screwMinPenetration": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Wood screws: least penetration p, in diameters D.",
+          "title": "Screwminpenetration"
         }
       },
       "required": [
@@ -1926,6 +2039,85 @@
       "title": "TimberReferenceValues",
       "type": "object"
     },
+    "TimberScrews": {
+      "additionalProperties": false,
+      "description": "Wood screws and steel side plates under the permissible stress method: the yield limit\nequations of dowel-type fasteners (``dowels``), the timber's specific gravity from its\ndensity, and the screws' spacing in diameters.",
+      "properties": {
+        "dowels": {
+          "$ref": "#/$defs/TimberDowels"
+        },
+        "units": {
+          "description": "Unit of the dowels' stresses, e.g. psi.",
+          "title": "Units",
+          "type": "string"
+        },
+        "toMPa": {
+          "description": "× this gives MPa.",
+          "exclusiveMinimum": 0,
+          "title": "Tompa",
+          "type": "number"
+        },
+        "specificGravityPerDensity": {
+          "description": "G = this × the species' density [kg/m³].",
+          "exclusiveMinimum": 0,
+          "title": "Specificgravityperdensity",
+          "type": "number"
+        },
+        "groupDensity": {
+          "additionalProperties": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "description": "Density [kg/m³] by strength group, for a member without a species.",
+          "title": "Groupdensity",
+          "type": "object"
+        },
+        "endTension": {
+          "description": "End distance, member in tension, × D.",
+          "exclusiveMinimum": 0,
+          "title": "Endtension",
+          "type": "number"
+        },
+        "endCompression": {
+          "description": "End distance, member in compression, × D.",
+          "exclusiveMinimum": 0,
+          "title": "Endcompression",
+          "type": "number"
+        },
+        "spacing": {
+          "description": "Spacing along the grain × D.",
+          "exclusiveMinimum": 0,
+          "title": "Spacing",
+          "type": "number"
+        },
+        "edge": {
+          "description": "Edge distance × D.",
+          "exclusiveMinimum": 0,
+          "title": "Edge",
+          "type": "number"
+        },
+        "rows": {
+          "description": "Between rows across the grain × D.",
+          "exclusiveMinimum": 0,
+          "title": "Rows",
+          "type": "number"
+        }
+      },
+      "required": [
+        "dowels",
+        "units",
+        "toMPa",
+        "specificGravityPerDensity",
+        "groupDensity",
+        "endTension",
+        "endCompression",
+        "spacing",
+        "edge",
+        "rows"
+      ],
+      "title": "TimberScrews",
+      "type": "object"
+    },
     "TimberSizeClasses": {
       "additionalProperties": false,
       "description": "How a sawn section's size class is found [mm]: thickness up to ``dimensionMax`` is\ndimension lumber; thicker, beams and stringers when the depth exceeds the thickness by more\nthan ``beamsExcess``, else posts and timbers.",
@@ -2613,6 +2805,17 @@
     },
     "connectors": {
       "$ref": "#/$defs/TimberConnectors"
+    },
+    "screws": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TimberScrews"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "method": {
       "default": "permissibleStress",

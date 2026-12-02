@@ -46,7 +46,9 @@
     "hssMomentPlastificationRect": 1.0,
     "hssMomentSidewall": 1.0,
     "hssMomentUneven": 0.95,
-    "hssMomentDistortion": 1.0
+    "hssMomentDistortion": 1.0,
+    "basePlateBending": 0.9,
+    "endPlateYielding": 0.9
   },
   "slenderness": {
     "compression": 150.0,
@@ -55,13 +57,38 @@
   "netAreaMax": 0.85,
   "connections": {
     "boltGrades": {
-      "A307": {"Fnt": 310, "Fnv": 165},
-      "A325N": {"Fnt": 620, "Fnv": 330, "pretension": "A325"},
-      "A325X": {"Fnt": 620, "Fnv": 414, "pretension": "A325"},
-      "A490N": {"Fnt": 780, "Fnv": 414, "pretension": "A490"},
-      "A490X": {"Fnt": 780, "Fnv": 520, "pretension": "A490"},
-      "threadedN": {"FntOfFu": 0.75, "FnvOfFu": 0.4},
-      "threadedX": {"FntOfFu": 0.75, "FnvOfFu": 0.5}
+      "A307": {
+        "Fnt": 310,
+        "Fnv": 165
+      },
+      "A325N": {
+        "Fnt": 620,
+        "Fnv": 330,
+        "pretension": "A325"
+      },
+      "A325X": {
+        "Fnt": 620,
+        "Fnv": 414,
+        "pretension": "A325"
+      },
+      "A490N": {
+        "Fnt": 780,
+        "Fnv": 414,
+        "pretension": "A490"
+      },
+      "A490X": {
+        "Fnt": 780,
+        "Fnv": 520,
+        "pretension": "A490"
+      },
+      "threadedN": {
+        "FntOfFu": 0.75,
+        "FnvOfFu": 0.4
+      },
+      "threadedX": {
+        "FntOfFu": 0.75,
+        "FnvOfFu": 0.5
+      }
     },
     "boltAliases": {
       "4.6": "A307",
@@ -73,21 +100,68 @@
       "10.9X": "A490X"
     },
     "pretension": {
-      "A325": {"16": 91, "20": 142, "22": 176, "24": 205, "27": 267, "30": 326, "36": 475},
-      "A490": {"16": 114, "20": 179, "22": 221, "24": 257, "27": 334, "30": 408, "36": 595}
+      "A325": {
+        "16": 91,
+        "20": 142,
+        "22": 176,
+        "24": 205,
+        "27": 267,
+        "30": 326,
+        "36": 475
+      },
+      "A490": {
+        "16": 114,
+        "20": 179,
+        "22": 221,
+        "24": 257,
+        "27": 334,
+        "30": 408,
+        "36": 595
+      }
     },
     "slip": {
       "phiServiceability": 1.0,
       "phiStrength": 0.85,
-      "mu": {"A": 0.35, "B": 0.5},
+      "mu": {
+        "A": 0.35,
+        "B": 0.5
+      },
       "Du": 1.13,
-      "hsc": {"standard": 1.0, "oversized": 0.85, "shortSlot": 0.85, "longSlot": 0.7}
+      "hsc": {
+        "standard": 1.0,
+        "oversized": 0.85,
+        "shortSlot": 0.85,
+        "longSlot": 0.7
+      }
     },
-    "holes": {"16": 18, "20": 22, "22": 24, "24": 27, "27": 30, "30": 33},
+    "holes": {
+      "16": 18,
+      "20": 22,
+      "22": 24,
+      "24": 27,
+      "27": 30,
+      "30": 33
+    },
     "holeOver": 3.0,
     "netHoleAllowance": 2.0,
-    "edgeRolled": {"16": 22, "20": 26, "22": 28, "24": 30, "27": 34, "30": 38, "36": 46},
-    "edgeSheared": {"16": 28, "20": 34, "22": 38, "24": 42, "27": 48, "30": 52, "36": 64},
+    "edgeRolled": {
+      "16": 22,
+      "20": 26,
+      "22": 28,
+      "24": 30,
+      "27": 34,
+      "30": 38,
+      "36": 46
+    },
+    "edgeSheared": {
+      "16": 28,
+      "20": 34,
+      "22": 38,
+      "24": 42,
+      "27": 48,
+      "30": 52,
+      "36": 64
+    },
     "edgeOverRolled": 1.25,
     "edgeOverSheared": 1.75,
     "minSpacing": 2.6667,
@@ -95,27 +169,62 @@
     "maxEdge": 150.0,
     "longJointLength": 1270.0,
     "longJointFactor": 0.8,
-    "filletMin": [[6, 3], [13, 5], [19, 6], [null, 8]],
+    "filletMin": [
+      [
+        6,
+        3
+      ],
+      [
+        13,
+        5
+      ],
+      [
+        19,
+        6
+      ],
+      [
+        null,
+        8
+      ]
+    ],
     "filletMaxThin": 6.0,
     "filletMaxReduce": 2.0,
     "concreteBearingFull": 0.8,
     "concreteBearingPartial": 0.8,
     "concreteBearingMax": 1.7,
+    "basePlateDepthFactor": 0.95,
+    "basePlateFlangeFactor": 0.8,
+    "basePlateHssFactor": 0.95,
+    "basePlateRoundFactor": 0.8,
     "methods": {
       "prying": "tStub",
       "boltGroup": "elastic",
       "weldGroup": "elasticLine",
       "gussetSpread": "whitmore30",
       "plateFlexure": "plastic",
-      "momentBase": "bearingBlock"
+      "momentBase": "bearingBlock",
+      "basePlateThickness": "cantilever",
+      "momentEndPlate": "yieldLine"
     }
   },
   "bracing": {
     "phi": 0.75,
-    "columnRelative": {"strength": 0.004, "stiffness": 2.0},
-    "columnNodal": {"strength": 0.01, "stiffness": 8.0},
-    "beamRelative": {"strength": 0.008, "stiffness": 4.0},
-    "beamNodal": {"strength": 0.02, "stiffness": 10.0},
+    "columnRelative": {
+      "strength": 0.004,
+      "stiffness": 2.0
+    },
+    "columnNodal": {
+      "strength": 0.01,
+      "stiffness": 8.0
+    },
+    "beamRelative": {
+      "strength": 0.008,
+      "stiffness": 4.0
+    },
+    "beamNodal": {
+      "strength": 0.02,
+      "stiffness": 10.0
+    },
     "torsionalMoment": 0.024,
     "torsionalStiffness": 2.4,
     "distortional": 3.3,
@@ -129,22 +238,842 @@
     "trussFactor": 0.85,
     "stressLimit": 0.8,
     "primary": [
-      {"param": 0.0, "points": [[0.0, 0.0], [0.05, 0.062], [0.25, 0.201], [0.45, 0.305], [0.65, 0.394], [0.85, 0.464], [1.05, 0.517], [1.25, 0.559], [1.45, 0.592], [1.65, 0.621], [1.85, 0.646], [2.05, 0.67], [2.25, 0.693]]},
-      {"param": 0.1, "points": [[0.07, 0.0], [0.25, 0.133], [0.45, 0.223], [0.65, 0.308], [0.85, 0.373], [1.05, 0.426], [1.25, 0.472], [1.45, 0.512], [1.65, 0.544], [1.85, 0.572], [2.05, 0.598], [2.25, 0.615], [2.55, 0.639], [2.75, 0.653], [2.95, 0.662], [3.15, 0.671], [3.35, 0.68]]},
-      {"param": 0.2, "points": [[0.16, 0.0], [0.25, 0.05], [0.45, 0.146], [0.65, 0.229], [0.85, 0.299], [1.05, 0.351], [1.25, 0.395], [1.45, 0.43], [1.65, 0.46], [1.85, 0.487], [2.05, 0.51], [2.25, 0.531], [2.55, 0.56], [2.75, 0.574], [2.95, 0.589], [3.15, 0.602], [3.35, 0.611]]},
-      {"param": 0.3, "points": [[0.33, 0.0], [0.45, 0.055], [0.65, 0.138], [0.85, 0.205], [1.05, 0.26], [1.25, 0.306], [1.45, 0.341], [1.65, 0.372], [1.85, 0.398], [2.05, 0.421], [2.25, 0.442], [2.55, 0.47], [2.75, 0.486], [2.95, 0.5], [3.15, 0.51], [3.35, 0.517]]},
-      {"param": 0.4, "points": [[0.53, 0.0], [0.65, 0.05], [0.85, 0.114], [1.05, 0.168], [1.25, 0.213], [1.45, 0.246], [1.65, 0.279], [1.85, 0.306], [2.05, 0.332], [2.25, 0.353], [2.55, 0.382], [2.75, 0.396], [2.95, 0.408], [3.15, 0.415], [3.35, 0.423]]},
-      {"param": 0.5, "points": [[0.77, 0.0], [0.85, 0.019], [1.05, 0.07], [1.25, 0.116], [1.45, 0.15], [1.65, 0.183], [1.85, 0.211], [2.05, 0.235], [2.25, 0.255], [2.55, 0.282], [2.75, 0.298], [2.95, 0.308], [3.15, 0.316], [3.35, 0.322]]}
+      {
+        "param": 0.0,
+        "points": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.05,
+            0.062
+          ],
+          [
+            0.25,
+            0.201
+          ],
+          [
+            0.45,
+            0.305
+          ],
+          [
+            0.65,
+            0.394
+          ],
+          [
+            0.85,
+            0.464
+          ],
+          [
+            1.05,
+            0.517
+          ],
+          [
+            1.25,
+            0.559
+          ],
+          [
+            1.45,
+            0.592
+          ],
+          [
+            1.65,
+            0.621
+          ],
+          [
+            1.85,
+            0.646
+          ],
+          [
+            2.05,
+            0.67
+          ],
+          [
+            2.25,
+            0.693
+          ]
+        ]
+      },
+      {
+        "param": 0.1,
+        "points": [
+          [
+            0.07,
+            0.0
+          ],
+          [
+            0.25,
+            0.133
+          ],
+          [
+            0.45,
+            0.223
+          ],
+          [
+            0.65,
+            0.308
+          ],
+          [
+            0.85,
+            0.373
+          ],
+          [
+            1.05,
+            0.426
+          ],
+          [
+            1.25,
+            0.472
+          ],
+          [
+            1.45,
+            0.512
+          ],
+          [
+            1.65,
+            0.544
+          ],
+          [
+            1.85,
+            0.572
+          ],
+          [
+            2.05,
+            0.598
+          ],
+          [
+            2.25,
+            0.615
+          ],
+          [
+            2.55,
+            0.639
+          ],
+          [
+            2.75,
+            0.653
+          ],
+          [
+            2.95,
+            0.662
+          ],
+          [
+            3.15,
+            0.671
+          ],
+          [
+            3.35,
+            0.68
+          ]
+        ]
+      },
+      {
+        "param": 0.2,
+        "points": [
+          [
+            0.16,
+            0.0
+          ],
+          [
+            0.25,
+            0.05
+          ],
+          [
+            0.45,
+            0.146
+          ],
+          [
+            0.65,
+            0.229
+          ],
+          [
+            0.85,
+            0.299
+          ],
+          [
+            1.05,
+            0.351
+          ],
+          [
+            1.25,
+            0.395
+          ],
+          [
+            1.45,
+            0.43
+          ],
+          [
+            1.65,
+            0.46
+          ],
+          [
+            1.85,
+            0.487
+          ],
+          [
+            2.05,
+            0.51
+          ],
+          [
+            2.25,
+            0.531
+          ],
+          [
+            2.55,
+            0.56
+          ],
+          [
+            2.75,
+            0.574
+          ],
+          [
+            2.95,
+            0.589
+          ],
+          [
+            3.15,
+            0.602
+          ],
+          [
+            3.35,
+            0.611
+          ]
+        ]
+      },
+      {
+        "param": 0.3,
+        "points": [
+          [
+            0.33,
+            0.0
+          ],
+          [
+            0.45,
+            0.055
+          ],
+          [
+            0.65,
+            0.138
+          ],
+          [
+            0.85,
+            0.205
+          ],
+          [
+            1.05,
+            0.26
+          ],
+          [
+            1.25,
+            0.306
+          ],
+          [
+            1.45,
+            0.341
+          ],
+          [
+            1.65,
+            0.372
+          ],
+          [
+            1.85,
+            0.398
+          ],
+          [
+            2.05,
+            0.421
+          ],
+          [
+            2.25,
+            0.442
+          ],
+          [
+            2.55,
+            0.47
+          ],
+          [
+            2.75,
+            0.486
+          ],
+          [
+            2.95,
+            0.5
+          ],
+          [
+            3.15,
+            0.51
+          ],
+          [
+            3.35,
+            0.517
+          ]
+        ]
+      },
+      {
+        "param": 0.4,
+        "points": [
+          [
+            0.53,
+            0.0
+          ],
+          [
+            0.65,
+            0.05
+          ],
+          [
+            0.85,
+            0.114
+          ],
+          [
+            1.05,
+            0.168
+          ],
+          [
+            1.25,
+            0.213
+          ],
+          [
+            1.45,
+            0.246
+          ],
+          [
+            1.65,
+            0.279
+          ],
+          [
+            1.85,
+            0.306
+          ],
+          [
+            2.05,
+            0.332
+          ],
+          [
+            2.25,
+            0.353
+          ],
+          [
+            2.55,
+            0.382
+          ],
+          [
+            2.75,
+            0.396
+          ],
+          [
+            2.95,
+            0.408
+          ],
+          [
+            3.15,
+            0.415
+          ],
+          [
+            3.35,
+            0.423
+          ]
+        ]
+      },
+      {
+        "param": 0.5,
+        "points": [
+          [
+            0.77,
+            0.0
+          ],
+          [
+            0.85,
+            0.019
+          ],
+          [
+            1.05,
+            0.07
+          ],
+          [
+            1.25,
+            0.116
+          ],
+          [
+            1.45,
+            0.15
+          ],
+          [
+            1.65,
+            0.183
+          ],
+          [
+            1.85,
+            0.211
+          ],
+          [
+            2.05,
+            0.235
+          ],
+          [
+            2.25,
+            0.255
+          ],
+          [
+            2.55,
+            0.282
+          ],
+          [
+            2.75,
+            0.298
+          ],
+          [
+            2.95,
+            0.308
+          ],
+          [
+            3.15,
+            0.316
+          ],
+          [
+            3.35,
+            0.322
+          ]
+        ]
+      }
     ],
     "secondaryCurves": [
-      {"param": 0.0, "points": [[0.0, 0.0], [0.05, 0.067], [0.25, 0.211], [0.45, 0.315], [0.65, 0.392], [0.85, 0.459], [1.05, 0.513], [1.25, 0.553], [1.45, 0.591], [1.65, 0.618], [1.75, 0.631], [2.05, 0.667], [2.25, 0.691]]},
-      {"param": 0.1, "points": [[0.12, 0.0], [0.25, 0.087], [0.45, 0.201], [0.65, 0.284], [0.85, 0.356], [1.05, 0.411], [1.25, 0.454], [1.45, 0.49], [1.65, 0.519], [1.75, 0.534], [2.05, 0.569], [2.25, 0.59], [2.55, 0.615], [2.75, 0.631], [2.95, 0.646], [3.15, 0.66], [3.35, 0.671]]},
-      {"param": 0.2, "points": [[0.31, 0.0], [0.45, 0.088], [0.65, 0.172], [0.85, 0.239], [1.05, 0.296], [1.25, 0.343], [1.45, 0.386], [1.65, 0.418], [1.75, 0.432], [2.05, 0.466], [2.25, 0.486], [2.55, 0.513], [2.75, 0.531], [2.95, 0.547], [3.15, 0.562], [3.35, 0.572]]},
-      {"param": 0.3, "points": [[0.5, 0.0], [0.65, 0.058], [0.85, 0.128], [1.05, 0.185], [1.25, 0.233], [1.45, 0.275], [1.65, 0.308], [1.75, 0.323], [2.05, 0.361], [2.25, 0.384], [2.55, 0.412], [2.75, 0.43], [2.95, 0.447], [3.15, 0.46], [3.35, 0.473]]},
-      {"param": 0.4, "points": [[0.81, 0.0], [0.85, 0.012], [1.05, 0.072], [1.25, 0.123], [1.45, 0.168], [1.65, 0.203], [1.75, 0.22], [2.05, 0.261], [2.25, 0.286], [2.55, 0.315], [2.75, 0.332], [2.95, 0.347], [3.15, 0.359], [3.35, 0.368]]},
-      {"param": 0.5, "points": [[1.19, 0.0], [1.25, 0.012], [1.45, 0.055], [1.65, 0.087], [1.75, 0.104], [2.05, 0.151], [2.25, 0.175], [2.55, 0.205], [2.75, 0.225], [2.95, 0.244], [3.15, 0.26], [3.35, 0.272]]},
-      {"param": 0.6, "points": [[1.84, 0.0], [1.95, 0.017], [2.05, 0.032], [2.25, 0.057], [2.55, 0.086], [2.75, 0.105], [2.95, 0.121], [3.15, 0.137], [3.35, 0.151]]},
-      {"param": 0.7, "points": [[2.94, 0.0], [3.15, 0.021], [3.35, 0.035]]}
+      {
+        "param": 0.0,
+        "points": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.05,
+            0.067
+          ],
+          [
+            0.25,
+            0.211
+          ],
+          [
+            0.45,
+            0.315
+          ],
+          [
+            0.65,
+            0.392
+          ],
+          [
+            0.85,
+            0.459
+          ],
+          [
+            1.05,
+            0.513
+          ],
+          [
+            1.25,
+            0.553
+          ],
+          [
+            1.45,
+            0.591
+          ],
+          [
+            1.65,
+            0.618
+          ],
+          [
+            1.75,
+            0.631
+          ],
+          [
+            2.05,
+            0.667
+          ],
+          [
+            2.25,
+            0.691
+          ]
+        ]
+      },
+      {
+        "param": 0.1,
+        "points": [
+          [
+            0.12,
+            0.0
+          ],
+          [
+            0.25,
+            0.087
+          ],
+          [
+            0.45,
+            0.201
+          ],
+          [
+            0.65,
+            0.284
+          ],
+          [
+            0.85,
+            0.356
+          ],
+          [
+            1.05,
+            0.411
+          ],
+          [
+            1.25,
+            0.454
+          ],
+          [
+            1.45,
+            0.49
+          ],
+          [
+            1.65,
+            0.519
+          ],
+          [
+            1.75,
+            0.534
+          ],
+          [
+            2.05,
+            0.569
+          ],
+          [
+            2.25,
+            0.59
+          ],
+          [
+            2.55,
+            0.615
+          ],
+          [
+            2.75,
+            0.631
+          ],
+          [
+            2.95,
+            0.646
+          ],
+          [
+            3.15,
+            0.66
+          ],
+          [
+            3.35,
+            0.671
+          ]
+        ]
+      },
+      {
+        "param": 0.2,
+        "points": [
+          [
+            0.31,
+            0.0
+          ],
+          [
+            0.45,
+            0.088
+          ],
+          [
+            0.65,
+            0.172
+          ],
+          [
+            0.85,
+            0.239
+          ],
+          [
+            1.05,
+            0.296
+          ],
+          [
+            1.25,
+            0.343
+          ],
+          [
+            1.45,
+            0.386
+          ],
+          [
+            1.65,
+            0.418
+          ],
+          [
+            1.75,
+            0.432
+          ],
+          [
+            2.05,
+            0.466
+          ],
+          [
+            2.25,
+            0.486
+          ],
+          [
+            2.55,
+            0.513
+          ],
+          [
+            2.75,
+            0.531
+          ],
+          [
+            2.95,
+            0.547
+          ],
+          [
+            3.15,
+            0.562
+          ],
+          [
+            3.35,
+            0.572
+          ]
+        ]
+      },
+      {
+        "param": 0.3,
+        "points": [
+          [
+            0.5,
+            0.0
+          ],
+          [
+            0.65,
+            0.058
+          ],
+          [
+            0.85,
+            0.128
+          ],
+          [
+            1.05,
+            0.185
+          ],
+          [
+            1.25,
+            0.233
+          ],
+          [
+            1.45,
+            0.275
+          ],
+          [
+            1.65,
+            0.308
+          ],
+          [
+            1.75,
+            0.323
+          ],
+          [
+            2.05,
+            0.361
+          ],
+          [
+            2.25,
+            0.384
+          ],
+          [
+            2.55,
+            0.412
+          ],
+          [
+            2.75,
+            0.43
+          ],
+          [
+            2.95,
+            0.447
+          ],
+          [
+            3.15,
+            0.46
+          ],
+          [
+            3.35,
+            0.473
+          ]
+        ]
+      },
+      {
+        "param": 0.4,
+        "points": [
+          [
+            0.81,
+            0.0
+          ],
+          [
+            0.85,
+            0.012
+          ],
+          [
+            1.05,
+            0.072
+          ],
+          [
+            1.25,
+            0.123
+          ],
+          [
+            1.45,
+            0.168
+          ],
+          [
+            1.65,
+            0.203
+          ],
+          [
+            1.75,
+            0.22
+          ],
+          [
+            2.05,
+            0.261
+          ],
+          [
+            2.25,
+            0.286
+          ],
+          [
+            2.55,
+            0.315
+          ],
+          [
+            2.75,
+            0.332
+          ],
+          [
+            2.95,
+            0.347
+          ],
+          [
+            3.15,
+            0.359
+          ],
+          [
+            3.35,
+            0.368
+          ]
+        ]
+      },
+      {
+        "param": 0.5,
+        "points": [
+          [
+            1.19,
+            0.0
+          ],
+          [
+            1.25,
+            0.012
+          ],
+          [
+            1.45,
+            0.055
+          ],
+          [
+            1.65,
+            0.087
+          ],
+          [
+            1.75,
+            0.104
+          ],
+          [
+            2.05,
+            0.151
+          ],
+          [
+            2.25,
+            0.175
+          ],
+          [
+            2.55,
+            0.205
+          ],
+          [
+            2.75,
+            0.225
+          ],
+          [
+            2.95,
+            0.244
+          ],
+          [
+            3.15,
+            0.26
+          ],
+          [
+            3.35,
+            0.272
+          ]
+        ]
+      },
+      {
+        "param": 0.6,
+        "points": [
+          [
+            1.84,
+            0.0
+          ],
+          [
+            1.95,
+            0.017
+          ],
+          [
+            2.05,
+            0.032
+          ],
+          [
+            2.25,
+            0.057
+          ],
+          [
+            2.55,
+            0.086
+          ],
+          [
+            2.75,
+            0.105
+          ],
+          [
+            2.95,
+            0.121
+          ],
+          [
+            3.15,
+            0.137
+          ],
+          [
+            3.35,
+            0.151
+          ]
+        ]
+      },
+      {
+        "param": 0.7,
+        "points": [
+          [
+            2.94,
+            0.0
+          ],
+          [
+            3.15,
+            0.021
+          ],
+          [
+            3.35,
+            0.035
+          ]
+        ]
+      }
     ]
   },
   "members": {
@@ -250,7 +1179,9 @@
     "filletMax": "BNBC 2020 Part 6 Sec 10.10.2.2.2 (part2 p. 116): along edges under 6 mm the thickness, else the thickness - 2 mm",
     "concreteBearing": "BNBC 2020 Part 6 Sec 10.10.8 Eqs 6.10.183-184 (part2 p. 138): Pp = 0.8 f'c A1 (full area), 0.8 f'c A1 √(A2/A1) <= 1.7 f'c A1. 0.8 is printed (AISC 360-05 J8 has 0.85); the printed, lower value is used (owner decision)",
     "anchorRods": "BNBC 2020 Part 6 Sec 10.10.9 (part2 p. 138): anchor rods for the net tension of the base moments, as threaded parts of Table 6.10.10; their concrete anchorage by the anchors table (Appendix K)",
-    "methods": "SAEngine practice, not BNBC (BNBC requires the effect but gives no method): prying by the T-stub method of the steel design manuals (Sec 10.10.3.6 requires prying in the bolt tension); the elastic method for eccentric bolt groups and weld lines; the Whitmore section (30° spread) and gusset buckling K for gussets; plate flexure φ 0.90 Fy Z; the anchor rod tension of moment bases (Sec 10.10.9 requires it) from a rigid plate on a rectangular bearing block at φc Pp / A1 (method bearingBlock)",
+    "methods": "SAEngine practice, not BNBC (BNBC requires the effect but gives no method): prying by the T-stub method of the steel design manuals (Sec 10.10.3.6 requires prying in the bolt tension); the elastic method for eccentric bolt groups and weld lines; the Whitmore section (30° spread) and gusset buckling K for gussets; plate flexure φ 0.90 Fy Z; the anchor rod tension of moment bases (Sec 10.10.9 requires it) from a rigid plate on a rectangular bearing block at φc Pp / A1 (method bearingBlock); base plate thickness by the cantilever method (basePlateThickness: cantilever); end-plate moment connections by yield lines (momentEndPlate: yieldLine)",
+    "basePlateThickness": "SAEngine practice, not BNBC (the code gives concrete bearing and anchor rods but no plate thickness method): cantilever method after AISC Design Guide 1 (φb 0.90; 0.95 d / 0.80 bf for I, 0.95 d / 0.95 b for rectangular HSS, 0.80 D for round HSS)",
+    "momentEndPlate": "SAEngine practice, not BNBC (the code gives bolts and welds but no yield-line method): yield-line method for flush 2-bolt and extended 4-bolt unstiffened end plates and column flanges after AISC Design Guides 4 and 16 and AISC 358 (φb 0.90)",
     "bracing": "BNBC 2020 Part 6 Sec 10.19 (part2 pp. 222-227): columns relative Eqs 6.10.285-286, nodal Eqs 6.10.287-288; beams lateral relative Eqs 6.10.289-290, nodal Eqs 6.10.291-292, torsional Eqs 6.10.293-297; φ 0.75; Sec 10.19.4 L/r <= 180",
     "ponding": "BNBC 2020 Part 6 Sec 10.16 (part2 pp. 194-195): simplified Eqs 6.10.272-273 (Cp = 504 Ls Lp⁴ / Ip, Cs = 504 S Ls⁴ / Is, trusses and joists Is - 15 %), improved Eqs 6.10.274-275 with Figures 6.10.1 and 6.10.2 (part2 p. 197) digitised at about ±0.01 from the printed curves. The printed figures label their lowest curve 'Cp = 0' (Figure 6.10.1) and 'Cs = 0' (Figure 6.10.2): read here, as the text says, as Cs (Figure 6.10.1) and Cp (Figure 6.10.2)",
     "members": "BNBC 2020 Part 6 (part2 pp. 64-66, 86-89, 93-96, 101-106; gazette pp. 3845-3847, 3867-3870, 3874-3877, 3882-3887)",
@@ -260,6 +1191,16 @@
     "builtUp": "BNBC 2020 Part 6 Sec 10.5.6 (part2 pp. 64-66): (KL/r)m Eqs 6.10.34-35 (0.82); K a / ri <= 3/4 of the governing KL/r; outside plates 0.75 √(E/Fy) t <= 305 mm, staggered 1.12 √(E/Fy) t <= 460 mm; lacing L/r <= 140 single / 200 double, shear 2 % of the available compressive strength, double lacing L 70 %; tie plates: end length >= the line distance, intermediate >= half, t >= 1/50 of it",
     "componentK": "SAEngine practice, not BNBC: K = 1.0 for a component between connectors in K a / ri (Sec 10.5.6.2 does not give K)",
     "bars": "BNBC 2020 Part 6 Sec 10.6.11 (part2 p. 88): Mp = Fy Z <= 1.6 My; Lb d / t² <= 0.08 E / Fy yielding, <= 1.9 E / Fy Mn = Cb (1.52 - 0.274 (Lb d / t²) Fy / E) My <= Mp, above Fcr = 1.9 E Cb / (Lb d / t²); minor axis and rounds: no LTB",
-    "tensionField": "BNBC 2020 Part 6 Secs 10.7.2.1-10.7.3.3 (part2 pp. 93-96): kv = 5 + 5 / (a/h)², 5 when a/h > 3.0 or > (260 / (h/tw))²; stiffeners not needed when h/tw <= 2.46 √(E/Fy); Ist >= a tw³ j, j = 2.5 / (a/h)² - 2 >= 0.5 (Eq 6.10.141); no tension field action in end panels, a/h > 3.0 or (260 / (h/tw))², 2 Aw / (Afc + Aft) > 2.5, h/bf > 6.0; Vn = 0.6 Fy Aw (Cv + (1 - Cv) / (1.15 √(1 + (a/h)²))) (Eq 6.10.143); (b/t)st <= 0.56 √(E/Fyst), Ast >= Fy/Fyst [0.15 Ds h tw (1 - Cv) Vr/Vc - 18 tw²] >= 0, Ds 1.0 / 1.8 / 2.4 (Eq 6.10.144)"
+    "tensionField": "BNBC 2020 Part 6 Secs 10.7.2.1-10.7.3.3 (part2 pp. 93-96): kv = 5 + 5 / (a/h)², 5 when a/h > 3.0 or > (260 / (h/tw))²; stiffeners not needed when h/tw <= 2.46 √(E/Fy); Ist >= a tw³ j, j = 2.5 / (a/h)² - 2 >= 0.5 (Eq 6.10.141); no tension field action in end panels, a/h > 3.0 or (260 / (h/tw))², 2 Aw / (Afc + Aft) > 2.5, h/bf > 6.0; Vn = 0.6 Fy Aw (Cv + (1 - Cv) / (1.15 √(1 + (a/h)²))) (Eq 6.10.143); (b/t)st <= 0.56 √(E/Fyst), Ast >= Fy/Fyst [0.15 Ds h tw (1 - Cv) Vr/Vc - 18 tw²] >= 0, Ds 1.0 / 1.8 / 2.4 (Eq 6.10.144)",
+    "tapered": "SAEngine practice, not BNBC (BNBC 2020 Part 6 Chapter 10 covers prismatic members only): web-tapered and haunched I-members checked piece by piece as prismatic members with K L giving each piece the stepped member's elastic buckling stress Pcr / A (the elastic buckling load ratio method of AISC Design Guide 25, 2nd ed., 2021, Sec 5); taper limits gamma = (d1 - d0) / d0 <= 6.0 and <= 0.268 L / d0 from the former US steel specification (AISC LRFD 1999 Appendix F3.1)"
+  },
+  "tapered": {
+    "method": "elasticBucklingRatio",
+    "taperRatioMax": 6.0,
+    "taperRatioPerSlenderness": 0.268,
+    "clauses": {
+      "method": "SAEngine practice (tapered members: the elastic buckling load ratio method; BNBC 2020 Part 6 Chapter 10 per piece)",
+      "limits": "SAEngine practice (taper limits)"
+    }
   }
 }

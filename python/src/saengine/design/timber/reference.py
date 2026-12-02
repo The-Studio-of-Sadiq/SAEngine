@@ -62,6 +62,7 @@ KEYS = ("Fb", "Ft", "Fv", "Fcp", "Fc", "E", "Emin")
 #: The values CD (or λ) applies to.
 TIME_KEYS = ("Fb", "Ft", "Fv", "Fc")
 IN = 25.4  # mm per inch
+STEEL_E = 200000.0  # MPa: modulus of steel side plates (a material constant)
 LBF = 4.4482216  # N per pound-force
 #: Axial forces up to this [N] are taken as none (no axial and combined rows).
 AXIAL_NOISE = 1.0
@@ -681,10 +682,11 @@ def check_member(
 # ─────────────────────────────────────── joints ───────────────────────────────────────
 
 
-def dowel_bearing(g: float, d_mm: float, theta: float) -> float:
+def dowel_bearing(g: float, d_mm: float, theta: float, w: Any = None) -> float:
     """Fe [psi] of wood at ``theta`` [rad] to the grain for a dowel ``d_mm`` [mm] (Hankinson
-    between the parallel and perpendicular values; small dowels one value)."""
-    w = _ref().dowels
+    between the parallel and perpendicular values; small dowels one value); ``w`` the dowel
+    constants (default: the pack's reference ``dowels``)."""
+    w = w if w is not None else _ref().dowels
     if d_mm < float(w.smallDiameter):
         return float(w.small) * g ** float(w.smallExponent)
     d_in = d_mm / IN
@@ -693,9 +695,9 @@ def dowel_bearing(g: float, d_mm: float, theta: float) -> float:
     return par * per / (par * math.sin(theta) ** 2 + per * math.cos(theta) ** 2)
 
 
-def reduction_terms(d_mm: float, theta: float) -> dict[str, float]:
+def reduction_terms(d_mm: float, theta: float, w: Any = None) -> dict[str, float]:
     """Rd by mode: Kθ × the pack's terms (D >= smallDiameter), else KD for every mode."""
-    w = _ref().dowels
+    w = w if w is not None else _ref().dowels
     if d_mm < float(w.smallDiameter):
         limit, low, a = w.rdSmall
         kd = float(low) if d_mm <= float(limit) else float(a) * d_mm / IN + 0.5
@@ -713,12 +715,13 @@ def yield_limit(
     fyb: float,
     theta: float,
     double: bool,
+    w: Any = None,
 ) -> tuple[float, str]:
     """(Z [N], governing mode) of one dowel: single shear (modes Im, Is, II, IIIm, IIIs, IV)
     or double shear (Im, Is, IIIs, IV), lm the main and ls the (each) side member's bearing
-    length [mm], Fe and Fyb [psi]."""
+    length [mm], Fe and Fyb [psi] (Fes of a steel side plate: the pack's ``steelShare`` × Fu)."""
     dd, lm, ls = d_mm / IN, lm_mm / IN, ls_mm / IN
-    rd = reduction_terms(d_mm, theta)
+    rd = reduction_terms(d_mm, theta, w)
     re = fem / fes
     rt = lm / ls
     k3 = -1 + math.sqrt(2 * (1 + re) / re + 2 * fyb * (2 + re) * dd**2 / (3 * fem * ls**2))
@@ -743,18 +746,49 @@ def yield_limit(
     return modes[mode] * LBF, mode
 
 
+def fastener_fyb(ladder: Any, d_mm: float) -> float:
+    """Fyb of a fastener of diameter ``d_mm`` from a ``[[diameter up to, Fyb], ...]`` ladder
+    (beyond its last row: the last value)."""
+    for dmax, f in ladder:
+        if d_mm <= float(dmax) + 1e-9:
+            return float(f)
+    return float(ladder[-1][1])
+
+
+def screw_root(joint: Any, w: Any) -> float:
+    """The root diameter [mm] of a wood screw: given, else the pack's share of the shank."""
+    return float(joint.rootDiameter or float(w.screwRootShare or 1.0) * float(joint.diameter))
+
+
+def screw_penetration_row(joint: Any, least: float) -> dict[str, Any]:
+    """The wood screws' penetration p against ``least`` × the shank diameter."""
+    need = least * float(joint.diameter)
+    p = float(joint.penetration)
+    return _row(
+        f"Wood screw penetration ({clause('dowels')})", need, p, "mm", note=f"at least {least:g} D"
+    )
+
+
 def group_action(
-    n: int, spacing_mm: float, d_mm: float, e_mpa: float, am_mm2: float, as_mm2: float
+    n: int,
+    spacing_mm: float,
+    d_mm: float,
+    e_mpa: float,
+    am_mm2: float,
+    as_mm2: float,
+    es_mpa: float | None = None,
 ) -> float:
-    """Cg of a row of ``n`` dowels at ``spacing`` (wood main and side members of moduli E):
-    the pack's load/slip modulus γ = groupGamma D^1.5, REA, u, m."""
+    """Cg of a row of ``n`` dowels at ``spacing`` (wood main and side members of moduli E;
+    ``es_mpa``: steel side plates of that modulus, γ = groupGammaSteel D^1.5): the pack's
+    load/slip modulus γ = groupGamma D^1.5, REA, u, m."""
     if n <= 1 or spacing_mm <= 0:
         return 1.0
     w = _ref().dowels
     psi = e_mpa / float(_ref().toMPa)
     em_am = psi * am_mm2 / IN**2
-    es_as = psi * as_mm2 / IN**2
-    gamma = float(w.groupGamma) * (d_mm / IN) ** 1.5
+    es_as = (es_mpa if es_mpa is not None else e_mpa) / float(_ref().toMPa) * as_mm2 / IN**2
+    steel = es_mpa is not None and w.groupGammaSteel is not None
+    gamma = float(w.groupGammaSteel if steel else w.groupGamma) * (d_mm / IN) ** 1.5
     s = spacing_mm / IN
     rea = min(es_as / em_am, em_am / es_as)
     u = 1 + gamma * s / 2 * (1 / em_am + 1 / es_as)
@@ -796,8 +830,9 @@ def check_joint(
     time: dict[str, float],
     lrfd: bool,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """The member's end joints by the yield limit equations (bolts and nails); split rings and
-    disc-dowels are not covered by this method (flagged)."""
+    """The member's end joints by the yield limit equations (bolts, nails and wood screws;
+    bolts and screws through wooden or steel side plates); split rings and disc-dowels are not
+    covered by this method (flagged)."""
     from saengine.design.timber.connections import end_forces
 
     w = _ref().dowels
@@ -805,7 +840,7 @@ def check_joint(
     forces = end_forces(stations)
     tension = any(p < 0 for _, _, p, _ in forces)
     summary: dict[str, Any] = {"type": kind, "count": getattr(joint, "count", 0)}
-    if kind not in ("bolts", "nails"):
+    if kind not in ("bolts", "nails", "screws"):
         return [
             _flag(
                 _row(
@@ -813,11 +848,26 @@ def check_joint(
                     0.0,
                     1.0,
                     "kN",
-                    note="not covered: the reference design value method designs bolted and "
-                    "nailed joints (dowel-type fasteners)",
+                    note="not covered: the reference design value method designs bolted, "
+                    "nailed and screwed joints (dowel-type fasteners)",
                 )
             )
         ], summary
+    steel = getattr(joint, "sideMaterial", "wood") == "steel"
+    if (steel and w.steelShare is None) or (kind == "screws" and w.screwFyb is None):
+        what = "steel side plates" if steel and w.steelShare is None else "wood screws"
+        return [
+            _flag(
+                _row(
+                    f"Joint: {kind} ({clause('dowels')})",
+                    0.0,
+                    1.0,
+                    "kN",
+                    note=f"not covered: the code pack gives no design values for {what}",
+                )
+            )
+        ], summary
+    extra: list[dict[str, Any]] = []
     if kind == "bolts":
         d = float(joint.diameter)
         double = joint.shear == "double"
@@ -826,15 +876,25 @@ def check_joint(
         rows_n = max(int(joint.rows), 1)
         per_row = max(math.ceil(joint.count / rows_n), 1)
         title = f"Joint: {joint.count} bolts {d:g} mm per end, {joint.shear} shear"
+    elif kind == "screws":
+        shank = float(joint.diameter)
+        d = screw_root(joint, w)
+        double = False
+        lm = float(joint.penetration)
+        fyb = fastener_fyb(w.screwFyb, d)
+        rows_n, per_row = 1, 1
+        title = f"Joint: {joint.count} wood screws {shank:g} mm per end, single shear"
+        if w.screwMinPenetration is not None:
+            extra.append(screw_penetration_row(joint, float(w.screwMinPenetration)))
     else:
         d = float(joint.size)
         double = True
         lm = float(section.b)
-        fyb = next((float(f) for dmax, f in w.nailFyb if d <= float(dmax) + 1e-9), None)
-        if fyb is None:
-            fyb = float(w.nailFyb[-1][1])
+        fyb = fastener_fyb(w.nailFyb, d)
         rows_n, per_row = 1, 1
         title = f"Joint: {joint.count} nails {d:g} mm per end, double shear"
+    if steel:
+        title += ", steel side plates"
     ls = float(joint.sideThickness)
     # CM, Ct of connections: the pack's wet service of fasteners, Ct of Fb.
     cm = float(w.wetService) if ref.wet else 1.0
@@ -842,10 +902,21 @@ def check_joint(
     e = ref.adjusted("E")
     am = section.b * section.d
     as_ = (2 if double else 1) * ls * section.d
-    cg = group_action(per_row, float(getattr(joint, "spacing", 0.0)), d, e, am, as_)
-    if kind == "nails":
+    cg = group_action(
+        per_row,
+        float(getattr(joint, "spacing", 0.0)),
+        d,
+        e,
+        am,
+        as_,
+        STEEL_E if steel else None,
+    )
+    if kind != "bolts":
         cg = 1.0
     c_delta, fail = geometry_factor(joint, d, tension) if kind == "bolts" else (1.0, "")
+    fes_steel = (
+        float(w.steelShare) * float(joint.sidePlateFu) / float(_ref().toMPa) if steel else None
+    )
     best = (0.0, 1.0, "", "", 0.0, "")
     worst = -1.0
     for name, end, p, v in forces:
@@ -854,7 +925,8 @@ def check_joint(
             continue
         theta = math.atan2(v, abs(p))
         fe = dowel_bearing(ref.G, d, theta)
-        z, mode = yield_limit(d, lm, ls, fe, fe, fyb, theta, double)
+        fes = fes_steel if fes_steel is not None else fe
+        z, mode = yield_limit(d, lm, ls, fe, fes, fyb, theta, double)
         t = float(time.get(name, 1.0))
         factor = t * cm * ct * cg * c_delta
         if lrfd:
@@ -870,6 +942,8 @@ def check_joint(
         + (f", CM = {cm:g}" if cm != 1 else "")
         + (" (KF φz λ)" if lrfd else " (CD)")
     )
+    if fes_steel is not None:
+        note += f"; steel side plates Fes = {float(w.steelShare):g} Fu"
     rows = [
         _row(
             f"{title} ({clause('dowels')}; {clause('group')})",
@@ -878,7 +952,8 @@ def check_joint(
             "kN",
             name or None,
             note,
-        )
+        ),
+        *extra,
     ]
     if fail:
         rows.append(
@@ -892,6 +967,8 @@ def check_joint(
             )
         )
     summary.update({"diameter": d, "mode": mode, "Cg": round(cg, 3), "CDelta": round(c_delta, 3)})
+    if steel:
+        summary["sides"] = "steel"
     return rows, summary
 
 

@@ -1597,6 +1597,9 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 									$ref: '#/$defs/FlangePlateConnection',
 								},
 								{
+									$ref: '#/$defs/EndPlateMomentConnection',
+								},
+								{
 									$ref: '#/$defs/HssJointConnection',
 								},
 								{
@@ -1609,7 +1612,7 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 						},
 					],
 					default: null,
-					description: 'Steel beams: the connection at both ends (fin plate or shear end plate: simple, the ends pinned in the analysis; flange plates or a welded HSS moment connection: the ends kept rigid); none: not checked.',
+					description: 'Steel beams: the connection at both ends (fin plate or shear end plate: simple, the ends pinned in the analysis; flange plates, bolted end-plate moment connection, or a welded HSS moment connection: the ends kept rigid); none: not checked.',
 					title: 'Connection',
 				},
 				splice: {
@@ -1647,6 +1650,9 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 								},
 								{
 									$ref: '#/$defs/TimberBoltedJoint',
+								},
+								{
+									$ref: '#/$defs/TimberScrewedJoint',
 								},
 								{
 									$ref: '#/$defs/TimberSplitRingJoint',
@@ -1741,6 +1747,19 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 					default: null,
 					description: 'Steel beams: an open-web steel joist or joist girder (chords and webs); none: a rolled or built-up beam.',
 					title: 'Steel joist',
+				},
+				taper: {
+					anyOf: [
+						{
+							$ref: '#/$defs/TaperedMember',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Steel I-members: a web-tapered or haunched member (the depth varies along it); none: prismatic.',
+					title: 'Tapered or haunched',
 				},
 				webOpenings: {
 					anyOf: [
@@ -2021,6 +2040,9 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 									$ref: '#/$defs/FlangePlateConnection',
 								},
 								{
+									$ref: '#/$defs/EndPlateMomentConnection',
+								},
+								{
 									$ref: '#/$defs/HssJointConnection',
 								},
 								{
@@ -2103,6 +2125,9 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 								},
 								{
 									$ref: '#/$defs/TimberBoltedJoint',
+								},
+								{
+									$ref: '#/$defs/TimberScrewedJoint',
 								},
 								{
 									$ref: '#/$defs/TimberSplitRingJoint',
@@ -2881,6 +2906,19 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 					description: 'Steel I-columns: a bolted cover-plate splice; none: no splice.',
 					title: 'Splice',
 				},
+				taper: {
+					anyOf: [
+						{
+							$ref: '#/$defs/TaperedMember',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Steel I-members: a web-tapered or haunched member (the depth varies along it); none: prismatic.',
+					title: 'Tapered or haunched',
+				},
 				basePlate: {
 					anyOf: [
 						{
@@ -2942,6 +2980,9 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 								},
 								{
 									$ref: '#/$defs/TimberBoltedJoint',
+								},
+								{
+									$ref: '#/$defs/TimberScrewedJoint',
 								},
 								{
 									$ref: '#/$defs/TimberSplitRingJoint',
@@ -3070,7 +3111,7 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 		},
 		ColumnBasePlate: {
 			additionalProperties: false,
-			description: 'Base plate of a steel column on concrete, with anchor rods. Checked for the column\'s\nforces at a support: bearing on the concrete (with the base moment), the anchor rods\'\ntension from uplift and moment, their steel and their anchorage in the concrete, and the\nwelds.',
+			description: 'Base plate of a steel column on concrete, with anchor rods. Checked for the column\'s\nforces at a support: bearing on the concrete (with the base moment), plate bending\n(thickness) by the cantilever method, the anchor rods\' tension from uplift and moment,\ntheir steel and their anchorage in the concrete, and the welds.',
 			properties: {
 				type: {
 					const: 'basePlate',
@@ -4588,6 +4629,240 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 				},
 			},
 			title: 'EndPlateConnection',
+			type: 'object',
+		},
+		EndPlateMomentConnection: {
+			additionalProperties: false,
+			description: 'Bolted end-plate moment connection of an I-beam to a column flange (flush 2-bolt or\nextended 4-bolt unstiffened; 8-bolt stiffened not included): end plate and column flange\nchecked by yield lines, tension bolts without prying, compression bolts for shear, and the\nbeam-to-plate welds. The beam end is kept rigid in the analysis.',
+			properties: {
+				type: {
+					const: 'endPlateMoment',
+					default: 'endPlateMoment',
+					title: 'Type',
+					type: 'string',
+				},
+				configuration: {
+					default: 'extended4',
+					description: 'End-plate layout: flush (2 tension bolts inside the flange) or extended (4 tension bolts: 2 outside and 2 inside the flange).',
+					enum: ['flush2', 'extended4'],
+					enumDescriptions: ['Flush (2-bolt)', 'Extended (4-bolt unstiffened)'],
+					title: 'Configuration',
+					type: 'string',
+				},
+				boltGrade: {
+					default: 'A490N',
+					description: 'Bolt grade.',
+					enum: ['A307', 'A325N', 'A325X', 'A490N', 'A490X', '4.6', '8.8', '10.9'],
+					title: 'Bolt grade',
+					type: 'string',
+				},
+				boltDiameter: {
+					default: 24,
+					description: 'Bolt diameter [mm].',
+					enum: [16, 20, 22, 24, 27, 30, 36],
+					title: 'Bolt diameter',
+					type: 'integer',
+				},
+				plateThickness: {
+					default: 25,
+					description: 'End plate thickness tp [mm].',
+					exclusiveMinimum: 0,
+					title: 'Plate thickness',
+					type: 'number',
+				},
+				plateWidth: {
+					default: 220,
+					description: 'End plate width bp [mm].',
+					exclusiveMinimum: 0,
+					title: 'Plate width',
+					type: 'number',
+				},
+				plateMaterial: {
+					anyOf: [
+						{
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: '03 Materials id; none: the beam\'s material.',
+					title: 'Plate material',
+				},
+				gauge: {
+					default: 100,
+					description: 'Horizontal bolt gauge g [mm].',
+					exclusiveMinimum: 0,
+					title: 'Gauge',
+					type: 'number',
+				},
+				pfi: {
+					default: 45,
+					description: 'Distance from inside face of beam flange to inner bolt row, pfi [mm].',
+					exclusiveMinimum: 0,
+					title: 'Pfi',
+					type: 'number',
+				},
+				pfo: {
+					default: 45,
+					description: 'Extended plate: distance from outside face of beam flange to outer bolt row, pfo [mm].',
+					exclusiveMinimum: 0,
+					title: 'Pfo',
+					type: 'number',
+				},
+				endDistance: {
+					default: 40,
+					description: 'Extended plate: distance from outer bolt row to top/bottom plate edge, de [mm].',
+					exclusiveMinimum: 0,
+					title: 'End distance',
+					type: 'number',
+				},
+				flangeWeld: {
+					default: 'fillet',
+					description: 'Beam flanges to end plate: fillet welds all around or CJP groove welds.',
+					enum: ['fillet', 'cjp'],
+					title: 'Flange weld',
+					type: 'string',
+				},
+				flangeWeldSize: {
+					default: 10,
+					description: 'Beam flange-to-plate fillet weld leg [mm].',
+					exclusiveMinimum: 0,
+					title: 'Flange weld size',
+					type: 'number',
+				},
+				webWeldSize: {
+					default: 8,
+					description: 'Beam web-to-plate fillet weld leg [mm].',
+					exclusiveMinimum: 0,
+					title: 'Web weld size',
+					type: 'number',
+				},
+				electrode: {
+					default: 480,
+					description: 'Weld filler FEXX [MPa].',
+					exclusiveMinimum: 0,
+					title: 'Electrode',
+					type: 'number',
+				},
+				shearedEdges: {
+					default: false,
+					description: 'Sheared plate edges (else rolled or thermally cut).',
+					title: 'Sheared edges',
+					type: 'boolean',
+				},
+				slipCritical: {
+					default: 'none',
+					description: 'Bearing-type (none), or pretensioned bolts designed against slip.',
+					enum: ['none', 'serviceability', 'strength'],
+					enumDescriptions: ['Bearing-type', 'Slip: serviceability', 'Slip: strength'],
+					title: 'Slip-critical',
+					type: 'string',
+				},
+				surfaceClass: {
+					default: 'A',
+					description: 'Slip-critical: class A or B faying surface.',
+					enum: ['A', 'B'],
+					title: 'Faying surface',
+					type: 'string',
+				},
+				holeType: {
+					default: 'standard',
+					description: 'Hole type of the slip-critical plies (bearing-type connections use standard holes).',
+					enum: ['standard', 'oversized', 'shortSlot', 'longSlot'],
+					title: 'Holes',
+					type: 'string',
+				},
+				columnSection: {
+					anyOf: [
+						{
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Supporting column section (steel sections table), for column flange yield lines, web and panel zone checks; none: column side not checked.',
+					title: 'Column section',
+				},
+				columnMaterial: {
+					anyOf: [
+						{
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: '03 Materials id of the column; none: the beam\'s material.',
+					title: 'Column material',
+				},
+				columnStiffeners: {
+					default: false,
+					description: 'A pair of transverse stiffeners (continuity plates) opposite each beam flange.',
+					title: 'Column stiffeners',
+					type: 'boolean',
+				},
+				stiffenerWidth: {
+					default: 0,
+					description: 'Width of each stiffener [mm]; 0: the beam flange\'s reach.',
+					minimum: 0,
+					title: 'Stiffener width',
+					type: 'number',
+				},
+				stiffenerThickness: {
+					default: 0,
+					description: 'Stiffener thickness [mm]; 0: the beam flange\'s.',
+					minimum: 0,
+					title: 'Stiffener thickness',
+					type: 'number',
+				},
+				doublerThickness: {
+					default: 0,
+					description: 'Web doubler plate on the panel zone [mm]; 0: none.',
+					minimum: 0,
+					title: 'Doubler thickness',
+					type: 'number',
+				},
+				doubleSided: {
+					default: false,
+					description: 'Beams on both column flanges at this level.',
+					title: 'Double sided',
+					type: 'boolean',
+				},
+				columnEndDistance: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Column end (top) to the beam flange [mm]; none: far from the end.',
+					title: 'Column end distance',
+				},
+				columnAxialRatio: {
+					default: 0,
+					description: 'Column axial force Pr / Py at the joint.',
+					maximum: 1,
+					minimum: 0,
+					title: 'Column axial ratio',
+					type: 'number',
+				},
+				panelZoneInAnalysis: {
+					default: false,
+					description: 'The analysis includes plastic panel-zone deformation.',
+					title: 'Panel zone in analysis',
+					type: 'boolean',
+				},
+			},
+			title: 'EndPlateMomentConnection',
 			type: 'object',
 		},
 		FerrocementBars: {
@@ -9022,9 +9297,52 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 			title: 'TShapeProfile',
 			type: 'object',
 		},
+		TaperedMember: {
+			additionalProperties: false,
+			description: 'Steel I-members (welded plate girders): a web depth that varies along the member, a\nweb-tapered column or rafter, or haunches at its ends. The flanges and the web thickness\nare the profile\'s; the overall depth varies. Without haunch lengths the depth runs linearly\nfrom ``startDepth`` to ``endDepth``; with them the profile\'s depth holds between the\nhaunches and each haunch runs from its end\'s depth to the profile\'s (an end without a\nhaunch has the profile\'s depth). The analysis takes the member as ``pieces`` prismatic\npieces with the depth at their middles; the design checks every piece.',
+			properties: {
+				startDepth: {
+					description: 'Overall depth at the member\'s start [mm].',
+					exclusiveMinimum: 0,
+					title: 'Start depth',
+					type: 'number',
+				},
+				endDepth: {
+					description: 'Overall depth at the member\'s end [mm].',
+					exclusiveMinimum: 0,
+					title: 'End depth',
+					type: 'number',
+				},
+				haunchStart: {
+					default: 0,
+					description: '[mm]; 0: no haunch (a linear taper when neither end has one).',
+					minimum: 0,
+					title: 'Haunch at the start',
+					type: 'number',
+				},
+				haunchEnd: {
+					default: 0,
+					description: '[mm]; 0: no haunch.',
+					minimum: 0,
+					title: 'Haunch at the end',
+					type: 'number',
+				},
+				pieces: {
+					default: 8,
+					description: 'Prismatic analysis pieces along the member (the tapered part).',
+					maximum: 40,
+					minimum: 2,
+					title: 'Pieces',
+					type: 'integer',
+				},
+			},
+			required: ['startDepth', 'endDepth'],
+			title: 'TaperedMember',
+			type: 'object',
+		},
 		TimberBoltedJoint: {
 			additionalProperties: false,
-			description: 'Bolts through the member and wooden splice plates.',
+			description: 'Bolts through the member and splice plates of wood or steel.',
 			properties: {
 				joint: {
 					default: 'node',
@@ -9123,6 +9441,21 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 					description: 'Hardwood (else softwood): end distance.',
 					title: 'Hardwood',
 					type: 'boolean',
+				},
+				sideMaterial: {
+					default: 'wood',
+					description: 'Wooden splice plates, or steel side plates (``sideThickness`` their thickness).',
+					enum: ['wood', 'steel'],
+					enumDescriptions: ['Wood', 'Steel'],
+					title: 'Side plates',
+					type: 'string',
+				},
+				sidePlateFu: {
+					default: 400,
+					description: 'Steel side plates: tensile strength Fu [MPa].',
+					exclusiveMinimum: 0,
+					title: 'Side plate fu',
+					type: 'number',
 				},
 			},
 			title: 'TimberBoltedJoint',
@@ -9408,6 +9741,128 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 			},
 			required: ['depth', 'length'],
 			title: 'TimberNotch',
+			type: 'object',
+		},
+		TimberScrewedJoint: {
+			additionalProperties: false,
+			description: 'Wood screws in single shear through a side plate of wood or steel into the member.',
+			properties: {
+				joint: {
+					default: 'node',
+					description: 'Node (members meeting) or lengthening (splice) joint at each end.',
+					enum: ['node', 'lengthening'],
+					enumDescriptions: ['Node joint', 'Lengthening joint'],
+					title: 'Joint',
+					type: 'string',
+				},
+				count: {
+					default: 4,
+					description: 'Fasteners at each end.',
+					maximum: 200,
+					minimum: 1,
+					title: 'Number of bars',
+					type: 'integer',
+				},
+				type: {
+					const: 'screws',
+					default: 'screws',
+					title: 'Type',
+					type: 'string',
+				},
+				diameter: {
+					default: 6,
+					description: 'Shank diameter D [mm].',
+					exclusiveMinimum: 0,
+					maximum: 12,
+					title: 'Diameter',
+					type: 'number',
+				},
+				rootDiameter: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Root diameter of the thread [mm]; none: the code pack\'s share of D.',
+					title: 'Root diameter',
+				},
+				penetration: {
+					default: 50,
+					description: 'Threaded length in the member, p [mm].',
+					exclusiveMinimum: 0,
+					title: 'Penetration',
+					type: 'number',
+				},
+				sideThickness: {
+					default: 25,
+					description: 'Side plate [mm].',
+					exclusiveMinimum: 0,
+					title: 'Side thickness',
+					type: 'number',
+				},
+				sideMaterial: {
+					default: 'wood',
+					description: 'Wooden or steel side plate.',
+					enum: ['wood', 'steel'],
+					enumDescriptions: ['Wood', 'Steel'],
+					title: 'Side plate',
+					type: 'string',
+				},
+				sidePlateFu: {
+					default: 400,
+					description: 'Steel side plate: tensile strength Fu [MPa].',
+					exclusiveMinimum: 0,
+					title: 'Side plate fu',
+					type: 'number',
+				},
+				endDistance: {
+					default: 100,
+					description: '[mm]',
+					exclusiveMinimum: 0,
+					title: 'End distance',
+					type: 'number',
+				},
+				spacing: {
+					default: 60,
+					description: 'Along the grain [mm].',
+					exclusiveMinimum: 0,
+					title: 'Spacing',
+					type: 'number',
+				},
+				edgeDistance: {
+					default: 30,
+					description: '[mm]',
+					exclusiveMinimum: 0,
+					title: 'Edge distance',
+					type: 'number',
+				},
+				rowSpacing: {
+					default: 30,
+					description: 'Between rows, across the grain [mm].',
+					exclusiveMinimum: 0,
+					title: 'Row spacing',
+					type: 'number',
+				},
+				species: {
+					anyOf: [
+						{
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Species of the member\'s timber; none: the member\'s.',
+					title: 'Species',
+				},
+			},
+			title: 'TimberScrewedJoint',
 			type: 'object',
 		},
 		TimberSpaced: {
@@ -21694,9 +22149,49 @@ export const STRUCTURE_SCHEMA: IJSONSchema = {
 					title: 'Rotation',
 					type: 'number',
 				},
+				run: {
+					anyOf: [
+						{
+							$ref: '#/$defs/MemberRun',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'A stretch of a longer member (generated shapes); none: a member of its own.',
+					title: 'Run',
+				},
 			},
 			required: ['id', 'type', 'start', 'end'],
 			title: 'Member',
+			type: 'object',
+		},
+		MemberRun: {
+			additionalProperties: false,
+			description: 'A member that is a stretch of a longer member (a portal frame\'s column or rafter split\nat its girts and purlins): a tapered or haunched type\'s depth follows that whole member.',
+			properties: {
+				offset: {
+					description: 'Distance of this member\'s start along the whole member [mm].',
+					minimum: 0,
+					title: 'Offset',
+					type: 'number',
+				},
+				length: {
+					description: 'Length of the whole member [mm].',
+					exclusiveMinimum: 0,
+					title: 'Length',
+					type: 'number',
+				},
+				reversed: {
+					default: false,
+					description: 'This member points back towards the whole member\'s start.',
+					title: 'Reversed',
+					type: 'boolean',
+				},
+			},
+			required: ['offset', 'length'],
+			title: 'MemberRun',
 			type: 'object',
 		},
 		Opening: {
@@ -23220,6 +23715,19 @@ export const BIM_SCHEMA: IJSONSchema = {
 					title: 'Rotation',
 					type: 'number',
 				},
+				run: {
+					anyOf: [
+						{
+							$ref: '#/$defs/MemberRun',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'A stretch of a longer member (a tapered type\'s depth).',
+					title: 'Run',
+				},
 			},
 			required: ['id', 'type', 'start', 'end'],
 			title: 'MemberElement',
@@ -23315,6 +23823,33 @@ export const BIM_SCHEMA: IJSONSchema = {
 				},
 			},
 			title: 'MemberEndRelease',
+			type: 'object',
+		},
+		MemberRun: {
+			additionalProperties: false,
+			description: 'A member that is a stretch of a longer member (a portal frame\'s column or rafter split\nat its girts and purlins): a tapered or haunched type\'s depth follows that whole member.',
+			properties: {
+				offset: {
+					description: 'Distance of this member\'s start along the whole member [mm].',
+					minimum: 0,
+					title: 'Offset',
+					type: 'number',
+				},
+				length: {
+					description: 'Length of the whole member [mm].',
+					exclusiveMinimum: 0,
+					title: 'Length',
+					type: 'number',
+				},
+				reversed: {
+					default: false,
+					description: 'This member points back towards the whole member\'s start.',
+					title: 'Reversed',
+					type: 'boolean',
+				},
+			},
+			required: ['offset', 'length'],
+			title: 'MemberRun',
 			type: 'object',
 		},
 		MomentMagnifiers: {
@@ -24524,6 +25059,15 @@ export const TEMPLATES: { readonly [defName: string]: object } = {
 		},
 	},
 	BeamWebOpenings: {},
+	TaperedMember: {
+		startDepth: 300,
+		endDepth: 900,
+		pieces: 8,
+	},
+	MemberRun: {
+		offset: 0,
+		length: 6000,
+	},
 	GlassPanel: {},
 	GlassFin: {},
 	AluminiumJoint: {},
@@ -24587,6 +25131,9 @@ export const TEMPLATES: { readonly [defName: string]: object } = {
 	},
 	FlangePlateConnection: {
 		type: 'flangePlate',
+	},
+	EndPlateMomentConnection: {
+		type: 'endPlateMoment',
 	},
 	HssJointConnection: {
 		type: 'hssJoint',
@@ -24683,6 +25230,11 @@ export const TEMPLATES: { readonly [defName: string]: object } = {
 		type: 'bolts',
 		diameter: 16,
 		count: 4,
+	},
+	TimberScrewedJoint: {
+		type: 'screws',
+		diameter: 6,
+		count: 8,
 	},
 	TimberSplitRingJoint: {
 		type: 'splitRing',
@@ -26602,7 +27154,7 @@ export const SHAPE_SCHEMA: IJSONSchema = {
 		},
 		PortalFrame: {
 			additionalProperties: false,
-			description: 'A steel shed of portal frames (a pre-engineered building, PEB): columns and rafters in\nframes across x, repeated along y, tied by purlins on the roof, girts on the walls and\neave struts, with X-bracing in the braced bays of the roof and the side walls.\n\nThe shape\'s origin is the base of the first frame\'s left column; x runs across the\n``width`` (the frames\' plane), y along the ``length``, z up. A gable roof rises from both\neaves to a ridge at mid-width, a mono-slope roof from x = 0 to x = width. ``spans`` > 1\nputs interior columns at equal spacing (a multi-span frame under one roof). Rafters and\ncolumns are split where purlins, girts and braces meet them, so every member joins the\nframes at a node. Bracing uses the bracing type (a tension-only brace type for rods and\nslender angles, Part 4). Frame members are prismatic: tapered and haunched members are a\nplanned feature (``structure.taperedMembers``).',
+			description: 'A steel shed of portal frames (a pre-engineered building, PEB): columns and rafters in\nframes across x, repeated along y, tied by purlins on the roof, girts on the walls and\neave struts, with X-bracing in the braced bays of the roof and the side walls.\n\nThe shape\'s origin is the base of the first frame\'s left column; x runs across the\n``width`` (the frames\' plane), y along the ``length``, z up. A gable roof rises from both\neaves to a ridge at mid-width, a mono-slope roof from x = 0 to x = width. ``spans`` > 1\nputs interior columns at equal spacing (a multi-span frame under one roof). Rafters and\ncolumns are split where purlins, girts and braces meet them, so every member joins the\nframes at a node. Bracing uses the bracing type (a tension-only brace type for rods and\nslender angles, Part 4). A column or rafter type with a taper (a web-tapered or haunched\nI-member) tapers along the whole column (base to roof) and the whole rafter (eave or\ninterior column to the ridge or the next column), though they are split at the girts and\npurlins: each stretch carries its place along the whole member (``run``).',
 			properties: {
 				kind: {
 					const: 'portalFrame',

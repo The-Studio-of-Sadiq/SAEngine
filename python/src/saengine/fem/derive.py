@@ -71,6 +71,7 @@ from saengine.fem.mesh import Surface, Volume, mesh, shell_node_shares
 from saengine.fem.tension_only import RELEASE_LABEL, tension_only_cases
 from saengine.fem.towers import region_of as tower_region
 from saengine.fem.towers import towers_of
+from saengine.library import tapered
 from saengine.library.bim import (
     AreaElement,
     BeamElement,
@@ -908,7 +909,11 @@ def _derive_fem(
         return nu if nu is not None else (0.2 if material.category.value == "concrete" else 0.3)
 
     def section(
-        type_id: str, quarter_turns: int, vertical: bool, mods: dict[str, float] | None = None
+        type_id: str,
+        quarter_turns: int,
+        vertical: bool,
+        mods: dict[str, float] | None = None,
+        depth: float | None = None,
     ) -> tuple[int, float, float] | None:
         """Elastic section of an object type in a member along or across the vertical.
 
@@ -917,6 +922,7 @@ def _derive_fem(
         inertia (``ixx``: about its width, the strong axis of a beam) goes in Iz for a vertical
         member and in Iy for a horizontal one; quarter turns of a column swap the axes.
         ``mods``: stiffness modifiers (A, J, I33 on the profile's x-axis, I22 on its y-axis).
+        ``depth``: a piece of a tapered member, the I-profile at this overall depth [mm].
         """
         object_type = types.get(type_id)
         material = mats.get(object_type.material) if object_type else None
@@ -925,10 +931,15 @@ def _derive_fem(
         mech = material.mechanical
         if not mech.E:
             return None
+        profile = object_type.profile
+        if depth is not None:
+            profile = tapered.profile_at(profile, depth)
         stiff = {k: v for k, v in (mods or {}).items() if k in ("A", "J", "I22", "I33")}
         key = (type_id, quarter_turns % 2, vertical, *sorted(stiff.items()))
+        if depth is not None:
+            key = (*key, ("depth", round(depth, 1)))
         if key not in b.section_ids:
-            props = section_properties(object_type.profile)
+            props = section_properties(profile)
             about_x = props.ixx * MM**4 * stiff.get("I33", 1.0)
             about_y = props.iyy * MM**4 * stiff.get("I22", 1.0)
             names = ("I33", "I22")
@@ -946,7 +957,8 @@ def _derive_fem(
                     "id": b.section_ids[key],
                     "name": f"{type_id} {'column' if vertical else 'beam'}"
                     + (" (rotated)" if quarter_turns % 2 else "")
-                    + (" (modified)" if stiff else ""),
+                    + (" (modified)" if stiff else "")
+                    + (f" (tapered, depth {depth:.0f} mm)" if depth is not None else ""),
                     "type": "ElasticSection",
                     "E": mech.E * 1e6,
                     "A": props.area * MM**2 * stiff.get("A", 1.0),
@@ -959,8 +971,61 @@ def _derive_fem(
         return (
             b.section_ids[key],
             (mech.density or 0.0),
-            section_properties(object_type.profile).area * MM**2,
+            section_properties(profile).area * MM**2,
         )
+
+    def taper_cuts(
+        type_id: str, a: Any, c: Any, run: Any = None
+    ) -> tuple[list[tuple[float, ...]], list[tuple[float, float, float]]] | None:
+        """A tapered member's piece boundaries (points, mm) and its pieces ``(start, end,
+        depth)`` (mm along it), or None for a prismatic one; ``run``: a stretch of a longer
+        member (:class:`saengine.library.structure.MemberRun`)."""
+        taper = tapered.taper_of(types.get(type_id))
+        if taper is None:
+            return None
+        a_, c_ = np.asarray(a, dtype=float), np.asarray(c, dtype=float)
+        length = float(np.linalg.norm(c_ - a_))
+        if length <= 0:
+            return None
+        table = tapered.local_pieces(
+            taper,
+            float(types[type_id].profile.overallDepth),
+            length,
+            (float(run.offset), float(run.length), bool(run.reversed)) if run else None,
+        )
+        unit = (c_ - a_) / length
+        points = [tuple(float(v) for v in a_ + x * unit) for _, x, _ in table[:-1]]
+        return points, table
+
+    def tapered_lines(
+        source: str,
+        type_id: str,
+        a: Any,
+        c: Any,
+        cut_points: list[Any],
+        turns: int,
+        vertical: bool,
+        mods: dict[str, float] | None,
+        run: Any = None,
+    ) -> bool:
+        """Adds a tapered member's lines (cut at ``cut_points`` and at its pieces, each with
+        the section of its piece); False when it is not tapered or has no section."""
+        found = taper_cuts(type_id, a, c, run)
+        if found is None:
+            return False
+        points, table = found
+        a_ = np.asarray(a, dtype=float)
+        for k, (p, q) in enumerate(ml.split_line(a, c, [*cut_points, *points])):
+            middle = 0.5 * (np.asarray(p, dtype=float) + np.asarray(q, dtype=float))
+            _, (_, _, depth) = tapered.piece_of(table, float(np.linalg.norm(middle - a_)))
+            sec = section(type_id, turns, vertical, mods, depth)
+            if sec is None:
+                return False
+            key = f"{source}/p{k}"
+            lines.append((key, tuple(p), tuple(q)))
+            line_sources[key] = (source, sec)
+        tapered_members[source] = len(table)
+        return True
 
     def plate(
         type_id: str, mods: dict[str, float] | None = None, extra: float = 0.0
@@ -1013,6 +1078,8 @@ def _derive_fem(
     # ── geometry: frames as lines, structural walls (and shell slabs) as surfaces ──
     lines: list[tuple[str, tuple[float, float, float], tuple[float, float, float]]] = []
     line_sources: dict[str, tuple[str, tuple[int, float, float]]] = {}
+    # Tapered and haunched members: their prismatic pieces (saengine.library.tapered).
+    tapered_members: dict[str, int] = {}
     surfaces: list[Surface] = []
     surface_sources: dict[str, tuple[str, tuple[int, float, float]]] = {}
     supports: list[tuple[float, float, float]] = []
@@ -1066,10 +1133,20 @@ def _derive_fem(
             ),
             element.top,
         ]
+        found = taper_cuts(element.type, (x, y, element.bottom), (x, y, element.top))
+        if found is not None:
+            stops = sorted({*stops, *(p[2] for p in found[0])})
         for k, (z0, z1) in enumerate(pairwise(stops)):
             key = f"{element.id}/{k}"
             lines.append((key, (x, y, z0), (x, y, z1)))
-            line_sources[key] = (element.id, sec)
+            piece_sec = sec
+            if found is not None:
+                _, (_, _, depth) = tapered.piece_of(found[1], 0.5 * (z0 + z1) - element.bottom)
+                piece_sec = (
+                    section(element.type, turns, True, modifiers_of.get(element.id), depth) or sec
+                )
+                tapered_members[element.id] = len(found[1])
+            line_sources[key] = (element.id, piece_sec)
         if math.isclose(element.bottom, base):
             supports.append((x, y, element.bottom))
 
@@ -1232,7 +1309,18 @@ def _derive_fem(
                 f"{source}: no elastic section (object type, material or E missing); left out"
             )
             continue
-        if source in cuts:
+        if tapered_lines(
+            source,
+            type_id,
+            a,
+            c,
+            list(cuts.get(source, [])),
+            0,
+            abs(axis[2]) > abs(axis[0]),
+            modifiers_of.get(source),
+        ):
+            pass
+        elif source in cuts:
             for k, (p, q) in enumerate(ml.split_line(a, c, cuts[source])):
                 lines.append((f"{source}/p{k}", p, q))
                 line_sources[f"{source}/p{k}"] = (source, sec)
@@ -1260,13 +1348,29 @@ def _derive_fem(
                 f"{element.id}: no elastic section (object type, material or E missing); left out"
             )
             continue
-        lines.append((element.id, tuple(a), tuple(c)))
-        line_sources[element.id] = (element.id, sec)
+        if not tapered_lines(
+            element.id,
+            element.type,
+            a,
+            c,
+            [],
+            turns,
+            abs(axis[2]) > abs(axis[0]),
+            None,
+            element.run,
+        ):
+            lines.append((element.id, tuple(a), tuple(c)))
+            line_sources[element.id] = (element.id, sec)
         if simple(element.type):
             simple_ends[element.id] = (a.astype(float), c.astype(float))
         if tension_only(element.type):
             tension_sources.add(element.id)
 
+    if tapered_members:
+        b.notes.append(
+            f"tapered members: {len(tapered_members)} analysed as stepped prismatic pieces (the "
+            "depth at the middle of each piece)"
+        )
     area_loads_of: dict[str, str | None] = {}
     for element in building.elements:
         if not isinstance(element, AreaElement):
