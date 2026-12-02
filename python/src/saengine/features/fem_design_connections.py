@@ -12,6 +12,7 @@ from saengine.features import (
     FeatureInputError,
     checkbox,
     feature,
+    link,
     number,
     result,
     select,
@@ -26,54 +27,12 @@ def _resolve_bolt_grade(grade: str) -> str:
     return {"A325": "A325N", "A490": "A490N"}.get(grade, grade)
 
 
-@feature(
+link(
     "femDesignConnections.momentConnection",
     "Moment Connection",
     part="fem",
-    fields=[
-        number("momentKnm", "Factored beam moment Mu", 180.0, unit="kN·m", min=1.0),
-        number("beamDepthMm", "Beam depth d", 400.0, unit="mm", min=100.0),
-        number("plateThicknessMm", "Flange plate thickness tp", 16.0, unit="mm", min=6.0),
-        number("plateWidthMm", "Flange plate width bp", 200.0, unit="mm", min=60.0),
-    ],
-    requires_project=False,
+    to="bimAdditionsConnections.momentConnection",
 )
-def moment_connection(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Compute flange-plate moment couple force and check gross/net plate tension yielding."""
-    fy, _fu = steel_defaults(ctx)
-    lever = (values["beamDepthMm"] + values["plateThicknessMm"]) / 1000.0
-    puf_kn = values["momentKnm"] / lever
-    ag = values["plateWidthMm"] * values["plateThicknessMm"]
-    phi_tn_yield = 0.90 * fy * ag / 1000.0
-    rows = [
-        {
-            "flangeForceKn": puf_kn,
-            "plateYieldCapKn": phi_tn_yield,
-            "utilisation": puf_kn / phi_tn_yield,
-            "ok": puf_kn <= phi_tn_yield,
-        }
-    ]
-    return result(
-        summary={
-            "flangeForceKn": puf_kn,
-            "plateCapacityKn": phi_tn_yield,
-            "utilisation": puf_kn / phi_tn_yield,
-            "ok": puf_kn <= phi_tn_yield,
-        },
-        tables=[
-            table(
-                "Bolted flange-plate moment connection",
-                [
-                    ("flangeForceKn", "Puf", "kN"),
-                    ("plateYieldCapKn", "φTn", "kN"),
-                    ("utilisation", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows,
-            )
-        ],
-        notes=["Flange couple force Puf = Mu / (d + tp)."],
-    )
 
 
 @feature(
@@ -132,50 +91,12 @@ def shear_connection(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
     )
 
 
-@feature(
+link(
     "femDesignConnections.spliceConnection",
     "Splice Connection",
     part="fem",
-    fields=[
-        number("axialKn", "Splice axial force Pu", 600.0, unit="kN"),
-        number("momentKnm", "Splice moment Mu", 80.0, unit="kN·m"),
-        number("sectionDepthMm", "Member depth d", 350.0, unit="mm", min=100.0),
-        number(
-            "flangePlateAreaMm2", "Single flange splice plate area", 2400.0, unit="mm²", min=100.0
-        ),
-    ],
-    requires_project=False,
+    to="bimAdditionsConnections.spliceConnection",
 )
-def splice_connection(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Check flange cover-plate axial + moment force transfer at a column or beam splice."""
-    fy, _ = steel_defaults(ctx)
-    p_flange = abs(values["axialKn"]) * 0.4 + abs(values["momentKnm"]) * 1000.0 / max(
-        values["sectionDepthMm"] - 15.0, 50.0
-    )
-    cap_kn = 0.90 * fy * values["flangePlateAreaMm2"] / 1000.0
-    dcr = p_flange / cap_kn
-    rows = [{"flangeDemandKn": p_flange, "plateCapKn": cap_kn, "dcr": dcr, "ok": dcr <= 1.0}]
-    return result(
-        summary={
-            "flangeDemandKn": p_flange,
-            "plateCapacityKn": cap_kn,
-            "utilisation": dcr,
-            "passes": dcr <= 1.0,
-        },
-        tables=[
-            table(
-                "Cover-plate splice check",
-                [
-                    ("flangeDemandKn", "Demand", "kN"),
-                    ("plateCapKn", "φTn", "kN"),
-                    ("dcr", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows,
-            )
-        ],
-        notes=["Flange splice carries bending couple plus tributary axial load share."],
-    )
 
 
 @feature(
@@ -605,54 +526,12 @@ def connection_schedule(ctx: FeatureContext, values: dict[str, Any]) -> dict[str
     )
 
 
-@feature(
+link(
     "femDesignConnections.anchorBolt",
     "Anchor Bolt",
     part="fem",
-    fields=[
-        number("tensionDemandKn", "Factored anchor tension Nu", 65.0, unit="kN", min=0.0),
-        number("embedmentMm", "Effective embedment hef", 200.0, unit="mm", min=50.0),
-        number("boltDiameterMm", "Anchor diameter da", 20.0, unit="mm", min=10.0),
-    ],
-    requires_project=False,
+    to="foundationsSpecial.anchorBolts",
 )
-def anchor_bolt(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Check cast-in anchor bolt steel tension and concrete breakout cone capacity."""
-    fc, _ = concrete_rebar_defaults(ctx)
-    hef, da = values["embedmentMm"], values["boltDiameterMm"]
-    nb_kn = 0.70 * 10.0 * math.sqrt(fc) * (hef**1.5) / 1000.0
-    ns_kn = 0.75 * 580.0 * (0.75 * math.pi * da**2 / 4.0) / 1000.0
-    gov = min(nb_kn, ns_kn)
-    rows = [
-        {
-            "concreteBreakoutKn": nb_kn,
-            "steelTensionKn": ns_kn,
-            "governingCapKn": gov,
-            "dcr": values["tensionDemandKn"] / gov,
-            "ok": values["tensionDemandKn"] <= gov,
-        }
-    ]
-    return result(
-        summary={
-            "breakoutCapKn": nb_kn,
-            "steelCapKn": ns_kn,
-            "utilisation": values["tensionDemandKn"] / gov,
-        },
-        tables=[
-            table(
-                "Concrete anchor bolt tension check",
-                [
-                    ("concreteBreakoutKn", "φNcb", "kN"),
-                    ("steelTensionKn", "φNsa", "kN"),
-                    ("governingCapKn", "φNn", "kN"),
-                    ("dcr", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows,
-            )
-        ],
-        notes=["Evaluates both concrete cone breakout (hef^1.5) and anchor rod steel tension."],
-    )
 
 
 @feature(
@@ -739,39 +618,7 @@ def rebar_development(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, 
     )
 
 
-@feature(
-    "femDesignConnections.shearKey",
-    "Shear Key",
-    part="fem",
-    fields=[
-        number("shearKn", "Joint shear Vu", 120.0, unit="kN", min=0.0),
-        number("keyAreaMm2", "Shear key root area", 30000.0, unit="mm²", min=1000.0),
-        number("muFriction", "Interface friction μ", 0.6, min=0.2, max=1.4),
-    ],
-    requires_project=False,
-)
-def shear_key(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Design precast concrete panel joint shear key bearing and shear-friction resistance."""
-    fc, _ = concrete_rebar_defaults(ctx)
-    v_cap_kn = 0.75 * min(0.20 * fc * values["keyAreaMm2"], 5.5 * values["keyAreaMm2"]) / 1000.0
-    dcr = values["shearKn"] / max(v_cap_kn, 1e-6)
-    rows = [{"demandKn": values["shearKn"], "capacityKn": v_cap_kn, "dcr": dcr, "ok": dcr <= 1.0}]
-    return result(
-        summary={"shearKeyCapacityKn": v_cap_kn, "utilisation": dcr, "passes": dcr <= 1.0},
-        tables=[
-            table(
-                "Precast panel shear key check",
-                [
-                    ("demandKn", "Vu", "kN"),
-                    ("capacityKn", "φVn", "kN"),
-                    ("dcr", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows,
-            )
-        ],
-        notes=["Checks keyed concrete interface shear transfer cap."],
-    )
+link("femDesignConnections.shearKey", "Shear Key", part="fem", to="objWalls.shearKey")
 
 
 @feature(

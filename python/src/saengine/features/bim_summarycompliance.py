@@ -4,7 +4,15 @@ from __future__ import annotations
 
 from typing import Any
 
-from saengine.features import FeatureContext, FeatureInputError, feature, number, result, table
+from saengine.features import (
+    FeatureContext,
+    FeatureInputError,
+    feature,
+    link,
+    number,
+    result,
+    table,
+)
 from saengine.features.bim_common import polygon_area, require_bim
 
 
@@ -330,19 +338,12 @@ def zoning_report(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]
     )
 
 
-@feature("bimSummaryCompliance.fireCompartment", "Fire Compartment", part="bim")
-def fire_compartment(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Audit recorded continuous fire containment boundaries."""
-    data = require_bim(ctx)
-    rows = _records(data, "fireCompartments", "fire-compartment results", ("status",))
-    return result(
-        summary={
-            "compartmentCount": len(rows),
-            "failedCount": sum(
-                str(r.get("status", "Fail")).lower() != "pass" for r in rows if isinstance(r, dict)
-            ),
-        }
-    )
+link(
+    "bimSummaryCompliance.fireCompartment",
+    "Fire Compartment",
+    part="bim",
+    to="architectureChecks.fireCompartment",
+)
 
 
 @feature("bimSummaryCompliance.fireRatingAudit", "Fire Rating Audit", part="bim")
@@ -492,32 +493,12 @@ def clear_span_audit(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
     )
 
 
-@feature(
+link(
     "bimSummaryCompliance.daylightFactor",
     "Daylight Factor",
     part="bim",
-    fields=[number("requiredFactorPercent", "Minimum daylight factor", 2.0, unit="%", min=0)],
+    to="architectureEnvironment.daylightFactor",
 )
-def daylight_factor(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Calculate daylight availability from recorded room daylight factors."""
-    data = require_bim(ctx)
-    rooms = _records(data, "rooms", "room daylight factors", ("id", "daylightFactorPercent"))
-    rows = [
-        {"id": r.get("id", ""), "factorPercent": float(r.get("daylightFactorPercent", 0.0))}
-        for r in rooms
-        if isinstance(r, dict)
-    ]
-    failed = sum(r["factorPercent"] < values["requiredFactorPercent"] for r in rows)
-    return result(
-        summary={"roomCount": len(rows), "failedCount": failed},
-        tables=[
-            table(
-                "Daylight Factors",
-                [("id", "Room"), ("factorPercent", "Daylight factor", "%")],
-                rows,
-            )
-        ],
-    )
 
 
 @feature(

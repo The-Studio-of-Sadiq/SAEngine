@@ -10,6 +10,7 @@ from saengine.features import (
     FeatureContext,
     FeatureInputError,
     feature,
+    link,
     number,
     result,
     select,
@@ -702,55 +703,7 @@ def elevation_bands(ctx: FeatureContext, values: dict) -> dict:
     )
 
 
-@feature(
-    "studiesSite.slopeMap",
-    "Slope Map",
-    part="soil",
-    fields=[
-        number("low", "Low slope threshold", 5, unit="°", min=0, max=90),
-        number("high", "High slope threshold", 15, unit="°", min=0, max=90),
-    ],
-)
-def slope_map(ctx: FeatureContext, values: dict) -> dict:
-    """Classify TIN triangle slopes into low, moderate and high map bands."""
-    if values["high"] < values["low"]:
-        raise FeatureInputError("The high slope threshold must not be below the low threshold.")
-    import numpy as np
-
-    terrain = _terrain(ctx)
-    pts = np.asarray(terrain.points, dtype=float)
-    rows = []
-    for face, tri in enumerate(terrain.triangles, 1):
-        a, b, c = pts[tri]
-        cross = np.cross(b - a, c - a)
-        slope = math.degrees(math.atan2(math.hypot(cross[0], cross[1]), abs(cross[2])))
-        area = abs(cross[2]) / 2e6
-        category = (
-            "low" if slope < values["low"] else "moderate" if slope < values["high"] else "high"
-        )
-        rows.append({"face": face, "slopeDegrees": slope, "planAreaM2": area, "class": category})
-    return result(
-        summary={
-            "lowAreaM2": sum(r["planAreaM2"] for r in rows if r["class"] == "low"),
-            "moderateAreaM2": sum(r["planAreaM2"] for r in rows if r["class"] == "moderate"),
-            "highAreaM2": sum(r["planAreaM2"] for r in rows if r["class"] == "high"),
-        },
-        tables=[
-            table(
-                "Slope map cells",
-                [
-                    ("face", "Face"),
-                    ("slopeDegrees", "Slope", "°"),
-                    ("planAreaM2", "Plan area", "m²"),
-                    ("class", "Class"),
-                ],
-                rows,
-            )
-        ],
-        notes=[
-            "Slope class area is summed from horizontal triangle area, excluding edge effects outside the surveyed TIN."
-        ],
-    )
+link("studiesSite.slopeMap", "Slope Map", part="soil", to="soilSite.slopeMap")
 
 
 @feature("studiesSite.aspectMap", "Aspect Map", part="soil", fields=[])

@@ -5,6 +5,7 @@ from __future__ import annotations
 from saengine.features import (
     FeatureContext,
     feature,
+    link,
     number,
     result,
     table,
@@ -209,57 +210,12 @@ def ductSmokeDetector(ctx: FeatureContext, values: dict) -> dict:
     )
 
 
-@feature(
+link(
     "mepSmoke.egressWidthCheck",
     "Egress Width Check",
     part="mep",
-    fields=[
-        number("occupantLoad", "Floor or stairwell design occupant load", 180, min=1),
-        number(
-            "widthPerPersonMm", "Stair width factor per occupant", 7.6, unit="mm/person", min=4.0
-        ),
-        number(
-            "providedClearMm",
-            "Provided clear exit stair / door width",
-            1500.0,
-            unit="mm",
-            min=600.0,
-        ),
-    ],
-    requires_project=False,
+    to="architectureChecks.egressWidth",
 )
-def egressWidthCheck(ctx: FeatureContext, values: dict) -> dict:
-    """Check clear smoke-protected egress width against occupant capacity and minimum width."""
-    req_mm = max(1100.0, int(values["occupantLoad"]) * float(values["widthPerPersonMm"]))
-    prov_mm = float(values["providedClearMm"])
-    cap_persons = int(prov_mm / float(values["widthPerPersonMm"]))
-    ok = prov_mm >= req_mm
-    return result(
-        summary={
-            "requiredClearWidthMm": round(req_mm, 0),
-            "providedWidthMm": prov_mm,
-            "egressCapacityPersons": cap_persons,
-            "compliant": ok,
-        },
-        tables=[
-            table(
-                "Egress clear width check",
-                [("item", "Parameter"), ("value", "Value"), ("unit", "Unit")],
-                [
-                    {
-                        "item": "Design occupant load",
-                        "value": values["occupantLoad"],
-                        "unit": "persons",
-                    },
-                    {"item": "Required minimum width", "value": round(req_mm, 0), "unit": "mm"},
-                    {"item": "Provided clear width", "value": prov_mm, "unit": "mm"},
-                    {"item": "Clear width capacity", "value": cap_persons, "unit": "persons"},
-                    {"item": "Status", "value": "PASS" if ok else "WIDEN EXIT", "unit": "-"},
-                ],
-            )
-        ],
-        notes=["Enforces 1100 mm floor minimum clear width plus occupant-scaled egress demand."],
-    )
 
 
 @feature(

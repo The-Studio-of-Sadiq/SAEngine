@@ -12,6 +12,7 @@ from saengine.features import (
     FeatureInputError,
     checkbox,
     feature,
+    link,
     number,
     result,
     select,
@@ -669,48 +670,12 @@ def bolt_library(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-@feature(
+link(
     "settingsCodeLibraries.weldTypes",
     "Weld Types",
     part="settings",
-    fields=[
-        number(
-            "electrodeFexxMpa",
-            "Weld electrode classification FEXX",
-            480.0,
-            unit="MPa",
-            min=350.0,
-            max=600.0,
-        ),
-        number("legSizeMm", "Fillet weld leg size w", 6.0, unit="mm", min=3.0, max=25.0),
-    ],
-    requires_project=False,
+    to="objectsBoltsWelds.weldType",
 )
-def weld_types(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Compute fillet weld effective throat and design shear strength per mm of weld."""
-    st = load_settings(ctx)
-    with in_force(ctx.root, st):
-        pack = active_pack(ctx, st)
-        steel = safe_table(pack, "steel")
-        phi_w = float((getattr(steel, "phi", None) or {}).get("weld", 0.75)) if steel else 0.75
-    throat = 0.7071 * values["legSizeMm"]
-    rn_per_mm = 0.60 * values["electrodeFexxMpa"] * throat / 1000.0  # kN/mm
-    phi_rn = phi_w * rn_per_mm
-    return result(
-        summary={"throatMm": throat, "phiWeld": phi_w, "designStrengthKnPerMm": phi_rn},
-        tables=[
-            table(
-                "Fillet weld strength",
-                [("parameter", "Parameter"), ("value", "Value")],
-                [
-                    {"parameter": "Effective throat [mm]", "value": throat},
-                    {"parameter": "Nominal Rn [kN/mm]", "value": rn_per_mm},
-                    {"parameter": "Design φRn [kN/mm]", "value": phi_rn},
-                ],
-            )
-        ],
-        notes=["Fillet weld throat te = 0.707 w; nominal weld metal strength 0.60 FEXX."],
-    )
 
 
 @feature(

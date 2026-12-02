@@ -9,6 +9,7 @@ from saengine.features import (
     FeatureContext,
     FeatureInputError,
     feature,
+    link,
     number,
     result,
     select,
@@ -715,27 +716,12 @@ def hole_pattern(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-@feature(
+link(
     "bimAdditionsConnections.edgeDistance",
     "Edge Distance",
     part="bim",
-    fields=[
-        number("provided", "Provided edge distance", 40, unit="mm", min=0),
-        number("minimum", "Minimum edge distance", 30, unit="mm", min=0),
-    ],
+    to="femDesignConnections.edgeDistance",
 )
-def edge_distance(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Checks edge distance against a supplied minimum."""
-    require_bim(ctx)
-    passes = values["provided"] >= values["minimum"]
-    return result(
-        summary={
-            "providedMm": values["provided"],
-            "minimumMm": values["minimum"],
-            "reserveMm": values["provided"] - values["minimum"],
-            "passes": passes,
-        }
-    )
 
 
 @feature(
@@ -918,46 +904,12 @@ def anchor_rods(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-@feature(
+link(
     "bimAdditionsConnections.embedPlate",
     "Embed Plate",
     part="bim",
-    fields=[
-        number("length", "Plate length", 300.0, unit="mm", min=60.0),
-        number("width", "Plate width", 300.0, unit="mm", min=60.0),
-        number("thickness", "Plate thickness", 16.0, unit="mm", min=6.0),
-        number("studCount", "Headed shear studs welded", 4, min=2, max=24),
-        number("studDiameterMm", "Headed stud diameter", 19.0, unit="mm", min=10.0),
-    ],
+    to="femDesignConnections.embedPlate",
 )
-def embed_plate(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Check cast-in steel embed plate minimum thickness ratio and headed stud shear capacity."""
-    import math
-
-    require_bim(ctx)
-    d_stud = float(values["studDiameterMm"])
-    n_stud = int(values["studCount"])
-    a_sa = math.pi * (d_stud / 2.0) ** 2
-    v_stud_kn = 0.65 * (a_sa * 450.0) / 1000.0
-    total_shear_kn = n_stud * v_stud_kn
-    # Plate thickness recommended >= 0.5 * d_stud or 10 mm to mobilize stud neck yield
-    min_t = max(10.0, 0.5 * d_stud)
-    ok = float(values["thickness"]) >= min_t
-    plate = {
-        "lengthMm": float(values["length"]),
-        "widthMm": float(values["width"]),
-        "thicknessMm": float(values["thickness"]),
-        "minPlateThickMm": round(min_t, 1),
-        "totalStudShearKn": round(total_shear_kn, 1),
-        "ok": ok,
-    }
-    path = write_bim_json(ctx, "embed-plate.json", plate)
-    return result(
-        summary={**plate, "exportPath": path},
-        notes=[
-            f"Embed plate stud shear group cap={total_shear_kn:.1f} kN (min t={min_t:.0f} mm); saved to {path}."
-        ],
-    )
 
 
 @feature(

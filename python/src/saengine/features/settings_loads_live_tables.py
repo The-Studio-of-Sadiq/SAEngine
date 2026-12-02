@@ -9,6 +9,7 @@ from saengine.codes import context as code_context
 from saengine.features import (
     FeatureContext,
     feature,
+    link,
     number,
     result,
     select,
@@ -317,35 +318,12 @@ def apply_storage(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]
     )
 
 
-@feature(
+link(
     "settingsLoadsLiveTables.equipmentLoad",
     "Equipment Load",
     part="settings",
-    fields=[
-        number("operatingWeightKn", "Equipment operating weight", 45.0, unit="kN", min=1.0),
-        number("skidAreaM2", "Equipment plinth footprint area", 6.0, unit="m²", min=0.5),
-        number("vibrationFactor", "Rotating equipment dynamic factor", 1.25, min=1.0, max=2.0),
-    ],
-    requires_project=False,
+    to="planLoads.equipmentLoad",
 )
-def equipment_load(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Convert mechanical equipment operating weight into equivalent static & dynamic area pressure."""
-    static_kpa = values["operatingWeightKn"] / values["skidAreaM2"]
-    dyn_kpa = static_kpa * values["vibrationFactor"]
-    return result(
-        summary={"staticFootprintKpa": static_kpa, "dynamicFootprintKpa": dyn_kpa},
-        tables=[
-            table(
-                "Mechanical equipment load",
-                [("mode", "Mode"), ("kpa", "Pressure", "kN/m²")],
-                [
-                    {"mode": "Static operating", "kpa": static_kpa},
-                    {"mode": "With dynamic factor", "kpa": dyn_kpa},
-                ],
-            )
-        ],
-        notes=["Use wet/operating weight including contained fluid."],
-    )
 
 
 @feature(

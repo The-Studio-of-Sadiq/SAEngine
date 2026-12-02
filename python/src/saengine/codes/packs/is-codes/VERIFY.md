@@ -578,6 +578,14 @@ IS 2502 shapes 00, 11, 21, 23, 31, 41, 51 have a BVBS geometry; 13 (its B is not
 Not covered by this pack: towers (they take the parent's wind open-structure coefficients),
 silos, chimneys, cooling towers, offshore, piping, load rating.
 
+## Wall surcharges (`wallSurcharges`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| WSI1 | traffic.cases.all.heights | heq 1.2 m of earth fill for every wall height | IRC:6-2017 Cl 214.1.1.3 (from memory) | Check |
+| WSI2 | railway | null (not covered: IRS Bridge Rules not part of the pack) | — | Sure |
+| WSI3 | compaction.method | ingold: γz/Ka to zc = Ka√(2P/(πγ)), √(2Pγ/π) to hc = √(2P/(πγ))/Ka, then Ka γ z; P the plant's line load (engineer's input) | Ingold (1979), Géotechnique 29(3); SAEngine practice where the code gives no method | Practice |
+
 ## Column construction joints (alpha 9 C26, owner decision 2026-11-04)
 
 | # | Path | Value | Source | Sure? |

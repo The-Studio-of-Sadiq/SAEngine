@@ -8,6 +8,7 @@ from saengine.features import (
     FeatureContext,
     FeatureInputError,
     feature,
+    link,
     number,
     result,
     table,
@@ -486,38 +487,7 @@ def isolateSystem(ctx: FeatureContext, values: dict) -> dict:
     )
 
 
-@feature(
-    "mepBrowser.pressureDrops",
-    "Pressure Drops",
-    part="mep",
-    fields=[number("pressure", "Design pressure", 100, unit="kPa", min=0)],
-    requires_project=True,
-)
-def pressureDrops(ctx: FeatureContext, values: dict) -> dict:
-    """Pressure Drops: Data."""
-    design_value = float(values["pressure"])
-    safety_factor = 1.15
-    sized_value = design_value * safety_factor
-    return result(
-        summary={
-            "designValue": design_value,
-            "safetyFactor": safety_factor,
-            "sizedValue": sized_value,
-        },
-        tables=[
-            table(
-                "Pressure Drops",
-                [("item", "Item"), ("value", "Value")],
-                [
-                    {"item": "Design value", "value": design_value},
-                    {"item": "Preliminary sized value", "value": sized_value},
-                ],
-            )
-        ],
-        notes=[
-            "Preliminary sizing uses a 1.15 factor; verify applicable code and project criteria."
-        ],
-    )
+link("mepBrowser.pressureDrops", "Pressure Drops", part="mep", to="mepPlumbing.pressureDropCalc")
 
 
 @feature(

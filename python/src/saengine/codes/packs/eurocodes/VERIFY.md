@@ -561,6 +561,17 @@ length along the bar's centre line (SAEngine practice), with the mandrel diamete
 | P7E6 | embeddedWalls.materials, variableFactor | M2, 1.3 | EN 1997-1 Annex A (DA1 C2) | Sure |
 | P7E7 | embeddedWalls.embedmentIncrease | 1.2 | Blum, SAEngine practice | Practice |
 
+## Wall surcharges (`wallSurcharges`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| WSE1 | railway.axleLoad, axles, axleSpacing, lineLoad | LM71: 4 × 250 kN at 1.6 m, qvk 80 kN/m | EN 1991-2 6.3.2, Figure 6.1 | Sure |
+| WSE2 | railway.factor | α = 1.0 (recommended; the National Annex may classify 0.75-1.46) | EN 1991-2 6.3.2(3) | Check |
+| WSE3 | railway.width, depth | spread uniformly over 3.00 m at 0.70 m below the running surface | EN 1991-2 6.3.6.4(1) (from memory) | Check |
+| WSE4 | railway (method) | q = max(axles over their length, qvk) / width, on the wall by the elastic strip load (Boussinesq; × 2 restrained) | SAEngine practice | Practice |
+| WSE5 | traffic | null (not covered: 4.9.1 leaves the backfill models to the National Annex or the project) | EN 1991-2 4.9.1 (from memory) | Check |
+| WSE6 | compaction.method | ingold: γz/Ka to zc = Ka√(2P/(πγ)), √(2Pγ/π) to hc = √(2P/(πγ))/Ka, then Ka γ z; P the plant's line load (engineer's input) | Ingold (1979), Géotechnique 29(3); SAEngine practice where the code gives no method | Practice |
+
 ## Alpha 9 P1: excavation support
 
 | # | Path | Value | Source | Sure? |

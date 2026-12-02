@@ -86,6 +86,16 @@ author is less sure of.
 | EW4 | minimumSurcharge | 10 kPa | CIRIA C580 / EN 1997-1 practice | Check |
 | EW5 | overdigShare, overdigMax | 10 % of H, 0.5 m | EN 1997-1 9.3.2.2 | Sure |
 
+## Wall surcharges (`wallSurcharges`; BNBC Part 6 Sec 2.6.5.1 p. 683)
+
+BNBC 2020 asks for an allowance for surcharge due to fixed or moving loads on basement walls and gives no load model: road and rail traffic are not covered (the Soil Report buttons say so and take the engineer's surcharge instead).
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| WS1 | traffic | null (not covered) | Part 6 Sec 2.6.5.1 (p. 683): allowance, no model | Sure |
+| WS2 | railway | null (not covered) | Part 6 Sec 2.6.5.1 (p. 683) | Sure |
+| WS3 | compaction.method | ingold: γz/Ka to zc = Ka√(2P/(πγ)), √(2Pγ/π) to hc = √(2P/(πγ))/Ka, then Ka γ z; P the plant's line load (engineer's input) | Ingold (1979), Géotechnique 29(3); SAEngine practice where the code gives no method | Practice |
+
 ## Excavation support (`excavationSupport`; BNBC Part 6 Sec 3.12 p. 797, Sec 3.16 p. 805; alpha 9 P1)
 
 BNBC 2020 asks for retained excavation sides and names sheet piles with tie-back anchors without

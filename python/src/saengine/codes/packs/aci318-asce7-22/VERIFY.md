@@ -977,6 +977,17 @@ below is from the author's knowledge and must be checked against the printed tex
 Not covered by this pack: silos, chimney vortex shedding and cooling towers (`shellStructures`;
 ACI 313 / ACI 307 planned).
 
+## Wall surcharges (`wallSurcharges.json`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| WSU1 | traffic.cases.abutment.heights | H 1.5 / 3.0 / ≥ 6.0 m: heq 1.2 / 0.9 / 0.6 m | AASHTO LRFD Art. 3.11.6.4, Table 3.11.6.4-1 (from memory) | Check |
+| WSU2 | traffic.cases.wallAtTraffic.heights | H 1.5 / 3.0 / ≥ 6.0 m: heq 1.5 / 1.05 / 0.6 m (distance 0.0 m) | Table 3.11.6.4-2 (from memory) | Check |
+| WSU3 | traffic.cases.wallOffset.heights | heq 0.6 m for every height (distance 0.3 m or more) | Table 3.11.6.4-2 (from memory) | Check |
+| WSU4 | traffic (method) | Δp = k γs heq, k = ka or ko, linear interpolation between heights | Art. 3.11.6.4 (Eq. 3.11.6.4-1) | Sure |
+| WSU5 | railway | null (not covered: AREMA not part of the pack) | — | Sure |
+| WSU6 | compaction.method | ingold: γz/Ka to zc = Ka√(2P/(πγ)), √(2Pγ/π) to hc = √(2P/(πγ))/Ka, then Ka γ z; P the plant's line load (engineer's input) | Ingold (1979), Géotechnique 29(3); SAEngine practice where the code gives no method | Practice |
+
 ## Nominal bar masses (alpha 9 C26, `concrete.barMasses`)
 
 The bill of quantities and the bar schedules weighed US bars as d²/162 of the soft-metric number

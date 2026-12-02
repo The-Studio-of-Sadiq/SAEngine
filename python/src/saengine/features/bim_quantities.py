@@ -8,6 +8,7 @@ from saengine.features import (
     FeatureContext,
     FeatureInputError,
     feature,
+    link,
     number,
     result,
     table,
@@ -15,27 +16,12 @@ from saengine.features import (
 )
 from saengine.features.bim_common import kind_counts, require_bim, write_bim_csv, write_bim_json
 
-
-@feature("bimQuantities.materialTakeoff", "Material Takeoff", part="bim")
-def material_takeoff(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Extract object-type quantities from the coordinated BIM model."""
-    data = require_bim(ctx)
-    counts: dict[str, int] = {}
-    for e in data["elements"]:
-        key = str(e.get("type", "Unclassified"))
-        counts[key] = counts.get(key, 0) + 1
-    rows = [{"type": k, "elementCount": v} for k, v in sorted(counts.items())]
-    path = write_bim_csv(ctx, "material-takeoff.csv", ["type", "elementCount"], rows)
-    return result(
-        summary={
-            "materialCount": len(rows),
-            "elementCount": len(data["elements"]),
-            "exportPath": path,
-        },
-        tables=[
-            table("Material Takeoff", [("type", "Object type"), ("elementCount", "Elements")], rows)
-        ],
-    )
+link(
+    "bimQuantities.materialTakeoff",
+    "Material Takeoff",
+    part="bim",
+    to="documentsSchedules.materialTakeoff",
+)
 
 
 @feature(
@@ -65,32 +51,7 @@ def element_quantities(ctx: FeatureContext, values: dict[str, Any]) -> dict[str,
     )
 
 
-@feature(
-    "bimQuantities.rebarWeight",
-    "Rebar Weight",
-    part="bim",
-    fields=[number("densityKgPerM3", "Rebar density", 7850.0, unit="kg/m³", min=1)],
-)
-def rebar_weight(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Sum reinforcement weight only from recorded rebar quantities."""
-    data = require_bim(ctx)
-    rebar = data.get("rebar", [])
-    weighted = [
-        r for r in rebar if isinstance(r, dict) and isinstance(r.get("weightKg"), (int, float))
-    ]
-    if not weighted:
-        raise FeatureInputError("Record rebar marks with weightKg before calculating rebar weight.")
-    total_kg = sum(float(r["weightKg"]) for r in weighted)
-    return result(
-        summary={"rebarWeightKg": total_kg, "rebarMarkCount": len(rebar)},
-        tables=[
-            table(
-                "Rebar Marks",
-                [("mark", "Mark"), ("weightKg", "Weight", "kg")],
-                rebar if isinstance(rebar, list) else [],
-            )
-        ],
-    )
+link("bimQuantities.rebarWeight", "Rebar Weight", part="bim", to="femDetailing.rebarWeight")
 
 
 @feature("bimQuantities.componentSchedule", "Component Schedule", part="bim")

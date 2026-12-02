@@ -8,6 +8,7 @@ from saengine.features import (
     FeatureContext,
     FeatureInputError,
     feature,
+    link,
     number,
     result,
     table,
@@ -294,23 +295,7 @@ def escalation(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-@feature("bimSummaryCarbonCost.costTotals", "Cost Totals", part="bim")
-def cost_totals(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Roll up recorded element costs by category."""
-    data = require_bim(ctx)
-    totals: dict[str, float] = {}
-    for e in data["elements"]:
-        if not isinstance(e, dict) or not isinstance(e.get("cost"), (int, float)):
-            continue
-        kind = str(e.get("kind", "unknown"))
-        totals[kind] = totals.get(kind, 0.0) + float(e["cost"])
-    if not totals:
-        raise FeatureInputError("Record element costs before calculating cost totals.")
-    rows = [{"kind": k, "cost": v} for k, v in sorted(totals.items())]
-    return result(
-        summary={"costTotal": sum(totals.values())},
-        tables=[table("Cost Totals", [("kind", "Category"), ("cost", "Cost")], rows)],
-    )
+link("bimSummaryCarbonCost.costTotals", "Cost Totals", part="bim", to="memberData.costTotals")
 
 
 @feature("bimSummaryCarbonCost.summaryChart", "Summary Chart", part="bim")

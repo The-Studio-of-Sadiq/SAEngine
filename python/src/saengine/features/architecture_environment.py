@@ -10,6 +10,7 @@ from saengine.features import (
     FeatureContext,
     FeatureInputError,
     feature,
+    link,
     number,
     result,
     table,
@@ -197,20 +198,12 @@ def site_orientation(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
     return result(summary={"rotationDeg": values["rotation"]})
 
 
-@feature(
+link(
     "architectureEnvironment.windExposure",
     "Wind Exposure",
     part="settings",
-    fields=[
-        number("referenceSpeed", "Reference wind speed", 8, unit="m/s", min=0),
-        number("height", "Evaluation height", 10, unit="m", min=0.1),
-        number("exponent", "Terrain exponent", 0.22, min=0, max=1),
-    ],
+    to="settingsHazard.windExposure",
 )
-def wind_exposure(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Calculate mean wind speed at height using a power-law profile."""
-    speed = values["referenceSpeed"] * (values["height"] / 10) ** values["exponent"]
-    return result(summary={"meanSpeedMPerS": speed})
 
 
 @feature(
@@ -257,30 +250,12 @@ def energy_model(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-@feature(
+link(
     "architectureEnvironment.thermalComfort",
     "Thermal Comfort",
     part="floorPlan",
-    fields=[
-        number("airTemperature", "Air temperature", 24, unit="°C"),
-        number("radiantTemperature", "Mean radiant temperature", 24, unit="°C"),
-        number("humidity", "Relative humidity", 50, unit="%", min=0, max=100),
-        number("airSpeed", "Air speed", 0.1, unit="m/s", min=0),
-    ],
+    to="studiesEnvironment.thermalComfort",
 )
-def thermal_comfort(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Calculate operative temperature and humidity comfort indicator."""
-    operative = (values["airTemperature"] + values["radiantTemperature"]) / 2
-    return result(
-        summary={
-            "operativeTemperatureC": operative,
-            "relativeHumidityPercent": values["humidity"],
-            "airSpeedMPerS": values["airSpeed"],
-        },
-        notes=[
-            "Operative temperature is the simple mean of air and radiant temperatures; it is a screening indicator, not a PMV/PPD assessment."
-        ],
-    )
 
 
 @feature(

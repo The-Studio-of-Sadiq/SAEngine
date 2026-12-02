@@ -72,6 +72,7 @@
     "floorVibration",
     "windComfort",
     "embeddedWalls",
+    "wallSurcharges",
     "barSchedule",
     "excavationSupport",
     "concreteTime",
@@ -342,6 +343,7 @@
   "licence": "AGPL-3.0-only",
   "hooks": null,
   "tableCodes": {
+    "wallSurcharges.railway": "EN 1991-2",
     "isolation": "EN 1998-1",
     "steelLimitState": "EN 1993-1-1",
     "steel": "EN 1993-1-8",

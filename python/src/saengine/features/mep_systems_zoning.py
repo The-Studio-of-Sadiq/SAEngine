@@ -8,51 +8,19 @@ from saengine.features import (
     FeatureContext,
     FeatureInputError,
     feature,
+    link,
     number,
     result,
     table,
     text,
 )
 
-
-@feature(
+link(
     "mepSystemsZoning.areaSchedule",
     "Area Schedule",
     part="mep",
-    fields=[
-        number("area", "Area", 100, unit="m?", min=0),
-        text("name", "Output name", "MEP schedule"),
-    ],
-    requires_project=True,
+    to="architectureChecks.areaSchedule",
 )
-def areaSchedule(ctx: FeatureContext, values: dict) -> dict:
-    """Area Schedule: Areas."""
-    if ctx.root is None:
-        raise FeatureInputError("Open a project before creating output.")
-    raw = ctx.raw("mep") or {}
-    payload = {
-        "feature": "mepSystemsZoning.areaSchedule",
-        "title": "Area Schedule",
-        "name": values["name"],
-        "group": "Areas",
-        "mep": raw,
-    }
-    path = ctx.path("11 Exports/areaSchedule.json")
-    if path is None:
-        raise FeatureInputError("Open a project before creating output.")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return result(
-        summary={"exportPath": str(path), "name": values["name"]},
-        tables=[
-            table(
-                "Area Schedule",
-                [("item", "Item"), ("value", "Value")],
-                [{"item": "Export", "value": str(path)}],
-            )
-        ],
-        notes=["Generated an output file from the current MEP project data."],
-    )
 
 
 @feature(

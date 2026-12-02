@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from saengine.features import FeatureContext, feature, number, result, table, text
+from saengine.features import FeatureContext, feature, link, number, result, table, text
 from saengine.features.bim_common import kind_counts, require_bim, write_bim_csv, write_bim_json
 
 
@@ -269,51 +269,10 @@ def bcf_export(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     return result(summary={"issueCount": len(topics), "exportPath": out_path})
 
 
-@feature("bimQa.hardClashCheck", "Hard Clash Check", part="bim")
-def hard_clash_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Report recorded physical intersections between model elements."""
-    data = require_bim(ctx)
-    clashes = [
-        c
-        for c in data.get("clashes", [])
-        if isinstance(c, dict) and str(c.get("type", "hard")).lower() == "hard"
-    ]
-    return result(
-        summary={"hardClashCount": len(clashes)},
-        tables=[
-            table(
-                "Hard Clashes",
-                [("id", "Clash"), ("elementA", "Element A"), ("elementB", "Element B")],
-                clashes,
-            )
-        ],
-    )
+link("bimQa.hardClashCheck", "Hard Clash Check", part="bim", to="planPlanCoordination.hardClash")
 
 
-@feature(
-    "bimQa.softClashCheck",
-    "Soft Clash Check",
-    part="bim",
-    fields=[number("clearanceMm", "Required clearance", 500.0, unit="mm", min=0)],
-)
-def soft_clash_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Check recorded clearance violations against the required zone."""
-    data = require_bim(ctx)
-    violations = [
-        c
-        for c in data.get("clashes", [])
-        if isinstance(c, dict) and str(c.get("type", "")).lower() == "clearance"
-    ]
-    return result(
-        summary={"clearanceMm": values["clearanceMm"], "clearanceViolationCount": len(violations)},
-        tables=[
-            table(
-                "Clearance Violations",
-                [("id", "Clash"), ("actualClearanceMm", "Actual", "mm")],
-                violations,
-            )
-        ],
-    )
+link("bimQa.softClashCheck", "Soft Clash Check", part="bim", to="planPlanCoordination.softClash")
 
 
 @feature("bimQa.clearanceReview", "Clearance Review", part="bim")

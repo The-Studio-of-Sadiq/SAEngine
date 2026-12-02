@@ -1,0 +1,78 @@
+{
+  "$schema": "../../../schemas/wallSurcharges.schema.json",
+  "$sources": [
+    "AASHTO LRFD Bridge Design Specifications (9th edition, SI values as printed): Art. 3.11.6.4 live load surcharge Δp = k γs heq, Table 3.11.6.4-1 (abutments perpendicular to traffic) and Table 3.11.6.4-2 (retaining walls parallel to traffic, 0.0 m and 0.3 m or more from the traffic), linear interpolation between the wall heights; see VERIFY.md",
+    "Railway surcharge: the AREMA Manual for Railway Engineering is not part of this pack (not covered)",
+    "SAEngine practice where the code gives no method: compaction plant as a line load by Ingold (1979), the residual pressure √(2Pγ/π) from the critical depth Ka√(2P/(πγ)) down to √(2P/(πγ))/Ka; see VERIFY.md"
+  ],
+  "source": "AASHTO LRFD Art. 3.11.6.4: vehicular live load surcharge as an equivalent height of soil; rail traffic not covered; compaction plant by SAEngine practice (Ingold 1979)",
+  "traffic": {
+    "method": "equivalentHeight",
+    "default": "abutment",
+    "cases": {
+      "abutment": {
+        "label": "Abutment perpendicular to the traffic",
+        "heights": [
+          [
+            1.5,
+            1.2
+          ],
+          [
+            3.0,
+            0.9
+          ],
+          [
+            6.0,
+            0.6
+          ]
+        ],
+        "source": "Table 3.11.6.4-1"
+      },
+      "wallAtTraffic": {
+        "label": "Wall parallel to the traffic, traffic at the wall",
+        "heights": [
+          [
+            1.5,
+            1.5
+          ],
+          [
+            3.0,
+            1.05
+          ],
+          [
+            6.0,
+            0.6
+          ]
+        ],
+        "source": "Table 3.11.6.4-2 (distance 0.0 m)"
+      },
+      "wallOffset": {
+        "label": "Wall parallel to the traffic, traffic 0.3 m or more from the wall",
+        "heights": [
+          [
+            1.5,
+            0.6
+          ],
+          [
+            3.0,
+            0.6
+          ],
+          [
+            6.0,
+            0.6
+          ]
+        ],
+        "source": "Table 3.11.6.4-2 (distance 0.3 m or further)"
+      }
+    }
+  },
+  "railway": null,
+  "compaction": {
+    "method": "ingold"
+  },
+  "clauses": {
+    "traffic": "Art. 3.11.6.4, Tables 3.11.6.4-1 and 3.11.6.4-2",
+    "railway": "rail traffic (AREMA) is not part of this pack (not covered)",
+    "compaction": "SAEngine practice where the code gives no method: compaction plant as a line load by Ingold (1979), the residual pressure √(2Pγ/π) from the critical depth Ka√(2P/(πγ)) down to √(2P/(πγ))/Ka"
+  }
+}

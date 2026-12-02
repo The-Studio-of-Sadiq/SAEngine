@@ -18,6 +18,7 @@ from saengine.drawings import detailing
 from saengine.features import (
     FeatureContext,
     feature,
+    link,
     number,
     result,
     select,
@@ -588,59 +589,12 @@ def crosstie_spacing(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
     )
 
 
-@feature(
+link(
     "femDesignSeismicDetailing.couplingBeam",
     "Coupling Beam",
     part="fem",
-    fields=[
-        number("clearSpanMm", "Coupling beam clear span ln", 1500.0, unit="mm", min=400.0),
-        number("depthMm", "Beam depth h", 750.0, unit="mm", min=250.0),
-        number("widthMm", "Beam width bw", 300.0, unit="mm", min=150.0),
-        number("shearVuKn", "Factored shear Vu", 650.0, unit="kN", min=10.0),
-    ],
-    requires_project=False,
+    to="objWalls.couplingBeams",
 )
-def coupling_beam(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Check coupling beam aspect ratio ln/h and size diagonal strut reinforcement."""
-    fc, fy = concrete_rebar_defaults(ctx)
-    aspect = values["clearSpanMm"] / values["depthMm"]
-    d = values["depthMm"] - 60.0
-    v_stress = (values["shearVuKn"] * 1000.0) / (values["widthMm"] * d)
-    diag_req = aspect < 2.0 and v_stress > 0.33 * math.sqrt(fc)
-    alpha = math.atan2(values["depthMm"] - 120.0, values["clearSpanMm"])
-    avd_mm2 = (values["shearVuKn"] * 1000.0) / (2.0 * 0.85 * fy * max(math.sin(alpha), 0.1))
-    rows = [
-        {
-            "aspectRatio": aspect,
-            "shearStressMpa": v_stress,
-            "diagonalBarsRequired": diag_req,
-            "diagAngleDeg": math.degrees(alpha),
-            "avdPerGroupMm2": avd_mm2,
-        }
-    ]
-    return result(
-        summary={
-            "aspectRatio": aspect,
-            "diagonalBarsRequired": diag_req,
-            "avdPerGroupMm2": avd_mm2,
-        },
-        tables=[
-            table(
-                "Coupling beam diagonal reinforcement",
-                [
-                    ("aspectRatio", "ln/h"),
-                    ("shearStressMpa", "vu", "MPa"),
-                    ("diagonalBarsRequired", "Diag Req."),
-                    ("diagAngleDeg", "α", "°"),
-                    ("avdPerGroupMm2", "Avd", "mm²"),
-                ],
-                rows,
-            )
-        ],
-        notes=[
-            "Deep coupling beams (ln/h < 2) under high shear require intersecting diagonal rebar cages."
-        ],
-    )
 
 
 @feature(

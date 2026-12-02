@@ -1,0 +1,34 @@
+{
+  "$schema": "../../../schemas/wallSurcharges.schema.json",
+  "$sources": [
+    "IRC:6-2017 Cl 214.1.1.3: abutments and retaining walls designed for a live load surcharge equivalent to 1.2 m of earth fill; see VERIFY.md",
+    "Railway surcharge: the IRS Bridge Rules are not part of this pack (not covered)",
+    "SAEngine practice where the code gives no method: compaction plant as a line load by Ingold (1979), the residual pressure √(2Pγ/π) from the critical depth Ka√(2P/(πγ)) down to √(2P/(πγ))/Ka; see VERIFY.md"
+  ],
+  "source": "IRC:6-2017 Cl 214.1.1.3: live load surcharge equivalent to 1.2 m of earth fill; rail traffic not covered; compaction plant by SAEngine practice (Ingold 1979)",
+  "traffic": {
+    "method": "equivalentHeight",
+    "default": "all",
+    "cases": {
+      "all": {
+        "label": "Abutments and retaining walls",
+        "heights": [
+          [
+            0.0,
+            1.2
+          ]
+        ],
+        "source": "Cl 214.1.1.3"
+      }
+    }
+  },
+  "railway": null,
+  "compaction": {
+    "method": "ingold"
+  },
+  "clauses": {
+    "traffic": "Cl 214.1.1.3 (1.2 m of earth fill)",
+    "railway": "rail traffic (IRS Bridge Rules) is not part of this pack (not covered)",
+    "compaction": "SAEngine practice where the code gives no method: compaction plant as a line load by Ingold (1979), the residual pressure √(2Pγ/π) from the critical depth Ka√(2P/(πγ)) down to √(2P/(πγ))/Ka"
+  }
+}

@@ -1,6 +1,6 @@
 """MEP fire protection features."""
 
-from saengine.features import feature, number, result, table
+from saengine.features import feature, link, number, result, table
 
 
 @feature(
@@ -84,31 +84,12 @@ def pump_curve(ctx, v):
     )
 
 
-@feature(
+link(
     "mepFire.fireCompartments",
     "Fire Compartments",
     part="mep",
-    fields=[
-        number("area", "Compartment area", 1000, unit="m²", min=0.1),
-        number("perimeter", "Perimeter", 150, unit="m", min=0),
-    ],
-    requires_project=False,
+    to="architectureChecks.fireCompartment",
 )
-def fire_compartments(ctx, v):
-    return result(
-        summary={"areaM2": v["area"], "perimeterM": v["perimeter"]},
-        tables=[
-            table(
-                "Fire compartment",
-                [("item", "Item"), ("value", "Value")],
-                [
-                    {"item": "Area", "value": v["area"]},
-                    {"item": "Perimeter", "value": v["perimeter"]},
-                ],
-            )
-        ],
-        notes=["Compartment geometry is a project review input."],
-    )
 
 
 @feature(

@@ -66,13 +66,6 @@ def test_mep_fire_booster_pump() -> None:
     assert res["summary"]["boosterRequired"] is True
 
 
-def test_mep_fire_fire_compartments() -> None:
-    res = features.run("mepFire.fireCompartments", None, {"area": 1500, "perimeter": 160})
-    assert res["problems"] == []
-    assert res["summary"]["areaM2"] == pytest.approx(1500.0, rel=0.01)
-    assert res["summary"]["perimeterM"] == pytest.approx(160.0, rel=0.01)
-
-
 def test_mep_fire_fire_doors() -> None:
     res = features.run("mepFire.fireDoors", None, {"count": 14, "leafWidth": 1000})
     assert res["problems"] == []
@@ -596,19 +589,6 @@ def test_mep_smoke_door_force_check() -> None:
     assert res["summary"]["airPressureForceN"] == pytest.approx(f_air, rel=0.01)
     assert res["summary"]["totalOpeningForceN"] == pytest.approx(45.0 + f_air, rel=0.01)
     assert res["summary"]["compliant"] is True
-
-
-def test_mep_smoke_egress_width_check() -> None:
-    # max(1100, 200 * 7.6) = 1520 mm > 1500 mm -> fails; cap = int(1500 / 7.6) = 197.
-    res = features.run(
-        "mepSmoke.egressWidthCheck",
-        None,
-        {"occupantLoad": 200, "widthPerPersonMm": 7.6, "providedClearMm": 1500.0},
-    )
-    assert res["problems"] == []
-    assert res["summary"]["requiredClearWidthMm"] == pytest.approx(1520.0, rel=0.01)
-    assert res["summary"]["egressCapacityPersons"] == 197
-    assert res["summary"]["compliant"] is False
 
 
 def test_mep_smoke_extraction_rate() -> None:

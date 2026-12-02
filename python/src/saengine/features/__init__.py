@@ -222,9 +222,94 @@ def feature(
             help or (fn.__doc__ or "").strip().split("\n")[0],
             requires_project,
         )
+        if any(pending[3] == feature_id for pending in _PENDING_LINKS):
+            _resolve_links()
         return fn
 
     return wrap
+
+
+PART_NAMES = {
+    "soil": "Soil Report",
+    "settings": "Project Settings",
+    "materials": "Materials",
+    "objects": "Objects",
+    "floorPlan": "Floor Plan",
+    "bim": "BIM",
+    "mep": "MEP",
+    "fem": "FEM",
+    "substructure": "Substructure",
+    "boq": "BOQ",
+    "documents": "Documents",
+    "exports": "Exports",
+}
+
+
+# Linked button id -> the feature it runs (see :func:`link`).
+LINKS: dict[str, str] = {}
+# Links whose owner was not registered yet (two modules linking to each other): (button id,
+# title, part, owner id, linking module), registered once the owner's module has loaded.
+_PENDING_LINKS: list[tuple[str, str, str, str, str]] = []
+
+
+def link(feature_id: str, title: str, *, part: str, to: str) -> None:
+    """Registers the button ``feature_id`` as a link to the built feature ``to``.
+
+    A feature lives in one part only; a button with the same job in another part links to it
+    (owner rule). The button keeps its id, title and part; its panel shows the owner's fields
+    and running it runs the owner's function, so there is one implementation and one set of
+    inputs.
+    """
+    import sys
+
+    if to == feature_id:
+        raise ValueError(f"feature {feature_id!r} links to itself")
+    module = sys._getframe(1).f_globals.get("__name__", __name__)
+    _PENDING_LINKS.append((feature_id, title, part, to, module))
+    if to not in REGISTRY:
+        owner_module = _index().get(to)
+        if owner_module:
+            # Imports the owner's module; while two modules link to each other, the second
+            # one's import returns the partly run first module and the link waits.
+            importlib.import_module(owner_module)
+    _resolve_links()
+
+
+def _resolve_links(strict: bool = False) -> None:
+    """Registers the pending links whose owner is registered now."""
+    for item in list(_PENDING_LINKS):
+        owner = REGISTRY.get(item[3])
+        if owner is not None and item in _PENDING_LINKS:
+            _PENDING_LINKS.remove(item)
+            _register_link(item[0], item[1], item[2], owner, item[4])
+    if strict and _PENDING_LINKS:
+        raise ValueError(f"links to features that are not registered: {_PENDING_LINKS}")
+
+
+def _register_link(feature_id: str, title: str, part: str, owner: Feature, module: str) -> None:
+    note = (
+        f"Linked button: this runs {owner.title} of the {PART_NAMES.get(owner.part, owner.part)} "
+        "window (one implementation for both)."
+    )
+
+    def run_linked(ctx: FeatureContext, values: dict[str, Any]) -> FeatureResult:
+        out = owner.run(ctx, values)
+        out["notes"] = [*out.get("notes", []), note]
+        return out
+
+    # The linking module, so index.json (feature id -> module) loads this button's module.
+    run_linked.__module__ = module
+    run_linked.__name__ = run_linked.__qualname__ = "linked_" + re.sub(r"\W", "_", feature_id)
+    run_linked.__doc__ = owner.help
+    feature(
+        feature_id,
+        title,
+        part=part,
+        fields=owner.fields,
+        help=owner.help,
+        requires_project=owner.requires_project,
+    )(run_linked)
+    LINKS[feature_id] = owner.id
 
 
 def table(
@@ -284,6 +369,7 @@ def load_all() -> None:
     _LOADED = True
     for info in pkgutil.walk_packages(__path__, __name__ + "."):
         importlib.import_module(info.name)
+    _resolve_links(strict=True)
 
 
 INDEX = Path(__file__).with_name("index.json")
@@ -293,15 +379,20 @@ def _load_one(feature_id: str) -> Feature | None:
     """Imports only the module of ``feature_id`` (index.json, written by the export): loading
     every feature module imports most of the engine and takes many seconds."""
     if feature_id not in REGISTRY:
-        try:
-            module = json.loads(INDEX.read_text(encoding="utf-8")).get(feature_id)
-        except (OSError, ValueError):
-            module = None
+        module = _index().get(feature_id)
         if module:
             importlib.import_module(module)
+            _resolve_links()
         if feature_id not in REGISTRY:
             load_all()
     return REGISTRY.get(feature_id)
+
+
+def _index() -> dict[str, str]:
+    try:
+        return json.loads(INDEX.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
 
 
 def module_index() -> dict[str, str]:
