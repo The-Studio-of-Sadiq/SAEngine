@@ -42,6 +42,57 @@
     },
     "camber": {"share": 0.8, "minimum": 20, "step": 5}
   },
+  "compositeFire": {
+    "$replace": true,
+    "loadRatio": 0.6,
+    "phiFire": 0.9,
+    "concreteBlock": 0.85,
+    "beam": {
+      "method": "lumped"
+    },
+    "filledColumn": {
+      "method": "ibcFormula",
+      "aCircularSiliceous": 0.07,
+      "aCircularCarbonate": 0.08,
+      "aRectSiliceous": 0.06,
+      "aRectCarbonate": 0.07,
+      "barBonus": 0.005,
+      "barBonusRatio": 0.015,
+      "maxRatingMin": 180.0,
+      "fcOffset": 20.0,
+      "klOffset": 1000.0
+    },
+    "encasedColumn": {
+      "method": "tabulated",
+      "ratingsMin": [30, 60, 90, 120, 180, 240],
+      "minDim": [150, 180, 220, 300, 350, 400],
+      "minCover": [40, 50, 50, 75, 75, 75],
+      "minAxis": [20, 30, 40, 50, 60, 65]
+    },
+    "slab": {
+      "method": "toppingThickness",
+      "ratingsMin": [30, 60, 90, 120, 180],
+      "minThickness": [50, 64, 83, 102, 133],
+      "lightweightFactor": 0.9,
+      "unreinforcedMaxHours": 0.5,
+      "barAxisMm": [20, 30, 40, 50, 60],
+      "barTempByRating": {
+        "30": [380, 260, 175, 120, 85],
+        "60": [580, 460, 360, 280, 215],
+        "90": [700, 580, 480, 395, 320],
+        "120": [790, 675, 575, 485, 405],
+        "180": [900, 800, 710, 620, 540]
+      }
+    },
+    "clauses": {
+      "code": "AISC 360-22 Appendix 4",
+      "beam": "AISC 360-22 Appendix 4.2.4 (plastic moment in fire, lumped heating: SAEngine practice)",
+      "filledColumn": "IBC 2021 Sec 722.5.2.3 / AISC DG19 Eq 4-9 (SI form)",
+      "encasedColumn": "SAEngine practice (tabulated encased column fire dimensions)",
+      "slabInsulation": "IBC 2021 Table 721.1(3) (concrete topping thickness)",
+      "slabLoadBearing": "SAEngine practice (deck lost, rib bars at temperature; R30 unreinforced)"
+    }
+  },
   "sources": {
     "method": "AISC 360-22 Sec I1.2a: plastic stress distribution",
     "materials": "AISC 360-22 Sec I1.3: f'c 21-69 MPa (normal weight), 21-41 MPa (lightweight) for the available strength; Fy at most 525 MPa",
@@ -89,6 +140,7 @@
     "faceBearingPlates": "BNBC 2020 Part 6 Sec 13.4.2.3, the default pack's rule (BNBC 2020 Part 6 Sec 13.4.2.3 (part 2 p. 389))",
     "panelZone": "BNBC 2020 Part 6 Sec 13.4.2.4, the default pack's rule (BNBC 2020 Part 6 Sec 13.4.2.4 (part 2 p. 389))",
     "camber": "SAEngine practice: 80 % of the steel beam's deflection under the wet concrete, in 5 mm steps, none below 20 mm (AISC 360-22 gives no camber rule; the AISC Code of Standard Practice sets the tolerances only)",
-    "compositeCompression": "BNBC 2020 Part 6 Sec 6.3.13.1-6.3.13.4, the default pack's rule (BNBC 2020 Part 6 Sec 6.3.13.1-6.3.13.4 (part 1 p. 916))"
+    "compositeCompression": "BNBC 2020 Part 6 Sec 6.3.13.1-6.3.13.4, the default pack's rule (BNBC 2020 Part 6 Sec 6.3.13.1-6.3.13.4 (part 1 p. 916))",
+    "compositeFire": "AISC 360-22 Appendix 4.2.4 (φ 0.90, plastic moment in fire with lumped heating as SAEngine practice); IBC 2021 Sec 722.5.2.3 / AISC Design Guide 19 Eq 4-9 (filled HSS fire endurance formula); IBC 2021 Table 721.1(3) (slab topping thickness)"
   }
 }

@@ -234,6 +234,91 @@ class ColdFormedResistance(_Group):
     shearYield: Positive = Field(description="Fv = this fy while yielding.")
 
 
+class ColdFormedPurlinRestraint(_Group):
+    """Uplift restraint of a purlin or girt from sheeting (``rFactor`` method)."""
+
+    method: Literal["rFactor"] = "rFactor"
+    throughFastened: dict[str, Positive] = Field(
+        description="R factors for through-fastened sheeting ('simpleC', 'simpleZ', 'continuousC', 'continuousZ')."
+    )
+    standingSeam: Positive | None = Field(
+        default=None,
+        description="R factor for standing-seam sheeting; None falls back to unbraced LTB over sag-rod spacing.",
+    )
+    depthMax: Positive = Field(
+        default=292.0, description="Scope depth limit for the R-factor [mm]."
+    )
+    flangeMin: Positive = Field(
+        default=19.0, description="Minimum flange width for the R-factor [mm]."
+    )
+
+
+class ColdFormedWebCripplingCoeffs(_Group):
+    """Coefficients for one-flange web crippling Pn = C t² Fy (1 - CR√(R/t))(1 + CN√(N/t))(1 - Ch√(h/t))."""
+
+    C: Positive
+    CR: float = Field(ge=0)
+    CN: float = Field(ge=0)
+    Ch: float = Field(ge=0)
+    phi: Positive = Field(default=1.0)
+
+
+class ColdFormedWebCripplingInteraction(_Group):
+    """Combined bending and web crippling interaction: (aP Pu/Pn + aM Mu/Mnxo) <= limit × phi."""
+
+    aP: Positive = Field(default=0.91)
+    aM: Positive = Field(default=1.0)
+    limit: Positive = Field(default=1.33)
+    phi: Positive = Field(default=0.90)
+
+
+class ColdFormedWebCrippling(_Group):
+    """Web crippling at end and interior supports and its interaction with bending."""
+
+    method: Literal["aisiG5", "en1993Web"]
+    channelEnd: ColdFormedWebCripplingCoeffs | None = None
+    channelInterior: ColdFormedWebCripplingCoeffs | None = None
+    zEnd: ColdFormedWebCripplingCoeffs | None = None
+    zInterior: ColdFormedWebCripplingCoeffs | None = None
+    rtMax: Positive = Field(default=9.0, description="Maximum inside bend radius r/t.")
+    htMax: Positive = Field(default=200.0, description="Maximum flat web slenderness h/t.")
+    alphaEnd: Positive = Field(default=0.057, description="End-support web crippling α.")
+    alphaInterior: Positive = Field(default=0.115, description="Interior-support web crippling α.")
+    laEnd: Positive | None = Field(
+        default=10.0, description="Fixed effective bearing length at end support [mm]."
+    )
+    laMax: Positive = Field(default=200.0, description="Maximum effective bearing length la [mm].")
+    gammaM1: Positive = Field(default=1.0, description="Partial factor γM1 for web crippling.")
+    interaction: ColdFormedWebCripplingInteraction
+
+
+class ColdFormedBendingShear(_Group):
+    """Combined bending and web shear interaction."""
+
+    method: Literal["quadratic", "en1993Threshold"] = "quadratic"
+    threshold: Share = Field(
+        default=0.5,
+        description="Shear ratio threshold above which interaction applies (en1993Threshold).",
+    )
+
+
+class ColdFormedPurlinDeflection(_Group):
+    """Serviceability deflection span divisors for purlins and girts."""
+
+    roofDivisor: Positive = Field(default=180.0, description="Span divisor L/δ for roof purlins.")
+    girtDivisor: Positive = Field(default=120.0, description="Span divisor L/δ for wall girts.")
+
+
+class ColdFormedPurlin(_Group):
+    """Purlin and girt system checks (sheeting restraint, web crippling, bending+shear, deflection)."""
+
+    restraint: ColdFormedPurlinRestraint
+    webCrippling: ColdFormedWebCrippling
+    bendingShear: ColdFormedBendingShear = Field(default_factory=ColdFormedBendingShear)
+    deflection: ColdFormedPurlinDeflection = Field(default_factory=ColdFormedPurlinDeflection)
+    clauses: dict[str, str] = Field(default_factory=dict)
+
+
 class ColdFormedTable(TableModel):
     """Cold-formed steel members of lipped channels and lipped Z sections (module
     :mod:`saengine.design.steel.cold_formed`): the effective widths of their plates,
@@ -249,6 +334,10 @@ class ColdFormedTable(TableModel):
     thicknessMax: Positive = Field(description="Largest wall thickness covered [mm].")
     widthRatioMax: dict[str, Positive] = Field(
         description="Largest w/t of the web, flange and lip ('web', 'flange', 'lip')."
+    )
+    purlin: ColdFormedPurlin | None = Field(
+        default=None,
+        description="Purlin and girt system checks (uplift restraint, web crippling, combined checks, deflection).",
     )
 
 
@@ -347,3 +436,86 @@ class SteelFireTable(TableModel):
     alphaFactor: Positive = Field(default=0.65, description="eurocode: α = this √(235 / fy).")
     aiscBase: Positive = Field(default=0.42, description="aisc: Fn = this^√(Fy(T)/Fe(T)) Fy(T).")
     gammaFire: Positive = Field(default=1.0, description="γM,fi (or 1/φ in fire).")
+
+
+# ───────────────────────────────────── compositeFire ─────────────────────────────────────
+
+
+class CompositeFireBeam(_Group):
+    """Composite beam heating method in standard fire."""
+
+    method: Literal["lumped", "perPart"] = "lumped"
+    topFlangeFactor: Positive = Field(
+        default=0.85,
+        description="Shielding factor applied to the top flange section factor when heating per part.",
+    )
+
+
+class CompositeFireFilledBand(_Group):
+    """One load-level band of tabulated fire ratings for concrete-filled hollow columns."""
+
+    loadLevelMax: Positive = Field(description="Maximum fire load level ηfi,t.")
+    minDim: list[float | None] = Field(
+        description="Minimum cross-section dimension [mm] per rating."
+    )
+    minRebarRatio: list[float | None] = Field(description="Minimum reinforcement ratio per rating.")
+    minAxis: list[float | None] = Field(
+        description="Minimum axis distance of bars [mm] per rating."
+    )
+
+
+class CompositeFireFilledColumn(_Group):
+    """Fire resistance rules for concrete-filled hollow columns."""
+
+    method: Literal["tabulated", "ibcFormula"]
+    ratingsMin: list[Positive] = Field(default_factory=list)
+    bands: list[CompositeFireFilledBand] = Field(default_factory=list)
+    aCircularSiliceous: Positive = 0.070
+    aCircularCarbonate: Positive = 0.080
+    aRectSiliceous: Positive = 0.060
+    aRectCarbonate: Positive = 0.070
+    barBonus: float = Field(default=0.005, ge=0)
+    barBonusRatio: Share = 0.015
+    maxRatingMin: Positive = 180.0
+    fcOffset: Positive = 20.0
+    klOffset: Positive = 1000.0
+
+
+class CompositeFireEncasedColumn(_Group):
+    """Tabulated fire resistance limits for concrete-encased steel columns."""
+
+    method: Literal["tabulated"] = "tabulated"
+    ratingsMin: list[Positive]
+    minDim: list[Positive]
+    minCover: list[Positive]
+    minAxis: list[Positive]
+
+
+class CompositeFireSlab(_Group):
+    """Composite slab fire insulation and load-bearing parameters."""
+
+    method: Literal["effectiveThickness", "toppingThickness"]
+    ratingsMin: list[Positive]
+    minThickness: list[Positive]
+    lightweightFactor: Positive = 0.90
+    unreinforcedMaxHours: Positive = 0.5
+    barAxisMm: list[Positive] = Field(default_factory=lambda: [20.0, 30.0, 40.0, 50.0, 60.0])
+    barTempByRating: dict[str, list[float]] = Field(default_factory=dict)
+
+
+class CompositeFireRules(_Group):
+    """Fire resistance of composite beams, columns and slabs on profiled steel deck."""
+
+    loadRatio: Share = Field(default=0.65, description="ηfi: fire demand over ambient demand.")
+    phiFire: Positive = Field(default=1.0, description="φ or 1/γM,fi in fire.")
+    concreteBlock: Share = Field(
+        default=0.85, description="Cool-zone concrete stress block factor."
+    )
+    beam: CompositeFireBeam = Field(default_factory=CompositeFireBeam)
+    filledColumn: CompositeFireFilledColumn
+    encasedColumn: CompositeFireEncasedColumn
+    slab: CompositeFireSlab
+    heating: SteelFireHeating | None = None
+    retention: SteelFireRetention | None = None
+    protection: SteelFireProtection | None = None
+    clauses: dict[str, str] = Field(default_factory=dict)

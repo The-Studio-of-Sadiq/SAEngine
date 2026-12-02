@@ -1815,6 +1815,9 @@ class SteelOptions:
     #: Alpha 9 C12: the fire resistance ratings by member kind ``{kind: (hours, why)}`` when the
     #: pack designs steel in fire (saengine.design.steel.fire); None: no fire rows.
     fire: Any = None
+    #: Composite member fire resistance ratings by member kind and concrete aggregate type.
+    composite_fire: Any = None
+    fire_aggregate: str = "siliceous"
 
     @classmethod
     def of(cls, value: SteelOptions | dict[str, Any] | None) -> SteelOptions:

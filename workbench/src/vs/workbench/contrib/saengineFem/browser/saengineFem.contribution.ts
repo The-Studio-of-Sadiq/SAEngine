@@ -38,7 +38,6 @@ import { FemModelEditorInput, FemModelEditorInputSerializer } from './femModelEd
 import { PUSHOVER_FILE } from './femDerivationBar.js';
 import { FemDisplayShow, FEM_SHOW_CHARTS_COMMAND, FEM_SHOW_MEMBER_COMMAND } from './femResultsBar.js';
 import { FemResultsEditor, FemResultsInput, FemResultsInputSerializer, IFemResultsEditorOptions, memberNames } from './femResultsView.js';
-import { defaultCodeName } from '../../../services/saengineProject/common/activeCodePack.js';
 
 Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
 	EditorPaneDescriptor.create(
@@ -499,62 +498,6 @@ registerPlannedFeature({
 	references: [
 		'ACI 423.10R (estimating prestress losses)',
 		'ACI 209.2R (creep and shrinkage models)',
-	],
-});
-
-// T30: cold-formed steel purlins and girts. Alpha 9 C12: lipped C and Z members (the 04 Objects
-// profiles "C" and "Z") are designed by the code pack's coldFormed table (AISI S100, EN 1993-1-3,
-// IS 801; BNBC 2020 has no cold-formed provisions); the purlin and girt systems stay planned.
-registerPlannedFeature({
-	id: FemPlanned.coldFormedSteel,
-	part: 'fem',
-	title: localize('planned.coldFormed.title', "Cold-Formed Purlins and Girts"),
-	summary: localize('planned.coldFormed.summary', "Cold-formed lipped C and Z members are designed as steel members by the code pack's cold-formed method (effective widths, distortional buckling, member resistances). Planned: the purlin and girt systems of steel sheds: the restraint from the sheeting, laps and continuity over the frames, web crippling at the supports, the wind uplift case and the schedule."),
-	steps: [
-		localize('planned.coldFormed.step1', "Pick a C or Z section, its span arrangement (simple, lapped or continuous) and the sag rods."),
-		localize('planned.coldFormed.step2', "Take the roof and wall loads with the wind pressure and uplift from the cladding areas."),
-		localize('planned.coldFormed.step3', "Check the members with the sheeting restraint, the laps and web crippling at the supports, for downward load and uplift."),
-		localize('planned.coldFormed.step4', "Check the deflection and list the purlins and girts with their sizes for the BOQ."),
-	],
-	inputs: [
-		{ label: localize('planned.coldFormed.section', "Section"), example: 'Z200×2.0' },
-		{ label: localize('planned.coldFormed.spacing', "Spacing"), unit: 'mm', example: '1500' },
-		{ label: localize('planned.coldFormed.continuity', "Continuity"), example: localize('planned.coldFormed.continuityExample', "Lapped over the frames") },
-		{ label: localize('planned.coldFormed.restraint', "Sheeting restraint"), example: localize('planned.coldFormed.restraintExample', "Through-fastened sheeting") },
-	],
-	outputs: [
-		localize('planned.coldFormed.out1', "Purlin and girt design ratios for gravity and uplift"),
-		localize('planned.coldFormed.out2', "A purlin and girt schedule"),
-	],
-	references: [
-		localize('planned.coldFormed.ref1', "{0} Part 6 Chapter 10 (hot-rolled and built-up steel; no cold-formed provisions: the US, Eurocodes and IS packs design C and Z members)", defaultCodeName()),
-		localize('planned.coldFormed.ref2', "AISI S100 (North American specification for cold-formed steel structural members)"),
-	],
-});
-
-// T44 / P8: composite beams (studs, deck, partial connection, construction stage, camber,
-// longitudinal shear), encased and filled columns and composite slabs on steel deck are designed
-// by the code pack's composite and compositeSlab tables; their fire resistance stays planned.
-registerPlannedFeature({
-	id: FemPlanned.compositeFire,
-	part: 'fem',
-	title: localize('planned.compositeFire.title', "Fire Resistance of Composite Members"),
-	summary: localize('planned.compositeFire.summary', "Checks composite beams, encased and concrete-filled columns and composite slabs on steel deck in a standard fire: the temperatures of the steel, the bars and the concrete over the fire rating, and the reduced resistances. Today the composite members are designed at normal temperature; steel members alone are checked in fire where the code pack has a steel fire method."),
-	steps: [
-		localize('planned.compositeFire.step1', "Give the fire rating and the protection of each composite member type."),
-		localize('planned.compositeFire.step2', "Find the temperatures of the section's parts from the code pack's tables or a heat transfer."),
-		localize('planned.compositeFire.step3', "Check the members under the fire combination with the reduced strengths."),
-	],
-	inputs: [
-		{ label: localize('planned.compositeFire.rating', "Fire rating"), unit: 'min', example: '90' },
-		{ label: localize('planned.compositeFire.protection', "Protection"), example: localize('planned.compositeFire.protectionExample', "None (filled column)") },
-	],
-	outputs: [
-		localize('planned.compositeFire.out1', "Utilisation of each composite member in fire"),
-	],
-	references: [
-		localize('planned.compositeFire.ref1', "EN 1994-1-2 (structural fire design of composite members)"),
-		localize('planned.compositeFire.ref2', "AISC 360 Appendix 4 (structural design for fire conditions)"),
 	],
 });
 

@@ -1,5 +1,30 @@
 {
   "$defs": {
+    "ColdFormedBendingShear": {
+      "additionalProperties": false,
+      "description": "Combined bending and web shear interaction.",
+      "properties": {
+        "method": {
+          "default": "quadratic",
+          "enum": [
+            "quadratic",
+            "en1993Threshold"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "threshold": {
+          "default": 0.5,
+          "description": "Shear ratio threshold above which interaction applies (en1993Threshold).",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Threshold",
+          "type": "number"
+        }
+      },
+      "title": "ColdFormedBendingShear",
+      "type": "object"
+    },
     "ColdFormedDistortional": {
       "additionalProperties": false,
       "description": "Distortional buckling of the lipped flanges. The critical stress of every method: the\nedge stiffener (flange share and lip) as a strut on the elastic spring K of the web and\nflange plates, σcr,d = 2 √(K E Is) / As.\n\n``reductionCurve``: χd = 1 for λd <= a, b - c λd up to λd < d, else e / λd (``factors``).\n``directStrength``: compression Pn = Py for λd <= a, else (1 - b (Pcr/Py)^c)(Pcr/Py)^c Py;\nflexure Mn = My for λd <= d, else (1 - e (Mcr/My)^f)(Mcr/My)^f My (``factors`` [a..f]).\n``lipAdequacy``: the lip at least dmin = a t ⁶√((w/t)² - b / fy) and at least c t (f in\n``stressUnit``); a lip shorter than that leaves the flange unstiffened.",
@@ -90,6 +115,113 @@
         "kOutstand"
       ],
       "title": "ColdFormedEffectiveWidth",
+      "type": "object"
+    },
+    "ColdFormedPurlin": {
+      "additionalProperties": false,
+      "description": "Purlin and girt system checks (sheeting restraint, web crippling, bending+shear, deflection).",
+      "properties": {
+        "restraint": {
+          "$ref": "#/$defs/ColdFormedPurlinRestraint"
+        },
+        "webCrippling": {
+          "$ref": "#/$defs/ColdFormedWebCrippling"
+        },
+        "bendingShear": {
+          "$ref": "#/$defs/ColdFormedBendingShear"
+        },
+        "deflection": {
+          "$ref": "#/$defs/ColdFormedPurlinDeflection"
+        },
+        "clauses": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Clauses",
+          "type": "object"
+        }
+      },
+      "required": [
+        "restraint",
+        "webCrippling"
+      ],
+      "title": "ColdFormedPurlin",
+      "type": "object"
+    },
+    "ColdFormedPurlinDeflection": {
+      "additionalProperties": false,
+      "description": "Serviceability deflection span divisors for purlins and girts.",
+      "properties": {
+        "roofDivisor": {
+          "default": 180.0,
+          "description": "Span divisor L/δ for roof purlins.",
+          "exclusiveMinimum": 0,
+          "title": "Roofdivisor",
+          "type": "number"
+        },
+        "girtDivisor": {
+          "default": 120.0,
+          "description": "Span divisor L/δ for wall girts.",
+          "exclusiveMinimum": 0,
+          "title": "Girtdivisor",
+          "type": "number"
+        }
+      },
+      "title": "ColdFormedPurlinDeflection",
+      "type": "object"
+    },
+    "ColdFormedPurlinRestraint": {
+      "additionalProperties": false,
+      "description": "Uplift restraint of a purlin or girt from sheeting (``rFactor`` method).",
+      "properties": {
+        "method": {
+          "const": "rFactor",
+          "default": "rFactor",
+          "title": "Method",
+          "type": "string"
+        },
+        "throughFastened": {
+          "additionalProperties": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "description": "R factors for through-fastened sheeting ('simpleC', 'simpleZ', 'continuousC', 'continuousZ').",
+          "title": "Throughfastened",
+          "type": "object"
+        },
+        "standingSeam": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "R factor for standing-seam sheeting; None falls back to unbraced LTB over sag-rod spacing.",
+          "title": "Standingseam"
+        },
+        "depthMax": {
+          "default": 292.0,
+          "description": "Scope depth limit for the R-factor [mm].",
+          "exclusiveMinimum": 0,
+          "title": "Depthmax",
+          "type": "number"
+        },
+        "flangeMin": {
+          "default": 19.0,
+          "description": "Minimum flange width for the R-factor [mm].",
+          "exclusiveMinimum": 0,
+          "title": "Flangemin",
+          "type": "number"
+        }
+      },
+      "required": [
+        "throughFastened"
+      ],
+      "title": "ColdFormedPurlinRestraint",
       "type": "object"
     },
     "ColdFormedResistance": {
@@ -192,6 +324,201 @@
       ],
       "title": "ColdFormedResistance",
       "type": "object"
+    },
+    "ColdFormedWebCrippling": {
+      "additionalProperties": false,
+      "description": "Web crippling at end and interior supports and its interaction with bending.",
+      "properties": {
+        "method": {
+          "enum": [
+            "aisiG5",
+            "en1993Web"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "channelEnd": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ColdFormedWebCripplingCoeffs"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "channelInterior": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ColdFormedWebCripplingCoeffs"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "zEnd": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ColdFormedWebCripplingCoeffs"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "zInterior": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ColdFormedWebCripplingCoeffs"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rtMax": {
+          "default": 9.0,
+          "description": "Maximum inside bend radius r/t.",
+          "exclusiveMinimum": 0,
+          "title": "Rtmax",
+          "type": "number"
+        },
+        "htMax": {
+          "default": 200.0,
+          "description": "Maximum flat web slenderness h/t.",
+          "exclusiveMinimum": 0,
+          "title": "Htmax",
+          "type": "number"
+        },
+        "alphaEnd": {
+          "default": 0.057,
+          "description": "End-support web crippling α.",
+          "exclusiveMinimum": 0,
+          "title": "Alphaend",
+          "type": "number"
+        },
+        "alphaInterior": {
+          "default": 0.115,
+          "description": "Interior-support web crippling α.",
+          "exclusiveMinimum": 0,
+          "title": "Alphainterior",
+          "type": "number"
+        },
+        "laEnd": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 10.0,
+          "description": "Fixed effective bearing length at end support [mm].",
+          "title": "Laend"
+        },
+        "laMax": {
+          "default": 200.0,
+          "description": "Maximum effective bearing length la [mm].",
+          "exclusiveMinimum": 0,
+          "title": "Lamax",
+          "type": "number"
+        },
+        "gammaM1": {
+          "default": 1.0,
+          "description": "Partial factor γM1 for web crippling.",
+          "exclusiveMinimum": 0,
+          "title": "Gammam1",
+          "type": "number"
+        },
+        "interaction": {
+          "$ref": "#/$defs/ColdFormedWebCripplingInteraction"
+        }
+      },
+      "required": [
+        "method",
+        "interaction"
+      ],
+      "title": "ColdFormedWebCrippling",
+      "type": "object"
+    },
+    "ColdFormedWebCripplingCoeffs": {
+      "additionalProperties": false,
+      "description": "Coefficients for one-flange web crippling Pn = C t² Fy (1 - CR√(R/t))(1 + CN√(N/t))(1 - Ch√(h/t)).",
+      "properties": {
+        "C": {
+          "exclusiveMinimum": 0,
+          "title": "C",
+          "type": "number"
+        },
+        "CR": {
+          "minimum": 0,
+          "title": "Cr",
+          "type": "number"
+        },
+        "CN": {
+          "minimum": 0,
+          "title": "Cn",
+          "type": "number"
+        },
+        "Ch": {
+          "minimum": 0,
+          "title": "Ch",
+          "type": "number"
+        },
+        "phi": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "title": "Phi",
+          "type": "number"
+        }
+      },
+      "required": [
+        "C",
+        "CR",
+        "CN",
+        "Ch"
+      ],
+      "title": "ColdFormedWebCripplingCoeffs",
+      "type": "object"
+    },
+    "ColdFormedWebCripplingInteraction": {
+      "additionalProperties": false,
+      "description": "Combined bending and web crippling interaction: (aP Pu/Pn + aM Mu/Mnxo) <= limit × phi.",
+      "properties": {
+        "aP": {
+          "default": 0.91,
+          "exclusiveMinimum": 0,
+          "title": "Ap",
+          "type": "number"
+        },
+        "aM": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "title": "Am",
+          "type": "number"
+        },
+        "limit": {
+          "default": 1.33,
+          "exclusiveMinimum": 0,
+          "title": "Limit",
+          "type": "number"
+        },
+        "phi": {
+          "default": 0.9,
+          "exclusiveMinimum": 0,
+          "title": "Phi",
+          "type": "number"
+        }
+      },
+      "title": "ColdFormedWebCripplingInteraction",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -260,6 +587,18 @@
       "description": "Largest w/t of the web, flange and lip ('web', 'flange', 'lip').",
       "title": "Widthratiomax",
       "type": "object"
+    },
+    "purlin": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ColdFormedPurlin"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Purlin and girt system checks (uplift restraint, web crippling, combined checks, deflection)."
     }
   },
   "required": [

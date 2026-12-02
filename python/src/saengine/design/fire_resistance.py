@@ -304,15 +304,19 @@ def add_fire_checks(checked: list[dict[str, Any]], types: dict[str, Any], settin
     """Adds the fire checks to the designed elements in place (the ratings of
     :func:`ratings_of`); returns how many elements got them. Flagged rows (advisory covers,
     sizes the table has no row for) never fail an element."""
-    if settings is None or not covered():
+    if settings is None:
+        return 0
+    from saengine.design.steel import fire as steel_fire
+
+    table_covered = covered()
+    comp_in_fire = steel_fire.composite_fire_rules() is not None
+    if not table_covered and not comp_in_fire:
         return 0
     ratings = ratings_of(settings)
     aggregate = str(
         getattr(_settings_part(settings, "construction"), "aggregate", "siliceous") or "siliceous"
     )
     count = 0
-    from saengine.design.steel import fire as steel_fire
-
     steel_in_fire = steel_fire.table() is not None  # alpha 9 C12
     for element in checked:
         kind = element.get("kind")
@@ -321,11 +325,70 @@ def add_fire_checks(checked: list[dict[str, Any]], types: dict[str, Any], settin
         section = element.get("section")
         if steel_in_fire and isinstance(section, dict) and "family" in section:
             continue  # alpha 9 C12: a steel member, checked by the pack's steel fire method
+        if element.get("composite") and any(
+            str(c.get("name", "")).startswith("Fire:") and not c.get("flag")
+            for c in element.get("checks", [])
+        ):
+            continue  # composite member already checked by compositeFire
         hours, why = ratings[kind]
+        obj_type = types.get(element.get("type"))
+        if kind == "slab" and comp_in_fire and getattr(obj_type, "compositeDeck", None) is not None:
+            if hours <= 0:
+                continue
+            import math
+
+            deck = obj_type.compositeDeck
+            summary = element.get("compositeSlab") or {}
+            sag_row = next(
+                (
+                    c
+                    for c in element.get("checks", [])
+                    if c.get("name") == "Composite slab: sagging bending (plastic)"
+                ),
+                None,
+            )
+            m_ed_nmm = float(summary.get("mEd") or (sag_row["demand"] if sag_row else 0.0)) * 1e6
+            fc_mpa = float(summary.get("fc") or 30.0)
+            comb = sag_row.get("combination") if sag_row else None
+            reinf = getattr(obj_type, "reinforcement", None)
+            mesh = (
+                (reinf.bottomX if deck.direction == "x" else reinf.bottomY)
+                if reinf is not None
+                else None
+            )
+            if mesh is not None:
+                bottom_bars = math.pi * float(mesh.dia) ** 2 / 4.0 * 1000.0 / float(mesh.spacing)
+                bar_axis = float(getattr(reinf, "cover", 25.0) or 25.0) + float(mesh.dia) / 2.0
+            else:
+                bottom_bars = 0.0
+                bar_axis = 30.0
+            rows = steel_fire.composite_slab_rows(
+                deck,
+                float(obj_type.thickness),
+                fc_mpa,
+                m_ed_nmm,
+                comb,
+                hours,
+                why,
+                bottom_bars_mm2_per_m=bottom_bars,
+                bar_axis_mm=bar_axis,
+                lightweight=aggregate in ("sandLightweight", "lightweight"),
+            )
+            if not rows:
+                continue
+            element.setdefault("checks", []).extend(rows)
+            failed = [r for r in rows if not r["ok"] and not r["flag"]]
+            if failed:
+                element["ok"] = False
+                element["utilisation"] = max(
+                    float(element.get("utilisation", 0.0)), *(r["utilisation"] for r in failed)
+                )
+            count += 1
+            continue
+        if not table_covered:
+            continue
         masonry = element.get("fireMasonry") if kind == "wall" else None
-        rows = member_checks(
-            kind, types.get(element.get("type")), hours, aggregate, why, masonry=masonry
-        )
+        rows = member_checks(kind, obj_type, hours, aggregate, why, masonry=masonry)
         if not rows:
             continue
         element.setdefault("checks", []).extend(rows)

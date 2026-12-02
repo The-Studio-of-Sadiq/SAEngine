@@ -1045,3 +1045,25 @@ cover them, the report lists them).
 | W4-27 | steel.connections.basePlateDepthFactor, basePlateFlangeFactor, basePlateHssFactor, basePlateRoundFactor | 0.95, 0.80, 0.95, 0.80 | AISC Design Guide 1 (I: 0.95 d, 0.80 bf; rect HSS: 0.95 d, 0.95 b; round: 0.80 D) | PRACTICE |
 | W4-28 | steel.connections.methods.basePlateThickness | cantilever | AISC Design Guide 1 cantilever method (AISC 360-22 gives no plate thickness formula) | PRACTICE |
 | W4-29 | steel.connections.methods.momentEndPlate | yieldLine | AISC Design Guides 4 and 16 / AISC 358 yield-line method (flush 2-bolt and extended 4-bolt unstiffened) | PRACTICE |
+
+## Cold-formed purlins and girts (`coldFormed.purlin`)
+
+| # | Path | Value | Clause | Status |
+|---|---|---|---|---|
+| P1 | coldFormed.purlin.restraint.throughFastened | simpleC 0.40, simpleZ 0.50, continuousC 0.60, continuousZ 0.70; depthMax 292 mm, flangeMin 19 mm | AISI S100-16 Sec I6.2.1, Table I6.2.1-1 | Check (standingSeam null -> unbraced LTB over sag-rod spacing per I6.2.2) |
+| P2 | coldFormed.purlin.webCrippling (channelEnd / zEnd) | C 4.0, CR 0.14, CN 0.35, Ch 0.02, φw 0.85 (fastened to support, end one-flange) | AISI S100-16 Sec G5, Eq G5-1, Tables G5-3 / G5-4 | Check (verify Z-section EOF CR/CN/Ch and φw against Table G5-4) |
+| P3 | coldFormed.purlin.webCrippling (channelInterior / zInterior) | C 13.0, CR 0.23, CN 0.14, Ch 0.01, φw 0.90 (fastened to support, interior one-flange) | AISI S100-16 Sec G5, Eq G5-1, Tables G5-3 / G5-4 | Check (verify Z-section IOF coefficients against Table G5-4) |
+| P4 | coldFormed.purlin.webCrippling.interaction | 0.91 Pu/Pn + Mu/Mnxo <= 1.33 φ, φ 0.90 (single web, fastened) | AISI S100-16 Sec H3, Eq H3.2-1 | Check (confirm 0.91/1.33/φ 0.90 for both C and Z) |
+| P5 | coldFormed.purlin.bendingShear | quadratic: (M/Mn)² + (V/Vn)² <= 1.0 | AISI S100-16 Sec H2, Eq H2-1 | Sure |
+| P6 | coldFormed.purlin.deflection | roofDivisor 180, girtDivisor 120 | SAEngine practice (IBC 2021 Table 1604.3 metal roof/wall) | PRACTICE |
+
+## Fire resistance of composite members (`composite.compositeFire`)
+
+| # | Path | Value | Clause | Status |
+|---|---|---|---|---|
+| CF1 | compositeFire.loadRatio, phiFire, concreteBlock | ηfi 0.60, φ 0.90, concreteBlock 0.85 | AISC 360-22 Appendix 4.2.4; ASCE 7-22 Sec 2.5 | PRACTICE / Check (φ 0.90) |
+| CF2 | compositeFire.beam.method | lumped (steel temperature from `steelFire`, cool slab concrete, plastic moment in fire) | AISC 360-22 Appendix 4.2.4 (heating SAEngine practice) | PRACTICE |
+| CF3 | compositeFire.filledColumn | method `ibcFormula`: R = a (f'c + 20) / (KL - 1000) D² √(D / C) in min (SI form, C in kN, D and KL in mm, f'c in MPa; a: circular siliceous 0.070, circular carbonate 0.080, rectangular siliceous 0.060, rectangular carbonate 0.070; +0.005 when ρs >= 0.015; max 180 min) | IBC 2021 Sec 722.5.2.3 / AISC Design Guide 19 Eq 4-9 | Check (SI conversion of US-customary constants; verify a-coefficients against IBC 722.5.2.3) |
+| CF4 | compositeFire.encasedColumn | ratingsMin [30, 60, 90, 120, 180, 240], minDim [150, 180, 220, 300, 350, 400], minCover [40, 50, 50, 75, 75, 75], minAxis [20, 30, 40, 50, 60, 65] mm | SAEngine practice (after EN 1994-1-2 Table 4.4) | PRACTICE |
+| CF5 | compositeFire.slab (insulation) | method `toppingThickness`: ratingsMin [30, 60, 90, 120, 180], minThickness [50, 64, 83, 102, 133] mm; lightweightFactor 0.90 | IBC 2021 Table 721.1(3) | Check (verify normal-weight topping thicknesses: 2.5 in = 64 mm, 3.25 in = 83 mm, 4.0 in = 102 mm, 5.25 in = 133 mm) |
+| CF6 | compositeFire.slab (load-bearing) | unreinforcedMaxHours 0.5 (R30); with rib bars: deck lower flange lost, bar temperature from `barTempByRating` | SAEngine practice | PRACTICE |

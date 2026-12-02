@@ -31,15 +31,18 @@ KINDS = {"beam": "beam", "column": "column", "brace": "brace"}
 def _method() -> list[str]:
     """``METHOD``: the method text of the design report, with the clauses of the code pack in
     force (read as a module attribute)."""
+    from saengine.design.steel import fire as steel_fire
     from saengine.design.steel import limit_state
 
+    comp_fire_line = steel_fire.composite_method_line()
+    extra_comp = [comp_fire_line] if comp_fire_line else []
     connections = limit_state.connection_method_lines()  # C9: the pack's bolt and weld rules
     if not connections:  # Alpha 9 C18c: the capacity-factor joints (AS 4100 Ch 9 type)
         from saengine.design.steel import capacity_factor_joints
 
         connections = capacity_factor_joints.method_lines()
     if connections:
-        return [*steel_members.METHOD, *connections, *composite_design.METHOD]
+        return [*steel_members.METHOD, *connections, *composite_design.METHOD, *extra_comp]
 
     from saengine.design.clauses import text as clause_text
 
@@ -63,6 +66,7 @@ def _method() -> list[str]:
             "overlapped K joints and HSS moment connections (Sec 10.11.3)."
         ),
         *composite_design.METHOD,  # B32: composite beams and columns
+        *extra_comp,
     ]
 
 
@@ -507,7 +511,16 @@ def _design_member(
     lengths = member_lengths(project, pieces, turned, options.lengths)
     # B32: a composite beam or column's checks (none for a steel-alone type).
     composite_design.apply(
-        entry, kind, object_type, material, mats, stations, lengths, list(combinations)
+        entry,
+        kind,
+        object_type,
+        material,
+        mats,
+        stations,
+        lengths,
+        list(combinations),
+        fire_ratings=getattr(options, "composite_fire", None) or getattr(options, "fire", None),
+        aggregate=getattr(options, "fire_aggregate", "siliceous"),
     )
     # Alpha 9 L7: castellated and cellular beams (none for a plain web).
     from saengine.design.steel import web_openings

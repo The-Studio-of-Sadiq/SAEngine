@@ -10874,6 +10874,7 @@ class CompositeTable(TableModel):
     #: Alpha 9 C6: partial factors, connectors by PRd, Ecm, the least degree of connection,
     #: columns by χ (None: φ and the nominal strengths).
     partialFactors: CompositePartialFactors | None = None
+    compositeFire: CompositeFireRules | None = None
 
 
 # ─────────────────────── slab, wall, stair and composite methods (B33) ───────────────────────
@@ -12485,7 +12486,11 @@ from saengine.codes.stability_tables import (  # L4, L6: GMNIA and cables, CBFEM
     ConnectionFeTable,
     NonlinearStabilityTable,
 )
-from saengine.codes.steel_remainder_tables import ColdFormedTable, SteelFireTable  # C12
+from saengine.codes.steel_remainder_tables import (
+    ColdFormedTable,
+    CompositeFireRules,
+    SteelFireTable,
+)  # C12
 
 for _model in (  # alpha 9 C6: the groups above are defined after the tables that hold them
     StabilityNotional,

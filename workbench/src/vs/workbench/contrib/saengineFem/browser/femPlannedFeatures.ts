@@ -28,10 +28,6 @@ export const FemPlanned = {
 	tendonLongTermLosses: 'fem.tendonLongTermLosses',
 	/** Timber wood-screw joints and steel side plates (nails, bolts, rings and dowels: B6). */
 	timberConnections: 'fem.timberConnections',
-	/** T30: cold-formed purlins and girts (AISI S100). */
-	coldFormedSteel: 'fem.coldFormedSteel',
-	/** T44 / P8: what stays planned of composite members: their fire resistance (beams, columns and slabs on deck are built). */
-	compositeFire: 'fem.compositeFire',
 	/** Alpha 9 L7: what stays planned of the special members: US aluminium (Aluminum Design Manual) and membrane cutting patterns. */
 	aluminiumAdm: 'fem.aluminiumAdm',
 	membranePatterns: 'fem.membranePatterns',
@@ -39,12 +35,6 @@ export const FemPlanned = {
 	bridgeStages: 'fem.bridgeStages',
 	specialStructuresMore: 'fem.specialStructuresMore',
 } as const;
-
-/** The planned steel shed features (cold-formed purlins and girts), shown with the steel members' checks. */
-export const STEEL_SHEDS_PLANNED: readonly string[] = [FemPlanned.coldFormedSteel];
-
-/** The planned composite member features (fire resistance), shown with the steel members' checks. */
-export const STEEL_COMPOSITE_PLANNED: readonly string[] = [FemPlanned.compositeFire];
 
 /**
  * A row of "Planned" chips, under a Properties panel heading when `heading` is given. The

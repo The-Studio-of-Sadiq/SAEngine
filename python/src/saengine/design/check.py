@@ -1062,6 +1062,14 @@ def _design_run(
             steel_fire_ratings = steel_fire.ratings(settings)
             if steel_fire_ratings:
                 steel_extra["fire"] = steel_fire_ratings
+            if getattr(object_type, "composite", None) is not None:
+                comp_fire_ratings = steel_fire.composite_ratings(settings)
+                if comp_fire_ratings:
+                    steel_extra["composite_fire"] = comp_fire_ratings
+                    steel_extra["fire_aggregate"] = str(
+                        getattr(getattr(settings, "construction", None), "aggregate", "siliceous")
+                        or "siliceous"
+                    )
             if member_id in under_slabs and object_type.kind == "beam":
                 from saengine.design.steel.lengths import LengthOptions
 

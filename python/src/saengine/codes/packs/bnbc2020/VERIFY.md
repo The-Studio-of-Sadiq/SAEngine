@@ -276,3 +276,15 @@ BNBC 2020 Part 6 Chapter 10 gives concrete bearing, anchor rods, bolts and welds
 | C4 | steel.connections.basePlateHssFactor, basePlateRoundFactor | 0.95, 0.80 | SAEngine practice (AISC Design Guide 1: 0.95 b for rectangular HSS, 0.80 D for round HSS) | Practice |
 | C5 | steel.connections.methods.basePlateThickness | cantilever | SAEngine practice (AISC Design Guide 1 cantilever method; BNBC gives no plate thickness rule) | Practice |
 | C6 | steel.connections.methods.momentEndPlate | yieldLine | SAEngine practice (AISC Design Guides 4 and 16 / AISC 358 yield-line method, flush 2-bolt and extended 4-bolt unstiffened; BNBC gives no method) | Practice |
+
+## Fire resistance of composite members (`composite.compositeFire`)
+
+BNBC 2020 gives no structural fire design method for steel-concrete composite beams, columns or composite slabs on steel deck: every value below is SAEngine practice.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| CF1 | compositeFire.loadRatio, phiFire, concreteBlock | ηfi 0.60, φ 1.0, concreteBlock 0.85 | SAEngine practice (EN 1994-1-2 / ASCE 7-22 load ratio) | Practice |
+| CF2 | compositeFire.beam, heating, retention | lumped heat capacity in ISO 834 standard fire, carbon steel retention factors (20–1200 °C), cool slab concrete | SAEngine practice (after EN 1994-1-2) | Practice |
+| CF3 | compositeFire.filledColumn | tabulated ratings [30, 60, 90, 120, 180] min by load band (0.28 / 0.47 / 0.66) | SAEngine practice (after EN 1994-1-2 Table 4.7) | Practice |
+| CF4 | compositeFire.encasedColumn | tabulated ratings [30, 60, 90, 120, 180, 240] min (minDim, minCover, minAxis) | SAEngine practice (after EN 1994-1-2 Table 4.4) | Practice |
+| CF5 | compositeFire.slab | effective thickness heff >= [60, 80, 100, 120, 150, 175] mm; unreinforcedMaxHours 0.5 (R30); rib bar temperatures | SAEngine practice (after EN 1994-1-2 Annex D) | Practice |

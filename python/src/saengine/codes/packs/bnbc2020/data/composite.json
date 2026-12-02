@@ -150,6 +150,105 @@
     "seismicReduction": 0.25,
     "note": "Bond between steel and concrete is ignored in the force transfer (Sec 13.4.2.1); bearing and shear friction are reduced by 25% in composite seismic systems (Sec 13.4.2.2); face bearing plates are required where steel beams are embedded in reinforced concrete columns or walls (Sec 13.4.2.3)."
   },
+  "compositeFire": {
+    "loadRatio": 0.6,
+    "phiFire": 1.0,
+    "concreteBlock": 0.85,
+    "beam": {
+      "method": "lumped"
+    },
+    "filledColumn": {
+      "method": "tabulated",
+      "ratingsMin": [30, 60, 90, 120, 180],
+      "bands": [
+        {
+          "loadLevelMax": 0.28,
+          "minDim": [160, 200, 220, 260, 400],
+          "minRebarRatio": [0.0, 0.015, 0.03, 0.06, 0.06],
+          "minAxis": [0, 30, 40, 50, 60]
+        },
+        {
+          "loadLevelMax": 0.47,
+          "minDim": [260, 260, 400, 450, 500],
+          "minRebarRatio": [0.0, 0.03, 0.06, 0.06, 0.06],
+          "minAxis": [0, 30, 40, 50, 60]
+        },
+        {
+          "loadLevelMax": 0.66,
+          "minDim": [260, 450, 550, null, null],
+          "minRebarRatio": [0.03, 0.06, 0.06, null, null],
+          "minAxis": [30, 40, 50, null, null]
+        }
+      ]
+    },
+    "encasedColumn": {
+      "method": "tabulated",
+      "ratingsMin": [30, 60, 90, 120, 180, 240],
+      "minDim": [150, 180, 220, 300, 350, 400],
+      "minCover": [40, 50, 50, 75, 75, 75],
+      "minAxis": [20, 30, 40, 50, 60, 65]
+    },
+    "slab": {
+      "method": "effectiveThickness",
+      "ratingsMin": [30, 60, 90, 120, 180, 240],
+      "minThickness": [60, 80, 100, 120, 150, 175],
+      "lightweightFactor": 0.9,
+      "unreinforcedMaxHours": 0.5,
+      "barAxisMm": [20, 30, 40, 50, 60],
+      "barTempByRating": {
+        "30": [380, 260, 175, 120, 85],
+        "60": [580, 460, 360, 280, 215],
+        "90": [700, 580, 480, 395, 320],
+        "120": [790, 675, 575, 485, 405],
+        "180": [900, 800, 710, 620, 540]
+      }
+    },
+    "heating": {
+      "method": "lumpedCapacitance",
+      "curve": [345.0, 8.0],
+      "convection": 25.0,
+      "emissivity": 0.7,
+      "fireEmissivity": 1.0,
+      "specificHeat": 600.0,
+      "density": 7850.0,
+      "shadow": true,
+      "shadowFactor": 0.9,
+      "step": 5.0
+    },
+    "retention": {
+      "method": "tabulated",
+      "points": [
+        [20, 1.0, 1.0],
+        [100, 1.0, 1.0],
+        [200, 1.0, 0.9],
+        [300, 1.0, 0.8],
+        [400, 1.0, 0.7],
+        [500, 0.78, 0.6],
+        [600, 0.47, 0.31],
+        [700, 0.23, 0.13],
+        [800, 0.11, 0.09],
+        [900, 0.06, 0.0675],
+        [1000, 0.04, 0.045],
+        [1100, 0.02, 0.0225],
+        [1200, 0.0, 0.0]
+      ]
+    },
+    "protection": {
+      "thickness": 0.0,
+      "conductivity": 0.12,
+      "specificHeat": 1200.0,
+      "density": 300.0,
+      "encasement": "contour"
+    },
+    "clauses": {
+      "code": "SAEngine practice (no composite fire provision in BNBC 2020)",
+      "beam": "SAEngine practice (lumped heating, cool slab concrete, plastic moment in fire)",
+      "filledColumn": "SAEngine practice (tabulated concrete-filled hollow column fire ratings)",
+      "encasedColumn": "SAEngine practice (tabulated encased composite column fire dimensions)",
+      "slabInsulation": "SAEngine practice (effective thickness thermal insulation)",
+      "slabLoadBearing": "SAEngine practice (deck lost in fire, rib bars at temperature; R30 unreinforced)"
+    }
+  },
   "sources": {
     "method": "BNBC 2020 Part 6 Sec 13.1.3.2.1 (part 2 p. 371): plastic stress distribution",
     "materials": "BNBC 2020 Part 6 Sec 13.1.2 (part 2 p. 370)",
@@ -196,6 +295,7 @@
     "seismicReduction": "BNBC 2020 Part 6 Sec 13.4.2.2 (part 2 p. 389)",
     "faceBearingPlates": "BNBC 2020 Part 6 Sec 13.4.2.3 (part 2 p. 389)",
     "panelZone": "BNBC 2020 Part 6 Sec 13.4.2.4 (part 2 p. 389)",
-    "compositeCompression": "BNBC 2020 Part 6 Sec 6.3.13.1-6.3.13.4 (part 1 p. 916)"
+    "compositeCompression": "BNBC 2020 Part 6 Sec 6.3.13.1-6.3.13.4 (part 1 p. 916)",
+    "compositeFire": "SAEngine practice (BNBC 2020 gives no composite fire method; tabulated composite columns, composite slab effective thickness and lumped-heating beam plastic moment)"
   }
 }

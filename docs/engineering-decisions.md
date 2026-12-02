@@ -601,8 +601,7 @@ the default pack (BNBC 2020) has none of them, so its results do not change.
 - **BOQ.** Shear studs (number, from the type's spacing) and the steel deck (m², the slab's
   soffit) are a new group, "Composite" (SC), kept out of the structural steel's kg. A composite
   slab's concrete is the volume over and in the ribs; the deck replaces the soffit formwork.
-- **Planned.** The fire resistance of composite members (EN 1994-1-2, AISC 360 Appendix 4) stays
-  a planned feature; the US pack's composite slabs (ANSI/SDI C-2017) are not entered.
+- **Composite fire and US slabs.** The fire resistance of composite members (beams, columns and composite slabs) is built under `composite.compositeFire` in `fire.py`; the US pack's composite slabs (ANSI/SDI C-2017) are not entered.
 
 ## 2026-11-05: base isolators and supplemental dampers (alpha 9 track P6)
 
