@@ -1229,6 +1229,42 @@ def create_server() -> JsonRPCServer:
         args = _plain(params)
         return handlers.connection_fe(args["outDir"], args["projectPath"], args.get("member"))
 
+    @server.feature("design/ptProposeLayout")
+    @_in_worker
+    def _pt_propose_layout(params: Any) -> dict[str, Any]:
+        args = _plain(params)
+        return handlers.pt_propose_layout(
+            args["projectPath"],
+            args["slabId"],
+            float(args.get("balancedShare", 80.0)),
+            args.get("targetPrecompression", 1.4),
+            float(args.get("cover", 25.0)),
+            str(args.get("bandedDirection", "auto")),
+        )
+
+    @server.feature("design/ptApplyLayout")
+    @_in_worker
+    def _pt_apply_layout(params: Any) -> dict[str, Any]:
+        args = _plain(params)
+        return handlers.pt_apply_layout(
+            args["projectPath"],
+            args["slabId"],
+            list(args.get("tendons") or []),
+            bool(args.get("replaceExisting", True)),
+        )
+
+    @server.feature("design/ptUpdateSettings")
+    @_in_worker
+    def _pt_update_settings(params: Any) -> dict[str, Any]:
+        args = _plain(params)
+        return handlers.pt_update_settings(
+            args["projectPath"],
+            args.get("lossMethod"),
+            args.get("relativeHumidity"),
+            args.get("volumeSurfaceRatio"),
+            args.get("relaxationClass"),
+        )
+
     @server.feature("fem/storyResponse")
     @_in_worker
     def _story_response(params: Any) -> dict[str, Any]:

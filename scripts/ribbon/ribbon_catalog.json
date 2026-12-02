@@ -29547,6 +29547,12 @@
      "inspiredBy": "ADAPT-PT"
     },
     {
+     "label": "Propose Tendon Layout",
+     "size": "small",
+     "description": "Proposes banded and distributed tendon groups, profiles and strand counts from the column grid.",
+     "inspiredBy": "ADAPT-PT"
+    },
+    {
      "label": "PT Losses",
      "size": "large",
      "description": "Works out friction, anchor set, elastic shortening and long-term losses.",

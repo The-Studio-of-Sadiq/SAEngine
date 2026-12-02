@@ -5,7 +5,9 @@
 
 import type { FemResultDisplay, FemResultQuantity, FemSelection, FemValueQuantity } from '@saengine/fem-viewer';
 import { $, append, clearNode } from '../../../../base/browser/dom.js';
-import { ISelectOptionItem } from '../../../../base/browser/ui/selectBox/selectBox.js';
+import { VSBuffer } from '../../../../base/common/buffer.js';
+import { InputBox } from '../../../../base/browser/ui/inputbox/inputBox.js';
+import { ISelectOptionItem, SelectBox } from '../../../../base/browser/ui/selectBox/selectBox.js';
 import { Action } from '../../../../base/common/actions.js';
 import { RunOnceScheduler, timeout } from '../../../../base/common/async.js';
 import { CancellationToken } from '../../../../base/common/cancellation.js';
@@ -24,7 +26,7 @@ import { InstantiationType, registerSingleton } from '../../../../platform/insta
 import { createDecorator } from '../../../../platform/instantiation/common/instantiation.js';
 import { IFemResultEntry, IFemResultList, IFemResultView } from '../../../../platform/saengine/common/femSolver.js';
 import { Button } from '../../../../base/browser/ui/button/button.js';
-import { defaultButtonStyles } from '../../../../platform/theme/browser/defaultStyles.js';
+import { defaultButtonStyles, defaultInputBoxStyles, defaultSelectBoxStyles } from '../../../../platform/theme/browser/defaultStyles.js';
 import { appendPropertyHeading, appendPropertyNote, appendPropertyRow, EditorFrame, IEditorFrameStatus } from '../../saengineProject/browser/editorFrame.js';
 import {
 	RibbonElementControl,
@@ -39,6 +41,17 @@ import { FemSsiPanel } from './femSsi.js';
 import { describeJointsSummary, describeJointVerdict, detailingSection, FemDetailingItem, generalChecks, IFemDetailingModel, IFemJoint, jointAtNode, jointColouring, jointHeading, jointItems, jointNodeUtilisation, jointOk, jointsOf, jointsOfMember } from './femSeismicDetailing.js';
 import { describeSteelSummary, memberConnectionChecks, steelSection } from './femSteelDesign.js';
 import { connectionFeItems, FEM_CONNECTION_FE_COMMAND, hasFeCheck, IFemConnectionFe } from './femConnectionFe.js';
+import {
+	describeLayoutSummary,
+	FEM_PT_APPLY_LAYOUT_COMMAND,
+	FEM_PT_PROPOSE_LAYOUT_COMMAND,
+	FEM_PT_UPDATE_SETTINGS_COMMAND,
+	formatLossDiff,
+	IFemPtApplyResult,
+	IFemPtLayoutInputs,
+	IFemPtLayoutProposal,
+	IFemPtUpdateSettingsResult,
+} from './femPrestress.js';
 import { appendPlannedChips, FemPlanned, STEEL_COMPOSITE_PLANNED, STEEL_CONNECTIONS_PLANNED, STEEL_SHEDS_PLANNED } from './femPlannedFeatures.js';
 import { timberSection } from './femTimberDesign.js';
 import { checkItems, describeStaircaseVerdict, describeWallsSummary, formatPierForce, IFemPierDiagram, isStaircase, isWall, ownChecks, pierDiagram, staircasesOf, staircaseSection, wallSection } from './femWallsStairs.js';
@@ -513,6 +526,11 @@ export class FemResultsBar extends Disposable {
 	/** Alpha 9 L6: the FE Check button of a steel member's connection, and the checks made (by model and member). */
 	private readonly feChips = this._register(new DisposableStore());
 	private readonly connectionFe = new Map<string, IFemConnectionFe | 'running'>();
+	/** Post-tensioned slab time-step losses controls and automatic tendon layout proposals. */
+	private readonly ptChips = this._register(new DisposableStore());
+	private readonly ptProposals = new Map<string, IFemPtLayoutProposal | 'running'>();
+	private readonly ptLayoutInputs = new Map<string, IFemPtLayoutInputs>();
+	private readonly ptStatus = new Map<string, string>();
 	private readonly resultsWatch = this._register(new MutableDisposable());
 	/** The "Planned" chips of the properties shown (see `FemPlanned`). */
 	private readonly plannedChips = this._register(new MutableDisposable<DisposableStore>());
@@ -583,7 +601,7 @@ export class FemResultsBar extends Disposable {
 		private readonly host: IFemResultsHost,
 		@ICommandService private readonly commandService: ICommandService,
 		@IFileService private readonly fileService: IFileService,
-		@IContextViewService _contextViewService: IContextViewService,
+		@IContextViewService private readonly contextViewService: IContextViewService,
 		@IStorageService private readonly storageService: IStorageService,
 	) {
 		super();
@@ -1937,9 +1955,7 @@ export class FemResultsBar extends Disposable {
 		}
 		if (element.kind === 'slab') {
 			this.renderSlabService(container, element);
-			if (element.checks.some(c => c.name.startsWith('PT '))) {
-				this.appendPlanned(container, [FemPlanned.tendonLayout, FemPlanned.tendonLongTermLosses]);
-			}
+			this.renderSlabPrestress(container, element);
 		}
 		// A column's slenderness about each axis: how its moments are magnified for it.
 		for (const check of checks.filter(isSlendernessCheck)) {
@@ -2012,6 +2028,306 @@ export class FemResultsBar extends Disposable {
 			}
 			this.host.changed();
 		}));
+	}
+
+	/**
+	 * Post-tensioned slab tools in the slab properties panel:
+	 * 1) Time-step long-term losses table per tendon group with editable PT settings.
+	 * 2) Automatic tendon layout proposer from the column grid with "Write Tendons to Model".
+	 */
+	private renderSlabPrestress(container: HTMLElement, element: IFemDesignElement): void {
+		this.ptChips.clear();
+		const resource = this.resource;
+		if (!resource) {
+			return;
+		}
+		const root = dirname(dirname(resource));
+		const key = `${resource.toString()}|${element.id}`;
+		const prestress = element.prestress;
+		if (prestress) {
+			appendPropertyHeading(container, localize('femPt.lossesHeading', "Long-Term Tendon Losses (Time-Step)"));
+			const controls = append(container, $('.fem-pt-section'));
+
+			let lossMethod: 'lump' | 'timeStep' = prestress.lossMethod;
+			const methodCell = $('.fem-releases-single');
+			const methodSelect = this.ptChips.add(new SelectBox(
+				[
+					{ text: localize('femPt.methodLump', "Lump sum") },
+					{ text: localize('femPt.methodTimeStep', "Time-step (AAEM)") },
+				],
+				lossMethod === 'timeStep' ? 1 : 0,
+				this.contextViewService,
+				defaultSelectBoxStyles,
+				{ ariaLabel: localize('femPt.methodAria', "Long-term loss method") },
+			));
+			methodSelect.render(methodCell);
+			this.ptChips.add(methodSelect.onDidSelect(({ index }) => {
+				lossMethod = index === 1 ? 'timeStep' : 'lump';
+			}));
+			appendPropertyRow(controls, localize('femPt.lossMethod', "Loss method"), methodCell);
+
+			const rhCell = $('.fem-releases-single');
+			const rhInput = this.ptChips.add(new InputBox(rhCell, this.contextViewService, {
+				inputBoxStyles: defaultInputBoxStyles,
+				ariaLabel: localize('femPt.humidityAria', "Relative humidity [%]"),
+			}));
+			rhInput.value = String(prestress.relativeHumidity);
+			appendPropertyRow(controls, localize('femPt.humidity', "Relative humidity [%]"), rhCell);
+
+			const vsCell = $('.fem-releases-single');
+			const vsInput = this.ptChips.add(new InputBox(vsCell, this.contextViewService, {
+				inputBoxStyles: defaultInputBoxStyles,
+				ariaLabel: localize('femPt.vsAria', "Volume / surface ratio [mm]"),
+			}));
+			vsInput.value = String(prestress.volumeSurfaceRatio);
+			appendPropertyRow(controls, localize('femPt.vsRatio', "Volume / surface [mm]"), vsCell);
+
+			let relClass: 'low' | 'normal' = prestress.relaxationClass;
+			const relCell = $('.fem-releases-single');
+			const relSelect = this.ptChips.add(new SelectBox(
+				[
+					{ text: localize('femPt.relLow', "Low relaxation") },
+					{ text: localize('femPt.relNormal', "Normal relaxation") },
+				],
+				relClass === 'normal' ? 1 : 0,
+				this.contextViewService,
+				defaultSelectBoxStyles,
+				{ ariaLabel: localize('femPt.relAria', "Strand relaxation class") },
+			));
+			relSelect.render(relCell);
+			this.ptChips.add(relSelect.onDidSelect(({ index }) => {
+				relClass = index === 1 ? 'normal' : 'low';
+			}));
+			appendPropertyRow(controls, localize('femPt.relClass', "Relaxation class"), relCell);
+
+			const applySettingsBtn = this.ptChips.add(new Button(append(controls, $('.fem-pt-actions')), {
+				...defaultButtonStyles,
+				secondary: true,
+				title: localize('femPt.applySettingsTitle', "Save PT loss settings to Project Settings and recompute design checks"),
+			}));
+			applySettingsBtn.label = localize('femPt.applySettings', "Apply Loss Settings");
+			this.ptChips.add(applySettingsBtn.onDidClick(async () => {
+				const rh = Number(rhInput.value.trim());
+				const vs = Number(vsInput.value.trim());
+				if (!Number.isFinite(rh) || rh < 20 || rh > 100 || !Number.isFinite(vs) || vs <= 0) {
+					this.ptStatus.set(key, localize('femPt.invalidLossInputs', "Enter RH in 20-100 % and V/S > 0 mm."));
+					this.host.changed();
+					return;
+				}
+				this.ptStatus.set(key, localize('femPt.savingSettings', "Updating PT loss settings..."));
+				this.host.changed();
+				try {
+					const res = await this.commandService.executeCommand<IFemPtUpdateSettingsResult>(FEM_PT_UPDATE_SETTINGS_COMMAND, {
+						projectPath: resource.fsPath,
+						lossMethod,
+						relativeHumidity: rh,
+						volumeSurfaceRatio: vs,
+						relaxationClass: relClass,
+					});
+					if (res?.error || !res?.settingsText) {
+						this.ptStatus.set(key, res?.error ?? localize('femPt.settingsFailed', "Could not update PT settings."));
+					} else {
+						await this.fileService.writeFile(joinPath(root, '02 Project Settings', 'project-settings.json'), VSBuffer.fromString(res.settingsText));
+						this.ptStatus.set(key, localize('femPt.settingsSaved', "PT loss settings saved; refreshing checks..."));
+					}
+				} catch (error) {
+					this.ptStatus.set(key, error instanceof Error ? error.message : String(error));
+				}
+				this.host.changed();
+			}));
+
+			const tableEl = append(controls, $('table.fem-pt-table'));
+			const thead = append(tableEl, $('thead'));
+			const headRow = append(thead, $('tr'));
+			for (const heading of [
+				localize('femPt.colGroup', "Group"),
+				localize('femPt.colAge', "Age"),
+				localize('femPt.colCreep', "Creep"),
+				localize('femPt.colShrink', "Shrink."),
+				localize('femPt.colRelax', "Relax."),
+				localize('femPt.colTotal', "Total"),
+				localize('femPt.colLump', "Lump (Δ)"),
+			]) {
+				append(headRow, $('th', undefined, heading));
+			}
+			const tbody = append(tableEl, $('tbody'));
+			for (const g of prestress.groups) {
+				if (g.timeStep) {
+					for (const age of g.timeStep.ages) {
+						const tr = append(tbody, $('tr'));
+						append(tr, $('td', undefined, g.id));
+						append(tr, $('td', undefined, age.label));
+						append(tr, $('td', undefined, age.creep.toFixed(0)));
+						append(tr, $('td', undefined, age.shrinkage.toFixed(0)));
+						append(tr, $('td', undefined, age.relaxation.toFixed(0)));
+						append(tr, $('td', undefined, age.total.toFixed(0)));
+						const isFinal = age === g.timeStep.ages[g.timeStep.ages.length - 1];
+						const lumpCell = g.lumpTotal !== null
+							? (isFinal ? `${g.lumpTotal.toFixed(0)} (${formatLossDiff(g.timeStep.diffVsLump)})` : g.lumpTotal.toFixed(0))
+							: '—';
+						append(tr, $('td', undefined, lumpCell));
+					}
+				} else if (g.lump) {
+					const tr = append(tbody, $('tr'));
+					append(tr, $('td', undefined, g.id));
+					append(tr, $('td', undefined, localize('femPt.lumpOnly', "Lump")));
+					append(tr, $('td', undefined, g.lump.creep.toFixed(0)));
+					append(tr, $('td', undefined, g.lump.shrinkage.toFixed(0)));
+					append(tr, $('td', undefined, g.lump.relaxation.toFixed(0)));
+					append(tr, $('td', undefined, g.lump.total.toFixed(0)));
+					append(tr, $('td', undefined, g.lump.total.toFixed(0)));
+				}
+			}
+			appendPropertyNote(controls, localize('femPt.lossUnitNote', "Losses in MPa. Active method: {0}.", prestress.lossMethod === 'timeStep' ? localize('femPt.methodTimeStep', "Time-step (AAEM)") : localize('femPt.methodLump', "Lump sum")));
+		}
+
+		// Automatic Tendon Layout: directly visible for PT slabs, collapsed for non-PT slabs.
+		let layoutHost: HTMLElement;
+		if (prestress) {
+			appendPropertyHeading(container, localize('femPt.layoutHeading', "Automatic Tendon Layout"));
+			layoutHost = append(container, $('.fem-pt-section'));
+		} else {
+			const details = append(container, $('details.fem-planned'));
+			const summary = append(details, $('summary'));
+			appendPropertyHeading(summary, localize('femPt.layoutHeading', "Automatic Tendon Layout"));
+			layoutHost = append(details, $('.fem-pt-section'));
+		}
+
+		const inputs = this.ptLayoutInputs.get(key) ?? { balancedShare: '80', targetPrecompression: '1.4', cover: '25' };
+		this.ptLayoutInputs.set(key, inputs);
+
+		const balCell = $('.fem-releases-single');
+		const balInput = this.ptChips.add(new InputBox(balCell, this.contextViewService, {
+			inputBoxStyles: defaultInputBoxStyles,
+			ariaLabel: localize('femPt.balAria', "Balanced share of self-weight [%]"),
+		}));
+		balInput.value = inputs.balancedShare;
+		this.ptChips.add(balInput.onDidChange(v => { inputs.balancedShare = v; }));
+		appendPropertyRow(layoutHost, localize('femPt.balShare', "Balanced share [%]"), balCell);
+
+		const fpcCell = $('.fem-releases-single');
+		const fpcInput = this.ptChips.add(new InputBox(fpcCell, this.contextViewService, {
+			inputBoxStyles: defaultInputBoxStyles,
+			ariaLabel: localize('femPt.fpcAria', "Target precompression [MPa]"),
+		}));
+		fpcInput.value = inputs.targetPrecompression;
+		this.ptChips.add(fpcInput.onDidChange(v => { inputs.targetPrecompression = v; }));
+		appendPropertyRow(layoutHost, localize('femPt.targetFpc', "Target precompression [MPa]"), fpcCell);
+
+		const covCell = $('.fem-releases-single');
+		const covInput = this.ptChips.add(new InputBox(covCell, this.contextViewService, {
+			inputBoxStyles: defaultInputBoxStyles,
+			ariaLabel: localize('femPt.coverAria', "Cover to tendons [mm]"),
+		}));
+		covInput.value = inputs.cover;
+		this.ptChips.add(covInput.onDidChange(v => { inputs.cover = v; }));
+		appendPropertyRow(layoutHost, localize('femPt.cover', "Cover [mm]"), covCell);
+
+		const actions = append(layoutHost, $('.fem-pt-actions'));
+		const proposeBtn = this.ptChips.add(new Button(actions, {
+			...defaultButtonStyles,
+			secondary: true,
+			title: localize('femPt.proposeTitle', "Propose banded and distributed tendon groups from the column grid"),
+		}));
+		const proposal = this.ptProposals.get(key);
+		proposeBtn.label = proposal === 'running'
+			? localize('femPt.proposing', "Proposing...")
+			: localize('femPt.proposeBtn', "Propose Tendon Layout");
+		proposeBtn.enabled = proposal !== 'running';
+
+		this.ptChips.add(proposeBtn.onDidClick(async () => {
+			const balancedShare = Number(inputs.balancedShare.trim());
+			const targetPrecompression = Number(inputs.targetPrecompression.trim());
+			const cover = Number(inputs.cover.trim());
+			if (!Number.isFinite(balancedShare) || balancedShare < 0 || !Number.isFinite(targetPrecompression) || targetPrecompression < 0 || !Number.isFinite(cover) || cover <= 0) {
+				this.ptProposals.set(key, { error: localize('femPt.invalidLayoutInputs', "Enter valid non-negative balanced share / target precompression and positive cover.") });
+				this.host.changed();
+				return;
+			}
+			this.ptProposals.set(key, 'running');
+			this.ptStatus.delete(key);
+			this.host.changed();
+			try {
+				const res = await this.commandService.executeCommand<IFemPtLayoutProposal>(FEM_PT_PROPOSE_LAYOUT_COMMAND, {
+					projectPath: resource.fsPath,
+					slabId: element.id,
+					balancedShare,
+					targetPrecompression,
+					cover,
+				});
+				this.ptProposals.set(key, res ?? { error: localize('femPt.noProposal', "No layout proposal returned.") });
+			} catch (error) {
+				this.ptProposals.set(key, { error: error instanceof Error ? error.message : String(error) });
+			}
+			this.host.changed();
+		}));
+
+		if (proposal && proposal !== 'running') {
+			appendPropertyNote(layoutHost, describeLayoutSummary(proposal));
+			if (proposal.spans?.length) {
+				const pTable = append(layoutHost, $('table.fem-pt-table'));
+				const pHead = append(append(pTable, $('thead')), $('tr'));
+				for (const h of [
+					localize('femPt.pGroup', "Group"),
+					localize('femPt.pDir', "Dir"),
+					localize('femPt.pL', "L [m]"),
+					localize('femPt.pDrape', "a [mm]"),
+					localize('femPt.pWbal', "w [kN/m]"),
+					localize('femPt.pForce', "P [kN]"),
+					localize('femPt.pStrands', "Strands"),
+					localize('femPt.pFpc', "fpc [MPa]"),
+				]) {
+					append(pHead, $('th', undefined, h));
+				}
+				const pBody = append(pTable, $('tbody'));
+				for (const s of proposal.spans) {
+					const tr = append(pBody, $(s.ok ? 'tr' : 'tr.fail'));
+					append(tr, $('td', undefined, s.group));
+					append(tr, $('td', undefined, s.direction));
+					append(tr, $('td', undefined, s.length.toFixed(2)));
+					append(tr, $('td', undefined, s.drape.toFixed(0)));
+					append(tr, $('td', undefined, s.wBal.toFixed(1)));
+					append(tr, $('td', undefined, s.forceEff.toFixed(0)));
+					append(tr, $('td', undefined, String(s.strands)));
+					append(tr, $('td', undefined, s.precompression.toFixed(2)));
+				}
+			}
+			for (const note of proposal.notes ?? []) {
+				appendPropertyNote(layoutHost, note);
+			}
+			if (proposal.tendons?.length) {
+				const applyBtn = this.ptChips.add(new Button(actions, {
+					...defaultButtonStyles,
+					title: localize('femPt.writeTitle', "Write the proposed tendon groups into 06 BIM/bim.json and verify with PT checks"),
+				}));
+				applyBtn.label = localize('femPt.writeBtn', "Write Tendons to Model");
+				this.ptChips.add(applyBtn.onDidClick(async () => {
+					this.ptStatus.set(key, localize('femPt.writing', "Writing tendon groups to building model..."));
+					this.host.changed();
+					try {
+						const res = await this.commandService.executeCommand<IFemPtApplyResult>(FEM_PT_APPLY_LAYOUT_COMMAND, {
+							projectPath: resource.fsPath,
+							slabId: element.id,
+							tendons: proposal.tendons!,
+							replaceExisting: true,
+						});
+						if (res?.error || !res?.bimText) {
+							this.ptStatus.set(key, res?.error ?? localize('femPt.writeFailed', "Could not write tendons."));
+						} else {
+							await this.fileService.writeFile(joinPath(root, '06 BIM', 'bim.json'), VSBuffer.fromString(res.bimText));
+							this.ptStatus.set(key, localize('femPt.wrote', "Wrote {0} tendon groups to 6 BIM; refreshing PT checks...", res.count ?? proposal.tendons!.length));
+						}
+					} catch (error) {
+						this.ptStatus.set(key, error instanceof Error ? error.message : String(error));
+					}
+					this.host.changed();
+				}));
+			}
+		}
+		const status = this.ptStatus.get(key);
+		if (status) {
+			appendPropertyNote(layoutHost, status);
+		}
 	}
 
 	/** Draws the items of a seismic detailing section (a member's, or a joint's). */

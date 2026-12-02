@@ -11082,6 +11082,11 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 					$ref: '#/$defs/TimeDependent',
 					title: 'Creep, shrinkage and column shortening',
 				},
+				prestress: {
+					$ref: '#/$defs/PrestressOptions',
+					description: 'Long-term loss method (lump sum or time-step AAEM) and time-dependent inputs for post-tensioned slabs.',
+					title: 'Post-tensioned slabs',
+				},
 				fireResistance: {
 					$ref: '#/$defs/FireResistance',
 					description: 'Least ratings the members\' sizes are checked for, on top of those of the construction type (Construction).',
@@ -14879,6 +14884,45 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 			title: 'PipingSystem',
 			type: 'object',
 		},
+		PrestressOptions: {
+			additionalProperties: false,
+			description: 'Post-tensioned slab long-term loss method and time-dependent inputs.',
+			properties: {
+				lossMethod: {
+					default: 'lump',
+					description: 'How long-term prestress losses are computed when a tendon group leaves longTermLoss empty: lump sum from the code pack or step-by-step age-adjusted effective modulus (AAEM).',
+					enum: ['lump', 'timeStep'],
+					enumDescriptions: ['Lump sum (code pack)', 'Time-step (AAEM)'],
+					title: 'Long-term loss method',
+					type: 'string',
+				},
+				relativeHumidity: {
+					default: 75.0,
+					description: 'Ambient relative humidity [%] for time-step creep and shrinkage losses.',
+					maximum: 100.0,
+					minimum: 20.0,
+					title: 'Relative humidity',
+					type: 'number',
+				},
+				volumeSurfaceRatio: {
+					default: 100.0,
+					description: 'Volume-to-surface ratio V/S [mm] of the slab for time-step creep and shrinkage losses.',
+					exclusiveMinimum: 0.0,
+					title: 'Volume / surface ratio',
+					type: 'number',
+				},
+				relaxationClass: {
+					default: 'low',
+					description: 'Prestressing strand relaxation class for time-step losses.',
+					enum: ['low', 'normal'],
+					enumDescriptions: ['Low relaxation', 'Normal relaxation'],
+					title: 'Strand relaxation class',
+					type: 'string',
+				},
+			},
+			title: 'PrestressOptions',
+			type: 'object',
+		},
 		ProjectInfo: {
 			additionalProperties: false,
 			properties: {
@@ -17402,6 +17446,12 @@ export const DEFAULT_SETTINGS: object = {
 			wallSteelRatio: 0.005,
 			castDays: [],
 			forcesCase: false,
+		},
+		prestress: {
+			lossMethod: 'lump',
+			relativeHumidity: 75.0,
+			volumeSurfaceRatio: 100.0,
+			relaxationClass: 'low',
 		},
 		fireResistance: {
 			columns: 0,
@@ -23897,6 +23947,14 @@ export const BIM_SCHEMA: IJSONSchema = {
 					title: 'Profile',
 					type: 'array',
 				},
+				stressingStages: {
+					description: 'Optional staged stressing (force share and concrete age [days], summing to 1); empty: single stage at transferAge.',
+					items: {
+						$ref: '#/$defs/StressingStage',
+					},
+					title: 'Stressing stages',
+					type: 'array',
+				},
 			},
 			required: ['id', 'host', 'x1', 'y1', 'x2', 'y2', 'width', 'profile'],
 			title: 'SlabTendon',
@@ -24032,6 +24090,28 @@ export const BIM_SCHEMA: IJSONSchema = {
 			},
 			required: ['id', 'name', 'elevation'],
 			title: 'Story',
+			type: 'object',
+		},
+		StressingStage: {
+			additionalProperties: false,
+			description: 'One stressing stage of a post-tensioning tendon group.',
+			properties: {
+				share: {
+					description: 'Share of the prestressing force applied in this stage.',
+					exclusiveMinimum: 0,
+					maximum: 1,
+					title: 'Share',
+					type: 'number',
+				},
+				age: {
+					description: 'Concrete age at stressing for this stage [days].',
+					exclusiveMinimum: 0,
+					title: 'Age',
+					type: 'number',
+				},
+			},
+			required: ['share', 'age'],
+			title: 'StressingStage',
 			type: 'object',
 		},
 		TendonPoint: {
@@ -25265,6 +25345,12 @@ export const TEMPLATES: { readonly [defName: string]: object } = {
 			liveAfterDays: null,
 			finalDays: null,
 			forcesCase: false,
+		},
+		prestress: {
+			lossMethod: 'lump',
+			relativeHumidity: 75.0,
+			volumeSurfaceRatio: 100.0,
+			relaxationClass: 'low',
 		},
 		fireResistance: {
 			columns: 0,

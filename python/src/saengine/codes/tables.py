@@ -3734,6 +3734,93 @@ class PrestressCompression(_Group):
     spiralFytMax: Positive
 
 
+class PrestressTimeStep(_Group):
+    """Time-step AAEM prestress loss parameters (strand relaxation model and stepping)."""
+
+    method: Literal["logarithmic", "powerExponential"] = Field(
+        default="logarithmic",
+        description="Intrinsic relaxation formula: 'logarithmic' or 'powerExponential'.",
+    )
+    divisorLow: Positive = Field(
+        default=45.0, description="Logarithmic denominator for low-relaxation strand."
+    )
+    divisorNormal: Positive = Field(
+        default=10.0, description="Logarithmic denominator for normal-relaxation strand."
+    )
+    threshold: Share = Field(
+        default=0.55, description="Logarithmic fpi / fpy threshold below which relaxation is zero."
+    )
+    reductionFactor: Share = Field(
+        default=0.8,
+        description="Interaction reduction factor on intrinsic relaxation for creep and shrinkage.",
+    )
+    class2Factor: Positive = Field(
+        default=0.66,
+        description="Low-relaxation coefficient for the 'powerExponential' formula.",
+    )
+    class2Exp: Positive = Field(
+        default=9.1,
+        description="Low-relaxation stress exponent for the 'powerExponential' formula.",
+    )
+    class2Rho1000: Positive = Field(
+        default=2.5, description="Low-relaxation 1000-hour relaxation [%] at 0.7 fpu."
+    )
+    class1Factor: Positive = Field(
+        default=5.39,
+        description="Normal-relaxation coefficient for the 'powerExponential' formula.",
+    )
+    class1Exp: Positive = Field(
+        default=6.7,
+        description="Normal-relaxation stress exponent for the 'powerExponential' formula.",
+    )
+    class1Rho1000: Positive = Field(
+        default=8.0, description="Normal-relaxation 1000-hour relaxation [%] at 0.7 fpu."
+    )
+    timeExpFactor: Positive = Field(
+        default=0.75, description="Time exponent multiplier (1 - mu) for 'powerExponential'."
+    )
+    finalAgeDays: Positive = Field(default=10950.0, description="Final concrete age [days].")
+    steps: int = Field(default=30, ge=1, le=200, description="Number of log-spaced time steps.")
+    reportAgesDays: list[Positive] = Field(
+        default_factory=lambda: [28.0, 365.0, 10950.0],
+        description="Milestone concrete ages [days] reported in the loss table.",
+    )
+    note: str = Field(default="", description="Why the values are what they are.")
+
+
+class PrestressLayout(_Group):
+    """Automatic tendon layout defaults and average precompression upper limit."""
+
+    maxPrecompression: Positive = Field(
+        default=2.1, description="Maximum recommended average precompression P_e / (b h) [MPa]."
+    )
+    bandWidth: Positive = Field(
+        default=1200.0, description="Typical band width along column lines [mm]."
+    )
+    bandWidthMin: Positive = Field(default=1000.0, description="Minimum band width [mm].")
+    bandWidthMax: Positive = Field(default=1500.0, description="Maximum band width [mm].")
+    ductDiameter: Positive = Field(default=16.0, description="Sheathing / duct diameter [mm].")
+    strandArea: Positive = Field(default=98.7, description="Area of one strand [mm²].")
+    fpu: Positive = Field(default=1860.0, description="Strand tensile strength fpu [MPa].")
+    fpyShare: Share = Field(default=0.90, description="Yield strength ratio fpy / fpu.")
+    ep: Positive = Field(default=195000.0, description="Strand modulus Ep [MPa].")
+    jackingShare: Share = Field(default=0.75, description="Default jacking ratio fpj / fpu.")
+    wobble: float = Field(default=0.0033, ge=0, description="Default wobble coefficient [1/m].")
+    friction: float = Field(default=0.07, ge=0, description="Default curvature friction.")
+    anchorSet: float = Field(default=6.0, ge=0, description="Default anchor set draw-in [mm].")
+    defaultCover: Positive = Field(default=25.0, description="Default cover to tendon duct [mm].")
+    defaultBalancedShare: Positive = Field(
+        default=80.0, description="Default balanced share of self-weight [%]."
+    )
+    defaultTargetPrecompression: Positive = Field(
+        default=1.4, description="Default target average precompression [MPa]."
+    )
+    twoEndLength: Positive = Field(
+        default=30000.0, description="Tendon length above which both ends are stressed [mm]."
+    )
+    note: str = Field(default="", description="Why the values are what they are.")
+
+
 class PrestressLimits(_Group):
     """Prestressed concrete (the pack's prestressed chapter; the default pack's clauses are in
     ``concrete.sources.prestress``): stress limits as
@@ -3819,6 +3906,8 @@ class PrestressLimits(_Group):
     integrity: PrestressIntegrity | None = None
     anchorage: PrestressAnchorage | None = None
     compression: PrestressCompression | None = None
+    timeStep: PrestressTimeStep | None = None
+    layout: PrestressLayout | None = None
     # Alpha 9 C12: codes that give the tension limits as stresses (IS 1343) rather than k √f'c.
     tensionForm: Literal["root", "absolute"] = Field(
         default="root",

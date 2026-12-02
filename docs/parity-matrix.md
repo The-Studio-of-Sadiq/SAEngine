@@ -183,7 +183,7 @@ scope by decision. The gaps and the first verifications to do are tracked on the
 | Cold-formed steel | ✓ | ✓ | ✓ | – | ✓ | Partial. Lipped C/Z effective section only; purlins and girts planned | python/src/saengine/design/steel/cold_formed.py | 8 | AISI-style example |
 | Steel joists | ✓ | – | – | – | – | Built, untested | python/src/saengine/design/steel_joists.py | 8 | SJI-style example |
 | Aluminium | ✓ | ✓ | ✓ | – | ✓ | Partial. EN 1999 only; Aluminum Design Manual (US) planned | python/src/saengine/design/aluminium.py | 8 | Design-manual example |
-| Post-tensioned slabs | ✓ | ? | – | ✓ | ? | Partial. Losses, load balancing and hyperstatic moments built; automatic tendon layout and time-step losses planned | python/src/saengine/design/prestress.py; python/tests/test_design_prestress.py | 8 | PTI-style slab example |
+| Post-tensioned slabs | ✓ | ? | – | ✓ | ? | Built (losses including time-step AAEM, load balancing, hyperstatic moments, automatic tendon layout) | python/src/saengine/design/prestress.py; python/tests/test_design_prestress.py, test_prestress_time_step_and_layout.py | 8 | PTI-style slab example |
 | Masonry | – | – | ? | – | ? | Verified (DY1, DY2) | python/src/saengine/verification/cases/masonry.py | 8 | Textbook |
 | Timber | – | ? | ✓ | – | ✓ | Built, untested (only table values are tested) | python/src/saengine/design/timber/; python/tests/test_design_timber.py | 8 | Textbook |
 | Precast | – | – | – | – | ? | Built, untested | python/src/saengine/design/precast.py; python/tests/test_precast.py | 8 | PCI handbook-style example |

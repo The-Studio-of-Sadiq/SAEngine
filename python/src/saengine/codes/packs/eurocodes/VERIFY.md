@@ -862,3 +862,15 @@ design clauses and citations are listed by group, each to check against the prin
 | W28 | floorVibration.clauses.walkingAcceleration | AISC Design Guide 11 Chapter 4 as SAEngine practice | the pack's own method is the response factor | OK? |
 | PGI-1 | foundations.piles.settlement.interaction.* | ν = 0.3, ρ = 0.75, rm factor 2.5, min rm/r0 2.0, η = 1.0, Ep = 25000 MPa | Randolph & Wroth (1978), Poulos & Davis (1980) (EN 1997-1 gives no interaction factors) | SAEngine practice |
 | PR-1 | foundations.piles.piledRaft.* | default αrp 0.8, max αrp 0.95, νs 0.3, ηp 1.0, raft FS 3.0, Δs/s 0.25-0.50, target share 0.20-0.80, t-z secant factor 0.85 | Randolph (1994), Poulos (2001), ISSMGE CPRF Guideline (2013) (EN 1997-1 gives no PDR method) | SAEngine practice |
+
+## Post-tensioned slabs: time-step losses and automatic layout (`concrete.prestress.timeStep`, `concrete.prestress.layout`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| PT-TS1 | concrete.prestress.timeStep.method, class2Factor, class2Exp, class2Rho1000, class1Factor, class1Exp, class1Rho1000, timeExpFactor | powerExponential, 0.66, 9.1, 2.5 %, 5.39, 6.7, 8.0 %, 0.75 | EN 1992-1-1 Sec 3.3.2(7) Eqs 3.28–3.29 (Class 2 low relaxation, Class 1 normal relaxation) | Sure |
+| PT-TS2 | concrete.prestress.timeStep.reductionFactor | 0.8 | EN 1992-1-1 Sec 5.10.6(2) Eq 5.46 (0.8 × Δσp,r interaction factor) | Sure |
+| PT-TS3 | concrete.prestress.timeStep.finalAgeDays, steps, reportAgesDays | 10950.0, 30, [28.0, 365.0, 10950.0] | 30-year horizon with log-spaced AAEM steps (EN 1992-1-1 Annex B creep & shrinkage, χ = 0.8) | SAEngine practice |
+| PT-LY1 | concrete.prestress.layout.maxPrecompression | 2.1 MPa | EN 1992-1-1 gives no PT flat slab upper limit | SAEngine practice |
+| PT-LY2 | concrete.prestress.layout.bandWidth, bandWidthMin, bandWidthMax | 1200 mm, 1000–1500 mm | EN 1992-1-1 gives no PT flat slab band width | SAEngine practice |
+| PT-LY3 | concrete.prestress.layout.ductDiameter, strandArea, fpu, fpyShare, ep, jackingShare, wobble, friction, anchorSet, defaultCover, defaultBalancedShare, defaultTargetPrecompression, twoEndLength | 16 mm, 98.7 mm², 1860 MPa, 0.90, 195000 MPa, 0.75, 0.0033 /m, 0.07, 6 mm, 25 mm, 80 %, 1.4 MPa, 30000 mm | Standard 12.7 mm unbonded monostrand tendon defaults | SAEngine practice |
+

@@ -1394,6 +1394,136 @@ def connection_fe(out_dir: str, project_path: str, member: str | None) -> dict[s
         return {"error": str(error)}
 
 
+def _pt_project_root(project_path: str) -> Path:
+    from saengine.codes.context import find_project_root
+
+    found = find_project_root(project_path)
+    if found is not None:
+        return found
+    p = Path(project_path).resolve()
+    return p if p.is_dir() else p.parent.parent
+
+
+def pt_propose_layout(
+    project_path: str,
+    slab_id: str,
+    balanced_share: float = 80.0,
+    target_precompression: float | None = 1.4,
+    cover: float = 25.0,
+    banded_direction: str = "auto",
+) -> dict[str, Any]:
+    """Propose banded and distributed PT tendon groups for ``slab_id`` from the building model."""
+    from pydantic import ValidationError
+
+    from saengine.design import check as design_check
+    from saengine.library.bim import BuildingModel
+    from saengine.library.materials import MaterialLibrary
+    from saengine.library.objects import ObjectLibrary
+    from saengine.pipeline.design_mode import _plain
+    from saengine.report.clauses import in_force
+
+    root = _pt_project_root(project_path)
+    settings = _project_settings(str(root / "08 FEM/model.osmodel"))
+    try:
+        bim = BuildingModel.model_validate_json(
+            (root / "06 BIM/bim.json").read_text(encoding="utf-8")
+        )
+        obj_lib = ObjectLibrary.model_validate_json(
+            (root / "04 Objects/objects.json").read_text(encoding="utf-8")
+        )
+        mat_lib = MaterialLibrary.model_validate_json(
+            (root / "03 Materials/materials.json").read_text(encoding="utf-8")
+        )
+    except (OSError, ValidationError) as error:
+        return {"error": str(error)}
+    types = {o.id: o for o in obj_lib.objects}
+    mats = {m.id: m for m in mat_lib.materials}
+    try:
+        with in_force(root, settings):
+            proposal = design_check.propose_slab_tendon_layout(
+                bim,
+                types,
+                mats,
+                settings,
+                slab_id,
+                balanced_share=balanced_share,
+                target_precompression=target_precompression,
+                cover=cover,
+                banded_direction=banded_direction,
+            )
+    except (TypeError, ValueError, ArithmeticError) as error:
+        return {"error": str(error)}
+    return _plain(proposal.to_dict())
+
+
+def pt_apply_layout(
+    project_path: str,
+    slab_id: str,
+    tendons: list[dict[str, Any]],
+    replace_existing: bool = True,
+) -> dict[str, Any]:
+    """Return updated ``06 BIM/bim.json`` text with ``tendons`` written for ``slab_id``."""
+    from pydantic import ValidationError
+
+    from saengine.design import prestress
+    from saengine.library.bim import BuildingModel
+
+    root = _pt_project_root(project_path)
+    try:
+        bim = BuildingModel.model_validate_json(
+            (root / "06 BIM/bim.json").read_text(encoding="utf-8")
+        )
+        updated = prestress.apply_tendon_layout(
+            bim, slab_id, tendons, replace_existing=replace_existing
+        )
+    except (OSError, ValidationError, ValueError) as error:
+        return {"error": str(error)}
+    data = updated.model_dump(mode="json", by_alias=True, exclude_none=True)
+    return {
+        "bimText": json.dumps(data, indent="\t", ensure_ascii=False) + "\n",
+        "count": len(tendons),
+    }
+
+
+def pt_update_settings(
+    project_path: str,
+    loss_method: str | None = None,
+    relative_humidity: float | None = None,
+    volume_surface_ratio: float | None = None,
+    relaxation_class: str | None = None,
+) -> dict[str, Any]:
+    """Return updated ``02 Project Settings/project-settings.json`` text with PT loss options."""
+    from pydantic import ValidationError
+
+    from saengine.library.settings import ProjectSettings
+
+    root = _pt_project_root(project_path)
+    settings_file = root / "02 Project Settings/project-settings.json"
+    try:
+        settings = ProjectSettings.model_validate_json(settings_file.read_text(encoding="utf-8"))
+        patch: dict[str, Any] = {}
+        if loss_method is not None:
+            patch["lossMethod"] = loss_method
+        if relative_humidity is not None:
+            patch["relativeHumidity"] = float(relative_humidity)
+        if volume_surface_ratio is not None:
+            patch["volumeSurfaceRatio"] = float(volume_surface_ratio)
+        if relaxation_class is not None:
+            patch["relaxationClass"] = relaxation_class
+        pt_updated = settings.analysis.prestress.model_copy(update=patch)
+        # Re-validate the updated sub-model so range errors are caught cleanly.
+        pt_valid = type(pt_updated).model_validate(pt_updated.model_dump(mode="python"))
+        analysis_updated = settings.analysis.model_copy(update={"prestress": pt_valid})
+        updated = settings.model_copy(update={"analysis": analysis_updated})
+    except (OSError, ValidationError, ValueError) as error:
+        return {"error": str(error)}
+    data = updated.model_dump(mode="json", by_alias=True, exclude_none=True)
+    return {
+        "settingsText": json.dumps(data, indent="\t", ensure_ascii=False) + "\n",
+        "prestress": pt_valid.model_dump(mode="json"),
+    }
+
+
 def _story_levels(project_path: str) -> list[float] | None:
     """The building's storey elevations [m] (``06 BIM/bim.json``); None for a special structure
     or when it cannot be read."""

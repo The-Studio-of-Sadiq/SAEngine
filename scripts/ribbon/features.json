@@ -19564,10 +19564,81 @@
   "fields": []
  },
  {
+  "id": "design.proposeTendonLayout",
+  "title": "Propose Tendon Layout",
+  "part": "fem",
+  "help": "Proposes banded and distributed tendon groups, parabolic profiles and strand counts from the slab panel and column grid, checking average precompression against the code pack's limits.",
+  "requiresProject": true,
+  "fields": [
+   {
+    "key": "slab",
+    "label": "Slab id (empty: first slab)",
+    "type": "text",
+    "default": "",
+    "help": "Id of the slab element to propose tendons for; empty: the first slab in 6 BIM."
+   },
+   {
+    "key": "balancedShare",
+    "label": "Balanced share of the self-weight [%]",
+    "type": "number",
+    "default": 80,
+    "min": 0,
+    "max": 150,
+    "help": "Share of the slab self-weight balanced by each tendon line."
+   },
+   {
+    "key": "targetPrecompression",
+    "label": "Target precompression [MPa]",
+    "type": "number",
+    "default": 1.4,
+    "min": 0,
+    "max": 10,
+    "help": "Minimum target average precompression P_e / (b h) [MPa]."
+   },
+   {
+    "key": "cover",
+    "label": "Cover to the tendons [mm]",
+    "type": "number",
+    "default": 25,
+    "min": 10,
+    "max": 150,
+    "help": "Clear cover to the outer tendon duct [mm]; inner layer shifts by one duct diameter."
+   },
+   {
+    "key": "bandedDirection",
+    "label": "Banded direction",
+    "type": "select",
+    "default": "auto",
+    "options": [
+     {
+      "value": "auto",
+      "label": "Automatic (longer span)"
+     },
+     {
+      "value": "X",
+      "label": "Along X"
+     },
+     {
+      "value": "Y",
+      "label": "Along Y"
+     }
+    ],
+    "help": "Which direction places banded tendons along the column lines (the other is distributed)."
+   },
+   {
+    "key": "apply",
+    "label": "Write tendon groups into 6 BIM",
+    "type": "checkbox",
+    "default": false,
+    "help": "When checked, replaces this slab's tendon groups in 06 BIM/bim.json with the proposed layout."
+   }
+  ]
+ },
+ {
   "id": "design.ptLosses",
   "title": "PT Losses",
   "part": "fem",
-  "help": "Prestress losses of each tendon group: friction and wobble, anchor set, elastic shortening, creep, shrinkage and relaxation (or the long-term loss entered).",
+  "help": "Prestress losses of each tendon group: friction and wobble, anchor set, elastic shortening, lump creep/shrinkage/relaxation and step-by-step AAEM losses over time.",
   "requiresProject": true,
   "fields": [
    {
@@ -19576,6 +19647,62 @@
     "type": "text",
     "default": "",
     "help": "Id of one tendon group, or a slab id for all of its groups; empty: every group."
+   },
+   {
+    "key": "lossMethod",
+    "label": "Long-term loss method",
+    "type": "select",
+    "default": "project",
+    "options": [
+     {
+      "value": "project",
+      "label": "From project settings"
+     },
+     {
+      "value": "lump",
+      "label": "Lump sum"
+     },
+     {
+      "value": "timeStep",
+      "label": "Time-step (AAEM)"
+     }
+    ],
+    "help": "Which long-term loss method to highlight (time-step results are shown alongside lump sum)."
+   },
+   {
+    "key": "relativeHumidity",
+    "label": "Relative humidity (time-step) [%]",
+    "type": "number",
+    "default": 75,
+    "min": 20,
+    "max": 100,
+    "help": "Ambient relative humidity [%] used in the time-step AAEM table."
+   },
+   {
+    "key": "volumeSurfaceRatio",
+    "label": "Volume / surface ratio (time-step) [mm]",
+    "type": "number",
+    "default": 100,
+    "min": 10,
+    "max": 2000,
+    "help": "Volume-to-surface ratio V/S [mm] used in the time-step AAEM table."
+   },
+   {
+    "key": "relaxationClass",
+    "label": "Strand relaxation class",
+    "type": "select",
+    "default": "low",
+    "options": [
+     {
+      "value": "low",
+      "label": "Low relaxation"
+     },
+     {
+      "value": "normal",
+      "label": "Normal relaxation"
+     }
+    ],
+    "help": "Strand relaxation class used in the time-step AAEM table."
    }
   ]
  },

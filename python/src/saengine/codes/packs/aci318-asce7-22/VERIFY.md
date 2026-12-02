@@ -1043,3 +1043,15 @@ cover them, the report lists them).
 | W4-25 | embeddedWalls.clauses.required | IBC 2021 Sec 3304.1 | | Check |
 | PGI-1 | foundations.piles.settlement.interaction.poissonRatio, homogeneityFactor, rmFactor, minRadiusRatio, baseEta, defaultPileModulus | ν = 0.3, ρ = 0.75, rm factor 2.5, min rm/r0 2.0, η = 1.0, Ep = 25000 MPa | Randolph & Wroth (1978), Poulos & Davis (1980) (none in IBC 2021 / ACI 318-19) | SAEngine practice |
 | PR-1 | foundations.piles.piledRaft.* | default αrp 0.8, max αrp 0.95, νs 0.3, ηp 1.0, raft FS 3.0, Δs/s 0.25-0.50, target share 0.20-0.80, t-z secant factor 0.85 | Randolph (1994), Poulos (2001), ISSMGE CPRF Guideline (2013) (none in IBC 2021 / ACI 318-19) | SAEngine practice |
+
+## Post-tensioned slabs: time-step losses and automatic layout (`concrete.prestress.timeStep`, `concrete.prestress.layout`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| PT-TS1 | concrete.prestress.timeStep.method, divisorLow, divisorNormal, threshold | logarithmic, 45.0, 10.0, 0.55 | Magura, Sozen & Siess (1964) / ACI 423.10R logarithmic intrinsic relaxation (`fpi * (log10(t_h)/divisor) * (fpi/fpy - 0.55)`) | Check |
+| PT-TS2 | concrete.prestress.timeStep.reductionFactor | 0.8 | ACI 423.10R / PCI interaction reduction factor on intrinsic relaxation | SAEngine practice |
+| PT-TS3 | concrete.prestress.timeStep.finalAgeDays, steps, reportAgesDays | 10950.0, 30, [28.0, 365.0, 10950.0] | 30-year horizon with log-spaced AAEM steps (ACI 209R-92 creep & shrinkage, χ = 0.8) | SAEngine practice |
+| PT-LY1 | concrete.prestress.layout.maxPrecompression | 2.1 MPa | ACI 423.3R / PTI DC20.9 upper average precompression limit | Check |
+| PT-LY2 | concrete.prestress.layout.bandWidth, bandWidthMin, bandWidthMax | 1200 mm, 1000–1500 mm | PTI DC20.9 / ACI 423.3R column-line band width | SAEngine practice |
+| PT-LY3 | concrete.prestress.layout.ductDiameter, strandArea, fpu, fpyShare, ep, jackingShare, wobble, friction, anchorSet, defaultCover, defaultBalancedShare, defaultTargetPrecompression, twoEndLength | 16 mm, 98.7 mm², 1860 MPa, 0.90, 195000 MPa, 0.75, 0.0033 /m, 0.07, 6 mm, 25 mm, 80 %, 1.4 MPa, 30000 mm | 12.7 mm unbonded monostrand tendon defaults; ACI 318-19 Table 20.3.2.5.1, 8.6.2.1, 8.7.5.4 | SAEngine practice |
+

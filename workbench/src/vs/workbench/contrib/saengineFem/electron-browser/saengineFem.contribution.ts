@@ -776,6 +776,40 @@ CommandsRegistry.registerCommand('saengine.fem.connectionFe', async (accessor, m
 	return accessor.get(IFemSolverService).engine(python, 'design/connectionFe', { outDir: resultsFolder(model).fsPath, projectPath: model.fsPath, member });
 });
 
+/** Automatic PT tendon layout proposal and application, plus PT time-step loss settings. Internal. */
+CommandsRegistry.registerCommand('saengine.fem.ptProposeLayout', async (accessor, args: {
+	readonly projectPath: string;
+	readonly slabId: string;
+	readonly balancedShare?: number;
+	readonly targetPrecompression?: number;
+	readonly cover?: number;
+	readonly bandedDirection?: string;
+}) => {
+	const python = accessor.get(IInstantiationService).createInstance(FemAnalysisRunner).resolvePython();
+	return accessor.get(IFemSolverService).engine(python, 'design/ptProposeLayout', args);
+});
+
+CommandsRegistry.registerCommand('saengine.fem.ptApplyLayout', async (accessor, args: {
+	readonly projectPath: string;
+	readonly slabId: string;
+	readonly tendons: readonly object[];
+	readonly replaceExisting?: boolean;
+}) => {
+	const python = accessor.get(IInstantiationService).createInstance(FemAnalysisRunner).resolvePython();
+	return accessor.get(IFemSolverService).engine(python, 'design/ptApplyLayout', args);
+});
+
+CommandsRegistry.registerCommand('saengine.fem.ptUpdateSettings', async (accessor, args: {
+	readonly projectPath: string;
+	readonly lossMethod?: 'lump' | 'timeStep';
+	readonly relativeHumidity?: number;
+	readonly volumeSurfaceRatio?: number;
+	readonly relaxationClass?: 'low' | 'normal';
+}) => {
+	const python = accessor.get(IInstantiationService).createInstance(FemAnalysisRunner).resolvePython();
+	return accessor.get(IFemSolverService).engine(python, 'design/ptUpdateSettings', args);
+});
+
 CommandsRegistry.registerCommand('saengine.fem.memberForces',async (accessor, model: URI, member: string) => {
 	const python = accessor.get(IInstantiationService).createInstance(FemAnalysisRunner).resolvePython();
 	return accessor.get(IFemSolverService).engine(python, 'fem/memberForces', { outDir: resultsFolder(model).fsPath, projectPath: model.fsPath, member });

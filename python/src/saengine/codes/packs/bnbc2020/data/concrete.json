@@ -253,6 +253,37 @@
       "spiralCoefficient": 0.45,
       "spiralFytMax": 700.0
     },
+    "timeStep": {
+      "method": "logarithmic",
+      "divisorLow": 45.0,
+      "divisorNormal": 10.0,
+      "threshold": 0.55,
+      "reductionFactor": 0.8,
+      "finalAgeDays": 10950.0,
+      "steps": 30,
+      "reportAgesDays": [28.0, 365.0, 10950.0],
+      "note": "SAEngine practice (BNBC 2020 gives lump losses only; Magura logarithmic relaxation with 0.8 creep/shrinkage interaction factor)."
+    },
+    "layout": {
+      "maxPrecompression": 2.1,
+      "bandWidth": 1200.0,
+      "bandWidthMin": 1000.0,
+      "bandWidthMax": 1500.0,
+      "ductDiameter": 16.0,
+      "strandArea": 98.7,
+      "fpu": 1860.0,
+      "fpyShare": 0.90,
+      "ep": 195000.0,
+      "jackingShare": 0.75,
+      "wobble": 0.0033,
+      "friction": 0.07,
+      "anchorSet": 6.0,
+      "defaultCover": 25.0,
+      "defaultBalancedShare": 80.0,
+      "defaultTargetPrecompression": 1.4,
+      "twoEndLength": 30000.0,
+      "note": "SAEngine practice (BNBC 2020 Sec 9.12.4 gives minPrecompression 0.9 MPa and spacing 8h / 1.5 m; maxPrecompression 2.1 MPa, band width 1.0-1.5 m and strand defaults are SAEngine practice)."
+    },
     "note": "Owner decisions 2026-11-01. Sec 9.12.2 sends the punching shear of prestressed slabs to Chapter 6, which has no prestress term: punchingMethod 'reinforced' (the Chapter 6 vc, no precompression benefit; the punching* numbers stay for packs that choose 'precompression'). Sec 9.5.1 (c) asks for bonded bars to carry the whole tension at transfer above 0.25/0.50 √f'ci but prints no stress for them: transferBonded.stressShare 0.5 fy (the Eq 6.9.9 stress) and the ends of a simply supported strip taken as within endRegion × h of its anchors are SAEngine practice, not BNBC. Sec 9.12.7 prints As >= 1.5 × Eq 6.9.12 and >= 2.1 bw d / fy: both are applied as printed. The 12.7 mm integrity strand of Sec 9.12.6 is stored as its area 98.7 mm² (the model keeps the strand area), and the region bounded by the column bars as the column section less coreInset 40 mm each side: SAEngine practice. Bursting: BNBC Sec 9.13.4.1 (c) permits simplified equations and Sec 9.15.1 adopts AASHTO LRFD (SI) 2007 Art. 5.10.9.6 for them without printing them: T = share × Ppu (1 - a/h), d = depthShare × (h - 2e) (Art. 5.10.9.6.3), adopted by reference."
   },
   "deflection": {
@@ -332,6 +363,8 @@
     "prestressTransferStrength": "Part 6 Sec 9.13.5.3",
     "prestressSlabAnchorage": "Part 6 Sec 9.14.2",
     "prestressBursting": "Part 6 Sec 9.13.4.1 (c), 9.15.1 (AASHTO LRFD 2007 Art. 5.10.9.6.3)",
+    "prestressTimeStep": "SAEngine practice (time-step AAEM)",
+    "prestressLayout": "Part 6 Sec 9.12.4 (min precompression & spacing); layout defaults SAEngine practice",
     "crackedStiffness": "Part 6 Sec 6.3.10.4.1",
     "patternLive": "Part 6 Sec 6.1.12.2",
     "patternAdjacent": "Part 6 Sec 6.1.12.2 (a)",

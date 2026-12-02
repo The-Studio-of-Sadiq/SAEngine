@@ -285,3 +285,18 @@ BNBC 2020 gives no elastic pile-group interaction factors (Sec 3.10.5 gives sing
 | PR-7 | piles.piledRaft.differentialRatioFlexible | 0.50 | Poulos (2001) Δs / s_avg for flexible piled raft (Krs ≤ 0.01) | SAEngine practice |
 | PR-8 | piles.piledRaft.targetShareMin / Max | 0.20 / 0.80 | ISSMGE CPRF Guideline (2013) typical pile load share band | SAEngine practice |
 | PR-9 | piles.piledRaft.loadTransferStiffnessFactor | 0.85 | Secant t-z/q-z pile spring stiffness reduction vs linear elastic | SAEngine practice |
+
+## Post-tensioned slabs: time-step losses and automatic layout (`concrete.prestress.timeStep`, `concrete.prestress.layout`, `concreteTime.ageing`)
+
+BNBC 2020 Part 6 Chapter 9 gives lump-sum prestress losses (Sec 9.6.5–9.6.7) and minimum average precompression / tendon spacing (Sec 9.12.4), without a time-step AAEM formulation, upper average precompression limit, or flat-slab banding defaults.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| PT-TS1 | concreteTime.ageing.chi | 0.8 | Trost (1967) / Bažant (1972) AAEM ageing coefficient | SAEngine practice |
+| PT-TS2 | concrete.prestress.timeStep.method, divisorLow, divisorNormal, threshold | logarithmic, 45.0, 10.0, 0.55 | Magura, Sozen & Siess (1964) logarithmic intrinsic relaxation (`fpi * (log10(t_h)/divisor) * (fpi/fpy - 0.55)`) | SAEngine practice |
+| PT-TS3 | concrete.prestress.timeStep.reductionFactor | 0.8 | Creep/shrinkage interaction reduction factor on intrinsic relaxation | SAEngine practice |
+| PT-TS4 | concrete.prestress.timeStep.finalAgeDays, steps, reportAgesDays | 10950.0, 30, [28.0, 365.0, 10950.0] | 30-year horizon (matches `concreteTime.creep.finalAgeDays`) | SAEngine practice |
+| PT-LY1 | concrete.prestress.layout.maxPrecompression | 2.1 MPa | Common upper average precompression limit for PT slabs (ACI 423.3R / PTI DC20.9) | SAEngine practice |
+| PT-LY2 | concrete.prestress.layout.bandWidth, bandWidthMin, bandWidthMax | 1200 mm, 1000–1500 mm | Typical column-line band width (PTI DC20.9) | SAEngine practice |
+| PT-LY3 | concrete.prestress.layout.ductDiameter, strandArea, fpu, fpyShare, ep, jackingShare, wobble, friction, anchorSet, defaultCover, defaultBalancedShare, defaultTargetPrecompression, twoEndLength | 16 mm, 98.7 mm², 1860 MPa, 0.90, 195000 MPa, 0.75, 0.0033 /m, 0.07, 6 mm, 25 mm, 80 %, 1.4 MPa, 30000 mm | Standard 12.7 mm unbonded monostrand tendon defaults and BNBC Sec 9.5.4 jacking check | SAEngine practice |
+

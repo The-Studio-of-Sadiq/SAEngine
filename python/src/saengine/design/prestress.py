@@ -253,6 +253,308 @@ def long_term_losses(
     return LongTermLosses(creep, shrinkage, relaxation, stress, phi, strain)
 
 
+@dataclass(frozen=True)
+class TimeStepAgePoint:
+    """Cumulative time-step long-term losses [MPa] at one concrete age."""
+
+    age_days: float
+    label: str
+    creep: float
+    shrinkage: float
+    relaxation: float
+    phi: float
+    shrinkage_strain: float
+
+    @property
+    def total(self) -> float:
+        return self.creep + self.shrinkage + self.relaxation
+
+
+@dataclass(frozen=True)
+class TimeStepLosses:
+    """Step-by-step age-adjusted effective modulus (AAEM) long-term losses of a tendon group."""
+
+    milestones: list[TimeStepAgePoint]
+    final: TimeStepAgePoint
+    chi: float
+    humidity: float
+    volume_surface_ratio: float
+    relaxation_class: str
+    stages: list[tuple[float, float]]
+    steps: int
+
+    def text(self) -> str:
+        f = self.final
+        return (
+            f"creep {f.creep:.0f} MPa (φ = {f.phi:.2f}, χ = {self.chi:g}), "
+            f"shrinkage {f.shrinkage:.0f} MPa (εsh = {f.shrinkage_strain * 1e6:.0f} × 10⁻⁶), "
+            f"relaxation {f.relaxation:.0f} MPa ({self.relaxation_class} relaxation, "
+            f"RH {self.humidity:g} %, V/S {self.volume_surface_ratio:g} mm{_cite('timeStep')})"
+        )
+
+
+def _age_label(days: float, final_days: float) -> str:
+    if abs(days - final_days) <= 1e-6:
+        if days >= 365.0 and abs(days / 365.0 - round(days / 365.0)) < 0.05:
+            return f"Final ({round(days / 365.0):.0f} y)"
+        return f"Final ({days:g} d)"
+    if abs(days - 365.0) <= 1.0:
+        return "1 y"
+    return f"{days:g} d"
+
+
+def _intrinsic_relaxation(
+    f_pi: float,
+    fpu: float,
+    fpy: float,
+    days: float,
+    relaxation_class: str,
+    rule: Any,
+) -> float:
+    """Intrinsic strand relaxation [MPa] after ``days`` under load from the pack's rule."""
+    if days <= 0.0 or f_pi <= 0.0:
+        return 0.0
+    hours = days * 24.0
+    if rule.method == "powerExponential":
+        mu = f_pi / fpu if fpu > 0.0 else 0.0
+        if mu <= 0.0:
+            return 0.0
+        if relaxation_class == "low":
+            factor, exp_k, rho1000 = rule.class2Factor, rule.class2Exp, rule.class2Rho1000
+        else:
+            factor, exp_k, rho1000 = rule.class1Factor, rule.class1Exp, rule.class1Rho1000
+        return (
+            f_pi
+            * factor
+            * rho1000
+            * math.exp(exp_k * mu)
+            * ((hours / 1000.0) ** (rule.timeExpFactor * (1.0 - mu)))
+            * 1e-5
+        )
+    ratio = f_pi / fpy if fpy > 0.0 else 0.0
+    if ratio <= rule.threshold or hours <= 1.0:
+        return 0.0
+    divisor = rule.divisorLow if relaxation_class == "low" else rule.divisorNormal
+    return f_pi * (math.log10(hours) / divisor) * (ratio - rule.threshold)
+
+
+def time_step_long_term_losses(
+    ep: float,
+    fpu: float,
+    fpy: float,
+    aps: float,
+    p_initial: float,
+    stress_at_cgs: Any,
+    fc: float,
+    area: float,
+    inertia: float,
+    e_rms_sq: float,
+    age: float,
+    *,
+    relative_humidity: float = 75.0,
+    volume_surface_ratio: float = 100.0,
+    relaxation_class: str = "low",
+    stages: list[tuple[float, float]] | None = None,
+    curing_days: float | None = None,
+    final_age: float | None = None,
+    steps: int | None = None,
+) -> TimeStepLosses:
+    """Time-step AAEM (age-adjusted effective modulus) long-term prestress losses [MPa].
+
+    Steps over log-spaced intervals from stressing age ``age`` (or the earliest stressing stage)
+    to ``final_age``, computing concrete creep and shrinkage from the pack's time-dependent
+    concrete model, intrinsic strand relaxation (reduced by the pack's interaction factor) and
+    strain compatibility at the tendon level with ``Ee = Ec / (1 + χ φ)`` and section
+    transformed factor ``1 + (Aps / Ac) (1 + e² / r²) (Ep / Ee)``.
+    """
+    from saengine.design.rc_detailing import concrete_modulus
+    from saengine.fem import concrete_time
+
+    rule = getattr(limits(), "timeStep", None)
+    if rule is None:
+        raise ValueError(not_covered("time-step prestress losses"))
+    if concrete_time.table() is None:
+        raise ValueError(not_covered("time-dependent concrete model"))
+    chi, _ = concrete_time.ageing()
+    basis, tangent_factor = concrete_time.creep_basis()
+    thickness = 2.0 * float(volume_surface_ratio)
+
+    if stages:
+        ordered = sorted((float(sh), float(ag)) for sh, ag in stages if sh > 0.0 and ag > 0.0)
+        total_share = sum(sh for sh, _ in ordered)
+        if total_share <= 0.0:
+            raise ValueError("stressing stages must have positive force shares")
+        norm_stages = [(sh / total_share, ag) for sh, ag in ordered]
+    else:
+        norm_stages = [(1.0, float(age))]
+
+    t_start = norm_stages[0][1]
+    t_end = float(final_age if final_age is not None else rule.finalAgeDays)
+    if t_end <= t_start:
+        t_end = t_start + 1.0
+    t_cure = float(curing_days if curing_days is not None else min(t_start, 7.0))
+    n_steps = max(int(steps if steps is not None else rule.steps), 1)
+
+    grid = [float(t) for t in np.geomspace(t_start, t_end, n_steps + 1)]
+    report_ages = sorted({float(a) for a in rule.reportAgesDays if t_start - 1e-9 <= a <= t_end})
+    if not report_ages or abs(report_ages[-1] - t_end) > 1e-6:
+        report_ages.append(t_end)
+    extra = [ag for _, ag in norm_stages if t_start < ag < t_end]
+    if n_steps > 1:
+        extra += [a for a in report_ages if t_start < a < t_end]
+    raw_times = sorted(set(grid + extra))
+    times: list[float] = []
+    for t in raw_times:
+        if not times or t - times[-1] > 1e-6:
+            times.append(t)
+    if times[-1] < t_end - 1e-6:
+        times.append(t_end)
+    else:
+        times[-1] = t_end
+
+    e28 = concrete_modulus(fc)[0]
+
+    def ec_at(t: float) -> float:
+        try:
+            share = concrete_time.strength_share(t)
+        except concrete_time.NotCovered:
+            share = 1.0
+        return concrete_modulus(fc * max(share, 1e-3))[0]
+
+    def e_ref(t: float) -> float:
+        return ec_at(t) if basis == "loading" else tangent_factor * e28
+
+    r_sq = inertia / area if area > 0.0 else 1.0
+    alpha_p = 1.0 + e_rms_sq / max(r_sq, 1e-9)
+    sigma_0 = float(stress_at_cgs(0.0))
+    sigma_full = float(stress_at_cgs(p_initial))
+    k_p = (sigma_full - sigma_0) / p_initial if p_initial > 0.0 else 0.0
+
+    stress_history: list[tuple[float, float, float]] = []
+    activated = [False] * len(norm_stages)
+    active_share = 0.0
+    p_current = 0.0
+    for idx, (sh, ag) in enumerate(norm_stages):
+        if ag <= t_start + 1e-9:
+            activated[idx] = True
+            active_share += sh
+            p_current += sh * p_initial
+    sigma_init = float(stress_at_cgs(p_current))
+    if sigma_init > 0.0:
+        stress_history.append((t_start, sigma_init, e_ref(t_start)))
+
+    cum_creep = 0.0
+    cum_shrink = 0.0
+    cum_relax = 0.0
+    prev_relax = [0.0] * len(norm_stages)
+    f_pi_strand = p_initial / aps if aps > 0.0 else 0.0
+    eps_sh_start = concrete_time.free_shrinkage(thickness, relative_humidity, t_start, t_cure, fc)
+
+    milestones: list[TimeStepAgePoint] = []
+
+    def record(t_at: float) -> TimeStepAgePoint:
+        phi_tot = concrete_time.creep_phi(
+            thickness, relative_humidity, t_start, max(t_at - t_start, 0.0), fc
+        )
+        eps_sh_tot = max(
+            concrete_time.free_shrinkage(thickness, relative_humidity, t_at, t_cure, fc)
+            - eps_sh_start,
+            0.0,
+        )
+        return TimeStepAgePoint(
+            age_days=t_at,
+            label=_age_label(t_at, t_end),
+            creep=cum_creep,
+            shrinkage=cum_shrink,
+            relaxation=cum_relax,
+            phi=phi_tot,
+            shrinkage_strain=eps_sh_tot,
+        )
+
+    for a in report_ages:
+        if abs(a - t_start) <= 1e-6:
+            milestones.append(record(t_start))
+
+    for t_prev, t_curr in pairwise(times):
+        for idx, (sh, ag) in enumerate(norm_stages):
+            if not activated[idx] and ag <= t_prev + 1e-6:
+                activated[idx] = True
+                dp_stage = sh * p_initial
+                active_share += sh
+                p_current += dp_stage
+                if not stress_history:
+                    sig_now = float(stress_at_cgs(p_current))
+                    if sig_now > 0.0:
+                        stress_history.append((t_prev, sig_now, e_ref(t_prev)))
+                else:
+                    stress_history.append((t_prev, k_p * dp_stage, e_ref(t_prev)))
+
+        d_eps_cr = 0.0
+        for t_k, d_sig, er_k in stress_history:
+            phi_curr = concrete_time.creep_phi(
+                thickness, relative_humidity, t_k, max(t_curr - t_k, 0.0), fc
+            )
+            phi_prev = concrete_time.creep_phi(
+                thickness, relative_humidity, t_k, max(t_prev - t_k, 0.0), fc
+            )
+            d_eps_cr += (d_sig / er_k) * (phi_curr - phi_prev)
+        d_eps_cr = max(d_eps_cr, 0.0)
+
+        eps_sh_curr = concrete_time.free_shrinkage(thickness, relative_humidity, t_curr, t_cure, fc)
+        eps_sh_prev = concrete_time.free_shrinkage(thickness, relative_humidity, t_prev, t_cure, fc)
+        d_eps_sh = max(eps_sh_curr - eps_sh_prev, 0.0)
+
+        d_f_rel_free = 0.0
+        if active_share > 0.0:
+            for idx, (sh, ag) in enumerate(norm_stages):
+                if activated[idx]:
+                    r_curr = _intrinsic_relaxation(
+                        f_pi_strand, fpu, fpy, max(t_curr - ag, 0.0), relaxation_class, rule
+                    )
+                    d_r = max(r_curr - prev_relax[idx], 0.0)
+                    prev_relax[idx] = r_curr
+                    d_f_rel_free += (sh / active_share) * rule.reductionFactor * d_r
+
+        ec_step = ec_at(t_prev)
+        phi_step = concrete_time.creep_phi(
+            thickness, relative_humidity, t_prev, max(t_curr - t_prev, 0.0), fc
+        )
+        ratio_e = 1.0 if basis == "loading" else (ec_step / e_ref(t_prev))
+        e_eff = ec_step / (1.0 + chi * phi_step * ratio_e)
+        aps_active = active_share * aps
+        denom = 1.0 + (aps_active / area) * alpha_p * (ep / max(e_eff, 1e-9))
+
+        df_cr = (ep * d_eps_cr) / denom
+        df_sh = (ep * d_eps_sh) / denom
+        df_rel = d_f_rel_free / denom
+        df_step = df_cr + df_sh + df_rel
+
+        cum_creep += active_share * df_cr
+        cum_shrink += active_share * df_sh
+        cum_relax += active_share * df_rel
+
+        dp_loss = aps_active * df_step
+        p_current = max(p_current - dp_loss, 0.0)
+        if k_p > 0.0 and dp_loss > 0.0:
+            t_mid = math.sqrt(t_prev * t_curr)
+            stress_history.append((t_mid, -k_p * dp_loss, e_ref(t_mid)))
+
+        if any(abs(t_curr - a) <= 1e-5 for a in report_ages):
+            milestones.append(record(t_curr))
+
+    final_point = milestones[-1] if milestones else record(t_end)
+    return TimeStepLosses(
+        milestones=milestones,
+        final=final_point,
+        chi=chi,
+        humidity=float(relative_humidity),
+        volume_surface_ratio=float(volume_surface_ratio),
+        relaxation_class=relaxation_class,
+        stages=norm_stages,
+        steps=len(times) - 1,
+    )
+
+
 # ─────────────────────────────────────── profile ───────────────────────────────────────
 
 
@@ -760,6 +1062,7 @@ class TendonDesign:
     #: combination and where (``at`` mm), M2 there [kN·m].
     ultimate: dict[str, Any] = field(default_factory=dict)
     loads: StripLoads | None = None  # the strip's loads it was designed for
+    time_step: TimeStepLosses | None = None
 
 
 def member_class(ft: float, fc: float) -> str:
@@ -859,6 +1162,10 @@ def tendon_design(
     deflection: str = "sensitive",
     roof: bool = False,
     column_width: float = 0.0,
+    loss_method: str = "lump",
+    relative_humidity: float = 75.0,
+    volume_surface_ratio: float = 100.0,
+    relaxation_class: str = "low",
 ) -> TendonDesign:
     """The checks of one tendon group (see the module notes). ``bars_bottom``, ``bars_top``:
     bonded bars [mm²/m] along the tendons at depths ``d_bottom``, ``d_top`` [mm], spaced
@@ -904,6 +1211,9 @@ def tendon_design(
 
     p_i = float(np.mean(forces.initial))
     losses: LongTermLosses | None = None
+    time_step: TimeStepLosses | None = None
+    e_rms_sq = float(np.mean(eccentricity**2))
+    long_term_how = "entered" if tendon.longTermLoss else "none"
     if tendon.longTermLoss is None:
 
         def stress_at_cgs(force: float) -> float:
@@ -920,13 +1230,54 @@ def tendon_design(
                 forces.eci,
                 float(tendon.transferAge),
             )
-            forces.with_long_term(losses.total)
-            notes.append(f"{tendon.id}: long-term loss {losses.total:.0f} MPa: {losses.text()}")
         except ValueError as error:
-            notes.append(
-                f"{tendon.id}: long-term losses not worked out ({error}); none taken: enter the "
-                "long-term loss of the tendon group"
+            if loss_method != "timeStep":
+                notes.append(
+                    f"{tendon.id}: long-term losses not worked out ({error}); none taken: enter the "
+                    "long-term loss of the tendon group"
+                )
+        stages = [
+            (float(s.share), float(s.age)) for s in (getattr(tendon, "stressingStages", None) or [])
+        ]
+        try:
+            time_step = time_step_long_term_losses(
+                tendon.ep,
+                tendon.fpu,
+                fpy,
+                aps,
+                p_i,
+                stress_at_cgs,
+                fc,
+                area,
+                inertia,
+                e_rms_sq,
+                float(tendon.transferAge),
+                relative_humidity=relative_humidity,
+                volume_surface_ratio=volume_surface_ratio,
+                relaxation_class=relaxation_class,
+                stages=stages or None,
             )
+        except ValueError as error:
+            if loss_method == "timeStep":
+                notes.append(
+                    f"{tendon.id}: time-step losses not worked out ({error}); falling back to lump losses"
+                )
+        if loss_method == "timeStep" and time_step is not None:
+            forces.with_long_term(time_step.final.total)
+            long_term_how = "time-step AAEM"
+            lump_note = (
+                f" (lump {losses.total:.0f} MPa, diff {time_step.final.total - losses.total:+.0f} MPa)"
+                if losses is not None
+                else ""
+            )
+            notes.append(
+                f"{tendon.id}: time-step long-term loss {time_step.final.total:.0f} MPa: "
+                f"{time_step.text()}{lump_note}"
+            )
+        elif losses is not None:
+            forces.with_long_term(losses.total)
+            long_term_how = "lump losses"
+            notes.append(f"{tendon.id}: long-term loss {losses.total:.0f} MPa: {losses.text()}")
     p_e = float(np.mean(forces.effective))
     m_bal_i, m_bal_e = balanced(p_i), balanced(p_e)
     m_hyp = m_bal_e + p_e * eccentricity
@@ -1196,9 +1547,6 @@ def tendon_design(
     )
 
     precompression = p_e / area
-    long_term_how = (
-        "lump losses" if losses is not None else "entered" if tendon.longTermLoss else "none"
-    )
     checks.append(
         _check(
             f"{name}: average precompression",
@@ -1267,7 +1615,7 @@ def tendon_design(
     }
     return TendonDesign(
         checks, precompression, forces, notes, losses, klass, anchorage,
-        diagrams, span_balance(points, p_e), ultimate, loads,
+        diagrams, span_balance(points, p_e), ultimate, loads, time_step,
     )  # fmt: skip
 
 
@@ -1888,3 +2236,531 @@ def compression_member_checks(
         )
     )
     return checks, []
+
+
+# ─────────────────────────────────── automatic tendon layout ───────────────────────────────────
+
+
+@dataclass(frozen=True)
+class SpanLayoutRow:
+    """One span of a proposed tendon group in the automatic layout summary."""
+
+    group: str
+    layout: str
+    direction: str
+    strip_width: float
+    band_width: float | None
+    span_index: int
+    start: float
+    end: float
+    length: float
+    drape: float
+    w_bal: float
+    force_req: float
+    force_eff: float
+    strands: int
+    precompression: float
+    utilisation: float
+    ok: bool
+    note: str
+
+
+@dataclass(frozen=True)
+class TendonLayoutProposal:
+    """Proposed banded and distributed tendon groups and per-span summary for one slab."""
+
+    slab_id: str
+    thickness: float
+    banded_direction: str
+    band_width: float
+    min_precompression: float
+    max_precompression: float
+    tendons: list[Any]
+    spans: list[SpanLayoutRow]
+    notes: list[str]
+
+    def to_dict(self) -> dict[str, Any]:
+        """Plain JSON-serialisable dictionary for RPC responses and panels."""
+        total_strands = sum(t.count * t.strands for t in self.tendons)
+        fpcs = [s.precompression for s in self.spans]
+        return {
+            "slabId": self.slab_id,
+            "thickness": round(self.thickness, 1),
+            "bandedDirection": self.banded_direction,
+            "bandWidth": round(self.band_width, 1),
+            "minPrecompression": self.min_precompression,
+            "maxPrecompression": self.max_precompression,
+            "groups": len(self.tendons),
+            "totalStrands": total_strands,
+            "ok": all(s.ok for s in self.spans),
+            "minFpc": round(min(fpcs), 3) if fpcs else 0.0,
+            "maxFpc": round(max(fpcs), 3) if fpcs else 0.0,
+            "tendons": [
+                t.model_dump(mode="json", by_alias=True, exclude_none=True) for t in self.tendons
+            ],
+            "spans": [
+                {
+                    "group": s.group,
+                    "layout": s.layout,
+                    "direction": s.direction,
+                    "stripWidth": round(s.strip_width, 1),
+                    "bandWidth": round(s.band_width, 1) if s.band_width is not None else None,
+                    "spanIndex": s.span_index,
+                    "start": round(s.start / 1e3, 2),
+                    "end": round(s.end / 1e3, 2),
+                    "length": round(s.length / 1e3, 2),
+                    "drape": round(s.drape, 1),
+                    "wBal": round(s.w_bal, 2),
+                    "forceReq": round(s.force_req / 1e3, 1),
+                    "forceEff": round(s.force_eff / 1e3, 1),
+                    "strands": s.strands,
+                    "precompression": round(s.precompression, 3),
+                    "utilisation": round(s.utilisation, 3),
+                    "ok": s.ok,
+                    "note": s.note,
+                }
+                for s in self.spans
+            ],
+            "notes": list(self.notes),
+        }
+
+
+def _support_positions(
+    lines: list[Any], lo: float, hi: float, direction: str, notes: list[str]
+) -> list[float]:
+    """Support stations [mm] along one slab direction from clustered column lines and slab edges."""
+    span_total = max(hi - lo, 1.0)
+    raw = sorted(line.at for line in lines if lo - 300.0 <= line.at <= hi + 300.0)
+    if len(raw) < 2:
+        notes.append(
+            f"{direction}: fewer than two column lines found; using the slab edges as supports"
+        )
+        return [lo, hi]
+    tol = max(500.0, 0.10 * span_total)
+    pts = list(raw)
+    if abs(pts[0] - lo) <= tol:
+        pts[0] = lo
+    elif pts[0] > lo + 10.0:
+        pts.insert(0, lo)
+    if abs(hi - pts[-1]) <= tol:
+        pts[-1] = hi
+    elif pts[-1] < hi - 10.0:
+        pts.append(hi)
+    clean: list[float] = []
+    for p in pts:
+        if not clean or p - clean[-1] > 1.0:
+            clean.append(p)
+    if len(clean) < 2:
+        return [lo, hi]
+    return clean
+
+
+def _parabolic_profile(
+    support_stations: list[float], h: float, y_low: float, y_top: float
+) -> list[tuple[float, float]]:
+    """Reverse-curve parabolic profile: CGC at the slab ends, ``y_top`` over interior supports,
+    and ``y_low`` at the span low point."""
+    s0 = support_stations[0]
+    rel = [s - s0 for s in support_stations]
+    n_sup = len(rel)
+    sup_heights = [h / 2.0 if i in (0, n_sup - 1) else y_top for i in range(n_sup)]
+    points: list[tuple[float, float]] = [(round(rel[0], 1), round(sup_heights[0], 1))]
+    for i in range(n_sup - 1):
+        x0, x1 = rel[i], rel[i + 1]
+        y0, y1 = sup_heights[i], sup_heights[i + 1]
+        d1 = max(y0 - y_low, 1.0)
+        d2 = max(y1 - y_low, 1.0)
+        alpha = 0.5 if abs(y0 - y1) < 1e-6 else math.sqrt(d1) / (math.sqrt(d1) + math.sqrt(d2))
+        x_low = x0 + alpha * (x1 - x0)
+        points.append((round(x_low, 1), round(y_low, 1)))
+        points.append((round(x1, 1), round(y1, 1)))
+    return points
+
+
+def _estimate_effective_stress(
+    tendon: Any,
+    pieces: list[Segment],
+    model: StripModel,
+    b: float,
+    h: float,
+    fc: float,
+    loads: StripLoads,
+    loss_method: str,
+    relative_humidity: float,
+    volume_surface_ratio: float,
+    relaxation_class: str,
+) -> tuple[TendonForces, float]:
+    """Compute tendon forces and effective stress after immediate and long-term losses."""
+    stations = model.stations
+    area = b * h
+    inertia = b * h**3 / 12.0
+    forces = tendon_forces(tendon, pieces, stations, area, fc)
+    heights = np.array([next(p for p in pieces if p.x0 <= x <= p.x1).height(x) for x in stations])
+    eccentricity = h / 2.0 - heights
+    elements = len(stations) - 1
+    m_sustained = model.moments(np.full(elements, -(loads.dead + loads.superimposed) * b))
+    unit_moment = model.moments(*balancing_loads(pieces, model, 1.0, h))
+
+    def stress_at_cgs(force: float) -> float:
+        moment = m_sustained + force * unit_moment
+        return float(np.mean(force / area - moment * eccentricity / inertia))
+
+    p_i = float(np.mean(forces.initial))
+    fpy = tendon.fpy or 0.9 * tendon.fpu
+    aps = forces.area
+    e_rms_sq = float(np.mean(eccentricity**2))
+    loss_val: float | None = None
+    if loss_method == "timeStep":
+        try:
+            ts = time_step_long_term_losses(
+                tendon.ep,
+                tendon.fpu,
+                fpy,
+                aps,
+                p_i,
+                stress_at_cgs,
+                fc,
+                area,
+                inertia,
+                e_rms_sq,
+                float(tendon.transferAge),
+                relative_humidity=relative_humidity,
+                volume_surface_ratio=volume_surface_ratio,
+                relaxation_class=relaxation_class,
+            )
+            loss_val = ts.final.total
+        except ValueError:
+            loss_val = None
+    if loss_val is None:
+        try:
+            lump = long_term_losses(
+                tendon.ep,
+                tendon.fpu,
+                aps,
+                p_i,
+                stress_at_cgs,
+                forces.eci,
+                float(tendon.transferAge),
+            )
+            loss_val = lump.total
+        except ValueError as error:
+            raise ValueError(
+                f"{not_covered('long-term losses for the tendon layout')} ({error})"
+            ) from error
+    forces.with_long_term(loss_val)
+    fse = float(np.mean(forces.effective)) / aps if aps > 0.0 else 0.0
+    return forces, max(fse, 1.0)
+
+
+def propose_tendon_layout(
+    slab_id: str,
+    outline: list[tuple[float, float]],
+    axes: Any,
+    h: float,
+    fc: float,
+    self_weight: float,
+    columns: list[Any],
+    *,
+    balanced_share: float | None = None,
+    target_precompression: float | None = None,
+    cover: float | None = None,
+    banded_direction: str = "auto",
+    loads: StripLoads | None = None,
+    loss_method: str = "lump",
+    relative_humidity: float = 75.0,
+    volume_surface_ratio: float = 100.0,
+    relaxation_class: str = "low",
+) -> TendonLayoutProposal:
+    """Propose banded and distributed tendon groups, profiles and strand counts for a PT slab.
+
+    One direction is banded along the column lines and the orthogonal direction is distributed
+    across the slab width. Each span balances ``balanced_share`` [%] of the strip's self-weight
+    with drape ``a`` from the cover and duct diameter, meets ``target_precompression`` [MPa] and
+    checks average precompression against the pack's minimum and maximum limits.
+    """
+    from saengine.design import slab
+    from saengine.library.bim import SlabTendon, TendonPoint
+
+    lim = limits()
+    lay = getattr(lim, "layout", None)
+    if lay is None:
+        raise ValueError(not_covered("automatic tendon layout"))
+
+    share_pct = float(
+        lay.defaultBalancedShare if balanced_share is None else max(balanced_share, 0.0)
+    )
+    cov = float(lay.defaultCover if cover is None else max(cover, 0.0))
+    fpc_min = float(lim.minPrecompression)
+    fpc_max = float(lay.maxPrecompression)
+    fpc_target = float(
+        lay.defaultTargetPrecompression
+        if target_precompression is None
+        else max(target_precompression, 0.0)
+    )
+    fpc_design = max(fpc_target, fpc_min)
+
+    outer_low = cov + lay.ductDiameter / 2.0
+    outer_top = h - cov - lay.ductDiameter / 2.0
+    if outer_top <= outer_low + 10.0:
+        raise ValueError(
+            f"slab thickness {h:g} mm is too small for cover {cov:g} mm and duct "
+            f"{lay.ductDiameter:g} mm"
+        )
+    inner_cov = cov + lay.ductDiameter
+    inner_low = inner_cov + lay.ductDiameter / 2.0
+    inner_top = h - inner_cov - lay.ductDiameter / 2.0
+    notes: list[str] = []
+    if inner_top <= inner_low + 10.0:
+        inner_low, inner_top = outer_low, outer_top
+        notes.append("slab too thin to offset inner tendon layer; both layers use the same cover")
+
+    frame = slab.PlanFrame(axes)
+    local_poly = [frame.local(p) for p in outline]
+    s_min = min(p[0] for p in local_poly)
+    s_max = max(p[0] for p in local_poly)
+    t_min = min(p[1] for p in local_poly)
+    t_max = max(p[1] for p in local_poly)
+
+    col_s: list[tuple[float, float, str]] = []
+    col_t: list[tuple[float, float, str]] = []
+    for idx, col in enumerate(columns):
+        centre = col.centre if hasattr(col, "centre") else col
+        cid = str(getattr(col, "id", f"C{idx + 1}"))
+        c1 = float(getattr(col, "c1", 400.0))
+        c2 = float(getattr(col, "c2", 400.0))
+        sc, tc = frame.local(centre)
+        col_s.append((sc, 0.5 * c1, cid))
+        col_t.append((tc, 0.5 * c2, cid))
+
+    s_lines = slab._cluster(col_s) if col_s else []
+    t_lines = slab._cluster(col_t) if col_t else []
+    x_supports = _support_positions(s_lines, s_min, s_max, "X", notes)
+    y_supports = _support_positions(t_lines, t_min, t_max, "Y", notes)
+
+    max_x = max(b - a for a, b in pairwise(x_supports))
+    max_y = max(b - a for a, b in pairwise(y_supports))
+    if banded_direction in ("X", "Y"):
+        banded_dir = banded_direction
+    else:
+        banded_dir = "X" if max_x >= max_y else "Y"
+
+    strip_loads = loads or StripLoads(self_weight, 0.0, 0.0)
+    tendons: list[SlabTendon] = []
+    span_rows: list[SpanLayoutRow] = []
+
+    def add_group(
+        group_id: str,
+        layout: str,
+        direction: str,
+        supports_along: list[float],
+        trans_center: float,
+        strip_width: float,
+        y_low: float,
+        y_top: float,
+    ) -> None:
+        if direction == "X":
+            p_start = frame.plan(supports_along[0], trans_center)
+            p_end = frame.plan(supports_along[-1], trans_center)
+        else:
+            p_start = frame.plan(trans_center, supports_along[0])
+            p_end = frame.plan(trans_center, supports_along[-1])
+        pts = _parabolic_profile(supports_along, h, y_low, y_top)
+        length = supports_along[-1] - supports_along[0]
+        stressed_at = "both" if length > lay.twoEndLength else "start"
+        bal_unit = span_balance(pts, 1.0)
+        w_sw = self_weight * strip_width  # N/mm (= kN/m)
+        w_bal_target = (share_pct / 100.0) * w_sw
+        p_spans = [w_bal_target * s.length**2 / (8.0 * max(s.drape, 1.0)) for s in bal_unit]
+        p_bal = max(p_spans) if p_spans else 0.0
+        p_req = max(p_bal, fpc_design * strip_width * h)
+
+        model, pieces = strip_model(pts)
+        fpy = lay.fpyShare * lay.fpu
+
+        def make_tendon(count: int) -> SlabTendon:
+            return SlabTendon(
+                id=group_id,
+                host=slab_id,
+                layout=layout,
+                x1=round(float(p_start[0]), 1),
+                y1=round(float(p_start[1]), 1),
+                x2=round(float(p_end[0]), 1),
+                y2=round(float(p_end[1]), 1),
+                width=round(strip_width, 1),
+                count=count,
+                strands=1,
+                strandArea=lay.strandArea,
+                fpu=lay.fpu,
+                fpy=round(fpy, 1),
+                ep=lay.ep,
+                jacking=lay.jackingShare,
+                bonded=False,
+                stressedAt=stressed_at,
+                wobble=lay.wobble,
+                friction=lay.friction,
+                anchorSet=lay.anchorSet,
+                profile=[TendonPoint(at=at, height=ht) for at, ht in pts],
+            )
+
+        trial_fse = 0.65 * lay.fpu
+        count = max(1, math.ceil(p_req / (lay.strandArea * trial_fse)))
+        _, fse = _estimate_effective_stress(
+            make_tendon(count),
+            pieces,
+            model,
+            strip_width,
+            h,
+            fc,
+            strip_loads,
+            loss_method,
+            relative_humidity,
+            volume_surface_ratio,
+            relaxation_class,
+        )
+        count = max(1, math.ceil(p_req / (lay.strandArea * fse)))
+        if layout == "distributed":
+            max_sp = min(lim.spacingThickness * h, lim.spacingMax)
+            count = max(count, math.ceil(strip_width / max(max_sp, 1.0)))
+        elif lim.integrity is not None:
+            count = max(count, int(lim.integrity.strands))
+
+        tendon = make_tendon(count)
+        forces, _ = _estimate_effective_stress(
+            tendon,
+            pieces,
+            model,
+            strip_width,
+            h,
+            fc,
+            strip_loads,
+            loss_method,
+            relative_humidity,
+            volume_surface_ratio,
+            relaxation_class,
+        )
+        p_eff = float(np.mean(forces.effective))
+        fpc = p_eff / (strip_width * h)
+        ok = (fpc >= fpc_min - 1e-6) and (fpc <= fpc_max + 1e-6)
+        if fpc < fpc_min:
+            util = fpc_min / fpc if fpc > 0.0 else math.inf
+            status_note = f"fpc {fpc:.2f} < {fpc_min:g} MPa{_cite('slab')}"
+        elif fpc > fpc_max:
+            util = fpc / fpc_max
+            status_note = f"fpc {fpc:.2f} > {fpc_max:g} MPa{_cite('layout')}"
+        else:
+            util = max(fpc_min / fpc, fpc / fpc_max)
+            status_note = f"fpc {fpc:.2f} MPa in [{fpc_min:g}, {fpc_max:g}]{_cite('layout')}"
+
+        tendons.append(tendon)
+        bal_eff = span_balance(pts, p_eff)
+        for idx_s, (s_eff, p_sp) in enumerate(zip(bal_eff, p_spans, strict=True), start=1):
+            span_rows.append(
+                SpanLayoutRow(
+                    group=group_id,
+                    layout=layout,
+                    direction=direction,
+                    strip_width=strip_width,
+                    band_width=lay.bandWidth if layout == "banded" else None,
+                    span_index=idx_s,
+                    start=s_eff.start,
+                    end=s_eff.end,
+                    length=s_eff.length,
+                    drape=s_eff.drape,
+                    w_bal=s_eff.load,
+                    force_req=max(p_sp, fpc_design * strip_width * h),
+                    force_eff=p_eff,
+                    strands=count,
+                    precompression=fpc,
+                    utilisation=util,
+                    ok=ok,
+                    note=status_note,
+                )
+            )
+
+    def build_direction(direction: str, is_banded: bool) -> None:
+        supports_along = x_supports if direction == "X" else y_supports
+        trans_lines = t_lines if direction == "X" else s_lines
+        trans_lo = t_min if direction == "X" else s_min
+        trans_hi = t_max if direction == "X" else s_max
+        y_low, y_top = (outer_low, outer_top) if is_banded else (inner_low, inner_top)
+        if not is_banded:
+            add_group(
+                f"PT-{slab_id}-D1",
+                "distributed",
+                direction,
+                supports_along,
+                0.5 * (trans_lo + trans_hi),
+                max(trans_hi - trans_lo, 1.0),
+                y_low,
+                y_top,
+            )
+            return
+        if not trans_lines:
+            add_group(
+                f"PT-{slab_id}-B1",
+                "banded",
+                direction,
+                supports_along,
+                0.5 * (trans_lo + trans_hi),
+                max(trans_hi - trans_lo, 1.0),
+                y_low,
+                y_top,
+            )
+            return
+        centers = sorted(line.at for line in trans_lines)
+        for k, center in enumerate(centers):
+            lo_w = trans_lo if k == 0 else 0.5 * (centers[k - 1] + center)
+            hi_w = trans_hi if k == len(centers) - 1 else 0.5 * (center + centers[k + 1])
+            width = max(hi_w - lo_w, 1.0)
+            add_group(
+                f"PT-{slab_id}-B{k + 1}",
+                "banded",
+                direction,
+                supports_along,
+                center,
+                width,
+                y_low,
+                y_top,
+            )
+
+    build_direction(banded_dir, True)
+    dist_dir = "Y" if banded_dir == "X" else "X"
+    build_direction(dist_dir, False)
+
+    notes.append(
+        f"Banded along {banded_dir} (band width {lay.bandWidth:g} mm, range "
+        f"{lay.bandWidthMin:g}-{lay.bandWidthMax:g} mm), distributed along {dist_dir}; "
+        f"outer CGS [{outer_low:.0f}, {outer_top:.0f}] mm, inner CGS [{inner_low:.0f}, {inner_top:.0f}] mm"
+    )
+    return TendonLayoutProposal(
+        slab_id=slab_id,
+        thickness=h,
+        banded_direction=banded_dir,
+        band_width=float(lay.bandWidth),
+        min_precompression=fpc_min,
+        max_precompression=fpc_max,
+        tendons=tendons,
+        spans=span_rows,
+        notes=notes,
+    )
+
+
+def apply_tendon_layout(
+    building: Any,
+    slab_id: str,
+    tendons: list[Any],
+    *,
+    replace_existing: bool = True,
+) -> Any:
+    """Return a validated copy of ``building`` with ``tendons`` written into ``additions.slabTendons``."""
+    from saengine.library.bim import BuildingModel, SlabTendon
+
+    parsed = [t if isinstance(t, SlabTendon) else SlabTendon.model_validate(t) for t in tendons]
+    existing = list(building.additions.slabTendons)
+    if replace_existing:
+        existing = [t for t in existing if t.host != slab_id]
+    new_ids = {t.id for t in parsed}
+    kept = [t for t in existing if t.id not in new_ids]
+    updated_additions = building.additions.model_copy(update={"slabTendons": [*kept, *parsed]})
+    updated = building.model_copy(update={"additions": updated_additions})
+    return BuildingModel.model_validate(updated.model_dump(mode="python", by_alias=True))

@@ -343,6 +343,15 @@ class TendonPoint(_Model):
     height: Length = Field(description="Height of the CGS above the soffit [mm].")
 
 
+class StressingStage(_Model):
+    """One stressing stage of a post-tensioning tendon group."""
+
+    share: float = Field(
+        gt=0, le=1, description="Share of the prestressing force applied in this stage."
+    )
+    age: float = Field(gt=0, description="Concrete age at stressing for this stage [days].")
+
+
 class SlabTendon(_Model):
     """A group of post-tensioning tendons in a slab (saengine.design.prestress): banded (the
     tendons together in a band over a column line) or distributed (spread evenly over the
@@ -437,6 +446,12 @@ class SlabTendon(_Model):
         description="CGS heights along the tendon, from the start: high over the supports, "
         "low in the spans (parabolic between them).",
     )
+    stressingStages: list[StressingStage] = Field(
+        default_factory=list,
+        exclude_if=lambda value: not value,
+        title="Stressing stages",
+        description="Optional staged stressing (force share and concrete age [days], summing to 1); empty: single stage at transferAge.",
+    )
 
     @model_validator(mode="after")
     def _profile(self) -> SlabTendon:
@@ -445,6 +460,8 @@ class SlabTendon(_Model):
             raise ValueError(f"{self.id}: the profile's distances must increase")
         if (self.x1, self.y1) == (self.x2, self.y2):
             raise ValueError(f"{self.id}: its start and end are the same point")
+        if self.stressingStages and abs(sum(s.share for s in self.stressingStages) - 1.0) > 1e-3:
+            raise ValueError(f"{self.id}: stressingStages shares must sum to 1")
         return self
 
 
