@@ -26568,6 +26568,10 @@ export const TEMPLATES: { readonly [defName: string]: object } = {
 		condition: 1.0,
 		system: 1.0,
 	},
+	BridgeStages: {
+		slabAge: 28,
+		humidity: 70,
+	},
 	LatticeTower: {
 		id: 'TW1',
 		name: 'Telecom tower',
