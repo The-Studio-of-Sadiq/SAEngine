@@ -1672,6 +1672,36 @@ def soil_report(soil_text: str, settings_text: str | None = None) -> dict[str, A
     return compute(soil_text, resolve_settings_text(settings_text, soil_text))
 
 
+def soil_site_response(
+    soil_text: str,
+    settings_text: str | None = None,
+    project_root: str | None = None,
+    borehole: str | None = None,
+    curve_set: str | None = None,
+    bedrock_vs: float | None = None,
+    bedrock_unit_weight: float | None = None,
+    motion_source: str = "auto",
+    max_iterations: int | None = None,
+    synthetic_count: int | None = None,
+) -> dict[str, Any]:
+    """Equivalent-linear 1D site response (see ``saengine.soil.site_response.run_site_response``)."""
+    from saengine.library.settings import resolve_settings_text
+    from saengine.soil.site_response import run_site_response
+
+    return run_site_response(
+        soil_text,
+        resolve_settings_text(settings_text, soil_text),
+        project_root=project_root,
+        borehole=borehole,
+        curve_set=curve_set,
+        bedrock_vs=bedrock_vs,
+        bedrock_unit_weight=bedrock_unit_weight,
+        motion_source=motion_source,
+        max_iterations=max_iterations,
+        synthetic_count=synthetic_count,
+    )
+
+
 def allowable_bearing(
     soil_text: str,
     settings_text: str | None,

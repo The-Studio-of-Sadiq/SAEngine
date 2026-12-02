@@ -147,6 +147,9 @@ Methods:
   force?, dwg?}`` -> the generate answer with ``issued`` (in a worker thread);
   ``drawings/dwg`` ``{projectRoot, sheets?}`` -> ``{written, folder, problems}`` (dxf2dwg)
 - ``soil/report`` ``{soilText, settingsText?, projectRoot?}`` -> everything computed from the soil report
+- ``soil/siteResponse`` ``{soilText, settingsText?, projectRoot?, borehole?, curveSet?,
+  bedrockVs?, bedrockUnitWeight?, motionSource?, maxIterations?, syntheticCount?}`` ->
+  equivalent-linear 1D site response spectra, amplification and profiles
 - ``soil/allowableBearing`` ``{soilText, settingsText?, x, y, foundingLevel, b, l,
   projectRoot?}`` -> qa [kPa]
   of a footing (lengths in mm)
@@ -1066,6 +1069,27 @@ def create_server() -> JsonRPCServer:
     async def _soil_report(params: Any) -> dict[str, Any]:
         _import_soil()
         return await _soil_report_worker(params)
+
+    @_in_worker
+    def _soil_site_response_worker(params: Any) -> dict[str, Any]:
+        args = _plain(params)
+        return handlers.soil_site_response(
+            args["soilText"],
+            args.get("settingsText"),
+            project_root=args.get("projectRoot"),
+            borehole=args.get("borehole"),
+            curve_set=args.get("curveSet"),
+            bedrock_vs=args.get("bedrockVs"),
+            bedrock_unit_weight=args.get("bedrockUnitWeight"),
+            motion_source=args.get("motionSource") or "auto",
+            max_iterations=args.get("maxIterations"),
+            synthetic_count=args.get("syntheticCount"),
+        )
+
+    @server.feature("soil/siteResponse")
+    async def _soil_site_response(params: Any) -> dict[str, Any]:
+        _import_soil()
+        return await _soil_site_response_worker(params)
 
     @_in_worker
     def _soil_allowable_bearing_worker(params: Any) -> dict[str, Any]:

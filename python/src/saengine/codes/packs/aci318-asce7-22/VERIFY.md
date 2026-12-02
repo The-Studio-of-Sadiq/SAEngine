@@ -1055,3 +1055,12 @@ cover them, the report lists them).
 | PT-LY2 | concrete.prestress.layout.bandWidth, bandWidthMin, bandWidthMax | 1200 mm, 1000–1500 mm | PTI DC20.9 / ACI 423.3R column-line band width | SAEngine practice |
 | PT-LY3 | concrete.prestress.layout.ductDiameter, strandArea, fpu, fpyShare, ep, jackingShare, wobble, friction, anchorSet, defaultCover, defaultBalancedShare, defaultTargetPrecompression, twoEndLength | 16 mm, 98.7 mm², 1860 MPa, 0.90, 195000 MPa, 0.75, 0.0033 /m, 0.07, 6 mm, 25 mm, 80 %, 1.4 MPa, 30000 mm | 12.7 mm unbonded monostrand tendon defaults; ACI 318-19 Table 20.3.2.5.1, 8.6.2.1, 8.7.5.4 | SAEngine practice |
 
+## 1D site response (`siteInvestigation.siteResponse`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| SR-1 | siteInvestigation.siteResponse.method, rockSiteClass, clause | equivalentLinear1D, SBC, ASCE/SEI 7-22 Sec 11.4.8, Sec 20.2.1 and Chapter 21 | ASCE/SEI 7-22 Chapter 21 (site response analysis) & B/C reference class | Sure |
+| SR-2 | siteInvestigation.siteResponse.column.defaultBedrockVs, vsCorrelation.defaultBySoilType.rock | 760.0 m/s | ASCE/SEI 7-22 Table 20.2-1 B/C boundary (2500 ft/s) | Sure |
+| SR-3 | siteInvestigation.siteResponse.vsCorrelation, column, solver, curves, synthetic | Imai & Tonouchi (1982) Vs = 97 N^0.314 m/s, h ≤ min(2 m, Vs/100 Hz), exact complex modulus, effective strain 0.65, tol 2 %, Darendeli (2001) & Vucetic–Dobry (1991), 3 synthetic rock motions | ASCE 7-22 Ch 21 gives requirements without a single mandatory 1D code/curve | SAEngine practice |
+
+

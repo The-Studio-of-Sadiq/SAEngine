@@ -28500,6 +28500,21 @@ export const SOIL_SCHEMA: IJSONSchema = {
 					description: 'Of the soil [MPa].',
 					title: 'Young\'s modulus E',
 				},
+				vs: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							maximum: 5000,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Measured shear wave velocity of the layer [m/s].',
+					title: 'Shear wave velocity Vs',
+				},
 				finesContent: {
 					anyOf: [
 						{

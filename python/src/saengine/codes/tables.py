@@ -9123,6 +9123,170 @@ class SiteClassification(_Clause):
     )
 
 
+class VsCorrelation(BaseModel):
+    """Power-law correlation for shear wave velocity Vs [m/s] from SPT blow count N."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    method: Literal["power"] = "power"
+    useN60: bool = Field(
+        default=False, description="True: use N60; False: use field N (Imai & Tonouchi 1982)."
+    )
+    coefficient: Positive = Field(description="Multiplier a in Vs = a * N^b [m/s].")
+    exponent: float = Field(description="Exponent b in Vs = a * N^b.")
+    minN: Positive = Field(
+        default=1.0, description="Minimum N clamped before applying correlation."
+    )
+    maxN: Positive = Field(
+        default=100.0, description="Maximum N clamped before applying correlation."
+    )
+    minVs: Positive = Field(default=60.0, description="Lower bound on correlated Vs [m/s].")
+    maxVs: Positive = Field(default=1200.0, description="Upper bound on correlated Vs [m/s].")
+    defaultBySoilType: dict[str, Positive] = Field(
+        default_factory=dict, description="Fallback Vs [m/s] by soilType when no SPT exists."
+    )
+    label: str = Field(default="", description="Correlation name for display and notes.")
+    note: str = Field(default="", description="Source and caveats of the correlation.")
+
+
+class DarendeliCurve(BaseModel):
+    """Darendeli (2001) hyperbolic modulus reduction and Masing damping parameters."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = "darendeli"
+    label: str = "Darendeli (2001)"
+    phi1: float
+    phi2: float
+    phi3: float
+    phi4: float
+    phi5: float
+    phi6: float
+    phi7: float
+    phi8: float
+    phi9: float
+    phi10: float
+    phi11: float
+    phi12: float
+    c1: tuple[float, float, float]
+    c2: tuple[float, float, float]
+    c3: tuple[float, float, float]
+    dampingExponent: float = 0.1
+    loadingFrequencyHz: Positive = 1.0
+    loadingCycles: Positive = 10.0
+    atmKpa: Positive = 101.325
+    defaultCohesivePi: float = 20.0
+    note: str = ""
+
+
+class VuceticDobryRow(BaseModel):
+    """One plasticity-index row of Vucetic & Dobry (1991) G/Gmax and damping [%] curves."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    pi: float
+    gRatio: list[float] = Field(min_length=2)
+    dampingPercent: list[float] = Field(min_length=2)
+
+
+class VuceticDobryCurve(BaseModel):
+    """Tabulated Vucetic & Dobry (1991) curves indexed by plasticity index PI."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = "vuceticDobry"
+    label: str = "Vucetic & Dobry (1991)"
+    strainsPercent: list[Positive] = Field(min_length=2)
+    curves: list[VuceticDobryRow] = Field(min_length=1)
+    defaultCohesivePi: float = 20.0
+    note: str = ""
+
+
+class SiteResponseCurves(BaseModel):
+    """Dynamic modulus reduction and damping curves offered for 1D site response."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    default: Literal["darendeli", "vuceticDobry"] = "darendeli"
+    darendeli: DarendeliCurve
+    vuceticDobry: VuceticDobryCurve
+
+
+class SiteResponseColumn(BaseModel):
+    """Discretisation, bedrock half-space and confining stress defaults for the soil column."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    maxSublayerThickness: Positive = Field(default=2.0, description="Max sublayer thickness [m].")
+    minSublayerThickness: Positive = Field(default=0.25, description="Min sublayer thickness [m].")
+    maxFrequencyHz: Positive = Field(default=25.0, description="Target max frequency [Hz].")
+    wavelengthPoints: Positive = Field(
+        default=4.0, description="h <= Vs / (wavelengthPoints * fmax)."
+    )
+    defaultBedrockVs: Positive = Field(
+        default=760.0, description="Default elastic bedrock Vs [m/s]."
+    )
+    defaultBedrockUnitWeight: Positive = Field(
+        default=22.0, description="Default elastic bedrock unit weight [kN/m^3]."
+    )
+    defaultBedrockDamping: Share = Field(default=0.01, description="Elastic bedrock damping ratio.")
+    k0Default: Positive = Field(default=0.5, description="Default lateral earth pressure ratio K0.")
+    sigmaMeanMin: Positive = Field(
+        default=10.0, description="Floor on mean effective stress [kPa]."
+    )
+
+
+class SiteResponseSolver(BaseModel):
+    """Equivalent-linear frequency-domain solver settings."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    complexModulusForm: Literal["exact", "kelvinVoigt"] = "exact"
+    effectiveStrainRatio: Share = Field(default=0.65, description="gamma_eff / gamma_max ratio.")
+    tolerance: Positive = Field(default=0.02, description="Relative change tolerance on G and xi.")
+    maxIterations: int = Field(default=15, ge=1, le=100)
+    minDamping: Share = 0.005
+    maxDamping: Share = 0.30
+    minModulusRatio: Share = 0.05
+    rockDamping: Share = 0.01
+    maxStrainLimitPct: Positive = Field(default=1.0, description="Peak strain check limit [%].")
+    spectrumDamping: Share = 0.05
+
+
+class SiteResponseSynthetic(BaseModel):
+    """Synthetic rock-outcrop accelerogram and spectral-matching parameters."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    count: int = Field(default=3, ge=1, le=11)
+    duration: Positive = 20.0
+    dt: Positive = 0.01
+    riseTime: Positive = 2.0
+    strongDuration: Positive = 12.0
+    decayTime: Positive = 6.0
+    seed: int = 20260101
+    matchLowPeriod: Positive = 0.05
+    matchHighPeriod: Positive = 4.0
+    matchTolerance: Positive = 0.05
+    matchIterations: int = Field(default=15, ge=1, le=50)
+    matchPoints: int = Field(default=40, ge=10, le=200)
+    baselineOrder: int = Field(default=3, ge=2, le=6)
+
+
+class SiteResponseRules(_Clause):
+    """Equivalent-linear 1D site response parameters for the code pack."""
+
+    method: Literal["equivalentLinear1D"] = "equivalentLinear1D"
+    rockSiteClass: str = "SA"
+    shortPeriodRange: tuple[float, float] = (0.1, 0.5)
+    longPeriodRange: tuple[float, float] = (0.5, 2.0)
+    vsCorrelation: VsCorrelation
+    column: SiteResponseColumn
+    solver: SiteResponseSolver
+    curves: SiteResponseCurves
+    synthetic: SiteResponseSynthetic
+
+
 class SiteInvestigationTable(TableModel):
     """Site investigation and soil chemistry: the number, spacing and depth of the borings, the
     identification of problem soils (organic, expansive, collapsible, dispersive, soft), the
@@ -9148,6 +9312,7 @@ class SiteInvestigationTable(TableModel):
     # D3: the code's liquefaction procedure and its site classification by the SPT.
     liquefaction: Liquefaction | None = None
     siteClassification: SiteClassification | None = None
+    siteResponse: SiteResponseRules | None = None
 
 
 # ─────────────────────────────────────── serviceability ───────────────────────────────────────

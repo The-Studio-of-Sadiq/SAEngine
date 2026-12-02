@@ -13,7 +13,6 @@ import { URI } from '../../../../base/common/uri.js';
 import { RedoCommand, UndoCommand } from '../../../../editor/browser/editorExtensions.js';
 import { localize, localize2 } from '../../../../nls.js';
 import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
-import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
 import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
 import { IInstantiationService, ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
@@ -25,13 +24,9 @@ import { EditorExtensions, IEditorFactoryRegistry } from '../../../common/editor
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { IEditorResolverService, RegisteredEditorPriority } from '../../../services/editor/common/editorResolverService.js';
 import { ISaengineProjectService, partById } from '../../../services/saengineProject/common/saengineProject.js';
-import { registerPlannedFeature } from '../../../services/saengineProject/common/plannedFeatures.js';
-import { OPEN_PLANNED_FEATURE_COMMAND } from '../../saengineProject/browser/plannedFeatureEditor.js';
 import { SoilEditor } from './soilEditor.js';
-import { SITE_RESPONSE_FEATURE } from './soilStrata.js';
 import { SoilEditorInput, SoilEditorInputSerializer } from './soilEditorInput.js';
 import { SOIL_ADD_BOREHOLE_COMMAND, SOIL_IMPORT_FILE_COMMAND, SOIL_SAVE_TEMPLATE_COMMAND } from './soilDocument.js';
-import { defaultCodeName } from '../../../services/saengineProject/common/activeCodePack.js';
 import { registerPartEditor } from '../../saengineProject/browser/projectParts.js';
 
 Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
@@ -232,43 +227,4 @@ registerSoilRibbonCommand('saengine.soil.exportGeoPackage', localize2('soil.rib.
 registerSoilRibbonCommand('saengine.soil.importGis', localize2('soil.rib.impGisTitle', "Import Boreholes from GeoJSON / GeoPackage..."), Codicon.cloudDownload, e => e.importGis());
 registerSoilRibbonCommand('saengine.soil.openInQgis', localize2('soil.rib.qgisTitle', "Open Soil Map in QGIS"), Codicon.linkExternal, e => e.openInQgis());
 
-registerAction2(class extends Action2 {
-	constructor() {
-		super({
-			id: 'saengine.soil.siteResponse',
-			title: localize2('soil.planned.siteResponseTitle', "1D Site Response Spectra"),
-			category: localize2('saengine.category', "SAEngine"),
-			icon: Codicon.pulse,
-			f1: true,
-		});
-	}
-
-	override async run(accessor: ServicesAccessor): Promise<void> {
-		await accessor.get(ICommandService).executeCommand(OPEN_PLANNED_FEATURE_COMMAND, SITE_RESPONSE_FEATURE);
-	}
-});
-
-// 1D site response is planned (not in this MVP): the code pack asks for a site-specific study for
-// site classes S1 and S2 (it gives no spectrum for them; SE has its own) but gives no method.
-registerPlannedFeature({
-	id: SITE_RESPONSE_FEATURE,
-	part: 'soil',
-	title: localize('soil.planned.siteResponse', "1D Site Response"),
-	summary: localize('soil.planned.siteResponseSummary', "An equivalent-linear 1D site response of the soil column under the building, whose surface spectrum feeds the response spectrum analysis for site classes S1 and S2, which the code gives no spectrum for (SE has its own). Until then SAEngine warns and keeps an assumed class."),
-	steps: [
-		localize('soil.planned.siteResponse1', "Build the soil column from the 3D stratigraphy at the building: thickness, unit weight and shear wave velocity of each unit."),
-		localize('soil.planned.siteResponse2', "Pick the modulus reduction and damping curves of each unit and the rock outcrop motions."),
-		localize('soil.planned.siteResponse3', "Run the equivalent-linear analysis and take the mean surface spectrum."),
-		localize('soil.planned.siteResponse4', "Hand the site-specific spectrum to the response spectrum analysis of 08 FEM."),
-	],
-	inputs: [
-		{ label: localize('soil.planned.vs', "Shear wave velocity per unit"), unit: 'm/s', example: '180' },
-		{ label: localize('soil.planned.curves', "Modulus reduction and damping curves"), example: localize('soil.planned.curvesExample', "by plasticity index") },
-		{ label: localize('soil.planned.motions', "Input motions (rock outcrop)"), example: '7' },
-	],
-	outputs: [
-		localize('soil.planned.out1', "Surface response spectrum and amplification against period"),
-		localize('soil.planned.out2', "Peak shear strain and acceleration profiles"),
-	],
-	references: [`${defaultCodeName()} Part 6 Chapter 2, Table 6.2.13 (site classes SE, S1, S2)`, 'ASCE 7-16 Chapter 21 (site response analysis)'],
-});
+registerSoilRibbonCommand('saengine.soil.siteResponse', localize2('soil.rib.siteResponseTitle', "1D Site Response Spectra"), Codicon.pulse, e => e.runSiteResponse());

@@ -300,3 +300,18 @@ BNBC 2020 Part 6 Chapter 9 gives lump-sum prestress losses (Sec 9.6.5–9.6.7) a
 | PT-LY2 | concrete.prestress.layout.bandWidth, bandWidthMin, bandWidthMax | 1200 mm, 1000–1500 mm | Typical column-line band width (PTI DC20.9) | SAEngine practice |
 | PT-LY3 | concrete.prestress.layout.ductDiameter, strandArea, fpu, fpyShare, ep, jackingShare, wobble, friction, anchorSet, defaultCover, defaultBalancedShare, defaultTargetPrecompression, twoEndLength | 16 mm, 98.7 mm², 1860 MPa, 0.90, 195000 MPa, 0.75, 0.0033 /m, 0.07, 6 mm, 25 mm, 80 %, 1.4 MPa, 30000 mm | Standard 12.7 mm unbonded monostrand tendon defaults and BNBC Sec 9.5.4 jacking check | SAEngine practice |
 
+## 1D site response (`siteInvestigation.siteResponse`)
+
+BNBC 2020 Part 6 Sec 2.5.3.1 / Table 6.2.13 requires a site-specific study for site classes S1 and S2 without prescribing a 1D solver, modulus-reduction curves, or Vs-N correlation. Every numerical parameter below is SAEngine practice except the bedrock reference class/velocity from Table 6.2.13.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| SR-1 | siteInvestigation.siteResponse.method, rockSiteClass, shortPeriodRange, longPeriodRange | equivalentLinear1D, SA, [0.1, 0.5] s, [0.5, 2.0] s | BNBC 2020 Part 6 Sec 2.5.3.1 / Table 6.2.13 (site class SA); period bands for Fa / Fv reporting | SAEngine practice |
+| SR-2 | siteInvestigation.siteResponse.vsCorrelation | Vs = 97 N^0.314 m/s (field N in 1–100, clamped 60–1200 m/s), soil defaults 100–800 m/s | Imai & Tonouchi (1982), all soils | SAEngine practice |
+| SR-3 | siteInvestigation.siteResponse.column | maxSublayerThickness 2.0 m, minSublayerThickness 0.25 m, fmax 25 Hz, wavelengthPoints 4, defaultBedrockVs 800 m/s, unitWeight 22 kN/m³, damping 1 %, K0 0.5, σ'm min 10 kPa | Kramer (1996) h ≤ Vs/(4 fmax) & BNBC Table 6.2.13 SA (> 800 m/s) | SAEngine practice |
+| SR-4 | siteInvestigation.siteResponse.solver | complexModulusForm exact, effectiveStrainRatio 0.65, tolerance 2 %, maxIterations 15, min/max damping 0.5–30 %, min G/Gmax 0.05, maxStrainLimitPct 1.0 %, spectrumDamping 5 % | Kramer (1996) / SHAKE91 equivalent-linear formulation | SAEngine practice |
+| SR-5 | siteInvestigation.siteResponse.curves.darendeli | φ1–φ12 (0.0352, 0.0010, 0.3246, 0.3483, 0.9190, 0.8005, 0.0129, -0.1069, -0.2889, 0.2919, 0.6329, -0.0057), c1–c3, f = 1 Hz, N = 10, pa = 101.325 kPa, defaultCohesivePi 20 | Darendeli (2001) nonlinear curve model | SAEngine practice |
+| SR-6 | siteInvestigation.siteResponse.curves.vuceticDobry | strains 0.0001–1.0 %, PI = 0, 15, 30, 50, 100, 200 | Vucetic & Dobry (1991) cyclic G/Gmax and damping curves | SAEngine practice |
+| SR-7 | siteInvestigation.siteResponse.synthetic | count 3, duration 20 s, dt 0.01 s, rise/strong/decay 2/12/6 s, seed 20260101, match 0.05–4.0 s, tol 5 %, 15 iter, 40 pts, baselineOrder 3 | Frequency-domain matched synthetic rock-outcrop motions | SAEngine practice |
+
+

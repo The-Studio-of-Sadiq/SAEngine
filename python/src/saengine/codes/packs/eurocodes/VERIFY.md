@@ -874,3 +874,12 @@ design clauses and citations are listed by group, each to check against the prin
 | PT-LY2 | concrete.prestress.layout.bandWidth, bandWidthMin, bandWidthMax | 1200 mm, 1000–1500 mm | EN 1992-1-1 gives no PT flat slab band width | SAEngine practice |
 | PT-LY3 | concrete.prestress.layout.ductDiameter, strandArea, fpu, fpyShare, ep, jackingShare, wobble, friction, anchorSet, defaultCover, defaultBalancedShare, defaultTargetPrecompression, twoEndLength | 16 mm, 98.7 mm², 1860 MPa, 0.90, 195000 MPa, 0.75, 0.0033 /m, 0.07, 6 mm, 25 mm, 80 %, 1.4 MPa, 30000 mm | Standard 12.7 mm unbonded monostrand tendon defaults | SAEngine practice |
 
+## 1D site response (`siteInvestigation.siteResponse`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| SR-1 | siteInvestigation.siteResponse.method, rockSiteClass, clause | equivalentLinear1D, SA, EN 1998-1 Sec 3.1.2(4) and Table 3.1 | EN 1998-1 Sec 3.1.2(4) special studies & Ground Type A | Sure |
+| SR-2 | siteInvestigation.siteResponse.column.defaultBedrockVs | 800.0 m/s | EN 1998-1 Table 3.1 Ground Type A (vs,30 > 800 m/s) | Sure |
+| SR-3 | siteInvestigation.siteResponse.vsCorrelation, column, solver, curves, synthetic | Imai & Tonouchi (1982) Vs = 97 N^0.314 m/s, h ≤ min(2 m, Vs/100 Hz), exact complex modulus, effective strain 0.65, tol 2 %, Darendeli (2001) & Vucetic–Dobry (1991), 3 synthetic rock motions | EN 1998-1 gives no mandatory 1D equivalent-linear procedure or dynamic curves | SAEngine practice |
+
+

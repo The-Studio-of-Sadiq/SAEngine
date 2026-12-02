@@ -324,7 +324,8 @@ def soft_run(profile: Profile) -> str | None:
         f"least {soft.thickness:g} m thick of soft clays/silts with PI > {soft.pi:g} and a high "
         f"water content (su {low:g}-{high:g} kPa), which needs a site-specific study "
         f"({site_specific_clause()}); the water content is not checked. The class from the SPT "
-        "is used meanwhile."
+        "is used meanwhile; run 1D Site Response in the Strata view for a site-specific surface "
+        "spectrum."
     )
 
 
@@ -336,7 +337,8 @@ def s2_note(cls: str, clause: str | None = None) -> str:
     clause = site_specific_clause() if clause is None else clause
     return (
         f"{flag} — liquefiable layers found: {table} classes the site {flag}, which needs a "
-        f"site-specific study ({clause}); {cls} is used for the design spectrum meanwhile."
+        f"site-specific study ({clause}); {cls} is used for the design spectrum meanwhile. "
+        "Run 1D Site Response in the Strata view for a site-specific surface spectrum."
     )
 
 

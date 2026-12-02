@@ -762,7 +762,7 @@ export type EngineMethod =
 
 /** U6d: existing and thin domain endpoints exposed by Soil, Settings, Library, Substructure and BOQ ribbon panels. */
 export type U6dEngineMethod =
-	| 'soil/report' | 'soil/allowableBearing' | 'soil/settlement' | 'soil/sources'
+	| 'soil/report' | 'soil/siteResponse' | 'soil/allowableBearing' | 'soil/settlement' | 'soil/sources'
 	| 'soil/analysis' | 'soil/bearingCheck' | 'soil/settlementCheck'
 	| 'soil/characteristicBearing' | 'soil/earthPressure' | 'soil/plotPlanning' | 'soil/sourcesCheck'
 	| 'codes/list' | 'codes/show' | 'codes/choices' | 'codes/combinations' | 'codes/areaLoads'

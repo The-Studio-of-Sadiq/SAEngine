@@ -254,5 +254,147 @@
       "table": "BNBC 2020 Part 6 Table 6.2.13 (p. 609) and Eqs 6.2.31-6.2.33 (p. 608)",
       "nMax": "SAEngine practice, not BNBC (ASCE 7-16 20.4)"
     }
+  },
+  "siteResponse": {
+    "method": "equivalentLinear1D",
+    "rockSiteClass": "SA",
+    "shortPeriodRange": [0.1, 0.5],
+    "longPeriodRange": [0.5, 2.0],
+    "clause": "BNBC 2020 Part 6 Sec 2.5.3.1 (p. 607), Table 6.2.13 (p. 609) and Sec 2.5.4.3 (p. 613)",
+    "note": "BNBC 2020 requires a site-specific study for site classes S1 and S2 without prescribing a numerical procedure; equivalent-linear 1D frequency-domain wave propagation (Kramer 1996 / SHAKE91), Imai & Tonouchi (1982) Vs-N correlation, Darendeli (2001) and Vucetic & Dobry (1991) dynamic curves, and synthetic rock-outcrop spectral matching are SAEngine practice.",
+    "sources": {
+      "vsCorrelation": "Imai & Tonouchi (1982): Vs = 97 N^0.314 [m/s] for all soils (SAEngine practice)",
+      "column": "Sublayer thickness h <= min(2.0 m, Vs/(4 fmax)) with fmax = 25 Hz; bedrock Vs = 800 m/s per BNBC Table 6.2.13 site class SA (SAEngine practice)",
+      "solver": "Kramer (1996) complex-modulus frequency-domain recursion, effective strain = 0.65 x peak strain, 2 % tolerance (SAEngine practice)",
+      "darendeli": "Darendeli (2001) hyperbolic modulus reduction and Masing damping parameters (phi1-phi12, c1-c3) at 1 Hz, 10 cycles (SAEngine practice)",
+      "vuceticDobry": "Vucetic & Dobry (1991) tabulated G/Gmax and damping curves by plasticity index PI = 0, 15, 30, 50, 100, 200 (SAEngine practice)",
+      "synthetic": "Trapezoidal-envelope random-phase synthetic rock motions matched in the frequency domain to the code rock spectrum (SAEngine practice)"
+    },
+    "vsCorrelation": {
+      "method": "power",
+      "useN60": false,
+      "coefficient": 97.0,
+      "exponent": 0.314,
+      "minN": 1.0,
+      "maxN": 100.0,
+      "minVs": 60.0,
+      "maxVs": 1200.0,
+      "defaultBySoilType": {
+        "clay": 150.0,
+        "silt": 170.0,
+        "sand": 210.0,
+        "gravel": 320.0,
+        "organic": 100.0,
+        "fill": 140.0,
+        "rock": 800.0
+      },
+      "label": "Imai & Tonouchi (1982), all soils",
+      "note": "SAEngine practice: Vs = 97 N^0.314 [m/s] from field SPT N when measured Vs is not given."
+    },
+    "column": {
+      "maxSublayerThickness": 2.0,
+      "minSublayerThickness": 0.25,
+      "maxFrequencyHz": 25.0,
+      "wavelengthPoints": 4.0,
+      "defaultBedrockVs": 800.0,
+      "defaultBedrockUnitWeight": 22.0,
+      "defaultBedrockDamping": 0.01,
+      "k0Default": 0.5,
+      "sigmaMeanMin": 10.0
+    },
+    "solver": {
+      "complexModulusForm": "exact",
+      "effectiveStrainRatio": 0.65,
+      "tolerance": 0.02,
+      "maxIterations": 15,
+      "minDamping": 0.005,
+      "maxDamping": 0.30,
+      "minModulusRatio": 0.05,
+      "rockDamping": 0.01,
+      "maxStrainLimitPct": 1.0,
+      "spectrumDamping": 0.05
+    },
+    "curves": {
+      "default": "darendeli",
+      "darendeli": {
+        "id": "darendeli",
+        "label": "Darendeli (2001)",
+        "phi1": 0.0352,
+        "phi2": 0.0010,
+        "phi3": 0.3246,
+        "phi4": 0.3483,
+        "phi5": 0.9190,
+        "phi6": 0.8005,
+        "phi7": 0.0129,
+        "phi8": -0.1069,
+        "phi9": -0.2889,
+        "phi10": 0.2919,
+        "phi11": 0.6329,
+        "phi12": -0.0057,
+        "c1": [-1.1143, 1.8618, 0.2523],
+        "c2": [0.0805, -0.0710, -0.0095],
+        "c3": [-0.0005, 0.0002, 0.0003],
+        "dampingExponent": 0.1,
+        "loadingFrequencyHz": 1.0,
+        "loadingCycles": 10.0,
+        "atmKpa": 101.325,
+        "defaultCohesivePi": 20.0,
+        "note": "Darendeli (2001) empirical nonlinear model calibrated with PI, OCR and mean effective confining pressure."
+      },
+      "vuceticDobry": {
+        "id": "vuceticDobry",
+        "label": "Vucetic & Dobry (1991)",
+        "strainsPercent": [0.0001, 0.0003, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0],
+        "curves": [
+          {
+            "pi": 0.0,
+            "gRatio": [1.0, 0.99, 0.96, 0.89, 0.74, 0.52, 0.28, 0.13, 0.06],
+            "dampingPercent": [0.8, 1.0, 1.5, 2.5, 4.6, 8.5, 14.5, 20.5, 25.0]
+          },
+          {
+            "pi": 15.0,
+            "gRatio": [1.0, 1.0, 0.99, 0.95, 0.86, 0.68, 0.43, 0.22, 0.10],
+            "dampingPercent": [1.0, 1.1, 1.4, 2.0, 3.3, 5.8, 10.3, 15.8, 21.0]
+          },
+          {
+            "pi": 30.0,
+            "gRatio": [1.0, 1.0, 0.99, 0.97, 0.91, 0.78, 0.56, 0.33, 0.15],
+            "dampingPercent": [1.1, 1.2, 1.4, 1.8, 2.7, 4.5, 7.9, 12.6, 17.6]
+          },
+          {
+            "pi": 50.0,
+            "gRatio": [1.0, 1.0, 1.0, 0.99, 0.95, 0.86, 0.68, 0.45, 0.22],
+            "dampingPercent": [1.2, 1.3, 1.4, 1.7, 2.3, 3.6, 6.1, 9.8, 14.4]
+          },
+          {
+            "pi": 100.0,
+            "gRatio": [1.0, 1.0, 1.0, 1.0, 0.98, 0.93, 0.81, 0.62, 0.36],
+            "dampingPercent": [1.3, 1.3, 1.4, 1.6, 2.0, 2.8, 4.4, 7.0, 10.8]
+          },
+          {
+            "pi": 200.0,
+            "gRatio": [1.0, 1.0, 1.0, 1.0, 0.99, 0.97, 0.90, 0.76, 0.52],
+            "dampingPercent": [1.3, 1.3, 1.4, 1.5, 1.8, 2.3, 3.3, 5.2, 8.2]
+          }
+        ],
+        "defaultCohesivePi": 20.0,
+        "note": "Vucetic & Dobry (1991) cyclic G/Gmax and damping curves interpolated by plasticity index PI."
+      }
+    },
+    "synthetic": {
+      "count": 3,
+      "duration": 20.0,
+      "dt": 0.01,
+      "riseTime": 2.0,
+      "strongDuration": 12.0,
+      "decayTime": 6.0,
+      "seed": 20260101,
+      "matchLowPeriod": 0.05,
+      "matchHighPeriod": 4.0,
+      "matchTolerance": 0.05,
+      "matchIterations": 15,
+      "matchPoints": 40,
+      "baselineOrder": 3
+    }
   }
 }
