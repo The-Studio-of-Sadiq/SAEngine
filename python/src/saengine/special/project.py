@@ -234,6 +234,10 @@ def view_section(found: dict[str, Any]) -> dict[str, Any]:
     charts: list[dict[str, Any]] = []
     if kind == "bridges":
         sheets.append(_check_sheet(found["rows"]))
+        if found.get("stages"):
+            sheets.append(_check_sheet(found["stages"], "Staged construction"))
+        if found.get("fatigue"):
+            sheets.append(_check_sheet(found["fatigue"], "Fatigue"))
         sheets.append(
             _table(
                 "Bearings",

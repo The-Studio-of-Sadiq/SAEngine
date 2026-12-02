@@ -173,6 +173,38 @@ class BridgePrestress(_Group):
     relaxedYield: Share = Field(default=0.9, description="fpy = this fpu (low relaxation).")
 
 
+class BridgeFatigue(_Group):
+    """Batch Y: fatigue of the girders' reinforcing bars and strands under the fatigue vehicle
+    (one lane, the girder's share of it). ``thresholdRange``: γ (1 + IM) Δf against the bars'
+    a - b fmin or the strands' constant range; ``damageEquivalent``: γF λs Δσ (the vehicle's
+    axles × ``vehicleFactor``) against ΔσRsk / γs,fat."""
+
+    method: Literal["thresholdRange", "damageEquivalent"]
+    vehicle: list[tuple[Positive, Annotated[float, Field(ge=0)]]] = Field(
+        min_length=1,
+        description="The fatigue vehicle's axles: [load kN, distance from the first m].",
+    )
+    loadFactor: Positive = Field(description="γ of the fatigue load.")
+    dynamic: Annotated[float, Field(ge=0)] = Field(
+        default=0.0, description="Dynamic allowance added to the vehicle (a share)."
+    )
+    vehicleFactor: Positive = Field(
+        default=1.0, description="The axle loads × this (bars and strands of concrete bridges)."
+    )
+    barThreshold: tuple[Positive, Annotated[float, Field(ge=0)]] | None = Field(
+        default=None, description="thresholdRange: the bars' a - b fmin [MPa]: [a, b]."
+    )
+    barRange: Positive | None = Field(
+        default=None, description="damageEquivalent: ΔσRsk of straight bars [MPa]."
+    )
+    strandRange: Positive | None = Field(
+        default=None, description="The strands' stress range resistance [MPa]."
+    )
+    steelFactor: Positive = Field(
+        default=1.0, description="γs,fat dividing the resistance (damageEquivalent)."
+    )
+
+
 class BridgeDesignTable(TableModel):
     """The bridge girders' checks: strength and service load factors, the prestressed girders'
     stress limits and the load rating of existing bridges. The resistances are the pack's
@@ -188,6 +220,7 @@ class BridgeDesignTable(TableModel):
     )
     prestress: BridgePrestress | None = None
     rating: BridgeRating | None = None
+    fatigue: BridgeFatigue | None = None
     thermalCoefficient: Positive = Field(
         default=1.0e-5, description="α of the deck for its expansion joints [1/°C]."
     )

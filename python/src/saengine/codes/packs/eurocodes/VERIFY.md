@@ -957,3 +957,15 @@ design clauses and citations are listed by group, each to check against the prin
 | EC-SB8 | buckling.interaction | kx = 1.25 + 0.75 χx, kθ = 1.25 + 0.75 χθ, kτ = 1.75 + 0.25 χτ, ki = (χx χθ)² | EN 1993-1-6 8.5.3(3), D.1.6 | Sure |
 | EC-SB9 | (method) | σx,Rcr = 0.605 E Cx t / r; σθ,Rcr = 0.92 E (Cθ / ω) t / r, long E (t/r)² (0.275 + 2.03 (Cθ r / (ω t))⁴); τRcr = 0.75 E Cτ √(1/ω) t / r, Cτ √(1 + 42/ω³) short, 1 medium, √(ω t / r) / 3 long; length bounds ω 1.7 and 0.5 r/t (meridional), ω/Cθ 20 and 1.63 r/t (hoop), ω 10 and 8.7 r/t (shear) | EN 1993-1-6 D.1.2.1, D.1.3.1, D.1.4.1 | Check |
 | EC-SB10 | (not checked) | stiffened, conical and spherical shells, LS1/LS4 and the numerical (LBA/GMNIA) routes | EN 1993-1-6 6-8 | Not covered |
+
+## Bridge fatigue and staged construction (batch Y) — `bridgeDesign.fatigue`
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| L9E-F1 | bridgeDesign.fatigue.vehicle | FLM3: 4 axles of 120 kN at 1.2, 6.0, 1.2 m, one lane | EN 1991-2 4.6.4, Fig 4.8 | Sure |
+| L9E-F2 | bridgeDesign.fatigue.vehicleFactor | axle loads × 1.40 (sagging regions; 1.75 at intermediate supports not applied: the check is on the bottom bars) | EN 1992-2 Annex NN.2.1(101) | Check |
+| L9E-F3 | bridgeDesign.fatigue.loadFactor, dynamic | γF,fat 1.0; the dynamic allowance is in FLM3 (0) | EN 1992-1-1 2.4.2.3; EN 1991-2 4.6.1(6) | Check |
+| L9E-F4 | bridgeDesign.fatigue.barRange, steelFactor | ΔσRsk 162.5 MPa at 10⁶ cycles (straight bars), γs,fat 1.15 | EN 1992-1-1 Table 6.3N, Table 2.1N | Check |
+| L9E-F5 | bridgeDesign.fatigue.strandRange | 185 MPa (pretensioning strands); not used: strands are not checked | EN 1992-1-1 Table 6.4N | Check |
+| L9E-F6 | (input) | λs of the bars is the engineer's (Bridge > Fatigue damage equivalent factor); without it the check is not made | EN 1992-2 6.8.4, Annex NN.2.1 | Practice |
+| L9E-F7 | (staged construction) | the stress limits of `bridgeDesign.prestress` on the precast girder and the composite section; creep of the pack's concrete time model for continuity made later | EN 1992-2 7.2; EN 1992-1-1 3.1.4 | Check |

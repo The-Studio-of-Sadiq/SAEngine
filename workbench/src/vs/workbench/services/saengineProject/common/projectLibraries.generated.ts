@@ -11828,6 +11828,33 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 					description: 'Rate this existing bridge (load rating).',
 					title: 'Rating',
 				},
+				stages: {
+					anyOf: [
+						{
+							$ref: '#/$defs/BridgeStages',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Precast girders made composite with a cast-in-place deck; empty: the composite section carries every load.',
+					title: 'Staged construction',
+				},
+				fatigueLambda: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'When the code pack checks fatigue by a damage equivalent stress range: the bars\' λs for the span, traffic and design life (the engineer\'s); empty: that check is not made.',
+					title: 'Fatigue damage equivalent factor λs',
+				},
 			},
 			required: ['id', 'spans', 'carriageway', 'girder'],
 			title: 'Bridge',
@@ -11884,6 +11911,66 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 				},
 			},
 			title: 'BridgeRating',
+			type: 'object',
+		},
+		BridgeStages: {
+			additionalProperties: false,
+			description: 'Staged construction (batch Y): precast girders carry their own weight and the wet deck\nslab alone; the deck, barriers, surfacing and traffic act on the composite section. A\ncontinuous bridge made continuous after the deck is cast has its earlier loads redistributed\nby creep.',
+			properties: {
+				slabAge: {
+					default: 28,
+					description: '[days].',
+					exclusiveMinimum: 0,
+					title: 'Girder age at deck casting',
+					type: 'number',
+				},
+				continuityAge: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Continuous bridges: when the girders are made continuous [days]; empty: continuous from the start (no redistribution).',
+					title: 'Girder age at continuity',
+				},
+				humidity: {
+					default: 70,
+					description: 'Relative humidity [%].',
+					exclusiveMinimum: 0,
+					maximum: 100,
+					title: 'Ambient humidity',
+					type: 'number',
+				},
+				finalAge: {
+					default: 36500,
+					description: 'The creep after continuity runs to this girder age [days].',
+					exclusiveMinimum: 0,
+					title: 'Age at the end of the design life',
+					type: 'number',
+				},
+				deckConcrete: {
+					anyOf: [
+						{
+							maxLength: 64,
+							minLength: 1,
+							pattern: '^[A-Za-z0-9._-]+$',
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Cast-in-place deck concrete (03 Materials); empty: the girder\'s.',
+					title: 'Deck concrete',
+				},
+			},
+			title: 'BridgeStages',
 			type: 'object',
 		},
 		CastDay: {

@@ -35,8 +35,10 @@ methods, :mod:`saengine.design.rc` and :mod:`saengine.design.prestress`):
 - load rating (``rating`` set): RF = (C - γDC DC - γDW DW) / (γL (LL + IM)) at the inventory
   and operating levels for flexure and shear, C = φc φs φRn (φc φs at least the pack's least).
 
-Not covered (stated in the results): the deck slab's own design, the girders' fatigue,
-deflection and staged (non-composite) construction, cracking of reinforced girders, skew and
+Staged construction and fatigue: :mod:`saengine.special.bridge_stages`.
+
+Not covered (stated in the results): the deck slab's own design,
+deflection, cracking of reinforced girders, skew and
 curved decks, cantilever overhangs, piers and abutments (Part 9 substructure), bearing and
 joint product selection. Units: m, kN, kN·m, MPa.
 """
@@ -605,9 +607,16 @@ def check_bridge(bridge: Any, materials: Any) -> dict[str, Any]:
     resist = rc_resistances(bridge, materials)
     notes += resist["notes"]
     prestressed = bridge.girder.prestress is not None
+    from saengine.special import bridge_stages
+
+    staged: list[Row] = []
     if prestressed:
         psc = prestress_checks(bridge, materials, found, t, notes)
-        rows += psc["rows"]
+        if bridge.stages is not None:
+            # batch Y: the staged checks replace the composite-only stresses
+            staged = bridge_stages.staged_checks(bridge, materials, found, t, notes)
+        else:
+            rows += psc["rows"]
         sagging_capacity = psc["strength"]
     else:
         sagging_capacity = resist["sagging"]
@@ -659,13 +668,21 @@ def check_bridge(bridge: Any, materials: Any) -> dict[str, Any]:
     joints = joint_rows(bridge, t)
     rating = rating_rows(bridge, found, t, sagging_capacity, resist.get("shear"), notes)
     chart = _chart(found, bridge)
+    if bridge.stages is not None and not prestressed:
+        notes.append(
+            "staged construction: checked for prestressed girders (reinforced girders: the "
+            "strength checks are the same)"
+        )
+    fatigue = bridge_stages.fatigue_rows(bridge, materials, found, t, notes)
     notes.append(f"load factors: {design.label}; resistances by the pack's concrete methods")
     notes.append(
-        "not covered: the deck slab's design, fatigue, deflection, staged construction, skew, "
-        "cantilever overhangs, piers and abutments (9 Substructure)"
+        "not covered: the deck slab's design, deflection, skew, cantilever overhangs, piers "
+        "and abutments (9 Substructure)"
     )
     return {
         "rows": [r.as_dict() for r in rows],
+        "stages": [r.as_dict() for r in staged],
+        "fatigue": [r.as_dict() for r in fatigue],
         "bearings": bearings,
         "joints": joints,
         "rating": rating,
