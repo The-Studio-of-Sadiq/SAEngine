@@ -12864,6 +12864,11 @@ class SnowDriftRule(BaseModel):
     widthMax: Positive
     minLength: float = Field(default=0.0, ge=0)
     windParameter: Positive | None = None
+    clearRatio: Positive | None = Field(
+        default=None,
+        description="T07a: no drift load where the clear height above the balanced snow hc is "
+        "less than this × the balanced snow depth hb; None: always a drift.",
+    )
 
 
 class SnowShapeDriftRule(BaseModel):
@@ -13019,6 +13024,7 @@ from saengine.codes.fire_safety_tables import FireSafetyTable  # life safety (fi
 from saengine.codes.floor_spectra_tables import FloorSpectraTable  # L5: floor spectra
 from saengine.codes.hazard_tables import HazardLookupTable  # C22: online hazard lookup
 from saengine.codes.limit_state_tables import SteelLimitStateTable
+from saengine.codes.load_check_tables import LoadChecksTable  # T07a: load checks
 from saengine.codes.material_method_tables import (
     AluminiumTable,
     CompositePartialFactors,
@@ -13181,6 +13187,8 @@ TABLE_MODELS: dict[str, type[TableModel]] = {
     "mepFabrication": MepFabricationTable,
     # The life-safety checks of the fire protection chapter (classification, ratings, escape).
     "fireSafety": FireSafetyTable,
+    # T07a: unit weights, diaphragms, ponding, rain, live load arrangements, projections.
+    "loadChecks": LoadChecksTable,
 }
 
 

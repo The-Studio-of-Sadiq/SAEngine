@@ -1,0 +1,65 @@
+{
+  "$schema": "../../../schemas/loadChecks.schema.json",
+  "$sources": [
+    "BNBC 2020 Part 6 Sec 2.1 (flexible diaphragm), 2.2.4 Table 6.2.1, 2.3.14.1, 2.4.1, 2.6.2, 6.1.12.2, 10.16.1"
+  ],
+  "source": "BNBC 2020 Part 6 Chapters 2, 6 and 10: the values of the load checks (see VERIFY.md, LC1-LC20)",
+  "unitWeights": {
+    "concretePlain": 22.8,
+    "concreteReinforced": null,
+    "reinforcementPerPercent": 0.63,
+    "steel": 77.0,
+    "aluminium": 27.0
+  },
+  "diaphragm": {
+    "flexibleRatio": 2.0,
+    "rigidRatio": 0.5,
+    "rigidAspect": null,
+    "rigidTypes": [],
+    "flexibleTypes": [],
+    "displacementIncrease": null
+  },
+  "ponding": {
+    "primaryCoefficient": 504,
+    "secondaryShare": 0.9,
+    "limit": 0.25,
+    "deckCoefficient": 3940,
+    "joistInertiaShare": 0.85
+  },
+  "rain": {
+    "pondingHead": false,
+    "weirCoefficient": 1.84
+  },
+  "pattern": {
+    "unloadedDead": "combination"
+  },
+  "projection": {
+    "dead": "surface",
+    "roofLive": "horizontal",
+    "snow": null,
+    "wind": "normal"
+  },
+  "sources": {
+    "unitWeights": "BNBC 2020 Part 6 Sec 2.2.4, Table 6.2.1 (pp. 529-530): concrete, stone aggregate (unreinforced) 22.8 kN/m³, for reinforced concrete add 0.63 kN/m³ for each 1 % by volume of main reinforcement; steel 77.0; aluminium 27.0",
+    "diaphragm.flexibleRatio": "BNBC 2020 Part 6 Sec 2.1, definition FLEXIBLE DIAPHRAGM (p. 516): flexible when the maximum lateral deformation of the diaphragm is more than two times the average storey drift of the associated storey (midpoint in-plane deflection against the storey drift of the adjoining vertical resisting elements)",
+    "diaphragm.rigidRatio": "SAEngine practice: rigid at δMDD / ΔADVE of 0.5 or less, semi-rigid between (NIST GCR 11-917-10); BNBC 2020 defines only the flexible diaphragm",
+    "diaphragm.rigidAspect": "Not covered: BNBC 2020 gives no prescriptive rigid diaphragm rule",
+    "diaphragm.displacementIncrease": "Not covered: BNBC 2020 has no displacement comparison rule",
+    "ponding": "BNBC 2020 Part 6 Sec 10.16.1, Eqs 6.10.272-6.10.273 (p. 1394): Cp + 0.9 Cs <= 0.25, Id >= 3940 S^4; Cp = 504 Ls Lp^4 / Ip, Cs = 504 S Ls^4 / Is (m, mm4); Is of trusses and steel joists decreased 15 %",
+    "rain.pondingHead": "BNBC 2020 Part 6 Sec 2.6.2.1-2.6.2.2 (p. 667): all the rainwater that could accumulate with the primary drainage blocked (to the secondary drainage, ds + dh); ponding instability is checked separately (Sec 10.16), so the ponding head dp is not added",
+    "rain.weirCoefficient": "SAEngine practice: the head over an open scupper by the sharp-crested weir formula Q = 1.84 b dh^1.5 (SI); BNBC 2020 gives no hydraulic method",
+    "pattern.unloadedDead": "BNBC 2020 Part 6 Sec 6.1.12.2 (p. 894): factored dead load on all spans with the full factored live load on two adjacent spans or on alternate spans",
+    "projection.dead": "SAEngine practice: dead loads per actual (sloping) area, as the weights of Sec 2.2.4 (p. 529) are per area of the material",
+    "projection.roofLive": "BNBC 2020 Part 6 Sec 2.3.14.1, Eq 6.2.2 (p. 544): roof live load per m² of horizontal projection",
+    "projection.snow": "Not covered: BNBC 2020 has no snow loads",
+    "projection.wind": "BNBC 2020 Part 6 Sec 2.4.1 (p. 545): design wind pressures act normal to the surface"
+  },
+  "clauses": {
+    "unitWeights": "Part 6 Table 6.2.1",
+    "diaphragm": "Part 6 Sec 2.1 (flexible diaphragm)",
+    "ponding": "Part 6 Sec 10.16.1",
+    "rain": "Part 6 Sec 2.6.2",
+    "pattern": "Part 6 Sec 6.1.12.2",
+    "projection": "Part 6 Sec 2.3.14.1, 2.4.1"
+  }
+}

@@ -118,6 +118,10 @@ TABLE_HELP: dict[str, str] = {
     "factors, travel and dead-end limits, stair and door widths, exits by occupant load, exit "
     "separation, construction limits, required ratings, compartments, active system rules and "
     "fire-fighting access (a value left out: not covered).",
+    "loadChecks": "Values of the load checks: unit weights of structural materials for the "
+    "self-weight, the diaphragm classification limits, the simplified ponding stability and "
+    "the rain load's heads, the dead load of live load arrangements and the area each load "
+    "kind is given on (a group or value left out: not covered).",
     "siteInvestigation": "Site investigation and soil chemistry: the number, spacing and depth "
     "of the borings, the bands that identify organic, expansive, collapsible, dispersive and "
     "soft soils, the corrosivity scores and ratings, the corrosive-site limits, and the "
