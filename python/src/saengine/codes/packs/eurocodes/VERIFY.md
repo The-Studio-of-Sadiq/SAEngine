@@ -1038,3 +1038,16 @@ to be replaced by the regulation in force (a National Annex pack may give its ow
 | EC-FS9 | systems | sprinklers: residential above 11 m, every building above 30 m; fire mains above 18 m; a fire alarm in every building other than a dwelling; detection where people sleep | ADB Vol 1 Sec 7.4, Vol 2 Sec 1, 16.2, Table B4 note | Check |
 | EC-FS10 | access | road 3.7 m, headroom 3.7 m, turning beyond 20 m; hydrant within 90 m | ADB Table 13.1, Sec 15.8 | Check |
 | EC-FS11 | separation, deadEnd, limits, constructionTypes | not covered (ADB separates exits by the 45 degree rule, not the diagonal) | – | Not covered |
+
+## Timber joint spacings (`timber.limitState.joints.spacing`; EN 1995-1-1 8.3.1.2, 8.5.1.1, 8.6)
+
+Least spacings and end/edge distances at the force-to-grain angle α as
+max((A + B |cos α| + C |sin α|) d, sinMm |sin α|, minD d, minMm); a3 and a4 by loaded (t) or
+unloaded (c) end and edge. Entered from knowledge of the code, without a copy at hand.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EC-TS1 | spacing.bolt | a1 (4 + \|cos α\|) d; a2 4d; a3,t max(7d, 80 mm); a3,c max((1 + 6 \|sin α\|) d, 4d); a4,t max((2 + 2 sin α) d, 3d); a4,c 3d | EN 1995-1-1 Table 8.4 | Sure |
+| EC-TS2 | spacing.dowel | a1 (3 + 2 \|cos α\|) d; a2 3d; a3,t max(7d, 80 mm); a3,c max(a3,t \|sin α\|, 3d); a4,t max((2 + 2 sin α) d, 3d); a4,c 3d | EN 1995-1-1 Table 8.5 | Sure |
+| EC-TS3 | spacing.nailPredrilled | a1 (4 + \|cos α\|) d; a2 (3 + \|sin α\|) d; a3,t (7 + 5 cos α) d; a3,c 7d; a4,t (3 + 2 sin α) d below d = 5 mm, (3 + 4 sin α) d from 5 mm; a4,c 3d | EN 1995-1-1 Table 8.2 | Check |
+| EC-TS4 | spacing.nail | not pre-drilled, ρk ≤ 420 kg/m³: a1 (5 + 5 \|cos α\|) d below d = 5 mm, (5 + 7 \|cos α\|) d from 5 mm; a2 5d; a3,t (10 + 5 cos α) d; a3,c 10d; a4,t (5 + 2 sin α) d below 5 mm, (5 + 5 sin α) d from 5 mm; a4,c 5d (420-500 kg/m³ values not given) | EN 1995-1-1 Table 8.2 | Check |

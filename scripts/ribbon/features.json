@@ -46107,7 +46107,7 @@
   "id": "femDesignConnections.dowelledJoint",
   "title": "Dowelled Joint",
   "part": "fem",
-  "help": "Dowel-type timber joints by the yield limit equations of the code pack: embedment, yield moment, every failure mode per shear plane, the effective number in a row, the design resistance against FEd and the slip moduli for the analysis model.",
+  "help": "Dowel-type timber joints by the yield limit equations of the code pack: embedment, yield moment, every failure mode per shear plane, the effective number in a row, the design resistance against FEd, the slip moduli for the analysis model and the least spacings and end and edge distances (0: not given, not checked).",
   "requiresProject": false,
   "fields": [
    {
@@ -46339,6 +46339,39 @@
     "type": "number",
     "default": 0.0,
     "min": 0.0
+   },
+   {
+    "key": "a2Mm",
+    "label": "Spacing a2 between rows [mm]",
+    "type": "number",
+    "default": 0.0,
+    "min": 0.0
+   },
+   {
+    "key": "a3Mm",
+    "label": "End distance a3 [mm]",
+    "type": "number",
+    "default": 0.0,
+    "min": 0.0
+   },
+   {
+    "key": "a4Mm",
+    "label": "Edge distance a4 [mm]",
+    "type": "number",
+    "default": 0.0,
+    "min": 0.0
+   },
+   {
+    "key": "endLoaded",
+    "label": "Loaded end (force towards the end)",
+    "type": "checkbox",
+    "default": true
+   },
+   {
+    "key": "edgeLoaded",
+    "label": "Loaded edge (force towards the edge)",
+    "type": "checkbox",
+    "default": false
    },
    {
     "key": "faxKn",
