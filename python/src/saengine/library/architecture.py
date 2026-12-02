@@ -35,7 +35,7 @@ import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
 from saengine.library.components import ComponentInstance, ComponentType, starter_component_types
 from saengine.library.labels import field_title
@@ -713,6 +713,18 @@ class DrawingImport(_Model):
     items: list[Id] = Field(default_factory=list, description="The walls, doors, ... it made.")
 
 
+@dataclass(frozen=True)
+class BoundingWall:
+    """A wall of the floor plan (its building model's element) that bounds rooms: a wall drawn
+    in 05 Floor Plan (brick partitions, RC walls) encloses rooms as an architecture wall does."""
+
+    id: str
+    path: tuple[tuple[float, float], ...]
+    thickness: float
+    bottom: float
+    top: float
+
+
 class Architecture(_Model):
     schema_: Literal["saengine.architecture/1"] = Field(default=SCHEMA_ID, alias="schema")
     wallTypes: list[WallType] = Field(default_factory=list, title="Wall types")
@@ -750,6 +762,11 @@ class Architecture(_Model):
         title="Drawing imports",
         description="Architects' DWG/DXF drawings imported, to import them again.",
     )
+
+    #: The building model's walls (the floor plan's), which bound rooms as this file's walls do:
+    #: see :func:`with_building_walls`. Not saved, and not walls of the architecture (no loads,
+    #: no bill, no drawing of their own).
+    _boundingWalls: list[BoundingWall] = PrivateAttr(default_factory=list)
 
     def instances(self) -> list[Any]:
         return [
@@ -1846,17 +1863,26 @@ def room_boundary(
     from shapely.geometry import LineString, Point
     from shapely.ops import polygonize, unary_union
 
-    # Curtain walls bound rooms as walls do (a glazed facade closes the rooms behind it).
+    # Curtain walls bound rooms as walls do (a glazed facade closes the rooms behind it), and so
+    # do the floor plan's walls (with_building_walls).
     walls = walls_on_story(arch, room.story, elevations, curtain=True)
-    reach = max([JOIN_REACH, *(t.thickness / 2 + JOIN_REACH for _, t in walls)])
+    centres = [(centre_line(wall, wall_type), wall_type.thickness) for wall, wall_type in walls]
+    if room.story in elevations:
+        level = elevations[room.story]
+        centres += [
+            ([tuple(p) for p in w.path], w.thickness)
+            for w in arch._boundingWalls
+            if w.bottom - 1e-6 <= level < w.top - 1e-6
+        ]
+    reach = max([JOIN_REACH, *(t / 2 + JOIN_REACH for _, t in centres)])
     lines = []
     footprints = []
-    for wall, wall_type in walls:
-        centre = centre_line(wall, wall_type)
+    for centre, thickness in centres:
         lines.append(LineString(_extended(centre, reach)))
-        footprints.append(
-            LineString(centre).buffer(wall_type.thickness / 2, cap_style="flat", join_style="mitre")
-        )
+        if thickness > 0:
+            footprints.append(
+                LineString(centre).buffer(thickness / 2, cap_style="flat", join_style="mitre")
+            )
     lines += [LineString([s.start, s.end]) for s in arch.separators if s.story == room.story]
     if not lines:
         return None
@@ -1889,6 +1915,70 @@ def _extended(points: list[tuple[float, float]], reach: float) -> list[tuple[flo
     )
 
 
+def wall_thicknesses(objects: Any) -> dict[str, float]:
+    """Wall object types' thicknesses [mm] by id, from 04 Objects (its model or its JSON)."""
+    items = getattr(objects, "objects", None)
+    if items is None and isinstance(objects, dict):
+        items = objects.get("objects")
+    result: dict[str, float] = {}
+    for o in items or []:
+        get = o.get if isinstance(o, dict) else (lambda k, o=o: getattr(o, k, None))
+        if get("kind") == "wall" and isinstance(get("thickness"), int | float):
+            result[str(get("id"))] = float(get("thickness"))
+    return result
+
+
+def with_building_walls(arch: Architecture, building: Any, objects: Any = None) -> Architecture:
+    """``arch`` with the walls of the building model ``building`` (its model, or bim.json's
+    dict) bounding its rooms, at their objects' thicknesses (``objects``: 04 Objects; none: their
+    centre lines only, rooms then measured to the centre lines). Returns ``arch`` (changed)."""
+    thickness = wall_thicknesses(objects) if objects is not None else {}
+    elements = getattr(building, "elements", None)
+    if elements is None and isinstance(building, dict):
+        elements = building.get("elements")
+    walls = []
+    for e in elements or []:
+        get = e.get if isinstance(e, dict) else (lambda k, e=e: getattr(e, k, None))
+        if get("kind") != "wall":
+            continue
+        start, end = get("start"), get("end")
+        walls.append(
+            BoundingWall(
+                id=str(get("id")),
+                path=((float(start[0]), float(start[1])), (float(end[0]), float(end[1]))),
+                thickness=thickness.get(str(get("type")), 0.0),
+                bottom=float(get("bottom")),
+                top=float(get("top")),
+            )
+        )
+    arch._boundingWalls = walls
+    return arch
+
+
+def with_floor_plan_walls(arch: Architecture, plan: Any, objects: Any = None) -> Architecture:
+    """:func:`with_building_walls` from the floor plan itself (its walls placed on its grid)."""
+    from saengine.library.grid_geometry import GridGeometry
+
+    thickness = wall_thicknesses(objects) if objects is not None else {}
+    grid = GridGeometry(plan.grids)
+    level = {s.id: s.elevation for s in plan.stories}
+    walls = []
+    for w in plan.walls:
+        if w.base not in level or w.top not in level:
+            continue
+        walls.append(
+            BoundingWall(
+                id=w.id,
+                path=(tuple(grid.point(w.start)), tuple(grid.point(w.end))),
+                thickness=thickness.get(w.type, 0.0),
+                bottom=level[w.base],
+                top=level[w.top],
+            )
+        )
+    arch._boundingWalls = walls
+    return arch
+
+
 def check(arch: Architecture, floor_plan: Any = None) -> list[str]:
     """Problems with what the architecture refers to in the floor plan, and openings that do not
     fit their walls."""
@@ -1897,6 +1987,8 @@ def check(arch: Architecture, floor_plan: Any = None) -> list[str]:
     types = {t.id: t for t in arch.wallTypes}
     walls = {w.id: w for w in arch.walls}
     if elevations is not None:
+        if not arch._boundingWalls:
+            with_floor_plan_walls(arch, floor_plan)
         members = {m.id for _, m in floor_plan.members()}
         for wall in arch.walls:
             for story in (wall.base, wall.top):

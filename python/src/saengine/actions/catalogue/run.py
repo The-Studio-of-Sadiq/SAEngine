@@ -314,7 +314,7 @@ def _apply_sizing(
     changes = applied.get("changes") or []
     changed = sorted({str(c.get("id")) for c in changes if "objects" in str(c.get("file"))})
     return ActionResult(
-        message=f"Sections applied to {len(changed)} types"
+        message=f"Sections applied to {len(changed)} type{'' if len(changed) == 1 else 's'}"
         + (f": {', '.join(changed)}" if changed else "")
         + ". Run the analysis and design again (Run All) to check them.",
         created=[

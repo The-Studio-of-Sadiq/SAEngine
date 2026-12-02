@@ -15,7 +15,7 @@ TBDY's hazard is site-specific (the AFAD map by coordinates), so enter the site'
 
 | Table | Code | What |
 | --- | --- | --- |
-| `locations` | TBDY 2018 2.2 | 10 cities with DD-2 SS, S1 (examples), TL = 6 s; a placeholder wind speed |
+| `locations` | TBDY 2018 2.2 | 10 cities with DD-2 SS, S1 (TDTH readings), TL = 6 s; the national least wind speed |
 | `occupancyCategories` | TBDY Tablo 3.1 | BKS 1 (I 1.5), BKS 2 (1.2), BKS 3 (1.0) in the slots IV, III, I-II |
 | `seismic` | TBDY Bolum 2-4, 13 | ZA-ZF, FS / F1, the spectrum, DTS, R and D, Ra(T), ELF, drift, BYS, performance-based design |
 | `combinations` | TS 500 6.2.6, TBDY 4.4.4 | 1.4G + 1.6Q, G + 1.3Q + 1.3W, 0.9G + 1.3W, G + Q + 0.2S + E, 0.9G + E |
@@ -45,7 +45,7 @@ TBDY's hazard is site-specific (the AFAD map by coordinates), so enter the site'
 ## Not covered
 
 TS 498 live loads and wind (the base pack's ASCE 7-22 live loads and wind method apply; the
-towns' wind speed is a placeholder to replace), the BKS 1 performance evaluation of TBDY Tablo
+towns' wind speed is the national least value), the BKS 1 performance evaluation of TBDY Tablo
 3.4a outside BYS 1 (the DTS 1a/2a categories share SAEngine's slot D), TBDY Bolum 5 strain limits,
 the second order limit θ ≤ 0.12 D/R (the generic default applies), the TBDY limited-ductility
 detailing (Bolum 7 rules apply to high ductility frames; limited ductility frames take the base

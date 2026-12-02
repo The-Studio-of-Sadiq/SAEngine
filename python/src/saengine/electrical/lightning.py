@@ -127,6 +127,11 @@ def down_conductors_needed(base_area: float, perimeter_mm: float, rule: str, lev
 # ─────────────────────────────────── columns ───────────────────────────────────
 
 
+#: The roof is the highest story whose slabs cover at least this share of the footprint
+#: (rooftop stair and machine rooms above it are not the roof). An SAEngine choice.
+ROOF_SHARE = 0.5
+
+
 def column_lines(bim: Any, roof_level: float) -> list[dict[str, Any]]:
     """The building model's columns grouped by plan position: ``[{x, y, ids (lowest first),
     bottom, top, continuous}]``, continuous when the pieces join without a break from the
@@ -337,10 +342,20 @@ def lightning_protection(
                          risk["note"] + ("" if lightning.enabled else "; it is switched off: turn on "
                                                               "Electrical > Lightning protection")))  # fmt: skip
     # The roof: the slabs of the highest story that has any (a top level without slabs is
-    # the column tops of an unfinished model).
-    top = next((s for s in reversed(building.ordered()) if building.slabs_at(s)), None)
-    roof = _outer(building.roof(top)) if top else None
+    # the column tops of an unfinished model) and covers at least ROOF_SHARE of the footprint:
+    # a stair room or lift machine room on the roof is a rooftop structure, not the roof the
+    # perimeter's down conductors run to.
     footprint = _outer(building.footprint())
+    decked = [s for s in building.ordered() if building.slabs_at(s)]
+    top = decked[-1] if decked else None
+    for story in reversed(decked):
+        outline = _outer(building.roof(story))
+        if footprint is None or (
+            outline is not None and outline.area >= ROOF_SHARE * footprint.area
+        ):
+            top = story
+            break
+    roof = _outer(building.roof(top)) if top else None
     out: dict[str, Any] = {"risk": risk, "required": needed, "enabled": lightning.enabled,
                            "level": lightning.level, "downConductors": [], "airTerminals": [],
                            "roofConductors": [], "earth": None, "checks": checks,

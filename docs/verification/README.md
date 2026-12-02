@@ -129,7 +129,7 @@ was widened to make a case pass; where SAEngine is off, the case fails.
 | AG8 | Support settlement case ST (`fem.settlement`) on a fixed-ended beam: end moment and shear | 6EIΔ/L², 12EIΔ/L³ with the columns' axial shortening |
 | AG9 | Semi-rigid diaphragm: 16 × 4 m slab of shells spanning in its plane between two walls: midspan deflection and moment | Plane-stress elasticity (Timoshenko & Goodier, Art. 22); statics |
 | DG10 | One-bay bill of quantities (concrete, formwork, bars by size) and beam B1's bar schedule (links, cutting lengths, hook tails, mass) | Hand take-off by the estimating rules; BNBC 2020 8.1.2 and BS 8666:2005 |
-| DI1 | IFC4 and IFC2X3 exports of a two-bay frame with a stair validated; a third-party IFC (buildingSMART Simple-Scene Building-Architecture, IFC2X3, CC BY 4.0) validated and adopted: walls, rooms, wall lengths and widths | `ifcopenshell.validate` with the EXPRESS rules; the sample's own IfcWall/IfcSpace counts and Qto_WallBaseQuantities |
+| DI1 | IFC4 and IFC2X3 exports of a two-bay frame with a stair validated; a third-party IFC (buildingSMART Simple-Scene Building-Architecture, IFC2X3, CC BY 4.0) and SAEngine's own Revit 2027 export (IFC2X3 CV2.0 and IFC4 RV) validated and adopted: walls, rooms, wall lengths and widths, room net areas | `ifcopenshell.validate` with the EXPRESS rules; the samples' own IfcWall/IfcSpace counts and wall quantities; the Revit rooms' areas by hand |
 | DI2 | Every drawing sheet of the two-bay frame written as DWG (LibreDWG dxf2dwg) and read back (dwg2dxf): sheets written, entities, (layer, type) groups that differ | The sheets' own DXF counted with ezdxf; without LibreDWG only the copy handed to dxf2dwg (entities kept, no MTEXT rotation left) |
 | DI3 | Clash benchmark: a DN100 pipe through a 300 mm beam and a duct riser 50 mm off a beam, 100 mm clearance test; the clashes out to BCF 3.0 and into a fresh coordination | Hand placement: overlap 300 mm, gap 50 mm; topics, elements and viewpoints read back |
 | DI4 | Two-bay frame on six isolated footings: concrete, formwork and excavation by element group | Hand take-off by the BOQ's stated measurement rules |
@@ -233,9 +233,13 @@ because no checked value changed.
   every plan; `library/dwg.py` now hands it a copy with the rotations as text directions, and
   every sheet comes back with the same entities per layer and type. Paper-space viewports come
   back on layer 0 instead of `VIEWPORTS`, so DI2 does not compare them.
-- **DI1.** No openly licensed Revit- or ArchiCAD-exported IFC could be confirmed (the
-  buildingSMART repository dropped its old ones; KIT's AC20-FZK-Haus states no licence), so the
-  third-party sample is a SketchUp export (`verification/data/README.md`).
+- **DI1.** No openly licensed third-party Revit- or ArchiCAD-exported IFC could be confirmed
+  (the buildingSMART repository dropped its old ones; KIT's AC20-FZK-Haus states no licence).
+  So the third-party sample is a SketchUp export. The Revit samples are SAEngine's own, made
+  with Revit 2027 through the API (`revit-addin/SAEngine.IfcSample`;
+  `verification/data/README.md`). They found two import faults, both fixed:
+  - walls with an axis but no layer set (IFC4 Reference View) were skipped;
+  - a layer set with DirectionSense NEGATIVE was placed one wall-width off its axis.
 - **DI6.** Only the components computed the same way are compared. On the whole room SAEngine's
   estimate is 1.40 times the example's: the exposed floor is SAEngine's bare RC slab (U 4.2
   against 1.2, with no input to change it), the roof and wall take the sol-air excess of fixed

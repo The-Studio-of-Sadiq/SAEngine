@@ -2319,8 +2319,10 @@ def check(
                 element = bases.get(column)
                 if element is None:
                     problems.append(f"{f.id}: '{column}' is not a column or wall of 6 BIM")
-                elif isinstance(element, WallElement) and f.type != "strip":
-                    problems.append(f"{f.id}: wall '{column}' can stand on a strip footing only")
+                elif isinstance(element, WallElement) and f.type not in ("strip", "combined"):
+                    problems.append(
+                        f"{f.id}: wall '{column}' can stand on a strip or combined footing only"
+                    )
         for r in substructure.retainingWalls:
             if r.wall is not None and not isinstance(bases.get(r.wall), WallElement):
                 problems.append(f"{r.id}: '{r.wall}' is not a wall of 6 BIM")

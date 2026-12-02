@@ -7,8 +7,8 @@ the other packs' lists. Everything the pack does not set is the base pack's (`ac
 
 | # | Path | Value | Clause | What | Confidence |
 | --- | --- | --- | --- | --- | --- |
-| C1 | locations.*.zone | Arica, Iquique, Antofagasta, La Serena, Valparaíso, Viña del Mar, Concepción, Valdivia 3; Calama, Santiago, Rancagua, Talca, Temuco, Puerto Montt 2 | NCh 433 Table 4.1, Figure 4.1 | Towns' zones | Uncertain (Santiago 2 and the coast 3: Check) |
-| C2 | locations.*.windSpeed | 35 m/s | NCh 432 | Wind speed | Placeholder |
+| C1 | locations.*.zone | Arica, Iquique, Antofagasta, La Serena, Valparaíso, Viña del Mar, Talca, Concepción, Valdivia 3; Calama, Santiago, Rancagua, Temuco, Puerto Montt 2 | NCh 433 Mod.2009 + DS 61 Table 4.1 | Seismic zone of each town | Check (researched 2026-12-02: Talca corrected 2 → 3; NCh 433:2026, in force from February 2027, puts Talca back in zone 2) |
+| C2 | locations.*.windSpeed | 30 m/s north of 27° S, 35 m/s 27-35° S, 40 m/s 35-42° S; Calama 36.8 | NCh 432-2010 Tabla 6 (Tabla 5 stations) | Basic wind speed (3 s gust, 10 m, exposure C, 50 years) | Check (NCh 432-2010 was never officialized; NCh 432:2025, in force from 18 February 2027, gives 27-40 m/s by zone) |
 | C3 | zoneCoefficients.zones | 0.20, 0.30, 0.40 | NCh 433 Table 6.2 | A0 / g | Sure |
 | C4 | seismic.siteClasses (S / T0 / T' / n / p) | A 0.90 / 0.15 / 0.20 / 1.00 / 2.0; B 1.00 / 0.30 / 0.35 / 1.33 / 1.5; C 1.05 / 0.40 / 0.45 / 1.40 / 1.6; D 1.20 / 0.75 / 0.85 / 1.80 / 1.0; E 1.30 / 1.20 / 1.35 / 1.80 / 1.0 | DS 61 Table 6.3 | Soil parameters | Check |
 | C5 | seismic.siteClasses.*.vs30 | A > 900, B 500-900, C 350-500, D 180-350, E < 180 m/s | DS 61 Table 4.2 | Soil types | Check (DS 61 classifies by vs30 and other properties) |

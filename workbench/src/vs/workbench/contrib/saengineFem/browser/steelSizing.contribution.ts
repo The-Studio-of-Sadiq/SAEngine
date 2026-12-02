@@ -7,8 +7,9 @@
  * Size Steel Members (issue #286): the lightest catalogue section per steel member group that
  * passes every strength and serviceability check, analysis and design iterated until the
  * sections stop changing (engine `design/steelSizing`). The panel proposes; nothing changes
- * until the engineer applies all groups or the ones listed (action `design.steel.apply`: one
+ * until the engineer applies all groups or the ticked rows (action `design.steel.apply`: one
  * undo step in the object types, and the building model when members move to new types).
+ * Cancel stops a long run at its next analysis or design (issue #406).
  */
 
 import { Codicon } from '../../../../base/common/codicons.js';
@@ -83,7 +84,7 @@ async function applyProposal(ctx: IDataPanelContext, groups: readonly string[] |
 		return;
 	}
 	if (groups !== 'all' && !groups.length) {
-		ctx.notificationService.notify({ severity: Severity.Info, message: localize('steelSizing.noneListed', "List the types to apply in 'Apply selected' (comma separated).") });
+		ctx.notificationService.notify({ severity: Severity.Info, message: localize('steelSizing.noneTicked', "Tick the rows to apply in the Proposed sections table.") });
 		return;
 	}
 	const outcome = await ctx.actionsService.run([{ action: 'design.steel.apply', params: { proposal, groups } }], { apply: true });
@@ -94,6 +95,18 @@ async function applyProposal(ctx: IDataPanelContext, groups: readonly string[] |
 		return;
 	}
 	ctx.notificationService.notify({ severity: Severity.Info, message: first?.message ?? localize('steelSizing.applied', "Sections applied.") });
+}
+
+/**
+ * The groups Apply Selected applies: the ticked types (rows are ticked by type, so members sized on
+ * their own tick together) and the new types their members move to.
+ */
+export function tickedGroups(ctx: IDataPanelContext): string[] {
+	const ticked = new Set(ctx.checkedRows('proposal'));
+	const root = ctx.project?.root.fsPath;
+	const proposal = root ? proposals.get(root) : undefined;
+	const created = asArray(proposal?.newTypes).map(asBag).filter(n => ticked.has(str(n.from))).map(n => str(n.type));
+	return [...ticked, ...created];
 }
 
 const descriptor: IEngineDataPanelDescriptor = {
@@ -111,7 +124,6 @@ const descriptor: IEngineDataPanelDescriptor = {
 		{ key: 'minDepth', label: localize('steelSizing.minDepth', "Least depth [mm] (0: none)"), type: 'number', defaultValue: 0, min: 0, step: '10' },
 		{ key: 'maxDepth', label: localize('steelSizing.maxDepth', "Greatest depth [mm] (0: none)"), type: 'number', defaultValue: 0, min: 0, step: '10' },
 		{ key: 'types', label: localize('steelSizing.types', "Types to size"), type: 'text', defaultValue: '', placeholder: localize('steelSizing.typesHint', "blank: every steel type; e.g. B1, C1") },
-		{ key: 'applyGroups', label: localize('steelSizing.applyGroups', "Apply selected (types)"), type: 'text', defaultValue: '', placeholder: localize('steelSizing.applyGroupsHint', "filled with the types to resize after a run; edit to choose") },
 	],
 	secondaryActions: [
 		{
@@ -124,21 +136,44 @@ const descriptor: IEngineDataPanelDescriptor = {
 			id: 'applySelected',
 			label: localize('steelSizing.applySelected', "Apply Selected"),
 			icon: Codicon.check,
-			run: (ctx, values) => applyProposal(ctx, list(values.applyGroups)),
+			run: ctx => applyProposal(ctx, tickedGroups(ctx)),
 		},
 	],
+	cancel: async ctx => {
+		await ctx.engineRequest('saengine/cancelJobs', { methods: ['design/steelSizing'] });
+	},
 	run: async (ctx, values) => {
 		const root = ctx.project?.root.fsPath;
 		if (!root) {
 			return { tables: [], problems: [localize('steelSizing.noProject', "Open a project first.")] };
 		}
-		const raw = asBag(await ctx.engineRequest('design/steelSizing', { projectRoot: root, options: sizingOptions(values) }));
+		let raw: IJsonBag;
+		try {
+			raw = asBag(await ctx.engineRequest('design/steelSizing', { projectRoot: root, options: sizingOptions(values) }));
+		} catch (error) {
+			// Cancel during a design check stops the request itself (engine `jobs.check`).
+			proposals.delete(root);
+			const message = error instanceof Error ? error.message : String(error);
+			if (/cancel/i.test(message)) {
+				return { tables: [], statusText: localize('steelSizing.cancelledInStep', "Cancelled: nothing was proposed or changed."), statusSeverity: 'warning' };
+			}
+			throw error;
+		}
 		if (typeof raw.error === 'string') {
 			proposals.delete(root);
 			return { tables: [], problems: [raw.error] };
 		}
+		if (raw.cancelled === true) {
+			proposals.delete(root);
+			return {
+				tables: [],
+				statusText: localize('steelSizing.cancelled', "Cancelled after {0} iteration(s): nothing was proposed or changed.", String(num(raw.iterations) ?? 0)),
+				statusSeverity: 'warning',
+			};
+		}
 		proposals.set(root, raw);
 		const groups = asArray(raw.groups).map(asBag);
+		const toResize = new Set(groups.filter(g => g.status === 'ok').map(g => str(g.type)));
 		const rows: DataPanelRow[] = groups.map(g => ({
 			group: str(g.group),
 			type: str(g.type),
@@ -192,6 +227,12 @@ const descriptor: IEngineDataPanelDescriptor = {
 					],
 					rows,
 					emptyMessage: localize('steelSizing.empty', "No steel beam, column or brace types in the analysis."),
+					// Rows to resize start ticked; Apply Selected applies the ticked ones.
+					checkable: {
+						key: 'type',
+						label: localize('steelSizing.tickAll', "Tick every type to apply"),
+						checked: row => toResize.has(String(row.type ?? '')),
+					},
 				},
 				{
 					id: 'history',
@@ -217,9 +258,8 @@ const descriptor: IEngineDataPanelDescriptor = {
 			],
 			notes: asArray(raw.notes).map(n => str(n)).filter(n => !!n),
 			problems: asArray(raw.warnings).map(w => str(w)).filter(w => !!w),
-			updatedValues: { applyGroups: [...resized, ...newTypes.map(n => str(n.type))].join(', ') },
 			statusText: converged
-				? localize('steelSizing.statusConverged', "Converged in {0} iteration(s). Review the table, then Apply All or Apply Selected.", String(num(raw.iterations) ?? 0))
+				? localize('steelSizing.statusConverged', "Converged in {0} iteration(s). Review the table, untick what to leave, then Apply All or Apply Selected.", String(num(raw.iterations) ?? 0))
 				: localize('steelSizing.statusNotConverged', "Not converged: see the problems before applying."),
 			statusSeverity: converged ? 'info' : 'warning',
 		};

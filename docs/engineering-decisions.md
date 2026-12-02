@@ -2657,3 +2657,12 @@ Each is a pack value or method id, overridable in Code Values; the default pack 
   associativity, dynamic-block grips) SAEngine stores its own form in the drawing and says so;
   packages/cad-editor/COMMANDS.md lists each command's status. Revit parity is a separate round
   to be scoped with the owner.
+- **Sample Frame: S1 160 mm, S2 190 mm, B5 350x600 (2026-12-01, owner).** The cracked long-term
+  deflection check of FE slabs (#302) found S2 (150 mm, 7 m span) over l/480. The owner asked
+  for it to pass. At 175 mm S2 still failed (10.58 mm against 10.42 mm after the design
+  proposal); the stiffer slab also drew more torsion into B5 (section-size check 3.39 against
+  3.06) and pushed the mesh convergence check over 5 %. With S2 190 mm (type S190), B5 350x600
+  and S1 160 mm (type S160), every element passes after the design proposal and the mesh check
+  is met. At 150 mm, S1's bars at the 300 mm cap missed the FE crack-control spacing (298.9 mm at
+  the cracked-section fs of about 281 MPa, above 2/3 fy). Static base shear rises from 42.28 to
+  44.75 kN.

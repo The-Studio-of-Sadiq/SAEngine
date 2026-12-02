@@ -359,6 +359,21 @@
 	font-variant-numeric: tabular-nums;
 }
 
+/* Issue #406: the tick column of a checkable table. */
+.sa-dp-table th.sa-dp-check,
+.sa-dp-table td.sa-dp-check {
+	width: 28px;
+	padding-left: 8px;
+	padding-right: 0;
+	text-align: center;
+	vertical-align: middle;
+}
+
+.sa-dp-table .sa-dp-check input {
+	margin: 0;
+	cursor: pointer;
+}
+
 .sa-dp-badge {
 	display: inline-block;
 	padding: 1px 6px;

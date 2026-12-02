@@ -96,3 +96,20 @@ def test_the_proposal_gives_the_wall_type_bars():
     assert entry["status"] == "ok", entry["tooSmall"]
     assert entry["proposed"]["boundary"]["count"] >= 2
     assert entry["utilisation"]["piers"] <= 1.0
+
+
+def test_a_heavily_loaded_wall_is_designed_with_magnified_moments():
+    # A 2200 x 300 mm lift-core wall, 3600 mm storey, Pu/Ag above 0.06 f'c: the alternative
+    # slender-wall method (6.6.8) does not apply, so its rows only inform; the out-of-plane strip
+    # check (6.6.4) designs the wall, its moment magnified (k lc / r = 1 x 3100 / 90 > 22).
+    geometry = W.WallGeometry(2200, 300, 21800, 3100)
+    bars = W.WallBars(25, 12, 200, 16, 150, 2)
+    heavy = W.PierForces("1.2D+1.0L+E", 1826.9e3, 300e3, 488.6e6, 0.0, 30e6, where="P1 middle")
+    rows = W.slender_wall_checks(geometry, bars, [heavy], 27.6, 420.0, 200000.0, required=True)
+    assert rows and all(r["flag"] for r in rows)
+    assert "does not apply; designed as a compression member" in rows[0]["note"]
+    strip = W.web_strip_check(geometry, bars, [heavy], 27.6, 420.0, 200000.0)
+    assert strip is not None and "magnified (6.6.4.5" in strip["note"]
+    # δ > 1 and at least the minimum moment Pu (15 + 0.03 t) per metre.
+    pu = 1826.9e3 / 2200 * 1000
+    assert strip["demand"] > max(30e6 / 2200 * 1000, pu * (15 + 0.03 * 300)) / 1e6

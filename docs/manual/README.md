@@ -1,7 +1,7 @@
 # SAEngine User Manual
 
 SAEngine version 0.0.52 (Alpha 3) and the builds after it. This manual describes what the
-program does, part by part, with four step-by-step tutorials. It is written for practising
+program does, part by part, with five step-by-step tutorials. It is written for practising
 structural engineers who know their design code and programs such as ETABS and AutoCAD. The
 [glossary](glossary.md) maps SAEngine's terms to theirs.
 
@@ -49,6 +49,7 @@ The same content is compiled into one PDF, **SAEngine User Manual**
 2. [A new 6-storey RC building](tutorials/02-six-storey-building.md)
 3. [Soil report, site map and foundation design](tutorials/03-soil-and-footings.md)
 4. [Importing an ETABS model and comparing results](tutorials/04-etabs-import.md)
+5. [A complete building: Dhaka Residence G+5](tutorials/05-complete-building.md)
 
 ## Conventions
 

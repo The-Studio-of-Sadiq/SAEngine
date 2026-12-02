@@ -96,14 +96,40 @@ def test_the_raised_bars_give_the_less_sagging_d() -> None:
     assert moved and all(a.y < 0 and b == Bar(a.x, a.y + 16, a.area, a.dia) for a, b in moved)
 
 
+def _b5_like_the_others(root: Path) -> Path:
+    """The sample with its beam B5 of the other beams' type B300x500 (floor plan and model)."""
+    import json
+
+    for relative, key in (
+        ("05 Floor Plan/floor-plan.json", "beams"),
+        ("06 BIM/bim.json", "elements"),
+    ):
+        path = root / relative
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for member in data[key]:
+            if member.get("id") == "B5":
+                member["type"] = "B300x500"
+        path.write_text(json.dumps(data, indent="	"), encoding="utf-8")
+    return root
+
+
 def test_the_sample_frame_bottom_bars_no_longer_cross_at_one_level(tmp_path: Path) -> None:
     """The Sample Frame flagged the bottom bars of B1+B2 and B3+B4 against B5 at C2 and C5
     (Ø16, -16 mm): B5's bottom bars now pass 16 mm higher, scheduled in the second layer with
     the same lengths, and the crossings pass (0 mm: the bars touch, as the top bars do)."""
     from saengine.pipeline.drawings import rebar_cages
 
-    root = tmp_path / "Sample Frame"
-    shutil.copytree(SAMPLE, root)
+    # Since 2026-12-01 the sample's B5 is 350x600 (100 mm deeper: its bottom bars pass 84 mm
+    # above the others'); the joint layers are checked with B5 back at the others' 300x500.
+    shipped = rebar_cages(shutil.copytree(SAMPLE, tmp_path / "shipped"))
+    deeper = [
+        c
+        for c in shipped["checks"]
+        if c["name"].startswith("bottom bars") and "cross at one level" in c["name"]
+    ]
+    assert deeper and all(c["ok"] and c["provided"] == pytest.approx(84.0) for c in deeper)
+
+    root = _b5_like_the_others(shutil.copytree(SAMPLE, tmp_path / "Sample Frame"))
     found = rebar_cages(root)
     crossing = [c for c in found["checks"] if "cross at one level" in c["name"]]
     bottom = [c for c in crossing if c["name"].startswith("bottom")]
@@ -112,7 +138,7 @@ def test_the_sample_frame_bottom_bars_no_longer_cross_at_one_level(tmp_path: Pat
 
     from saengine.drawings.detailing import detailing_model
 
-    plain = shutil.copytree(SAMPLE, tmp_path / "plain")
+    plain = _b5_like_the_others(shutil.copytree(SAMPLE, tmp_path / "plain"))
     model = detailing_model(plain)
     beams = {e["id"]: e for e in model["elements"] if e.get("kind") == "beam"}
     b5 = next(e for e in beams.values() if "B5" in (e.get("members") or [e["id"]]))

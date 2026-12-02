@@ -80,11 +80,11 @@ def test_tbdy_site_coefficients_and_category():
     with code_context.using(registry.load("turkey-tbdy")):
         values = derived(settings)
     z = values["Z"]
-    # Istanbul (example) SS 0.90, S1 0.25 (VERIFY T1); ZC: FS 1.2 (Tablo 2.1), F1 1.5 (Tablo 2.2);
+    # Istanbul (Fatih) SS 0.98, S1 0.27 (TDTH reading, VERIFY T1); ZC: FS 1.2 (Tablo 2.1), F1 1.5 (Tablo 2.2);
     # SDS = SS FS, SD1 = S1 F1 (no 2/3: designShare 1.0); TL = 6 s.
     assert isinstance(z, sh.SpectralHazard)
-    assert float(z) == pytest.approx(0.9 * 1.2, rel=1e-6)
-    assert z.sd1 == pytest.approx(0.25 * 1.5, rel=1e-6)
+    assert float(z) == pytest.approx(0.98 * 1.2, rel=1e-6)
+    assert z.sd1 == pytest.approx(0.27 * 1.5, rel=1e-6)
     assert z.tl == 6.0
     assert values["zone"] == 4  # SDS ≥ 0.75: DTS 1 (SAEngine's category D)
     assert values["R"] == 8.0 and values["omega"] == 3.0  # Tablo 4.1 A11 R = 8, D = 3
@@ -383,7 +383,7 @@ def test_tbdy_building_base_shear_uses_the_reduction(tmp_path):
     summary = out["summary"]
     assert "spectral" in summary
     t = summary["period_s"]
-    sds, sd1 = 0.9 * 1.2, 0.25 * 1.5
+    sds, sd1 = 0.98 * 1.2, 0.27 * 1.5
     ts = sd1 / sds
     # rcSmf (R 8, D 3) in DTS 1 (D), I = 1: SaR(T) = Sae(T) / Ra(T), at least 0.04 SDS.
     if t < 0.2 * ts:

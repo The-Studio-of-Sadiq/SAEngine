@@ -183,7 +183,7 @@
 		},
 		{
 			"id": "B5",
-			"type": "B300x500",
+			"type": "B350x600",
 			"story": "L1",
 			"start": {
 				"x": "B",
@@ -214,7 +214,7 @@
 	"slabs": [
 		{
 			"id": "S1",
-			"type": "S150",
+			"type": "S160",
 			"story": "L1",
 			"boundary": [
 				{
@@ -237,7 +237,7 @@
 		},
 		{
 			"id": "S2",
-			"type": "S150",
+			"type": "S190",
 			"story": "L1",
 			"boundary": [
 				{

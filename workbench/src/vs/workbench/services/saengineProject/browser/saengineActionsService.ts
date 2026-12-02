@@ -23,7 +23,7 @@ import { IWorkspaceContextService } from '../../../../platform/workspace/common/
 import { IHostService } from '../../host/browser/host.js';
 import { IPathService } from '../../path/common/pathService.js';
 import { ITextFileService } from '../../textfile/common/textfiles.js';
-import { ACTIONS_CANCEL_COMMAND, ACTIONS_LIST_COMMAND, ACTIONS_RUN_COMMAND, ActionKind, IActionInfo, IActionStep, IActionsOutcome, IActionsRunOptions, IActionsRunRequest, ISaengineActionsService, minimalEdit, PROJECT_CREATE_ACTION, readBatchResult, readCatalogue, stepNames, stepNeedsWrite } from '../common/saengineActions.js';
+import { ACTIONS_APPLY_COMMAND, ACTIONS_CANCEL_COMMAND, ACTIONS_LIST_COMMAND, ACTIONS_RUN_COMMAND, ActionKind, IActionInfo, IActionStep, IActionsOutcome, IActionsRunOptions, IActionsRunRequest, ISaengineActionsService, minimalEdit, PROJECT_CREATE_ACTION, readBatchResult, readCatalogue, stepNames, stepNeedsWrite } from '../common/saengineActions.js';
 import { DEFAULT_PROJECTS_FOLDER, ISaengineProjectService, projectFolderName } from '../common/saengineProject.js';
 
 /**
@@ -330,3 +330,5 @@ export class SaengineActionsService extends Disposable implements ISaengineActio
 }
 
 registerSingleton(ISaengineActionsService, SaengineActionsService, InstantiationType.Delayed);
+
+CommandsRegistry.registerCommand(ACTIONS_APPLY_COMMAND, (accessor, steps: readonly IActionStep[]) => accessor.get(ISaengineActionsService).run(steps, { apply: true }));

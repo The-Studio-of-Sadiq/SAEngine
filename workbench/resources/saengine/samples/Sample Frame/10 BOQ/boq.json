@@ -1,8 +1,8 @@
 {
 	"schema": "saengine.boq/1",
 	"source": {
-		"bim": "1a25eafca53bb41580583dce394f0cf7fc6c1426",
-		"objects": "d3804ef057d089493e2ae8e936ee66349bb9e36b",
+		"bim": "8d020f47bd76f6971bce976fa577a25c0931db7c",
+		"objects": "e12c00af6d293ea2791dad87d61e9a6e98d3dc8a",
 		"materials": "885c6bd9931f67a9ad64a7012d7924ac01e28489",
 		"materialIds": [
 			"A572-50",
@@ -115,12 +115,12 @@
 			"code": "C.03",
 			"group": "concrete",
 			"description": "Concrete C24.1 in columns",
-			"quantity": 6.945,
+			"quantity": 6.933,
 			"unit": "m3",
 			"material": "C24.1",
 			"kind": "column",
 			"byStory": {
-				"L1": 4.545,
+				"L1": 4.533,
 				"L2": 0.768
 			},
 			"breakdown": [
@@ -134,31 +134,31 @@
 					"element": "C2",
 					"story": "L1",
 					"detail": "type C400x600",
-					"quantity": 0.75
+					"quantity": 0.746
 				},
 				{
 					"element": "C3",
 					"story": "L1",
 					"detail": "type C400x600",
-					"quantity": 0.759
+					"quantity": 0.757
 				},
 				{
 					"element": "C4",
 					"story": "L1",
 					"detail": "type C400x600",
-					"quantity": 0.759
+					"quantity": 0.758
 				},
 				{
 					"element": "C5",
 					"story": "L1",
 					"detail": "type C400x600",
-					"quantity": 0.75
+					"quantity": 0.747
 				},
 				{
 					"element": "C6",
 					"story": "L1",
 					"detail": "type C400x600",
-					"quantity": 0.759
+					"quantity": 0.757
 				},
 				{
 					"element": "C7",
@@ -176,19 +176,19 @@
 			"code": "C.04",
 			"group": "concrete",
 			"description": "Concrete C24.1 in walls",
-			"quantity": 2.884,
+			"quantity": 2.859,
 			"unit": "m3",
 			"material": "C24.1",
 			"kind": "wall",
 			"byStory": {
-				"L1": 2.884
+				"L1": 2.859
 			},
 			"breakdown": [
 				{
 					"element": "W1",
 					"story": "L1",
 					"detail": "type W250",
-					"quantity": 2.884
+					"quantity": 2.859
 				}
 			]
 		},
@@ -196,43 +196,43 @@
 			"code": "C.05",
 			"group": "concrete",
 			"description": "Concrete C24.1 in beams",
-			"quantity": 3.536,
+			"quantity": 3.634,
 			"unit": "m3",
 			"material": "C24.1",
 			"kind": "beam",
 			"byStory": {
-				"L1": 3.536
+				"L1": 3.634
 			},
 			"breakdown": [
 				{
 					"element": "B1",
 					"story": "L1",
 					"detail": "type B300x500",
-					"quantity": 0.686
+					"quantity": 0.678
 				},
 				{
 					"element": "B2",
 					"story": "L1",
 					"detail": "type B300x500",
-					"quantity": 0.832
+					"quantity": 0.793
 				},
 				{
 					"element": "B3",
 					"story": "L1",
 					"detail": "type B300x500",
-					"quantity": 0.714
+					"quantity": 0.706
 				},
 				{
 					"element": "B4",
 					"story": "L1",
 					"detail": "type B300x500",
-					"quantity": 0.842
+					"quantity": 0.802
 				},
 				{
 					"element": "B5",
 					"story": "L1",
-					"detail": "type B300x500",
-					"quantity": 0.463
+					"detail": "type B350x600",
+					"quantity": 0.655
 				}
 			]
 		},
@@ -240,25 +240,25 @@
 			"code": "C.06",
 			"group": "concrete",
 			"description": "Concrete C24.1 in slabs",
-			"quantity": 8.098,
+			"quantity": 9.688,
 			"unit": "m3",
 			"material": "C24.1",
 			"kind": "slab",
 			"byStory": {
-				"L1": 8.098
+				"L1": 9.688
 			},
 			"breakdown": [
 				{
 					"element": "S1",
 					"story": "L1",
-					"detail": "type S150",
-					"quantity": 2.848
+					"detail": "type S160",
+					"quantity": 3.038
 				},
 				{
 					"element": "S2",
 					"story": "L1",
-					"detail": "type S150",
-					"quantity": 5.25
+					"detail": "type S190",
+					"quantity": 6.65
 				}
 			]
 		},
@@ -324,12 +324,12 @@
 			"code": "R.01",
 			"group": "reinforcement",
 			"description": "Reinforcement B420DWR, 10 mm bars",
-			"quantity": 1602.185,
+			"quantity": 1605.472,
 			"unit": "kg",
 			"material": "B420DWR",
-			"diameter": 10.0,
+			"diameter": 10,
 			"byStory": {
-				"L1": 1524.815,
+				"L1": 1528.102,
 				"L2": 25.123
 			},
 			"breakdown": [
@@ -455,26 +455,26 @@
 				{
 					"element": "B5",
 					"story": "L1",
-					"detail": "bar mark B1-S1 (bar bending schedule)",
-					"quantity": 27.747
+					"detail": "bar mark B2-S1 (bar bending schedule)",
+					"quantity": 33.488
 				},
 				{
 					"element": "S1",
 					"story": "L1",
-					"detail": "bar mark S1-BX2 (bar bending schedule)",
+					"detail": "bar mark S1-BX1 (bar bending schedule)",
 					"quantity": 118.519
 				},
 				{
 					"element": "S1",
 					"story": "L1",
 					"detail": "bar mark S1-TX1 (bar bending schedule)",
-					"quantity": 69.815
+					"quantity": 70.617
 				},
 				{
 					"element": "S1",
 					"story": "L1",
 					"detail": "bar mark S1-BY1 (bar bending schedule)",
-					"quantity": 130.247
+					"quantity": 126.991
 				},
 				{
 					"element": "S1",
@@ -485,25 +485,25 @@
 				{
 					"element": "S2",
 					"story": "L1",
-					"detail": "bar mark S1-BX1 (bar bending schedule)",
+					"detail": "bar mark S2-BX1 (bar bending schedule)",
 					"quantity": 140.741
 				},
 				{
 					"element": "S2",
 					"story": "L1",
-					"detail": "bar mark S1-TX2 (bar bending schedule)",
+					"detail": "bar mark S2-TX1 (bar bending schedule)",
 					"quantity": 35.556
 				},
 				{
 					"element": "S2",
 					"story": "L1",
-					"detail": "bar mark S1-BY1 (bar bending schedule)",
+					"detail": "bar mark S2-BY1 (bar bending schedule)",
 					"quantity": 146.528
 				},
 				{
 					"element": "S2",
 					"story": "L1",
-					"detail": "bar mark S1-TY1 (bar bending schedule)",
+					"detail": "bar mark S2-TY1 (bar bending schedule)",
 					"quantity": 77.654
 				},
 				{
@@ -527,7 +527,7 @@
 			"quantity": 182.289,
 			"unit": "kg",
 			"material": "B420DWR",
-			"diameter": 12.0,
+			"diameter": 12,
 			"byStory": {
 				"L1": 141.867
 			},
@@ -569,7 +569,7 @@
 			"quantity": 443.141,
 			"unit": "kg",
 			"material": "B420DWR",
-			"diameter": 16.0,
+			"diameter": 16,
 			"byStory": {
 				"L1": 443.141
 			},
@@ -601,49 +601,49 @@
 				{
 					"element": "B1",
 					"story": "L1",
-					"detail": "bar mark B1-T7 (bar bending schedule)",
+					"detail": "bar mark B1-T6 (bar bending schedule)",
 					"quantity": 5.652
 				},
 				{
 					"element": "B2",
 					"story": "L1",
-					"detail": "bar mark B1-T7 (bar bending schedule)",
+					"detail": "bar mark B1-T6 (bar bending schedule)",
 					"quantity": 6.595
 				},
 				{
 					"element": "B1",
 					"story": "L1",
-					"detail": "bar mark B1-T11 (bar bending schedule)",
+					"detail": "bar mark B1-T10 (bar bending schedule)",
 					"quantity": 1.605
 				},
 				{
 					"element": "B2",
 					"story": "L1",
-					"detail": "bar mark B1-T11 (bar bending schedule)",
+					"detail": "bar mark B1-T10 (bar bending schedule)",
 					"quantity": 1.872
 				},
 				{
 					"element": "B1",
 					"story": "L1",
-					"detail": "bar mark B1-T4 (bar bending schedule)",
+					"detail": "bar mark B1-T3 (bar bending schedule)",
 					"quantity": 3.282
 				},
 				{
 					"element": "B2",
 					"story": "L1",
-					"detail": "bar mark B1-T4 (bar bending schedule)",
+					"detail": "bar mark B1-T3 (bar bending schedule)",
 					"quantity": 3.829
 				},
 				{
 					"element": "B1",
 					"story": "L1",
-					"detail": "bar mark B1-T9 (bar bending schedule)",
+					"detail": "bar mark B1-T8 (bar bending schedule)",
 					"quantity": 1.842
 				},
 				{
 					"element": "B2",
 					"story": "L1",
-					"detail": "bar mark B1-T9 (bar bending schedule)",
+					"detail": "bar mark B1-T8 (bar bending schedule)",
 					"quantity": 2.149
 				},
 				{
@@ -673,25 +673,25 @@
 				{
 					"element": "B1",
 					"story": "L1",
-					"detail": "bar mark B1-B9 (bar bending schedule)",
+					"detail": "bar mark B1-B7 (bar bending schedule)",
 					"quantity": 3.61
 				},
 				{
 					"element": "B2",
 					"story": "L1",
-					"detail": "bar mark B1-B9 (bar bending schedule)",
+					"detail": "bar mark B1-B7 (bar bending schedule)",
 					"quantity": 4.212
 				},
 				{
 					"element": "B1",
 					"story": "L1",
-					"detail": "bar mark B1-B8 (bar bending schedule)",
+					"detail": "bar mark B1-B6 (bar bending schedule)",
 					"quantity": 3.647
 				},
 				{
 					"element": "B2",
 					"story": "L1",
-					"detail": "bar mark B1-B8 (bar bending schedule)",
+					"detail": "bar mark B1-B6 (bar bending schedule)",
 					"quantity": 4.255
 				},
 				{
@@ -709,49 +709,49 @@
 				{
 					"element": "B3",
 					"story": "L1",
-					"detail": "bar mark B1-T6 (bar bending schedule)",
+					"detail": "bar mark B1-T5 (bar bending schedule)",
 					"quantity": 5.689
 				},
 				{
 					"element": "B4",
 					"story": "L1",
-					"detail": "bar mark B1-T6 (bar bending schedule)",
+					"detail": "bar mark B1-T5 (bar bending schedule)",
 					"quantity": 6.637
 				},
 				{
 					"element": "B3",
 					"story": "L1",
-					"detail": "bar mark B1-T10 (bar bending schedule)",
+					"detail": "bar mark B1-T9 (bar bending schedule)",
 					"quantity": 1.659
 				},
 				{
 					"element": "B4",
 					"story": "L1",
-					"detail": "bar mark B1-T10 (bar bending schedule)",
+					"detail": "bar mark B1-T9 (bar bending schedule)",
 					"quantity": 1.936
 				},
 				{
 					"element": "B3",
 					"story": "L1",
-					"detail": "bar mark B1-T5 (bar bending schedule)",
+					"detail": "bar mark B1-T4 (bar bending schedule)",
 					"quantity": 3.209
 				},
 				{
 					"element": "B4",
 					"story": "L1",
-					"detail": "bar mark B1-T5 (bar bending schedule)",
+					"detail": "bar mark B1-T4 (bar bending schedule)",
 					"quantity": 3.744
 				},
 				{
 					"element": "B3",
 					"story": "L1",
-					"detail": "bar mark B1-T8 (bar bending schedule)",
+					"detail": "bar mark B1-T7 (bar bending schedule)",
 					"quantity": 1.878
 				},
 				{
 					"element": "B4",
 					"story": "L1",
-					"detail": "bar mark B1-T8 (bar bending schedule)",
+					"detail": "bar mark B1-T7 (bar bending schedule)",
 					"quantity": 2.191
 				},
 				{
@@ -781,55 +781,55 @@
 				{
 					"element": "B3",
 					"story": "L1",
-					"detail": "bar mark B1-B7 (bar bending schedule)",
+					"detail": "bar mark B1-B5 (bar bending schedule)",
 					"quantity": 3.829
 				},
 				{
 					"element": "B4",
 					"story": "L1",
-					"detail": "bar mark B1-B7 (bar bending schedule)",
+					"detail": "bar mark B1-B5 (bar bending schedule)",
 					"quantity": 4.467
 				},
 				{
 					"element": "B3",
 					"story": "L1",
-					"detail": "bar mark B1-B6 (bar bending schedule)",
+					"detail": "bar mark B1-B4 (bar bending schedule)",
 					"quantity": 3.866
 				},
 				{
 					"element": "B4",
 					"story": "L1",
-					"detail": "bar mark B1-B6 (bar bending schedule)",
+					"detail": "bar mark B1-B4 (bar bending schedule)",
 					"quantity": 4.51
 				},
 				{
 					"element": "B5",
 					"story": "L1",
-					"detail": "bar mark B1-T3 (bar bending schedule)",
+					"detail": "bar mark B2-T1 (bar bending schedule)",
 					"quantity": 18.489
 				},
 				{
 					"element": "B5",
 					"story": "L1",
-					"detail": "bar mark B1-T13 (bar bending schedule)",
+					"detail": "bar mark B2-T3 (bar bending schedule)",
 					"quantity": 3.042
 				},
 				{
 					"element": "B5",
 					"story": "L1",
-					"detail": "bar mark B1-T12 (bar bending schedule)",
+					"detail": "bar mark B2-T2 (bar bending schedule)",
 					"quantity": 3.358
 				},
 				{
 					"element": "B5",
 					"story": "L1",
-					"detail": "bar mark B1-B5 (bar bending schedule)",
+					"detail": "bar mark B2-B2 (bar bending schedule)",
 					"quantity": 18.489
 				},
 				{
 					"element": "B5",
 					"story": "L1",
-					"detail": "bar mark B1-B4 (bar bending schedule)",
+					"detail": "bar mark B2-B1 (bar bending schedule)",
 					"quantity": 18.489
 				}
 			]
@@ -841,7 +841,7 @@
 			"quantity": 838.271,
 			"unit": "kg",
 			"material": "B420DWR",
-			"diameter": 20.0,
+			"diameter": 20,
 			"byStory": {
 				"L1": 585.185,
 				"L2": 85.185
@@ -925,11 +925,11 @@
 			"code": "F.02",
 			"group": "formwork",
 			"description": "Formwork to columns",
-			"quantity": 57.875,
+			"quantity": 57.777,
 			"unit": "m2",
 			"kind": "column",
 			"byStory": {
-				"L1": 37.875,
+				"L1": 37.777,
 				"L2": 6.4
 			},
 			"breakdown": [
@@ -943,31 +943,31 @@
 					"element": "C2",
 					"story": "L1",
 					"detail": "sides",
-					"quantity": 6.25
+					"quantity": 6.222
 				},
 				{
 					"element": "C3",
 					"story": "L1",
 					"detail": "sides",
-					"quantity": 6.325
+					"quantity": 6.305
 				},
 				{
 					"element": "C4",
 					"story": "L1",
 					"detail": "sides",
-					"quantity": 6.325
+					"quantity": 6.32
 				},
 				{
 					"element": "C5",
 					"story": "L1",
 					"detail": "sides",
-					"quantity": 6.25
+					"quantity": 6.225
 				},
 				{
 					"element": "C6",
 					"story": "L1",
 					"detail": "sides",
-					"quantity": 6.325
+					"quantity": 6.305
 				},
 				{
 					"element": "C7",
@@ -986,18 +986,18 @@
 			"code": "F.03",
 			"group": "formwork",
 			"description": "Formwork to walls",
-			"quantity": 23.07,
+			"quantity": 22.87,
 			"unit": "m2",
 			"kind": "wall",
 			"byStory": {
-				"L1": 23.07
+				"L1": 22.87
 			},
 			"breakdown": [
 				{
 					"element": "W1",
 					"story": "L1",
 					"detail": "both faces",
-					"quantity": 23.07
+					"quantity": 22.87
 				}
 			]
 		},
@@ -1005,42 +1005,42 @@
 			"code": "F.04",
 			"group": "formwork",
 			"description": "Formwork to beams",
-			"quantity": 32.089,
+			"quantity": 32.327,
 			"unit": "m2",
 			"kind": "beam",
 			"byStory": {
-				"L1": 32.089
+				"L1": 32.327
 			},
 			"breakdown": [
 				{
 					"element": "B1",
 					"story": "L1",
 					"detail": "sides and soffit",
-					"quantity": 6.172
+					"quantity": 6.119
 				},
 				{
 					"element": "B2",
 					"story": "L1",
 					"detail": "sides and soffit",
-					"quantity": 7.493
+					"quantity": 7.232
 				},
 				{
 					"element": "B3",
 					"story": "L1",
 					"detail": "sides and soffit",
-					"quantity": 6.44
+					"quantity": 6.384
 				},
 				{
 					"element": "B4",
 					"story": "L1",
 					"detail": "sides and soffit",
-					"quantity": 7.59
+					"quantity": 7.326
 				},
 				{
 					"element": "B5",
 					"story": "L1",
 					"detail": "sides and soffit",
-					"quantity": 4.393
+					"quantity": 5.266
 				}
 			]
 		},
@@ -1048,30 +1048,30 @@
 			"code": "F.05",
 			"group": "formwork",
 			"description": "Formwork to slabs",
-			"quantity": 50.867,
+			"quantity": 50.828,
 			"unit": "m2",
 			"kind": "slab",
 			"byStory": {
-				"L1": 50.867
+				"L1": 50.828
 			},
 			"breakdown": [
 				{
 					"element": "S1",
 					"story": "L1",
 					"detail": "soffit",
-					"quantity": 16.518
+					"quantity": 16.405
 				},
 				{
 					"element": "S1",
 					"story": "L1",
 					"detail": "edges",
-					"quantity": 2.779
+					"quantity": 2.964
 				},
 				{
 					"element": "S2",
 					"story": "L1",
 					"detail": "soffit",
-					"quantity": 31.57
+					"quantity": 31.459
 				}
 			]
 		},
@@ -1102,7 +1102,7 @@
 					"element": "ST1",
 					"story": "BASE",
 					"detail": "landing soffit",
-					"quantity": 3.0
+					"quantity": 3
 				}
 			]
 		},
@@ -1156,18 +1156,18 @@
 			"code": "P.01",
 			"group": "mep",
 			"description": "Sleeves Ø100 mm through beams",
-			"quantity": 1.0,
+			"quantity": 1,
 			"unit": "nr",
 			"kind": "sleeve",
 			"byStory": {
-				"L1": 1.0
+				"L1": 1
 			},
 			"breakdown": [
 				{
 					"element": "OP1",
 					"story": "L1",
 					"detail": "DN100 drain",
-					"quantity": 1.0
+					"quantity": 1
 				}
 			]
 		},
@@ -1178,7 +1178,7 @@
 			"quantity": 3.2,
 			"unit": "m",
 			"kind": "pipe",
-			"diameter": 50.0,
+			"diameter": 50,
 			"byStory": {
 				"BASE": 3.2
 			},
@@ -1198,7 +1198,7 @@
 			"quantity": 3.2,
 			"unit": "m",
 			"kind": "pipe",
-			"diameter": 100.0,
+			"diameter": 100,
 			"byStory": {
 				"BASE": 3.2
 			},
@@ -1215,17 +1215,17 @@
 			"code": "P.04",
 			"group": "mep",
 			"description": "Sanitary fixtures: water closets",
-			"quantity": 2.0,
+			"quantity": 2,
 			"unit": "nr",
 			"kind": "fixture",
 			"byStory": {
-				"BASE": 2.0
+				"BASE": 2
 			},
 			"breakdown": [
 				{
 					"element": "BASE",
 					"story": "BASE",
-					"quantity": 2.0
+					"quantity": 2
 				}
 			]
 		},
@@ -1233,17 +1233,17 @@
 			"code": "P.05",
 			"group": "mep",
 			"description": "Sanitary fixtures: wash basins",
-			"quantity": 2.0,
+			"quantity": 2,
 			"unit": "nr",
 			"kind": "fixture",
 			"byStory": {
-				"BASE": 2.0
+				"BASE": 2
 			},
 			"breakdown": [
 				{
 					"element": "BASE",
 					"story": "BASE",
-					"quantity": 2.0
+					"quantity": 2
 				}
 			]
 		},
@@ -1251,17 +1251,17 @@
 			"code": "P.06",
 			"group": "mep",
 			"description": "Sanitary fixtures: kitchen sinks",
-			"quantity": 1.0,
+			"quantity": 1,
 			"unit": "nr",
 			"kind": "fixture",
 			"byStory": {
-				"BASE": 1.0
+				"BASE": 1
 			},
 			"breakdown": [
 				{
 					"element": "BASE",
 					"story": "BASE",
-					"quantity": 1.0
+					"quantity": 1
 				}
 			]
 		},
@@ -1269,17 +1269,17 @@
 			"code": "P.07",
 			"group": "mep",
 			"description": "Sanitary fixtures: floor drains",
-			"quantity": 2.0,
+			"quantity": 2,
 			"unit": "nr",
 			"kind": "fixture",
 			"byStory": {
-				"BASE": 2.0
+				"BASE": 2
 			},
 			"breakdown": [
 				{
 					"element": "BASE",
 					"story": "BASE",
-					"quantity": 2.0
+					"quantity": 2
 				}
 			]
 		},
@@ -1305,22 +1305,22 @@
 			"code": "P.09",
 			"group": "mep",
 			"description": "HVAC plant: VRF outdoor unit",
-			"quantity": 2.0,
+			"quantity": 2,
 			"unit": "nr",
 			"kind": "plant",
 			"byStory": {
-				"L1": 2.0
+				"L1": 2
 			},
 			"breakdown": [
 				{
 					"element": "ODU1",
 					"story": "L1",
-					"quantity": 1.0
+					"quantity": 1
 				},
 				{
 					"element": "ODU2",
 					"story": "L1",
-					"quantity": 1.0
+					"quantity": 1
 				}
 			]
 		},
@@ -1328,17 +1328,17 @@
 			"code": "P.10",
 			"group": "mep",
 			"description": "Cable trays 300 x 100 mm",
-			"quantity": 5.0,
+			"quantity": 5,
 			"unit": "m",
 			"kind": "tray",
 			"byStory": {
-				"BASE": 5.0
+				"BASE": 5
 			},
 			"breakdown": [
 				{
 					"element": "CT1",
 					"story": "BASE",
-					"quantity": 5.0
+					"quantity": 5
 				}
 			]
 		},
@@ -1364,17 +1364,17 @@
 			"code": "P.12",
 			"group": "mep",
 			"description": "Electrical equipment: generator",
-			"quantity": 1.0,
+			"quantity": 1,
 			"unit": "nr",
 			"kind": "equipment",
 			"byStory": {
-				"BASE": 1.0
+				"BASE": 1
 			},
 			"breakdown": [
 				{
 					"element": "G1",
 					"story": "BASE",
-					"quantity": 1.0
+					"quantity": 1
 				}
 			]
 		},
@@ -1382,17 +1382,17 @@
 			"code": "P.13",
 			"group": "mep",
 			"description": "Electrical equipment: transformer",
-			"quantity": 1.0,
+			"quantity": 1,
 			"unit": "nr",
 			"kind": "equipment",
 			"byStory": {
-				"BASE": 1.0
+				"BASE": 1
 			},
 			"breakdown": [
 				{
 					"element": "TX1",
 					"story": "BASE",
-					"quantity": 1.0
+					"quantity": 1
 				}
 			]
 		},
@@ -1400,7 +1400,7 @@
 			"code": "P.14",
 			"group": "mep",
 			"description": "Lightning: bonding terminals welded to the column bars (roof and base)",
-			"quantity": 4.0,
+			"quantity": 4,
 			"unit": "nr",
 			"kind": "bonding",
 			"byStory": {},
@@ -1408,12 +1408,12 @@
 				{
 					"element": "C4",
 					"detail": "type C400x600",
-					"quantity": 2.0
+					"quantity": 2
 				},
 				{
 					"element": "C3",
 					"detail": "type C400x600",
-					"quantity": 2.0
+					"quantity": 2
 				}
 			]
 		},
@@ -1421,7 +1421,7 @@
 			"code": "P.15",
 			"group": "mep",
 			"description": "Lightning: earth inspection box recesses",
-			"quantity": 2.0,
+			"quantity": 2,
 			"unit": "nr",
 			"kind": "bonding",
 			"byStory": {},
@@ -1429,12 +1429,12 @@
 				{
 					"element": "C4",
 					"detail": "type C400x600",
-					"quantity": 1.0
+					"quantity": 1
 				},
 				{
 					"element": "C3",
 					"detail": "type C400x600",
-					"quantity": 1.0
+					"quantity": 1
 				}
 			]
 		},
@@ -1442,14 +1442,14 @@
 			"code": "P.16",
 			"group": "mep",
 			"description": "Portable fire extinguishers",
-			"quantity": 1.0,
+			"quantity": 1,
 			"unit": "nr",
 			"kind": "fire",
 			"byStory": {},
 			"breakdown": [
 				{
 					"element": "fire",
-					"quantity": 1.0
+					"quantity": 1
 				}
 			]
 		},
@@ -1457,11 +1457,11 @@
 			"code": "MT.01",
 			"group": "materials",
 			"description": "Cement (OPC)",
-			"quantity": 17992.31,
+			"quantity": 18657.834,
 			"unit": "kg",
 			"kind": "cement",
 			"byStory": {
-				"L1": 9248.376,
+				"L1": 9913.9,
 				"L2": 309.658,
 				"BASE": 1599.23
 			},
@@ -1476,31 +1476,31 @@
 					"element": "C2",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 302.4
+					"quantity": 300.948
 				},
 				{
 					"element": "C3",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 306.029
+					"quantity": 305.061
 				},
 				{
 					"element": "C4",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 306.029
+					"quantity": 305.787
 				},
 				{
 					"element": "C5",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 302.4
+					"quantity": 301.19
 				},
 				{
 					"element": "C6",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 306.029
+					"quantity": 305.061
 				},
 				{
 					"element": "C7",
@@ -1517,49 +1517,49 @@
 					"element": "B1",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 276.595
+					"quantity": 273.395
 				},
 				{
 					"element": "B2",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 335.334
+					"quantity": 319.648
 				},
 				{
 					"element": "B3",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 287.885
+					"quantity": 284.498
 				},
 				{
 					"element": "B4",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 339.293
+					"quantity": 323.326
 				},
 				{
 					"element": "B5",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 186.625
+					"quantity": 264.275
 				},
 				{
 					"element": "W1",
 					"story": "L1",
 					"detail": "Concrete C24.1 in walls",
-					"quantity": 1162.728
+					"quantity": 1152.648
 				},
 				{
 					"element": "S1",
 					"story": "L1",
 					"detail": "Concrete C24.1 in slabs",
-					"quantity": 1148.273
+					"quantity": 1224.825
 				},
 				{
 					"element": "S2",
 					"story": "L1",
 					"detail": "Concrete C24.1 in slabs",
-					"quantity": 2116.8
+					"quantity": 2681.28
 				},
 				{
 					"element": "ST1",
@@ -1601,11 +1601,11 @@
 			"code": "MT.02",
 			"group": "materials",
 			"description": "Cement (OPC) in 50 kg bags",
-			"quantity": 359.846,
+			"quantity": 373.157,
 			"unit": "bag",
 			"kind": "bags",
 			"byStory": {
-				"L1": 184.968,
+				"L1": 198.278,
 				"L2": 6.193,
 				"BASE": 31.985
 			},
@@ -1620,31 +1620,31 @@
 					"element": "C2",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 6.048
+					"quantity": 6.019
 				},
 				{
 					"element": "C3",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 6.121
+					"quantity": 6.101
 				},
 				{
 					"element": "C4",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 6.121
+					"quantity": 6.116
 				},
 				{
 					"element": "C5",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 6.048
+					"quantity": 6.024
 				},
 				{
 					"element": "C6",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 6.121
+					"quantity": 6.101
 				},
 				{
 					"element": "C7",
@@ -1661,49 +1661,49 @@
 					"element": "B1",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 5.532
+					"quantity": 5.468
 				},
 				{
 					"element": "B2",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 6.707
+					"quantity": 6.393
 				},
 				{
 					"element": "B3",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 5.758
+					"quantity": 5.69
 				},
 				{
 					"element": "B4",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 6.786
+					"quantity": 6.467
 				},
 				{
 					"element": "B5",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 3.732
+					"quantity": 5.286
 				},
 				{
 					"element": "W1",
 					"story": "L1",
 					"detail": "Concrete C24.1 in walls",
-					"quantity": 23.255
+					"quantity": 23.053
 				},
 				{
 					"element": "S1",
 					"story": "L1",
 					"detail": "Concrete C24.1 in slabs",
-					"quantity": 22.965
+					"quantity": 24.496
 				},
 				{
 					"element": "S2",
 					"story": "L1",
 					"detail": "Concrete C24.1 in slabs",
-					"quantity": 42.336
+					"quantity": 53.626
 				},
 				{
 					"element": "ST1",
@@ -1745,13 +1745,13 @@
 			"code": "MT.03",
 			"group": "materials",
 			"description": "Sand (fine aggregate)",
-			"quantity": 664.038,
+			"quantity": 688.52,
 			"unit": "cft",
 			"kind": "sand",
 			"byStory": {
-				"L1": 340.212,
+				"L1": 364.694,
 				"L2": 11.391,
-				"BASE": 61.0
+				"BASE": 61
 			},
 			"breakdown": [
 				{
@@ -1764,31 +1764,31 @@
 					"element": "C2",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 11.124
+					"quantity": 11.071
 				},
 				{
 					"element": "C3",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 11.258
+					"quantity": 11.222
 				},
 				{
 					"element": "C4",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 11.258
+					"quantity": 11.249
 				},
 				{
 					"element": "C5",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 11.124
+					"quantity": 11.08
 				},
 				{
 					"element": "C6",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 11.258
+					"quantity": 11.222
 				},
 				{
 					"element": "C7",
@@ -1805,49 +1805,49 @@
 					"element": "B1",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 10.175
+					"quantity": 10.057
 				},
 				{
 					"element": "B2",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 12.336
+					"quantity": 11.759
 				},
 				{
 					"element": "B3",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 10.59
+					"quantity": 10.466
 				},
 				{
 					"element": "B4",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 12.481
+					"quantity": 11.894
 				},
 				{
 					"element": "B5",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 6.865
+					"quantity": 9.722
 				},
 				{
 					"element": "W1",
 					"story": "L1",
 					"detail": "Concrete C24.1 in walls",
-					"quantity": 42.772
+					"quantity": 42.401
 				},
 				{
 					"element": "S1",
 					"story": "L1",
 					"detail": "Concrete C24.1 in slabs",
-					"quantity": 42.241
+					"quantity": 45.057
 				},
 				{
 					"element": "S2",
 					"story": "L1",
 					"detail": "Concrete C24.1 in slabs",
-					"quantity": 77.869
+					"quantity": 98.634
 				},
 				{
 					"element": "ST1",
@@ -1889,13 +1889,13 @@
 			"code": "MT.04",
 			"group": "materials",
 			"description": "Stone chips (coarse aggregate)",
-			"quantity": 1328.076,
+			"quantity": 1377.041,
 			"unit": "cft",
 			"kind": "stone",
 			"byStory": {
-				"L1": 680.424,
+				"L1": 729.388,
 				"L2": 22.782,
-				"BASE": 122.0
+				"BASE": 122
 			},
 			"breakdown": [
 				{
@@ -1908,31 +1908,31 @@
 					"element": "C2",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 22.248
+					"quantity": 22.141
 				},
 				{
 					"element": "C3",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 22.515
+					"quantity": 22.444
 				},
 				{
 					"element": "C4",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 22.515
+					"quantity": 22.497
 				},
 				{
 					"element": "C5",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 22.248
+					"quantity": 22.159
 				},
 				{
 					"element": "C6",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 22.515
+					"quantity": 22.444
 				},
 				{
 					"element": "C7",
@@ -1949,49 +1949,49 @@
 					"element": "B1",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 20.35
+					"quantity": 20.114
 				},
 				{
 					"element": "B2",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 24.671
+					"quantity": 23.517
 				},
 				{
 					"element": "B3",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 21.18
+					"quantity": 20.931
 				},
 				{
 					"element": "B4",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 24.963
+					"quantity": 23.788
 				},
 				{
 					"element": "B5",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 13.73
+					"quantity": 19.443
 				},
 				{
 					"element": "W1",
 					"story": "L1",
 					"detail": "Concrete C24.1 in walls",
-					"quantity": 85.545
+					"quantity": 84.803
 				},
 				{
 					"element": "S1",
 					"story": "L1",
 					"detail": "Concrete C24.1 in slabs",
-					"quantity": 84.481
+					"quantity": 90.113
 				},
 				{
 					"element": "S2",
 					"story": "L1",
 					"detail": "Concrete C24.1 in slabs",
-					"quantity": 155.738
+					"quantity": 197.268
 				},
 				{
 					"element": "ST1",
@@ -2033,11 +2033,11 @@
 			"code": "MT.05",
 			"group": "materials",
 			"description": "Water",
-			"quantity": 9036.664,
+			"quantity": 9336.149,
 			"unit": "l",
 			"kind": "water",
 			"byStory": {
-				"L1": 4161.769,
+				"L1": 4461.255,
 				"L2": 139.346,
 				"BASE": 733.224
 			},
@@ -2052,31 +2052,31 @@
 					"element": "C2",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 136.08
+					"quantity": 135.427
 				},
 				{
 					"element": "C3",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 137.713
+					"quantity": 137.278
 				},
 				{
 					"element": "C4",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 137.713
+					"quantity": 137.604
 				},
 				{
 					"element": "C5",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 136.08
+					"quantity": 135.536
 				},
 				{
 					"element": "C6",
 					"story": "L1",
 					"detail": "Concrete C24.1 in columns",
-					"quantity": 137.713
+					"quantity": 137.278
 				},
 				{
 					"element": "C7",
@@ -2093,49 +2093,49 @@
 					"element": "B1",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 124.468
+					"quantity": 123.028
 				},
 				{
 					"element": "B2",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 150.9
+					"quantity": 143.842
 				},
 				{
 					"element": "B3",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 129.548
+					"quantity": 128.024
 				},
 				{
 					"element": "B4",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 152.682
+					"quantity": 145.497
 				},
 				{
 					"element": "B5",
 					"story": "L1",
 					"detail": "Concrete C24.1 in beams",
-					"quantity": 83.981
+					"quantity": 118.924
 				},
 				{
 					"element": "W1",
 					"story": "L1",
 					"detail": "Concrete C24.1 in walls",
-					"quantity": 523.228
+					"quantity": 518.692
 				},
 				{
 					"element": "S1",
 					"story": "L1",
 					"detail": "Concrete C24.1 in slabs",
-					"quantity": 516.723
+					"quantity": 551.171
 				},
 				{
 					"element": "S2",
 					"story": "L1",
 					"detail": "Concrete C24.1 in slabs",
-					"quantity": 952.56
+					"quantity": 1206.576
 				},
 				{
 					"element": "ST1",

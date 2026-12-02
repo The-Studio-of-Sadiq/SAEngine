@@ -663,6 +663,7 @@ def apply(
                 if hasattr(d.element, "start") and len(d.element.start) == 2:
                     clear_span, supports = _beam_supports(d.element, joints, columns, types)
                 context.update(clearSpan=clear_span, supports=supports)
+                framed = len(supports) >= 2 or not hasattr(d.element, "start")
                 out = dm.beam_checks(
                     d.section,
                     transverse,
@@ -673,6 +674,7 @@ def apply(
                     capacities=d.capacities,
                     lateral=lateral,
                     zones=zones,
+                    framed=framed,
                 )
                 rows += out.checks
                 member_notes += out.notes
@@ -697,7 +699,17 @@ def apply(
                     ] + found_notes
                     if gravity_d and found["capacityShear"]:
                         context["shearLevel"] = "special"
-                if context["shearLevel"] and clear_span:
+                context["framed"] = framed
+                if context["shearLevel"] and clear_span and not framed:
+                    # A cantilever or a beam on beams: no joint at one end (or either), so no
+                    # sway mechanism of a frame bay; its shear is the analysis' (8.3.8.1(a) is
+                    # for beams of a moment frame, framing into columns at both ends).
+                    member_notes.append(
+                        "capacity shear (8.3.8.1(a)) not applied: the beam frames into "
+                        f"{len(supports)} column joint(s), not a bay of the moment frame "
+                        "(a cantilever or a beam on beams); its shear is the analysis'"
+                    )
+                if context["shearLevel"] and clear_span and framed:
                     shear_rows = dj.beam_capacity_shear(
                         d.section,
                         clear_span,
@@ -1042,7 +1054,7 @@ def capacity_av_s(section: RcSection, kind: str, context: dict[str, Any]) -> dic
         return {}
     out: dict[str, float] = {}
     if kind == "beam":
-        if not context.get("clearSpan"):
+        if not context.get("clearSpan") or context.get("framed") is False:
             return {}
         rows = dj.beam_capacity_shear(
             section,

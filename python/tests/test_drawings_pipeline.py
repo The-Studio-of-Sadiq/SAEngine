@@ -260,12 +260,30 @@ def test_the_bill_takes_the_bar_bending_schedule(tmp_path: Path):
     assert steel(compute_boq(*texts(root))) == steel(taken)
 
 
-def test_edge_top_bars_of_two_panels_of_one_type_are_both_drawn():
-    """S1 and S2 (one slab type) each have their S1-TY1 edge bars over the beams on grids 1 and
-    2: four lines on the plan, not the two of the first panel (found on the sample's sheet)."""
+def test_edge_top_bars_of_two_panels_of_one_type_are_both_drawn(tmp_path: Path):
+    """S1 and S2 of one slab type each have their S1-TY1 edge bars over the beams on grids 1 and
+    2: four lines on the plan, not the two of the first panel (found on the sample's sheet).
+    Since 2026-12-01 the sample's S2 is S190: each panel then has its own type and marks."""
+    import json
+
     from saengine.drawings.sheets import drawing_set
 
-    data = drawing_set(SAMPLE)
+    shipped = drawing_set(SAMPLE)
+    marks = {s.id: sorted({b.mesh.mark for b in s.top_bars}) for s in shipped.slabs}
+    assert marks == {"S1": ["S1-TX1", "S1-TY1"], "S2": ["S2-TX1", "S2-TY1"]}
+
+    root = shutil.copytree(SAMPLE, tmp_path / "Sample Frame")
+    for relative, key in (
+        ("05 Floor Plan/floor-plan.json", "slabs"),
+        ("06 BIM/bim.json", "elements"),
+    ):
+        path = root / relative
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for member in data[key]:
+            if member.get("id") == "S2":
+                member["type"] = "S160"
+        path.write_text(json.dumps(data, indent="	"), encoding="utf-8")
+    data = drawing_set(root)
     lines = [(s.id, b) for s in data.slabs for b in s.top_bars if b.mesh.mark == "S1-TY1"]
     assert sorted(s for s, _ in lines) == ["S1", "S1", "S2", "S2"]
 

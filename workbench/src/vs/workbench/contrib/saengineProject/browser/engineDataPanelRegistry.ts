@@ -55,6 +55,16 @@ export interface IDataPanelTable {
 	readonly columns: readonly IDataPanelColumn[];
 	readonly rows: readonly DataPanelRow[];
 	readonly emptyMessage?: string;
+	/**
+	 * Issue #406: tick boxes in a first column, read by the panel's actions through
+	 * `IDataPanelContext.checkedRows`. `key`: the row field that names a row; `checked`: whether a
+	 * row starts ticked after a run (default: every row). Tables without it have no tick column.
+	 */
+	readonly checkable?: {
+		readonly key: string;
+		readonly label?: string;
+		readonly checked?: (row: DataPanelRow) => boolean;
+	};
 }
 
 export interface IDataPanelMetric {
@@ -107,6 +117,8 @@ export interface IDataPanelContext {
 	readonly fileDialogService: IFileDialogService;
 	readonly refresh: () => Promise<void>;
 	engineRequest<T = unknown>(method: string, params?: object): Promise<T>;
+	/** The `checkable.key` values of the ticked rows of a checkable table (issue #406). */
+	checkedRows(tableId: string): readonly string[];
 }
 
 export interface IEngineDataPanelDescriptor {
@@ -126,6 +138,8 @@ export interface IEngineDataPanelDescriptor {
 		readonly note?: string;
 	} | undefined>;
 	readonly run: (context: IDataPanelContext, values: DataPanelValues) => Promise<IDataPanelResult>;
+	/** Issue #406: offered as a Cancel button while a run is in progress; stops the run. */
+	readonly cancel?: (context: IDataPanelContext) => Promise<void> | void;
 }
 
 const REGISTRY = new Map<string, IEngineDataPanelDescriptor>();

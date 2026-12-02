@@ -2,82 +2,82 @@
   "$schema": "../../../schemas/locations.schema.json",
   "$replace": true,
   "$sources": [
-    "BCP SP-2007 seismic zoning map and its list of towns; the basic wind speed: SAEngine placeholder (see VERIFY.md P2)"
+    "BCP SP-2007 Table 2.2: the towns' seismic zones (checked: VERIFY.md P1); BCP-2021 Sec 1609.3: the basic wind speed (VERIFY.md P2)"
   ],
-  "source": "BCP SP-2007: the seismic zone of each town (to be checked against the zoning map, VERIFY.md P1); the basic wind speed V (3-second gust, ASCE 7 form) is a placeholder to replace. Elsewhere a custom location: enter Z and V.",
+  "source": "BCP SP-2007: the seismic zone of each town (Table 2.2, VERIFY.md P1). The basic wind speed V is BCP-2021 Sec 1609.3's ultimate 3-second gust (the ASCE 7 form): 100 mph (44.7 m/s) inland, 120 mph (53.6 m/s) on the coast; in mountains and gorges (Quetta, Muzaffarabad, Gilgit) it is the least value, the site's own study governs (VERIFY.md P2). Elsewhere a custom location: enter Z and V.",
   "default": "islamabad",
   "locations": {
     "islamabad": {
       "name": "Islamabad",
       "zone": 3,
       "zoneLabel": "2B",
-      "windSpeed": 45.0
+      "windSpeed": 44.7
     },
     "rawalpindi": {
       "name": "Rawalpindi",
       "zone": 3,
       "zoneLabel": "2B",
-      "windSpeed": 45.0
+      "windSpeed": 44.7
     },
     "lahore": {
       "name": "Lahore",
       "zone": 2,
       "zoneLabel": "2A",
-      "windSpeed": 45.0
+      "windSpeed": 44.7
     },
     "karachi": {
       "name": "Karachi",
       "zone": 3,
       "zoneLabel": "2B",
-      "windSpeed": 50.0
+      "windSpeed": 53.6
     },
     "hyderabad": {
       "name": "Hyderabad",
       "zone": 2,
       "zoneLabel": "2A",
-      "windSpeed": 47.0
+      "windSpeed": 44.7
     },
     "faisalabad": {
       "name": "Faisalabad",
       "zone": 2,
       "zoneLabel": "2A",
-      "windSpeed": 45.0
+      "windSpeed": 44.7
     },
     "multan": {
       "name": "Multan",
       "zone": 2,
       "zoneLabel": "2A",
-      "windSpeed": 45.0
+      "windSpeed": 44.7
     },
     "peshawar": {
       "name": "Peshawar",
       "zone": 3,
       "zoneLabel": "2B",
-      "windSpeed": 45.0
+      "windSpeed": 44.7
     },
     "quetta": {
       "name": "Quetta",
       "zone": 4,
       "zoneLabel": "3",
-      "windSpeed": 45.0
+      "windSpeed": 44.7
     },
     "muzaffarabad": {
       "name": "Muzaffarabad",
-      "zone": 4,
-      "zoneLabel": "3",
-      "windSpeed": 45.0
+      "zone": 5,
+      "zoneLabel": "4",
+      "windSpeed": 44.7
     },
     "gilgit": {
       "name": "Gilgit",
       "zone": 4,
       "zoneLabel": "3",
-      "windSpeed": 45.0
+      "windSpeed": 44.7
     },
     "gwadar": {
       "name": "Gwadar",
       "zone": 4,
       "zoneLabel": "3",
-      "windSpeed": 50.0
+      "windSpeed": 53.6
     }
   }
 }

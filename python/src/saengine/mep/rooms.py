@@ -30,6 +30,7 @@ resolved, so the sizing, the hydraulics, the bill and the HVAC all read the same
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -337,14 +338,17 @@ def _counts(fixtures: Any) -> dict[str, int]:
     return {k: int(getattr(fixtures, k)) for k in FIXTURES if getattr(fixtures, k)}
 
 
-def room_inputs(arch: Any, bim: Any, plumbing: Any = None) -> RoomInputs:
+def room_inputs(arch: Any, bim: Any, plumbing: Any = None, objects: Any = None) -> RoomInputs:
     """The rooms of ``arch`` (an Architecture) on the stories of ``bim`` (a BuildingModel),
-    with their kinds and fixtures from ``plumbing`` (07 MEP's, for its room settings)."""
+    with their kinds and fixtures from ``plumbing`` (07 MEP's, for its room settings). The
+    building model's walls bound the rooms too, at ``objects``' (04 Objects) thicknesses."""
     from saengine.library import architecture as arch_lib
 
     out = RoomInputs()
     if arch is None or bim is None or not arch.rooms:
         return out
+    if not arch._boundingWalls:
+        arch_lib.with_building_walls(arch, bim, objects)
     elevations = {s.id: s.elevation for s in bim.stories}
     own = {w.room: w for w in (getattr(plumbing, "wetRooms", None) or [])}
     for room in arch.rooms:
@@ -529,7 +533,9 @@ def _row(
 
 
 @lru_cache(maxsize=8)
-def _parsed(arch_text: str, bim_text: str, plumbing_json: str) -> RoomInputs:
+def _parsed(
+    arch_text: str, bim_text: str, plumbing_json: str, objects_text: str = ""
+) -> RoomInputs:
     from saengine.library import architecture as arch_lib
     from saengine.library.bim import BuildingModel
     from saengine.library.mep import Plumbing
@@ -537,7 +543,11 @@ def _parsed(arch_text: str, bim_text: str, plumbing_json: str) -> RoomInputs:
     arch = arch_lib.parse(arch_text)
     bim = BuildingModel.model_validate_json(bim_text)
     plumbing = Plumbing.model_validate_json(plumbing_json) if plumbing_json else None
-    return room_inputs(arch, bim, plumbing)
+    try:
+        objects = json.loads(objects_text) if objects_text else None
+    except ValueError:
+        objects = None
+    return room_inputs(arch, bim, plumbing, objects)
 
 
 def read_room_inputs(root: str | Path, plumbing: Any = None) -> tuple[RoomInputs | None, str]:
@@ -554,7 +564,11 @@ def read_room_inputs(root: str | Path, plumbing: Any = None) -> tuple[RoomInputs
         return None, ""
     plumbing_json = plumbing.model_dump_json() if plumbing is not None else ""
     try:
-        inputs = _parsed(arch_text, bim_text, plumbing_json)
+        objects_text = (root / "04 Objects/objects.json").read_text(encoding="utf-8")
+    except OSError:
+        objects_text = ""
+    try:
+        inputs = _parsed(arch_text, bim_text, plumbing_json, objects_text)
     except ValueError as error:
         return None, f"{arch_lib.ARCHITECTURE_FILE}: not read for the services ({error})"
     # Copies: with_rooms sets each story's source and population on its StoryRooms.
