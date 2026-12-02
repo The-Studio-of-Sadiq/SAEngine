@@ -1041,3 +1041,5 @@ cover them, the report lists them).
 | W4-23 | seismic.irregularities clauses.strength | ACI 318-19 22.5.5.1 (Table 22.5.5.1(a)), 22.5.8.5.3 | | Check |
 | W4-24 | serviceability.overturning.note | FS 1.5 (practice); foundations 75 % of the overturning moment | ASCE 7-22 Sec 12.13.4 | Check |
 | W4-25 | embeddedWalls.clauses.required | IBC 2021 Sec 3304.1 | | Check |
+| PGI-1 | foundations.piles.settlement.interaction.poissonRatio, homogeneityFactor, rmFactor, minRadiusRatio, baseEta, defaultPileModulus | ν = 0.3, ρ = 0.75, rm factor 2.5, min rm/r0 2.0, η = 1.0, Ep = 25000 MPa | Randolph & Wroth (1978), Poulos & Davis (1980) (none in IBC 2021 / ACI 318-19) | SAEngine practice |
+| PR-1 | foundations.piles.piledRaft.* | default αrp 0.8, max αrp 0.95, νs 0.3, ηp 1.0, raft FS 3.0, Δs/s 0.25-0.50, target share 0.20-0.80, t-z secant factor 0.85 | Randolph (1994), Poulos (2001), ISSMGE CPRF Guideline (2013) (none in IBC 2021 / ACI 318-19) | SAEngine practice |

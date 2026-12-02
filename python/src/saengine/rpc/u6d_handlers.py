@@ -1106,6 +1106,216 @@ def substructure_pile_settlement(
         return {"single": None, "group": None, "notes": [], "problems": [_first_line(error)]}
 
 
+def _grid_positions_m(
+    nx: int, ny: int, spacing_mm: float, positions_m: list[list[float]] | None
+) -> list[tuple[float, float]]:
+    if positions_m:
+        return [(float(p[0]), float(p[1])) for p in positions_m]
+    nx_i, ny_i = max(1, int(nx)), max(1, int(ny))
+    s_m = max(0.1, float(spacing_mm) / 1000.0)
+    cx, cy = (nx_i - 1) * s_m / 2.0, (ny_i - 1) * s_m / 2.0
+    return [(ix * s_m - cx, iy * s_m - cy) for ix in range(nx_i) for iy in range(ny_i)]
+
+
+def _borehole_profile(root: Path, borehole: str | None) -> tuple[Any | None, list[str], list[str]]:
+    from saengine.substructure import piles
+
+    soil_text = _read_text(root / "01 Soil Report/soil-report.json")
+    if not soil_text:
+        return None, [], []
+    profiles, _report, probs = piles.profiles_of(soil_text)
+    bh_ids = [p.id for p in profiles]
+    prof = next((p for p in profiles if p.id == borehole), profiles[0] if profiles else None)
+    return prof, bh_ids, probs
+
+
+def substructure_pile_group_interaction(
+    project_root: str,
+    *,
+    borehole: str | None = None,
+    kind: str = "bored",
+    diameter_mm: float = 600.0,
+    length_m: float = 18.0,
+    head_depth_m: float = 1.5,
+    nx: int = 3,
+    ny: int = 3,
+    spacing_mm: float = 1800.0,
+    total_load_kn: float = 4500.0,
+    mx_knm: float = 0.0,
+    my_knm: float = 0.0,
+    soil_modulus_mpa: float = 30.0,
+    cap_stiffness: str = "rigid",
+    pile_modulus_mpa: float = 25000.0,
+    structure_type: str = "rcc",
+    positions_m: list[list[float]] | None = None,
+) -> dict[str, Any]:
+    """Pile group settlement, tilt and load share by elastic interaction factors."""
+    from saengine.report.clauses import in_force
+    from saengine.soil import settlement as soil_settlement
+    from saengine.substructure import pile_settlement, piles
+
+    root = Path(project_root)
+    try:
+        with in_force(root) as pack_problems:
+            probs = list(pack_problems)
+            prof, bh_ids, soil_probs = _borehole_profile(root, borehole)
+            probs.extend(soil_probs)
+            coords = _grid_positions_m(nx, ny, spacing_mm, positions_m)
+            soil_col = "sand"
+            extra_notes: list[str] = []
+            if prof is not None:
+                xs = [p[0] for p in coords]
+                ys = [p[1] for p in coords]
+                d_m = float(diameter_mm) / 1000.0
+                bg = max(min(max(xs) - min(xs) + d_m, max(ys) - min(ys) + d_m), 0.5)
+                soil_col = soil_settlement.soil_column(prof, float(head_depth_m), bg)
+                sp = piles.single_pile(
+                    prof, kind, float(diameter_mm) / 1000.0, float(length_m), float(head_depth_m)
+                )
+                ss = pile_settlement.single_settlement(
+                    sp, float(total_load_kn) / max(len(coords), 1), prof, float(pile_modulus_mpa)
+                )
+                if ss is not None:
+                    extra_notes.append(
+                        f"Borehole {prof.id}: single-pile settlement at mean load is "
+                        f"{ss['total']:.2f} mm ({ss.get('method', '')})."
+                    )
+            else:
+                extra_notes.append(
+                    "No soil report found: using sand/hard clay settlement limits and user Es."
+                )
+
+            res = pile_settlement.pile_group_interaction(
+                coords,
+                float(diameter_mm) / 1000.0,
+                float(length_m),
+                float(total_load_kn),
+                float(soil_modulus_mpa),
+                cap_stiffness=cap_stiffness,
+                mx_knm=float(mx_knm),
+                my_knm=float(my_knm),
+                pile_modulus_mpa=float(pile_modulus_mpa),
+                soil_column=soil_col,
+                structure_type=structure_type,
+            )
+            res["borehole"] = prof.id if prof is not None else None
+            res["availableBoreholes"] = bh_ids
+            res["notes"] = extra_notes + res.get("notes", [])
+            res["problems"] = probs
+            return _finite(res)
+    except Exception as error:  # noqa: BLE001
+        return {"checks": [], "piles": [], "notes": [], "problems": [_first_line(error)]}
+
+
+def substructure_piled_raft(
+    project_root: str,
+    *,
+    borehole: str | None = None,
+    raft_b_m: float = 12.0,
+    raft_l_m: float = 15.0,
+    raft_thickness_mm: float = 800.0,
+    founding_depth_m: float = 2.0,
+    total_load_kn: float = 18000.0,
+    kind: str = "bored",
+    diameter_mm: float = 600.0,
+    length_m: float = 18.0,
+    nx: int = 4,
+    ny: int = 4,
+    spacing_mm: float = 3000.0,
+    soil_modulus_mpa: float = 30.0,
+    concrete_fc_mpa: float = 30.0,
+    spring_model: str = "loadTransfer",
+    target_pile_share_pct: float = 60.0,
+    raft_qa_kpa: float | None = None,
+    pile_qa_kn: float | None = None,
+    pile_qult_kn: float | None = None,
+    structure_type: str = "rcc",
+    positions_m: list[list[float]] | None = None,
+) -> dict[str, Any]:
+    """Piled raft analysis by the Poulos-Davis-Randolph (PDR) method."""
+    from saengine.report.clauses import in_force
+    from saengine.soil import bearing as soil_bearing
+    from saengine.soil import settlement as soil_settlement
+    from saengine.substructure import piles, raft
+
+    root = Path(project_root)
+    try:
+        with in_force(root) as pack_problems:
+            probs = list(pack_problems)
+            prof, bh_ids, soil_probs = _borehole_profile(root, borehole)
+            probs.extend(soil_probs)
+            coords = _grid_positions_m(nx, ny, spacing_mm, positions_m)
+            b_m = min(float(raft_b_m), float(raft_l_m))
+            l_m = max(float(raft_b_m), float(raft_l_m))
+            d_m = float(diameter_mm) / 1000.0
+            df_m = max(0.0, float(founding_depth_m))
+            ec_mpa = 4700.0 * math.sqrt(max(float(concrete_fc_mpa), 10.0))
+            soil_col = "sand"
+            extra_notes: list[str] = []
+
+            eff_pile_qult = pile_qult_kn
+            eff_pile_qa = pile_qa_kn
+            eff_raft_qa = raft_qa_kpa
+            eff_raft_qult: float | None = None
+
+            if prof is not None:
+                soil_col = soil_settlement.soil_column(prof, df_m, b_m)
+                sp = piles.single_pile(prof, kind, d_m, float(length_m), df_m)
+                if eff_pile_qult is None:
+                    eff_pile_qult = float(sp["Qult"])
+                if eff_pile_qa is None:
+                    eff_pile_qa = float(sp["Qa"])
+                allow = soil_bearing.allowable(prof, b_m, l_m, df_m)
+                sh = soil_bearing.shear(prof, b_m, l_m, df_m, prof.design.factorOfSafety)
+                if eff_raft_qa is None and allow.get("qa") is not None:
+                    eff_raft_qa = float(allow["qa"])
+                if sh.get("qu") is not None:
+                    eff_raft_qult = float(sh["qu"])
+                extra_notes.append(
+                    f"Capacities from borehole {prof.id}: single-pile Qult = {eff_pile_qult:.0f} kN "
+                    f"(Qa = {eff_pile_qa:.0f} kN); raft net qa = {(eff_raft_qa or 150.0):.0f} kPa."
+                )
+            else:
+                extra_notes.append(
+                    "No soil report found: using default capacities (pile Qult = 2400 kN, "
+                    "Qa = 900 kN; raft qa = 150 kPa) unless overridden."
+                )
+
+            if eff_pile_qult is None:
+                eff_pile_qult = 2400.0
+            if eff_pile_qa is None:
+                eff_pile_qa = eff_pile_qult / 2.5
+            if eff_raft_qa is None:
+                eff_raft_qa = 150.0
+
+            res = raft.piled_raft_pdr(
+                b_m,
+                l_m,
+                float(raft_thickness_mm) / 1000.0,
+                float(total_load_kn),
+                coords,
+                d_m,
+                float(length_m),
+                float(soil_modulus_mpa),
+                pile_qult_kn=float(eff_pile_qult),
+                pile_qa_kn=float(eff_pile_qa),
+                raft_qa_kpa=float(eff_raft_qa),
+                raft_qult_kpa=eff_raft_qult,
+                spring_model=spring_model,
+                target_pile_share_pct=float(target_pile_share_pct),
+                concrete_e_mpa=ec_mpa,
+                soil_column=soil_col,
+                structure_type=structure_type,
+            )
+            res["borehole"] = prof.id if prof is not None else None
+            res["availableBoreholes"] = bh_ids
+            res["notes"] = extra_notes + res.get("notes", [])
+            res["problems"] = probs
+            return _finite(res)
+    except Exception as error:  # noqa: BLE001
+        return {"checks": [], "curve": [], "notes": [], "problems": [_first_line(error)]}
+
+
 def substructure_downdrag(
     project_root: str,
     *,

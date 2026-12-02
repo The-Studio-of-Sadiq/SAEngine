@@ -1492,3 +1492,350 @@ def design_raft(ctx: Any, foundation: Any) -> tuple[dict[str, Any], list[str]]:
     if bearing.note:
         notes.append(f"{foundation.id}: {bearing.note}")
     return result, notes
+
+
+# ─────────────────────── piled raft (Poulos-Davis-Randolph, PDR) ───────────────────────
+
+
+def piled_raft_rules() -> Any | None:
+    """The pack's ``foundations.piles.piledRaft`` rules, or None when not covered."""
+    from saengine.soil import piles as soil_piles
+
+    found = soil_piles.pile_rules()
+    return getattr(found, "piledRaft", None) if found is not None else None
+
+
+def piled_raft_pdr(
+    raft_b_m: float,
+    raft_l_m: float,
+    raft_thickness_m: float,
+    total_load_kn: float,
+    pile_positions_m: list[tuple[float, float]],
+    pile_diameter_m: float,
+    pile_length_m: float,
+    soil_modulus_mpa: float,
+    *,
+    pile_qult_kn: float,
+    pile_qa_kn: float,
+    raft_qa_kpa: float,
+    raft_qult_kpa: float | None = None,
+    spring_model: str = "loadTransfer",
+    target_pile_share_pct: float = 60.0,
+    concrete_e_mpa: float = 25000.0,
+    pile_modulus_mpa: float | None = None,
+    ks_kn_m3: float | None = None,
+    soil_column: str = "sand",
+    structure_type: str = "rcc",
+    wall_length_height: float | None = None,
+) -> dict[str, Any]:
+    """Piled raft analysis by the Poulos-Davis-Randolph (PDR) simplified method (Randolph 1994,
+    Poulos 2001).
+
+    Combines raft stiffness Kr (Gazetas 1991 elastic half-space or ``ks * Ar``), pile-group
+    stiffness Kp (from :func:`saengine.substructure.pile_settlement.pile_group_interaction`),
+    and raft-pile interaction factor ``αrp = 1 - ln(rc/r0)/ln(rm/r0)`` into the piled-raft
+    stiffness ``Kpr = (Kp + Kr(1 - 2 αrp)) / (1 - αrp² Kr/Kp)`` and tri-linear load-settlement
+    response up to pile-group yield ``Ppu`` and combined ultimate capacity ``Ppu + Pru``.
+    """
+    from saengine.design.check import _check
+    from saengine.soil import piles as soil_piles
+    from saengine.substructure import pile_settlement, shallow_rules
+
+    pr_rules = piled_raft_rules()
+    if pr_rules is None:
+        raise ValueError(f"{soil_piles.pack_name()}: piled-raft parameters are not covered")
+    if raft_b_m <= 0 or raft_l_m <= 0 or raft_thickness_m <= 0:
+        raise ValueError("raft dimensions and thickness must be positive")
+    if not pile_positions_m:
+        raise ValueError("piled raft needs at least one pile")
+    if total_load_kn < 0:
+        raise ValueError("total load must not be negative")
+    if soil_modulus_mpa <= 0 or concrete_e_mpa <= 0:
+        raise ValueError("soil and concrete moduli must be positive")
+    if spring_model not in ("loadTransfer", "elastic"):
+        raise ValueError(f"spring_model must be 'loadTransfer' or 'elastic', got {spring_model!r}")
+
+    b, l_ = min(float(raft_b_m), float(raft_l_m)), max(float(raft_b_m), float(raft_l_m))
+    area = b * l_
+    n = len(pile_positions_m)
+    notes: list[str] = []
+
+    nu_s = float(pr_rules.raftPoissonRatio)
+    if ks_kn_m3 is not None and ks_kn_m3 > 0:
+        kr = float(ks_kn_m3) * area
+        kr_method = f"Kr = ks Ar = {ks_kn_m3:.0f} × {area:.1f} = {kr:.0f} kN/m"
+    else:
+        g_s = soil_modulus_mpa * 1e3 / (2.0 * (1.0 + nu_s))  # kPa
+        kr = (g_s * l_ / (1.0 - nu_s)) * (0.73 + 1.54 * (b / l_) ** 0.75)
+        kr_method = (
+            f"Gazetas (1991) elastic half-space (Es = {soil_modulus_mpa:g} MPa, νs = {nu_s:g}): "
+            f"Kr = {kr:.0f} kN/m"
+        )
+
+    grp = pile_settlement.pile_group_interaction(
+        pile_positions_m,
+        pile_diameter_m,
+        pile_length_m,
+        max(float(total_load_kn), 1.0),
+        soil_modulus_mpa,
+        cap_stiffness="rigid",
+        pile_modulus_mpa=pile_modulus_mpa,
+        soil_column=soil_column,
+        structure_type=structure_type,
+        wall_length_height=wall_length_height,
+    )
+    kp_elastic = float(grp["groupStiffnessKnPerMm"]) * 1e3
+    stiff_factor = (
+        float(pr_rules.loadTransferStiffnessFactor) if spring_model == "loadTransfer" else 1.0
+    )
+    kp = stiff_factor * kp_elastic
+
+    r0 = pile_diameter_m / 2.0
+    rm = float(grp["rmM"])
+    rc = math.sqrt(area / (math.pi * n))
+    if rc > r0 and rm > r0:
+        alpha_raw = 1.0 - math.log(rc / r0) / math.log(rm / r0)
+        alpha_raw = min(float(pr_rules.maxInteractionFactor), max(0.0, alpha_raw))
+    else:
+        alpha_raw = float(pr_rules.defaultInteractionFactor)
+
+    alpha_rp = alpha_raw
+    if kr > 0 and kp > 0:
+        # Kpr needs 1 - αrp² Kr/Kp > 0: keep αrp within 0.9 √(Kp/Kr).
+        max_stable = 0.9 * math.sqrt(kp / kr)
+        if alpha_rp > max_stable:
+            notes.append(
+                f"Raft-pile interaction factor αrp capped from {alpha_rp:.3f} to "
+                f"{max_stable:.3f} because the raft stiffness approaches the pile group stiffness"
+            )
+            alpha_rp = max(0.0, max_stable)
+
+    denom_k = 1.0 - (alpha_rp**2) * (kr / kp)
+    num_k = kp + kr * (1.0 - 2.0 * alpha_rp)
+    kpr = num_k / denom_k
+    raft_share_elastic = (kr * (1.0 - alpha_rp)) / (kp + kr * (1.0 - alpha_rp))
+    pile_share_elastic = 1.0 - raft_share_elastic
+
+    p_pu = float(pr_rules.pileCapacityFactor) * n * float(pile_qult_kn)
+    q_ult_raft = (
+        float(raft_qult_kpa)
+        if raft_qult_kpa is not None
+        else float(raft_qa_kpa) * float(pr_rules.raftBearingFs)
+    )
+    p_ru = q_ult_raft * area
+    p_ult = p_pu + p_ru
+
+    p1 = min(p_pu / pile_share_elastic, p_ult) if pile_share_elastic > 1e-9 else p_ult
+    w1_m = p1 / kpr if kpr > 0 else 0.0
+    w2_m = w1_m + max(p_ult - p1, 0.0) / kr if kr > 0 else w1_m
+
+    load_kn = float(total_load_kn)
+    if load_kn <= p1:
+        stage = "elastic"
+        w_m = load_kn / kpr if kpr > 0 else 0.0
+        p_p = load_kn * pile_share_elastic
+        p_r = load_kn - p_p
+    elif load_kn <= p_ult:
+        stage = "pileYield"
+        p_p = min(p_pu, load_kn)
+        p_r = load_kn - p_p
+        w_m = w1_m + (load_kn - p1) / kr if kr > 0 else w1_m
+    else:
+        stage = "ultimateExceeded"
+        p_p = p_pu
+        p_r = load_kn - p_p
+        w_m = w1_m + (load_kn - p1) / kr if kr > 0 else w1_m
+
+    pile_share_pct = (100.0 * p_p / load_kn) if load_kn > 0 else (100.0 * pile_share_elastic)
+    raft_share_pct = 100.0 - pile_share_pct
+    avg_pile_load_kn = p_p / n
+    raft_pressure_kpa = p_r / area
+
+    # Raft-soil relative stiffness Krs (Poulos 2001) and differential settlement estimate
+    nu_c = 0.2
+    k_rs = (
+        5.57
+        * (concrete_e_mpa / soil_modulus_mpa)
+        * ((1.0 - nu_s**2) / (1.0 - nu_c**2))
+        * ((b / l_) ** 0.5)
+        * ((raft_thickness_m / l_) ** 3)
+    )
+    t_rig = min(1.0, max(0.0, (math.log10(max(k_rs, 1e-6)) - (-2.0)) / 2.0))
+    r_diff = float(pr_rules.differentialRatioFlexible) + t_rig * (
+        float(pr_rules.differentialRatioRigid) - float(pr_rules.differentialRatioFlexible)
+    )
+    w_mm = w_m * 1e3
+    diff_mm = r_diff * w_mm
+    span_m = max(b / 2.0, pile_diameter_m)
+    ang_per_mille = (diff_mm / (span_m * 1e3)) * 1e3 if span_m > 0 else 0.0
+    s_avg_m = math.sqrt(area / n)
+    approx_moment_knm_m = raft_pressure_kpa * (s_avg_m**2) / 10.0
+
+    # Checks
+    checks: list[dict[str, Any]] = []
+    checks.append(
+        _check(
+            "Pile axial load",
+            avg_pile_load_kn,
+            float(pile_qa_kn),
+            "kN",
+            None,
+            f"mean pile load Pp/n ({pile_share_pct:.1f}% of {load_kn:.0f} kN over {n} piles, "
+            f"stage: {stage}); single-pile Qult = {pile_qult_kn:.0f} kN",
+        )
+    )
+    checks.append(
+        _check(
+            "Raft contact pressure",
+            raft_pressure_kpa,
+            float(raft_qa_kpa),
+            "kPa",
+            None,
+            f"average raft contact pressure Pr/Ar ({raft_share_pct:.1f}% share over "
+            f"{area:.1f} m²); raft qult = {q_ult_raft:.0f} kPa",
+        )
+    )
+    checks.append(
+        _check(
+            "Combined ultimate capacity",
+            load_kn,
+            p_ult,
+            "kN",
+            None,
+            f"Ppu + Pru = {p_pu:.0f} + {p_ru:.0f} kN",
+        )
+    )
+
+    limit_info = shallow_rules.settlement_limit(
+        structure_type, "raft", soil_column, wall_length_height
+    )
+    limit_clause = shallow_rules.clause("settlementLimits")
+    soil_label = "plastic clay" if soil_column == "plasticClay" else "sand and hard clay"
+    if limit_info is not None:
+        limit, row_label = limit_info
+        checks.append(
+            _check(
+                "Total settlement",
+                w_mm,
+                limit.total,
+                "mm",
+                None,
+                f"PDR tri-linear settlement ({stage}); {row_label}, raft on {soil_label}: "
+                f"{limit.total:g} mm ({limit_clause})",
+            )
+        )
+        checks.append(
+            _check(
+                "Differential settlement",
+                diff_mm,
+                limit.differential * span_m * 1e3,
+                "mm",
+                None,
+                f"Δs ≈ {r_diff:.2f} × s across reference span L = {span_m:.2f} m (B/2); "
+                f"{row_label}, raft on {soil_label}: {limit.differential:g} L ({limit_clause})",
+            )
+        )
+        checks.append(
+            _check(
+                "Angular distortion",
+                ang_per_mille,
+                limit.angular * 1e3,
+                "‰",
+                None,
+                f"Δs / Lref; {row_label}, raft on {soil_label}: 1/{1.0 / limit.angular:.0f} "
+                f"({limit_clause})",
+            )
+        )
+    else:
+        notes.append(
+            f"{soil_piles.pack_name()} gives no raft settlement limits for structure type "
+            f"'{structure_type}'"
+        )
+
+    spring_label = (
+        f"load-transfer (t-z, q-z; secant factor {stiff_factor:g})"
+        if spring_model == "loadTransfer"
+        else "linear elastic (Randolph-Wroth)"
+    )
+    pr_clause = soil_piles.pile_clause("piledRaft")
+    notes.append(
+        f"{kr_method}; Kp = {kp:.0f} kN/m ({spring_label}); αrp = {alpha_rp:.3f} "
+        f"(rc = {rc:.2f} m, rm = {rm:.2f} m); Kpr = {kpr:.0f} kN/m ({pr_clause})."
+    )
+    notes.append(
+        f"Load sharing: piles carry {pile_share_pct:.1f}% ({p_p:.0f} kN) vs target "
+        f"{target_pile_share_pct:.0f}% (typical PDR band {pr_rules.targetShareMin * 100:.0f}–"
+        f"{pr_rules.targetShareMax * 100:.0f}%); raft carries {raft_share_pct:.1f}% "
+        f"({p_r:.0f} kN). Indicative raft bending moment ≈ {approx_moment_knm_m:.1f} kN·m/m "
+        f"(q_raft s_avg² / 10, s_avg = {s_avg_m:.2f} m)."
+    )
+    if pile_share_pct < pr_rules.targetShareMin * 100.0:
+        notes.append(
+            "Pile load share is below the typical PDR lower bound: consider adding piles or "
+            "lengthening them if settlement governs."
+        )
+    elif pile_share_pct > pr_rules.targetShareMax * 100.0:
+        notes.append(
+            "Pile load share exceeds the typical PDR upper bound: the foundation behaves mainly "
+            "as a pile group rather than a load-sharing piled raft."
+        )
+
+    ok = all(c["ok"] for c in checks if not c["flag"])
+    utilisation = max(
+        (c["utilisation"] for c in checks if not c["flag"] and c["utilisation"] is not None),
+        default=0.0,
+    )
+
+    curve = [
+        {"stage": "Origin", "loadKn": 0.0, "settlementMm": 0.0},
+        {"stage": "Pile yield (P1)", "loadKn": round(p1, 1), "settlementMm": round(w1_m * 1e3, 2)},
+        {
+            "stage": "Combined ultimate (Pult)",
+            "loadKn": round(p_ult, 1),
+            "settlementMm": round(w2_m * 1e3, 2),
+        },
+        {
+            "stage": f"Design point ({stage})",
+            "loadKn": round(load_kn, 1),
+            "settlementMm": round(w_mm, 2),
+        },
+    ]
+
+    return {
+        "stage": stage,
+        "springModel": spring_model,
+        "raftBM": round(b, 3),
+        "raftLM": round(l_, 3),
+        "raftAreaM2": round(area, 2),
+        "raftThicknessM": round(raft_thickness_m, 3),
+        "pileCount": n,
+        "totalLoadKn": round(load_kn, 1),
+        "targetPileSharePct": round(float(target_pile_share_pct), 1),
+        "pileLoadKn": round(p_p, 1),
+        "raftLoadKn": round(p_r, 1),
+        "pileSharePct": round(pile_share_pct, 2),
+        "raftSharePct": round(raft_share_pct, 2),
+        "elasticPileSharePct": round(pile_share_elastic * 100.0, 2),
+        "avgPileLoadKn": round(avg_pile_load_kn, 2),
+        "raftContactPressureKpa": round(raft_pressure_kpa, 2),
+        "approxRaftMomentKnmPerM": round(approx_moment_knm_m, 2),
+        "settlementMm": round(w_mm, 3),
+        "differentialMm": round(diff_mm, 3),
+        "angularDistortionPerMille": round(ang_per_mille, 4),
+        "krKnPerM": round(kr, 1),
+        "kpKnPerM": round(kp, 1),
+        "kprKnPerM": round(kpr, 1),
+        "alphaRp": round(alpha_rp, 4),
+        "relativeStiffnessKrs": round(k_rs, 4),
+        "pileGroupUltimateKn": round(p_pu, 1),
+        "raftUltimateKn": round(p_ru, 1),
+        "combinedUltimateKn": round(p_ult, 1),
+        "yieldTransitionKn": round(p1, 1),
+        "yieldSettlementMm": round(w1_m * 1e3, 2),
+        "ultimateSettlementMm": round(w2_m * 1e3, 2),
+        "curve": curve,
+        "checks": checks,
+        "ok": ok,
+        "utilisation": round(utilisation, 3),
+        "notes": notes,
+    }

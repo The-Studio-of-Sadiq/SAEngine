@@ -5357,6 +5357,19 @@ class JanbuRow(_Row):
     j: float = Field(ge=0, le=1)
 
 
+class PileGroupInteraction(_Group):
+    """Elastic pile-group interaction factor parameters (Randolph & Wroth / Poulos)."""
+
+    poissonRatio: float = Field(gt=0, lt=0.5, description="Default soil Poisson's ratio ν.")
+    homogeneityFactor: float = Field(
+        gt=0, le=1.0, description="Gibson soil homogeneity factor ρ = G(L/2)/G(L)."
+    )
+    rmFactor: Positive = Field(description="Magic radius factor in rm = this × L ρ (1 - ν).")
+    minRadiusRatio: Positive = Field(description="Minimum rm / r0 ratio so ln(rm/r0) > 0.")
+    baseEta: Positive = Field(description="Base radius factor η = rb / r0 (1.0 for uniform shaft).")
+    defaultPileModulus: Positive = Field(description="Fallback pile Young's modulus Ep [MPa].")
+
+
 class PileSettlement(_Group):
     """Settlement of single piles and pile groups."""
 
@@ -5374,6 +5387,10 @@ class PileSettlement(_Group):
     blockDepth: Share = Field(description="The group as a block at this × L below its head.")
     referenceStress: Positive = Field(description="σr [kPa] of the modulus number method.")
     modulus: list[JanbuRow]
+    interaction: PileGroupInteraction | None = Field(
+        default=None,
+        description="Elastic pile-group interaction factor parameters; empty: not covered.",
+    )
 
 
 #: ``[from, ratio, inclusive]``: the ratio of the last row whose bound the value reaches (at or
@@ -5612,6 +5629,37 @@ class PileEarthPressure(_Group):
     criticalDepth: Positive
 
 
+class PiledRaftRules(_Group):
+    """Piled raft (Poulos-Davis-Randolph) interaction and load-settlement parameters."""
+
+    defaultInteractionFactor: Share = Field(description="Default raft-pile interaction factor αrp.")
+    maxInteractionFactor: Share = Field(description="Upper cap on αrp.")
+    raftPoissonRatio: float = Field(
+        gt=0, lt=0.5, description="Soil Poisson's ratio νs for elastic raft stiffness Kr."
+    )
+    pileCapacityFactor: Positive = Field(
+        description="Group factor ηp on Σ Qult for PDR pile-group ultimate capacity."
+    )
+    raftBearingFs: Positive = Field(
+        description="Fallback bearing FS when deriving raft ultimate bearing from qa."
+    )
+    differentialRatioRigid: Share = Field(
+        description="Estimated Δs / s_avg for a stiff piled raft (Krs >= 1)."
+    )
+    differentialRatioFlexible: Share = Field(
+        description="Estimated Δs / s_avg for a flexible piled raft (Krs <= 0.01)."
+    )
+    targetShareMin: Share = Field(
+        description="Advisory lower bound of typical piled-raft pile load share."
+    )
+    targetShareMax: Share = Field(
+        description="Advisory upper bound of typical piled-raft pile load share."
+    )
+    loadTransferStiffnessFactor: Positive = Field(
+        description="Secant stiffness factor for load-transfer (t-z, q-z) pile springs vs linear elastic."
+    )
+
+
 class PileRules(_Group):
     """Deep foundation rules: the static method by id, its values, drilled shafts, the SPT
     relations and the settlement of piles."""
@@ -5629,6 +5677,9 @@ class PileRules(_Group):
     drilledShaft: DrilledShaft
     spt: dict[Literal["bored", "driven"], dict[Literal["clay", "sand", "silt"], SptRelation]]
     settlement: PileSettlement
+    piledRaft: PiledRaftRules | None = Field(
+        default=None, description="Piled raft (PDR) parameters; empty: not covered."
+    )
     detailing: PileDetailing | None = Field(
         default=None, description="Structural detailing; empty: not covered by the pack."
     )

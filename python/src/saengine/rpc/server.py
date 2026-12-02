@@ -2368,6 +2368,79 @@ def _register_u6d(server: JsonRPCServer) -> None:
 
         return await _in_worker(run)(params)
 
+    @server.feature("substructure/pileGroupInteraction")
+    async def _substructure_pile_group_interaction(params: Any) -> dict[str, Any]:
+        _import_substructure()
+
+        def run(p: Any) -> dict[str, Any]:
+            args = _plain(p)
+            return handlers.substructure_pile_group_interaction(
+                args["projectRoot"],
+                borehole=args.get("borehole"),
+                kind=str(args.get("kind") or "bored"),
+                diameter_mm=float(args.get("diameterMm") or 600.0),
+                length_m=float(args.get("lengthM") or 18.0),
+                head_depth_m=float(
+                    args.get("headDepthM") if args.get("headDepthM") is not None else 1.5
+                ),
+                nx=int(args.get("nx") or 3),
+                ny=int(args.get("ny") or 3),
+                spacing_mm=float(args.get("spacingMm") or 1800.0),
+                total_load_kn=float(
+                    args.get("totalLoadKn") if args.get("totalLoadKn") is not None else 4500.0
+                ),
+                mx_knm=float(args.get("mxKnm") or 0.0),
+                my_knm=float(args.get("myKnm") or 0.0),
+                soil_modulus_mpa=float(args.get("soilModulusMpa") or 30.0),
+                cap_stiffness=str(args.get("capStiffness") or "rigid"),
+                pile_modulus_mpa=float(args.get("pileModulusMpa") or 25000.0),
+                structure_type=str(args.get("structureType") or "rcc"),
+                positions_m=args.get("positionsM"),
+            )
+
+        return await _in_worker(run)(params)
+
+    @server.feature("substructure/piledRaft")
+    async def _substructure_piled_raft(params: Any) -> dict[str, Any]:
+        _import_substructure()
+
+        def run(p: Any) -> dict[str, Any]:
+            args = _plain(p)
+            return handlers.substructure_piled_raft(
+                args["projectRoot"],
+                borehole=args.get("borehole"),
+                raft_b_m=float(args.get("raftBM") or 12.0),
+                raft_l_m=float(args.get("raftLM") or 15.0),
+                raft_thickness_mm=float(args.get("raftThicknessMm") or 800.0),
+                founding_depth_m=float(
+                    args.get("foundingDepthM") if args.get("foundingDepthM") is not None else 2.0
+                ),
+                total_load_kn=float(
+                    args.get("totalLoadKn") if args.get("totalLoadKn") is not None else 18000.0
+                ),
+                kind=str(args.get("kind") or "bored"),
+                diameter_mm=float(args.get("diameterMm") or 600.0),
+                length_m=float(args.get("lengthM") or 18.0),
+                nx=int(args.get("nx") or 4),
+                ny=int(args.get("ny") or 4),
+                spacing_mm=float(args.get("spacingMm") or 3000.0),
+                soil_modulus_mpa=float(args.get("soilModulusMpa") or 30.0),
+                concrete_fc_mpa=float(args.get("concreteFcMpa") or 30.0),
+                spring_model=str(args.get("springModel") or "loadTransfer"),
+                target_pile_share_pct=float(
+                    args.get("targetPileSharePct")
+                    if args.get("targetPileSharePct") is not None
+                    else 60.0
+                ),
+                raft_qa_kpa=args.get("raftQaKpa"),
+                pile_qa_kn=args.get("pileQaKn"),
+                pile_qult_kn=args.get("pileQultKn"),
+                structure_type=str(args.get("structureType") or "rcc"),
+                positions_m=args.get("positionsM"),
+            )
+
+        return await _in_worker(run)(params)
+
     @server.feature("substructure/downdrag")
     async def _substructure_downdrag(params: Any) -> dict[str, Any]:
         _import_substructure()

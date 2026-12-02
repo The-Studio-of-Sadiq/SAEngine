@@ -1033,3 +1033,54 @@
 	max-width: 100%;
 	overflow-x: auto;
 }
+
+/* Pile group interaction factors and piled raft (PDR) calculator panels. */
+.saengine-substructure-editor .sub-calc-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	gap: var(--sa-space-2);
+	margin: var(--sa-space-2) 0;
+	max-width: 960px;
+}
+
+.saengine-substructure-editor .sub-calc-field {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+}
+
+.saengine-substructure-editor .sub-calc-label {
+	font-size: var(--sa-font-s);
+	color: var(--sa-muted);
+}
+
+.saengine-substructure-editor .sub-calc-metrics {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--sa-space-2);
+	margin: var(--sa-space-2) 0;
+}
+
+.saengine-substructure-editor .sub-calc-metric {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: var(--sa-space-1) var(--sa-space-2);
+	border: 1px solid var(--sa-border);
+	border-radius: 3px;
+	background: var(--sa-surface);
+	min-width: 112px;
+}
+
+.saengine-substructure-editor .sub-calc-metric-label {
+	font-size: var(--sa-font-s);
+	color: var(--sa-muted);
+}
+
+.saengine-substructure-editor .sub-calc-metric-value {
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.saengine-substructure-editor .sub-calc-metric-value.ok { color: var(--sa-ok); }
+.saengine-substructure-editor .sub-calc-metric-value.fail { color: var(--sa-fail); }

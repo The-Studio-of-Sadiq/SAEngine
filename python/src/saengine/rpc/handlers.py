@@ -3376,8 +3376,10 @@ from saengine.rpc.u6d_handlers import (  # noqa: F401
     substructure_load_tests,
     substructure_pile_capacity,
     substructure_pile_detailing,
+    substructure_pile_group_interaction,
     substructure_pile_lateral,
     substructure_pile_settlement,
+    substructure_piled_raft,
 )
 from saengine.rpc.u6e_handlers import (  # noqa: F401
     architecture_massing_floors,

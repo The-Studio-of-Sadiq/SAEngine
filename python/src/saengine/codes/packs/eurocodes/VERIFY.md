@@ -860,3 +860,5 @@ design clauses and citations are listed by group, each to check against the prin
 | W26 | designClauses.generator.zoneName/zoneTable, windName/windTable | agR (EN 1998-1 3.2.1), vb,0 (EN 1991-1-4 4.2) | the site messages and the no-earthquake note | OK? |
 | W27 | designClauses.foundationsReport.concrete | footing punching EN 1992-1-1 6.4; one-way shear and flexure SAEngine practice after ACI 318-19 | the engine has no EN 1992-1-1 footing shear and flexure method yet | Check (engine) |
 | W28 | floorVibration.clauses.walkingAcceleration | AISC Design Guide 11 Chapter 4 as SAEngine practice | the pack's own method is the response factor | OK? |
+| PGI-1 | foundations.piles.settlement.interaction.* | ν = 0.3, ρ = 0.75, rm factor 2.5, min rm/r0 2.0, η = 1.0, Ep = 25000 MPa | Randolph & Wroth (1978), Poulos & Davis (1980) (EN 1997-1 gives no interaction factors) | SAEngine practice |
+| PR-1 | foundations.piles.piledRaft.* | default αrp 0.8, max αrp 0.95, νs 0.3, ηp 1.0, raft FS 3.0, Δs/s 0.25-0.50, target share 0.20-0.80, t-z secant factor 0.85 | Randolph (1994), Poulos (2001), ISSMGE CPRF Guideline (2013) (EN 1997-1 gives no PDR method) | SAEngine practice |

@@ -774,6 +774,7 @@ export type U6dEngineMethod =
 	| 'library/designedSections' | 'design/steelSizing' | 'library/sheetPiles' | 'library/archTypes' | 'library/validateAll'
 	| 'substructure/report' | 'substructure/design' | 'substructure/size'
 	| 'substructure/pileCapacity' | 'substructure/pileLateral' | 'substructure/pileSettlement'
+	| 'substructure/pileGroupInteraction' | 'substructure/piledRaft'
 	| 'substructure/downdrag' | 'substructure/loadTests' | 'substructure/pileDetailing'
 	| 'substructure/basementLoads' | 'substructure/embeddedWall' | 'substructure/groundSlab'
 	| 'substructure/limitState'

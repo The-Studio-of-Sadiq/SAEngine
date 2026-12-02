@@ -263,3 +263,25 @@ Read by `saengine.library.steel_sections` (the section library, the design mode 
 | S286-3 | rolled.UPN | UPN 80 to UPN 400 (16 sizes), mean flange thickness | EN 10365 / DIN 1026-1 | Check (taken with parallel flanges and no toe radius: about 2 % heavier than published) |
 | S286-4 | unequalAngles | L 30x20x3 to L 200x150x15 (45 sizes), root radius r1 | EN 10056-1 | Uncertain (root radii recalled from the standard; masses within 0.2 % of the published ones) |
 | S286-5 | hollow | SHS 350, 400; RHS 140x80, 180x100, 250x100, 300x100, 300x150, 400x200; CHS 33.7, 42.4, 355.6, 406.4, 457 | EN 10219-2 | Check (sizes of the standard's range; walls by the table's b/t and d/t limits) |
+
+## Pile group interaction factors and piled rafts (`foundations.piles`)
+
+BNBC 2020 gives no elastic pile-group interaction factors (Sec 3.10.5 gives single-pile settlement, width/count ratios, and equivalent-raft consolidation) and no piled-raft (PDR) design method. Every parameter below is SAEngine practice.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| PGI-1 | piles.settlement.interaction.poissonRatio | 0.3 | Randolph & Wroth (1978), Poulos & Davis (1980) | SAEngine practice |
+| PGI-2 | piles.settlement.interaction.homogeneityFactor | 0.75 | Randolph & Wroth (1978), Gibson soil ρ = G(L/2)/G(L) | SAEngine practice |
+| PGI-3 | piles.settlement.interaction.rmFactor | 2.5 | Randolph & Wroth (1978), rm = 2.5 L ρ (1 - ν) | SAEngine practice |
+| PGI-4 | piles.settlement.interaction.minRadiusRatio | 2.0 | Numerical guard on rm / r0 > 1 | SAEngine practice |
+| PGI-5 | piles.settlement.interaction.baseEta | 1.0 | Uniform shaft η = rb / r0 = 1.0 | SAEngine practice |
+| PGI-6 | piles.settlement.interaction.defaultPileModulus | 25000 MPa | Typical pile concrete modulus fallback | SAEngine practice |
+| PR-1 | piles.piledRaft.defaultInteractionFactor | 0.8 | Poulos (2001), Randolph (1994) default αrp | SAEngine practice |
+| PR-2 | piles.piledRaft.maxInteractionFactor | 0.95 | Upper cap on αrp | SAEngine practice |
+| PR-3 | piles.piledRaft.raftPoissonRatio | 0.3 | Gazetas (1991) / Poulos (2001) elastic raft stiffness νs | SAEngine practice |
+| PR-4 | piles.piledRaft.pileCapacityFactor | 1.0 | PDR pile group capacity factor ηp on Σ Qult | SAEngine practice |
+| PR-5 | piles.piledRaft.raftBearingFs | 3.0 | Fallback FS when deriving raft qult from qa | SAEngine practice |
+| PR-6 | piles.piledRaft.differentialRatioRigid | 0.25 | Poulos (2001) Δs / s_avg for stiff piled raft (Krs ≥ 1) | SAEngine practice |
+| PR-7 | piles.piledRaft.differentialRatioFlexible | 0.50 | Poulos (2001) Δs / s_avg for flexible piled raft (Krs ≤ 0.01) | SAEngine practice |
+| PR-8 | piles.piledRaft.targetShareMin / Max | 0.20 / 0.80 | ISSMGE CPRF Guideline (2013) typical pile load share band | SAEngine practice |
+| PR-9 | piles.piledRaft.loadTransferStiffnessFactor | 0.85 | Secant t-z/q-z pile spring stiffness reduction vs linear elastic | SAEngine practice |
