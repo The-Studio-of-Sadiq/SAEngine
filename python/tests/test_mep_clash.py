@@ -80,13 +80,15 @@ def mep_ifc(path: Path, services: list[dict], system: str = "Domestic water") ->
 
 
 # The sample's beam B1 runs along X at y = 0 from x = 0 to 6000, 300 x 500, top at 3200;
-# its slab S1 (150 thick) spans 0..6000 x 0..5000 with its top at 3200.
+# its slab S1 (150 thick) spans 0..6000 x 0..5000 with its top at 3200. The services stand at
+# x = 1000, clear of the dog-legged stair ST1 (its flights between x = 1750 and 4250) and of the
+# braces M1, M2 rising from (0, 0, 0) to (6000, 0, 3200).
 DUCT = {
     "class": "IfcDuctSegment",
     "name": "SA duct 400x300",
     "width": 400.0,
     "height": 300.0,
-    "origin": [3000.0, -2000.0, 2880.0],
+    "origin": [1000.0, -2000.0, 2880.0],
     "direction": [0.0, 1.0, 0.0],
     "length": 4000.0,
 }
@@ -94,7 +96,7 @@ PIPE = {
     "class": "IfcPipeSegment",
     "name": "DN100 riser",
     "diameter": 100.0,
-    "origin": [2000.0, 2000.0, 2500.0],
+    "origin": [1000.0, 4000.0, 2500.0],
     "direction": [0.0, 0.0, 1.0],
     "length": 1200.0,
 }
@@ -114,7 +116,7 @@ def project(tmp_path: Path) -> Path:
                 "kind": "sleeve",
                 "shape": "circle",
                 "diameter": 150,
-                "position": {"x": 2000, "y": 2000},
+                "position": {"x": 1000, "y": 4000},
                 "service": "DN100 riser",
             }
         ],
@@ -133,9 +135,9 @@ def test_clashes_and_coordination(project: Path) -> None:
     assert (duct["status"], duct["kind"], duct["type"]) == ("clash", "hard", "pierce")
     assert duct["depth"] == pytest.approx(300.0, abs=1)  # through the 300 wide beam
     assert duct["mepType"] == "IfcDuctSegment"
-    assert duct["point"][0] == pytest.approx(3000, abs=210)
+    assert duct["point"][0] == pytest.approx(1000, abs=210)
     assert duct["story"] == "L1"
-    # The duct crosses B1's mid-plane at x = 3000, its centre 2880 - (3200 - 500) = 180 above
+    # The duct crosses B1's mid-plane at x = 1000, its centre 2880 - (3200 - 500) = 180 above
     # the beam's bottom; a 400 x 300 duct needs 450 x 350 with 25 mm each side.
     assert duct["size"] == pytest.approx(400.0, abs=1)
     suggestion = duct["sleeve"]
@@ -143,7 +145,7 @@ def test_clashes_and_coordination(project: Path) -> None:
     assert suggestion["kind"] == "opening"
     assert suggestion["shape"] == "rectangle"
     assert (suggestion["width"], suggestion["height"]) == (450.0, 350.0)
-    assert suggestion["position"]["distance"] == pytest.approx(3000.0, abs=0.5)
+    assert suggestion["position"]["distance"] == pytest.approx(1000.0, abs=0.5)
     assert suggestion["position"]["elevation"] == pytest.approx(180.0, abs=0.5)
 
     pipe = clashes[("DN100 riser", "S1")]
@@ -168,7 +170,7 @@ def test_small_sleeve_is_not_coordinated(project: Path) -> None:
     # Ø100 + 2 x 25 = 150, a multiple of 25.
     assert pipe["sleeve"]["shape"] == "circle"
     assert pipe["sleeve"]["diameter"] == 150.0
-    assert pipe["sleeve"]["position"] == pytest.approx({"x": 2000.0, "y": 2000.0}, abs=0.5)
+    assert pipe["sleeve"]["position"] == pytest.approx({"x": 1000.0, "y": 4000.0}, abs=0.5)
 
 
 def test_suggested_sleeves_are_checked(project: Path) -> None:
