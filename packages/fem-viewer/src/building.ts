@@ -983,6 +983,10 @@ class BuildingViewerImpl implements BuildingViewer {
 		plane.rotation.x = -Math.PI / 2;
 		plane.position.set((minX + maxX) / 2, level - 0.005, (minZ + maxZ) / 2);
 		plane.receiveShadow = true;
+		// Drawn after the building without writing depth: it hides what is below ground, the
+		// building hides it, and the grid and its labels are tested against the building only.
+		plane.renderOrder = 5;
+		(plane.material as THREE.Material).depthWrite = false;
 		plane.name = 'saengine-ground-plane';
 		group.add(plane);
 
@@ -990,7 +994,7 @@ class BuildingViewerImpl implements BuildingViewer {
 		const reach = 2.5;
 		const bubble = 1.4;
 		const points: number[] = [];
-		const labels = new LabelLayer(this.theme.background);
+		const labels = new LabelLayer(this.theme.background, true);
 		const y = level + 0.02;
 		for (const g of ground.grids?.x ?? []) {
 			const x = g.position / 1000 + o.x;
@@ -1009,6 +1013,7 @@ class BuildingViewerImpl implements BuildingViewer {
 			geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
 			const lines = new THREE.LineSegments(geometry, new THREE.LineDashedMaterial({ color: ink, dashSize: 0.9, gapSize: 0.3 }));
 			lines.computeLineDistances();
+			lines.renderOrder = 6;
 			lines.name = 'saengine-ground-grid';
 			group.add(lines);
 			labels.build();
