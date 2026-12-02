@@ -99,9 +99,24 @@ export const MATERIALS_SCHEMA: IJSONSchema = {
 				},
 				welded: {
 					default: false,
-					description: 'The member is welded: the heat-affected zone\'s reduced strengths apply (over the whole section, on the safe side).',
+					description: 'The member is welded: the heat-affected zone\'s reduced strengths apply (over the whole section unless the HAZ area share is given).',
 					title: 'Welded',
 					type: 'boolean',
+				},
+				hazAreaShare: {
+					anyOf: [
+						{
+							maximum: 1,
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Share of the cross-section area in the heat-affected zone, Awz / A (longitudinal welds; 1 or empty: the whole section, as for transverse welds). Used by the weighted average of unwelded and welded strengths.',
+					title: 'Haz area share',
 				},
 			},
 			required: ['alloy'],

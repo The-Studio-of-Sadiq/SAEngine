@@ -282,7 +282,15 @@ class AluminiumProperties(_Model):
     welded: bool = Field(
         default=False,
         description="The member is welded: the heat-affected zone's reduced strengths apply "
-        "(over the whole section, on the safe side).",
+        "(over the whole section unless the HAZ area share is given).",
+    )
+    hazAreaShare: float | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+        description="Share of the cross-section area in the heat-affected zone, Awz / A "
+        "(longitudinal welds; 1 or empty: the whole section, as for transverse welds). Used "
+        "by the weighted average of unwelded and welded strengths.",
     )
 
 

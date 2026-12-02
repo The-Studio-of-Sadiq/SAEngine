@@ -7,12 +7,14 @@ nominal walls), their forces the ultimate combinations, their lengths the steel 
 bracing (:mod:`saengine.design.steel.lengths`). Per member, enveloped over the combinations
 and stations:
 
-- ``partialFactors``: alloy ``f0`` and ``fu`` (HAZ ``ρo,haz`` and ``ρu,haz`` over the whole
-  section when welded), section class by ``β/ε`` against ``β1, β2, β3``, class 4 by
+- ``partialFactors``: alloy ``f0`` and ``fu`` (HAZ ``ρo,haz`` and ``ρu,haz`` when welded:
+  axial force on the material's HAZ area share, bending and shear over the whole section;
+  ε of the parent metal), section class by ``β/ε`` against ``β1, β2, β3``, class 4 by
   ``ρc = C1/(β/ε) - C2/(β/ε)²``, tension, compression and flexural buckling ``χ``, bending,
   LTB with ``Mcr``, shear of non-slender webs, and combined interaction.
-- ``lrfdBuckling``: alloy ``Ftu, Fty, Fcy, Fsu`` (welded ``Ftuw, Ftyw, Fcyw, Fsuw`` over the
-  whole section when welded), buckling constants ``B, D, C`` computed from the pack's
+- ``lrfdBuckling``: alloy ``Ftu, Fty, Fcy, Fsu`` (welded ``Ftuw, Ftyw, Fcyw, Fsuw`` when
+  welded: every resistance the weighted average of the unwelded and the whole-section welded
+  one by the HAZ area share Awz / A, 1 when not given), buckling constants ``B, D, C`` computed from the pack's
   formulas by temper class, element local buckling (with postbuckling on stiffened elements
   and weighted-average member compression and flexure), LTB, web shear buckling, and linear
   combined interaction, with the pack's LRFD resistance factors ``φ``.
@@ -510,17 +512,26 @@ def _lrfd_shear(
     return av, fs, fs * av
 
 
-def _check_member_lrfd(
-    shape: Any, material: Any, stations: Sequence[Any], lengths: Any, kind: str, t: Any
-) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """The checks of one aluminium member under ``lrfdBuckling``."""
-    from saengine.design.steel.buckling_curves import critical_moment
-    from saengine.design.steel.lengths import cb_from_diagram
-    from saengine.design.steel.members import _check, _ratio, _Worst
+def haz_share(material: Any) -> float:
+    """The share of the cross-section area in the heat-affected zone: 0 unwelded, the
+    material's ``hazAreaShare`` when given, otherwise 1 (the whole section, on the safe side)."""
+    props = material.aluminium
+    if not props.welded:
+        return 0.0
+    share = getattr(props, "hazAreaShare", None)
+    return 1.0 if share is None else min(max(float(share), 0.0), 1.0)
 
-    key, alloy = alloy_of(material)
-    welded = bool(material.aluminium.welded)
-    lrfd = t.lrfdBuckling
+
+def _blend(unwelded: float, welded: float, share: float) -> float:
+    """The weighted average F (1 - Awz / A) + Fw Awz / A."""
+    return unwelded * (1.0 - share) + welded * share
+
+
+def _lrfd_strengths(shape: Any, alloy: Any, lrfd: Any, welded: bool, e: float) -> Any:
+    """The member-level nominal strengths of ``lrfdBuckling`` with the unwelded or the welded
+    (whole-section) alloy strengths and buckling constants."""
+    from types import SimpleNamespace
+
     phi = lrfd.phi
     el = lrfd.elements
     ftu = float(alloy.Ftuw if welded else alloy.Ftu)
@@ -528,7 +539,6 @@ def _check_member_lrfd(
     fcy = float(alloy.Fcyw if welded else alloy.Fcy)
     tclass = str(lrfd.weldedBucklingClass if welded else alloy.temperClass)
     bc_group = lrfd.bucklingConstants[tclass]
-    e, g = float(t.modulus), float(t.shearModulus)
 
     bc, dc, cc = _buckling_constants(bc_group.column, fcy, e)
     bp, dp, cp = _buckling_constants(bc_group.flatCompression, fcy, e)
@@ -574,21 +584,101 @@ def _check_member_lrfd(
         total_a += earea
         weighted_fc_loc += fc_i * earea
     fc_loc = weighted_fc_loc / total_a if total_a > 0 else fcy
-    pc_loc = float(phi.compression) * fc_loc * shape.area
 
-    # Tension
     p_ny = float(phi.tensionYield) * fty * shape.area
     p_nu = float(phi.tensionRupture) * float(lrfd.netTension) * shape.area * ftu / float(alloy.kt)
-    pt = min(p_ny, p_nu)
-
-    # Flexure (local buckling & yield)
     mn_x, mn_y, mny_x, _, class_label, notes_b = _lrfd_flexure(shape, fcy, e, bc_group, el)
-    mc_x = float(phi.flexure) * mn_x
-    mc_y = float(phi.flexure) * mn_y
-
-    # Shear
     av, fs, vn_s = _lrfd_shear(shape, fty, e, bc_group, el)
-    vc = float(phi.shear) * vn_s
+    return SimpleNamespace(
+        ftu=ftu, fcy=fcy, bc=bc, dc=dc, cc=cc, comp_elems=comp_elems, total_a=total_a,
+        fc_loc=fc_loc, pc_loc=float(phi.compression) * fc_loc * shape.area, p_ny=p_ny,
+        p_nu=p_nu, mn_x=mn_x, mny_x=mny_x, mc_x=float(phi.flexure) * mn_x,
+        mc_y=float(phi.flexure) * mn_y, class_label=class_label, notes_c=notes_c,
+        notes_b=notes_b, av=av, fs=fs, vc=float(phi.shear) * vn_s,
+    )  # fmt: skip
+
+
+def _lrfd_member_buckling(st: Any, lam_col: float, e: float, phi_c: float, area: float):
+    """(φ Pn, Fc) of member buckling with the elements' local buckling (weighted average)."""
+    fc_mem = _column_stress(lam_col, st.fcy, st.bc, st.dc, st.cc, e)
+    weighted_fc = 0.0
+    for _, ekind, earea, fc_i, fe_i in st.comp_elems:
+        fb_i = min(fc_mem, fc_i)
+        if ekind == "bothEdges" and fe_i < fc_mem and fe_i > 0:
+            fb_i = min(fb_i, (fe_i ** (1.0 / 3.0)) * (fc_mem ** (2.0 / 3.0)))
+        weighted_fc += fb_i * earea
+    fc_eff = weighted_fc / st.total_a if st.total_a > 0 else fc_mem
+    return phi_c * fc_eff * area, fc_eff
+
+
+def _lrfd_ltb(st: Any, lam_lt: float, mcr: float, e: float, sx: float) -> float:
+    """Mn of lateral-torsional buckling (before φ)."""
+    if not (math.isfinite(mcr) and mcr > 0):
+        return st.mn_x
+    if lam_lt < st.cc:
+        me_cc = math.pi**2 * e * sx / st.cc**2
+        mnb = st.mny_x * (1.0 - lam_lt / st.cc) + me_cc * (lam_lt / st.cc)
+    else:
+        mnb = mcr
+    return min(mnb, st.mn_x)
+
+
+def _check_member_lrfd(
+    shape: Any, material: Any, stations: Sequence[Any], lengths: Any, kind: str, t: Any
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """The checks of one aluminium member under ``lrfdBuckling``. A welded member with part of
+    its area in the heat-affected zone takes the weighted average of the unwelded and the
+    welded strengths, F = Fn (1 - Awz / A) + Fnw Awz / A, of every resistance."""
+    from saengine.design.steel.buckling_curves import critical_moment
+    from saengine.design.steel.lengths import cb_from_diagram
+    from saengine.design.steel.members import _check, _ratio, _Worst
+
+    key, alloy = alloy_of(material)
+    share = haz_share(material)
+    welded = share > 0
+    lrfd = t.lrfdBuckling
+    phi = lrfd.phi
+    e, g = float(t.modulus), float(t.shearModulus)
+    unw = _lrfd_strengths(shape, alloy, lrfd, False, e) if share < 1 else None
+    wel = _lrfd_strengths(shape, alloy, lrfd, True, e) if welded else None
+    main = wel if share >= 1 else unw
+    assert main is not None
+
+    def mix(name: str) -> float:
+        if unw is None:
+            return float(getattr(wel, name))
+        if wel is None:
+            return float(getattr(unw, name))
+        return _blend(float(getattr(unw, name)), float(getattr(wel, name)), share)
+
+    fc_loc, pc_loc = mix("fc_loc"), mix("pc_loc")
+    p_ny, p_nu = mix("p_ny"), mix("p_nu")
+    pt = min(p_ny, p_nu)
+    mc_x, mc_y = mix("mc_x"), mix("mc_y")
+    av, fs, vc = main.av, mix("fs"), mix("vc")
+    cc, bc = main.cc, mix("bc")
+    class_label, notes_c, notes_b = main.class_label, main.notes_c, main.notes_b
+    haz_note = (
+        f"; HAZ {share:.0%} of the area: weighted average of unwelded and welded strengths "
+        f"({_clause('hazMember') or 'the pack'})"
+        if 0 < share < 1
+        else ""
+    )
+    class_label = class_label + haz_note
+
+    def member_buckling(lam_col: float) -> tuple[float, float]:
+        parts = [
+            _lrfd_member_buckling(x, lam_col, e, float(phi.compression), shape.area)
+            for x in (unw, wel)
+            if x is not None
+        ]
+        if len(parts) == 1:
+            return parts[0]
+        return _blend(parts[0][0], parts[1][0], share), _blend(parts[0][1], parts[1][1], share)
+
+    def ltb(lam_lt: float, mcr: float) -> float:
+        parts = [_lrfd_ltb(x, lam_lt, mcr, e, shape.sx) for x in (unw, wel) if x is not None]
+        return parts[0] if len(parts) == 1 else _blend(parts[0], parts[1], share)
 
     w = {k: _Worst() for k in ("t", "c", "b", "my", "mz", "lt", "v", "s", "i")}
     tens = comp = False
@@ -634,18 +724,9 @@ def _check_member_lrfd(
                 cb = cb_from_diagram(s, mx_arr, seg[0], seg[1]) if not seg[2] else 1.0
                 lb = (seg[1] - seg[0]) * 1e3 * (2 if seg[2] else 1)
                 mcr = critical_moment(shape, e, g, lb, cb)
-                if math.isfinite(mcr) and mcr > 0:
-                    lam_lt = math.pi * math.sqrt(e * shape.sx / mcr)
-                    if lam_lt < cc:
-                        me_cc = math.pi**2 * e * shape.sx / cc**2
-                        mnb = mny_x * (1.0 - lam_lt / cc) + me_cc * (lam_lt / cc)
-                    else:
-                        mnb = mcr
-                    mnb = min(mnb, mn_x)
-                else:
-                    lam_lt = 0.0
-                    mnb = mn_x
-                mb_lt = float(phi.flexure) * mnb
+                finite = math.isfinite(mcr) and mcr > 0
+                lam_lt = math.pi * math.sqrt(e * shape.sx / mcr) if finite else 0.0
+                mb_lt = float(phi.flexure) * ltb(lam_lt, mcr)
                 w["lt"].offer(
                     _ratio(mx, mb_lt),
                     mx,
@@ -680,15 +761,7 @@ def _check_member_lrfd(
                 lam_x = lx / shape.rx if lx > 0 else 0.0
                 lam_y = ly / shape.ry if ly > 0 else 0.0
                 lam_col = max(lam_x, lam_y)
-                fc_mem = _column_stress(lam_col, fcy, bc, dc, cc, e)
-                weighted_fc = 0.0
-                for _, ekind, earea, fc_i, fe_i in comp_elems:
-                    fb_i = min(fc_mem, fc_i)
-                    if ekind == "bothEdges" and fe_i < fc_mem and fe_i > 0:
-                        fb_i = min(fb_i, (fe_i ** (1.0 / 3.0)) * (fc_mem ** (2.0 / 3.0)))
-                    weighted_fc += fb_i * earea
-                fc_eff = weighted_fc / total_a if total_a > 0 else fc_mem
-                p_cb = float(phi.compression) * fc_eff * shape.area
+                p_cb, fc_eff = member_buckling(lam_col)
                 w["b"].offer(
                     _ratio(p, p_cb),
                     p,
@@ -726,9 +799,10 @@ def _check_member_lrfd(
             c.update(utilisation=0.0, ok=True, demand=0.0)
     summary = {
         "alloy": key,
-        "f0": fcy,
-        "fu": ftu,
+        "f0": mix("fcy"),
+        "fu": mix("ftu"),
         "welded": welded,
+        "hazShare": share,
         "class": class_label,
         "elements": notes_c + notes_b,
     }
@@ -747,22 +821,30 @@ def check_member(
     if getattr(t, "method", "partialFactors") == "lrfdBuckling":
         return _check_member_lrfd(shape, material, stations, lengths, kind, t)
     key, alloy = alloy_of(material)
-    welded = bool(material.aluminium.welded)
-    f0, fu = float(alloy.f0), float(alloy.fu)
+    share = haz_share(material)
+    welded = share > 0
+    f0_parent, fu_parent = float(alloy.f0), float(alloy.fu)
+    f0, fu = f0_parent, fu_parent
+    f0_ax, fu_ax = f0, fu
     if welded:
-        f0, fu = f0 * float(alloy.rhoHazProof), fu * float(alloy.rhoHazUltimate)
+        rho_o, rho_u = float(alloy.rhoHazProof), float(alloy.rhoHazUltimate)
+        # bending, shear and LTB: the HAZ over the whole section (the moduli with the HAZ need
+        # the weld's place); axial force: the area in the HAZ at ρhaz, the rest at the parent
+        f0, fu = f0_parent * rho_o, fu_parent * rho_u
+        f0_ax, fu_ax = f0_parent * _blend(1.0, rho_o, share), fu_parent * _blend(1.0, rho_u, share)
     g1, g2 = float(t.gammaM1), float(t.gammaM2)
     e, g = float(t.modulus), float(t.shearModulus)
     bclass = alloy.bucklingClass
-    cls_c, rho_c, notes_c = classify(shape, f0, bclass, welded, False)
-    cls_b, rho_b, notes_b = classify(shape, f0, bclass, welded, True)
+    # ε = √(250 / fo) of the parent metal (the welded buckling class covers the weld)
+    cls_c, rho_c, notes_c = classify(shape, f0_parent, bclass, welded, False)
+    cls_b, rho_b, notes_b = classify(shape, f0_parent, bclass, welded, True)
     a = shape.area
     a_eff = a * (rho_c if cls_c == 4 else 1.0)
     wy = {1: shape.zx, 2: shape.zx, 3: shape.sx}.get(cls_b, shape.sx * rho_b)
     wz = {1: shape.zy, 2: shape.zy, 3: shape.sy}.get(cls_b, shape.sy * rho_b)
-    no_rd = a * f0 / g1
-    nu_rd = float(t.netTension) * a * fu / g2
-    nc_rd = a_eff * f0 / g1
+    no_rd = a * f0_ax / g1
+    nu_rd = float(t.netTension) * a * fu_ax / g2
+    nc_rd = a_eff * f0_ax / g1
     mcy, mcz = wy * f0 / g1, wz * f0 / g1
     d = shape.dims
     av = {
@@ -772,7 +854,7 @@ def check_member(
         "chs": 2 * a / math.pi,
     }.get(shape.family, a / 2)
     v_rd = av * f0 / (math.sqrt(3) * g1)
-    eps = math.sqrt(float(t.classes.epsilonReference) / f0)
+    eps = math.sqrt(float(t.classes.epsilonReference) / f0_parent)
     slender_web = (
         shape.family in ("I", "channel") and d["h"] / d["tw"] > float(t.shearSlenderness) * eps
     )
@@ -859,7 +941,7 @@ def check_member(
                 )
                 ncr_y = math.pi**2 * e * shape.ix / lx**2 if lx > 0 else math.inf
                 ncr_z = math.pi**2 * e * shape.iy / ly**2 if ly > 0 else math.inf
-                nrk = a_eff * f0
+                nrk = a_eff * f0_ax
                 chis = [
                     _chi(math.sqrt(nrk / n), float(alpha_f), float(lam0_f))
                     if math.isfinite(n)
@@ -913,8 +995,21 @@ def check_member(
         "f0": f0,
         "fu": fu,
         "welded": welded,
+        "hazShare": share,
         "class": cls_b,
-        "elements": notes_c + notes_b,
+        "elements": notes_c
+        + notes_b
+        + (
+            [
+                (
+                    f"HAZ {share:.0%} of the area: tension and compression with ρo,haz and ρu,haz on "
+                    "that share, bending and shear with the whole section reduced "
+                    f"({_clause('hazMember') or 'the pack'})"
+                )
+            ]
+            if 0 < share < 1
+            else []
+        ),
     }
     return checks, summary
 
@@ -1212,8 +1307,9 @@ def method_lines() -> list[str]:
                 f"Aluminium members by LRFD buckling constants ({_clause('chapter')}): "
                 f"φty = {float(phi.tensionYield):g}, φtu = {float(phi.tensionRupture):g}, "
                 f"φc = {float(phi.compression):g}, φb = {float(phi.flexure):g}, "
-                f"φv = {float(phi.shear):g}; alloy and temper strengths (welded strengths over "
-                "the whole section of welded members), buckling constants B, D, C by temper "
+                f"φv = {float(phi.shear):g}; alloy and temper strengths (welded members: the "
+                "weighted average of the unwelded and welded resistances by the HAZ area share, "
+                f"the whole section when not given; {_clause('hazMember')}), buckling constants B, D, C by temper "
                 "class, element local buckling with postbuckling and weighted-average member "
                 "compression and flexure, lateral-torsional buckling, web shear buckling, and "
                 "linear combined interaction, under the ultimate combinations."
@@ -1234,8 +1330,9 @@ def method_lines() -> list[str]:
     return joints + [
         (
             f"Aluminium members by partial factors ({_clause('chapter')}): γM1 = {float(t.gammaM1):g}, "
-            f"γM2 = {float(t.gammaM2):g}, f0 and fu of the alloy (the heat-affected zone's over the "
-            "whole section of welded members), section classes by β/ε and the buckling class, "
+            f"γM2 = {float(t.gammaM2):g}, f0 and fu of the alloy (welded members: ρo,haz and "
+            "ρu,haz on the HAZ area share for axial force, the whole section when not given and "
+            f"for bending and shear; {_clause('hazMember')}), section classes by β/ε and the buckling class, "
             "class 4 by ρc; tension, compression with flexural buckling (α, λ̄0 of the buckling "
             "class), bending, lateral-torsional buckling with Mcr, shear of non-slender webs, the "
             "combined checks with the code's conservative exponents, under the ultimate "

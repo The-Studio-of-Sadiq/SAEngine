@@ -464,7 +464,8 @@ Tables `steelLimitState` (groups `memberResistance`, `connections`, `seismic`), 
 | 294 | Class limits β/ε internal A 11/16/22, A welded 9/13/18, B 13/16.5/18, B welded 10/13.5/15; outstand A 3/4.5/6, A welded 2.5/4/5, B 3.5/4.5/5, B welded 3/3.5/4; ε = √(250/f0) | Table 6.2 | Webs in bending β = 0.4 b/t; CHS β = 3√(D/t) | unsure (each value) |
 | 295 | ρc = C1/(β/ε) - C2/(β/ε)²: internal A 32/220, A welded 29/198, B 29/198, B welded 25/150; outstand A 10/24, A welded 9/20, B 9/20, B welded 8/16 | Table 6.3 | Weff = ρc Wel: SAEngine practice | unsure (each value) |
 | 296 | Flexural buckling class A α 0.20, λ̄0 0.10; class B 0.32, 0.00; LTB α 0.10, λ̄0 0.6 (class 1-2), 0.20, 0.4 (3-4) | Table 6.6, 6.3.2.2 | | unsure |
-| 297 | Combined: exponents ξ 0.8 (the conservative values); section linear; shear Av f0/(√3 γM1) while hw/tw <= 39 ε | 6.3.3, 6.2.9, 6.5.5 | HAZ over the whole section of welded members (on the safe side) | unsure (exponent form) |
+| 297 | Combined: exponents ξ 0.8 (the conservative values); section linear; shear Av f0/(√3 γM1) while hw/tw <= 39 ε | 6.3.3, 6.2.9, 6.5.5 | HAZ over the whole section of welded members unless the material's HAZ area share is given (row 297a) | unsure (exponent form) |
+| 297a | aluminium.clauses.hazMember; welded members with a HAZ area share Awz / A | No,Rd = A f0 (1 - s + s ρo,haz) / γM1, Nu,Rd = 0.9 A fu (1 - s + s ρu,haz) / γM2, Nc,Rd and Nb,Rd with Aeff f0 (1 - s + s ρo,haz); bending, shear and LTB with ρo,haz over the whole section; ε = √(250 / f0) of the parent metal | EN 1999-1-1 6.1.6, 6.2.3-6.2.4, 6.3.1 | The share is the engineer's input (no bhaz geometry); κ of Table 6.5 for welded columns not applied (the HAZ area instead); the bending moduli with the HAZ in place not computed (whole section reduced, on the safe side) | Check |
 
 ## Alpha 9 C12 (steel half): torsion, bracing, joints, EBF links, cold-formed, fire, deck
 

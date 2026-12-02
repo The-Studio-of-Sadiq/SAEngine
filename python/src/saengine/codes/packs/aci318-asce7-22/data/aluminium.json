@@ -278,6 +278,7 @@
     "interaction": "ADM 2020 H.1",
     "bolts": "ADM 2020 J.3 (bolt shear and bearing)",
     "welds": "ADM 2020 J.2.2.2, Table J.2.1 (fillet welds)",
-    "haz": "ADM 2020 J.2.2, Table A.3.4M (welded base metal / HAZ)"
+    "haz": "ADM 2020 J.2.2, Table A.3.4M (welded base metal / HAZ)",
+    "hazMember": "ADM 2020 members with welds (Ch D-G): the weighted average F = Fn (1 - Awz / A) + Fnw Awz / A of the unwelded and welded strengths, the HAZ within 25 mm of the weld (Sec A.3.3)"
   }
 }

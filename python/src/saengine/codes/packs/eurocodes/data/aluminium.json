@@ -59,6 +59,7 @@
     "bolts": "EN 1999-1-1 8.5.5, Table 8.5 (shear and bearing)",
     "welds": "EN 1999-1-1 8.6.3.3, Table 8.8 (fillet welds, fw)",
     "haz": "EN 1999-1-1 8.6.3.4 (heat-affected zone beside the weld)",
+    "hazMember": "EN 1999-1-1 6.1.6 (HAZ softening: ρo,haz and ρu,haz on the HAZ area), 6.2.3-6.2.4 (Ag, Anet and Aeff with the HAZ)",
     "chapter": "EN 1999-1-1 Sections 3, 6",
     "tension": "EN 1999-1-1 6.2.3",
     "compression": "EN 1999-1-1 6.2.4, 6.1.4-6.1.5",
