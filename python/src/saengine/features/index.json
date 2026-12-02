@@ -811,6 +811,7 @@
 "design.crackControlCheck": "saengine.features.fem_design",
 "design.crackWidths": "saengine.features.fem_slab_service",
 "design.crackedDeflection": "saengine.features.fem_slab_service",
+"design.cuttingPatterns": "saengine.features.fem_membranes",
 "design.deflectionLimit": "saengine.features.fem_design",
 "design.developmentLength": "saengine.features.fem_design",
 "design.footingDesign": "saengine.features.fem_design",

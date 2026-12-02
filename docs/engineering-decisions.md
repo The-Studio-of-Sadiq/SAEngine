@@ -410,8 +410,14 @@ the default pack (BNBC 2020) has none of them, so its results do not change.
   annealed glass (23.3 MPa) × the glass type and load duration factors: owner to check against
   the charts before release. Deflection limits span / 60 (US) or / 65 (EU), 25 or 50 mm, and the
   fins' Mcr × 1 / (2.0 or 1.5) are SAEngine practice.
-- **SAEngine practice, membranes.** Four-corner membranes and cable nets only (other boundaries,
-  masts inside the surface and cutting patterns are planned). Form found by force density, then
+- **SAEngine practice, membranes.** Four-corner membranes and cable nets only (other boundaries
+  and masts inside the surface are planned). Cutting patterns built 2026-12-02 (Design >
+  Tensile Membranes > Cutting Patterns, fem/cutting_patterns.py): seams along the net's warp
+  lines (not geodesics), each panel as many grid strips as fit the roll less the seams, flattened
+  by least squares on the lengths of its links and quad diagonals, turned warp along x and shrunk
+  by the pack's compensation (1 % warp, 1.5 % fill, practice for a PVC-coated polyester; the
+  fabric's biaxial test replaces them), a flattening distortion above 1 % flagged, 50 mm seams,
+  written as DXF. Form found by force density, then
   each pack case is analysed on the found form by dynamic relaxation with tension-only links at
   characteristic loads; the fabric's strip strength / 4 (short) or / 6 (long) and the cables'
   breaking force / 2.2 (both packs, after the TensiNet guide; not code values).

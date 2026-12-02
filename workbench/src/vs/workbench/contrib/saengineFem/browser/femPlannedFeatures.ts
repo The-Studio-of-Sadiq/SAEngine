@@ -17,7 +17,7 @@ import { appendPlannedFeatureChip } from '../../saengineProject/browser/plannedF
 export const FemPlanned = {
 	/** T21 / B20 / P3: what stays planned of the pushover: walls with openings. */
 	fibreWalls: 'fem.fibreWalls',
-	/** Alpha 9 L7: what stays planned of the special members: membrane cutting patterns. */
+	/** Alpha 9 L7: what stays planned of the special members: membranes of any number of corners, with masts and ridge cables (cutting patterns are built). */
 	membranePatterns: 'fem.membranePatterns',
 	/** Alpha 9 L9: what stays planned of the bridges and special structures (the core is built: Project Settings, Bridges and Special Structures). */
 	bridgeStages: 'fem.bridgeStages',

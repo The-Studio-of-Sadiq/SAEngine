@@ -953,3 +953,11 @@ design clauses and citations are listed by group, each to check against the prin
 | EC-RS2 | seismic.timeHistory.search.perEvent | 2 records per earthquake | SAEngine practice | Practice |
 | EC-RS3 | seismic.timeHistory.matching.wavelets.durationFactor, durationExponent | γ = 1.178 f^-0.93 s | Al Atik and Abrahamson (2010), Earthquake Spectra 26(3) | Check |
 | EC-RS4 | seismic.timeHistory.matching.wavelets.relaxation, regularisation | 0.7, 0.1 | SAEngine practice (tuned on synthetic records) | Practice |
+
+## Membrane cutting patterns (`membranes.cutting`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EC-MC1 | membranes.cutting.compensationWarp, compensationFill | 1 % warp, 1.5 % fill | SAEngine practice (typical PVC-coated polyester; the fabric's biaxial test governs) | Practice |
+| EC-MC2 | membranes.cutting.distortionLimit | 1 % | SAEngine practice after the TensiNet guide Ch 6 | Check |
+| EC-MC3 | membranes.cutting.seamWidth | 50 mm | SAEngine practice (welded seam width of the usual fabrics) | Practice |

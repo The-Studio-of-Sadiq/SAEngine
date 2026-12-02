@@ -395,24 +395,22 @@ registerPlannedFeature({
 
 // Alpha 9 L7: steel joists, castellated and cellular beams, aluminium members and joints
 // (partial-factor and LRFD buckling methods), glass, tensile membranes and concrete-filled
-// composite plate walls are designed by the code pack's tables (04 Objects); membrane cutting
-// patterns stay planned.
+// composite plate walls are designed by the code pack's tables (04 Objects), and a fabric
+// membrane's cutting patterns are cut (fem/cutting_patterns.py: Design > Tensile Membranes >
+// Cutting Patterns, DXF). What stays planned: boundaries of any number of corners, masts and
+// ridge and valley cables.
 registerPlannedFeature({
 	id: FemPlanned.membranePatterns,
 	part: 'fem',
-	title: localize('planned.membranePatterns.title', "Membrane Cutting Patterns and Free Shapes"),
-	summary: localize('planned.membranePatterns.summary', "Tensile membranes and cable nets on four corners are form found, loaded and checked today (04 Objects, membrane types). Planned: boundaries of any number of corners, masts and ridge cables inside the surface, and the cutting patterns of the fabric with its compensation."),
+	title: localize('planned.membraneShapes.title', "Membrane Free Shapes"),
+	summary: localize('planned.membraneShapes.summary', "Tensile membranes and cable nets on four corners are form found, loaded and checked today (04 Objects, membrane types), and a fabric membrane's cutting patterns are cut with the compensation (Design > Tensile Membranes > Cutting Patterns). Planned: boundaries of any number of corners, masts and ridge and valley cables inside the surface."),
 	steps: [
-		localize('planned.membranePatterns.step1', "Draw the boundary, the masts and the ridge and valley cables."),
-		localize('planned.membranePatterns.step2', "Find the form and check it under the code pack's cases."),
-		localize('planned.membranePatterns.step3', "Cut the surface into panels along geodesic seams and flatten them with the compensation."),
-	],
-	inputs: [
-		{ label: localize('planned.membranePatterns.width', "Fabric width"), unit: 'mm', example: '2500' },
-		{ label: localize('planned.membranePatterns.compensation', "Compensation"), unit: '%', example: '1.0' },
+		localize('planned.membraneShapes.step1', "Draw the boundary, the masts and the ridge and valley cables."),
+		localize('planned.membraneShapes.step2', "Find the form and check it under the code pack's cases."),
+		localize('planned.membraneShapes.step3', "Cut it into panels with Cutting Patterns."),
 	],
 	outputs: [
-		localize('planned.membranePatterns.out1', "Cutting patterns as DXF"),
+		localize('planned.membraneShapes.out1', "The found form of a free shape and its checks"),
 	],
 	references: [
 		localize('planned.membranePatterns.ref1', "TensiNet European Design Guide for Tensile Surface Structures"),

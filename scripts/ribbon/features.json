@@ -19510,6 +19510,48 @@
   ]
  },
  {
+  "id": "design.cuttingPatterns",
+  "title": "Cutting Patterns",
+  "part": "fem",
+  "help": "Cuts a fabric membrane's found form into panels along its warp lines that fit the fabric roll, flattens them, shrinks them by the compensation and writes them as DXF.",
+  "requiresProject": true,
+  "fields": [
+   {
+    "key": "type",
+    "label": "Membrane type (empty: the first)",
+    "type": "text",
+    "default": "",
+    "help": "The id of a fabric membrane type of 04 Objects."
+   },
+   {
+    "key": "fabricWidth",
+    "label": "Fabric roll width [mm]",
+    "type": "number",
+    "default": 2500,
+    "min": 300,
+    "max": 6000
+   },
+   {
+    "key": "warp",
+    "label": "Warp compensation (0: the code pack's) [%]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 10,
+    "help": "The fabric's warp strain under the prestress, from its biaxial test."
+   },
+   {
+    "key": "fill",
+    "label": "Fill compensation (0: the code pack's) [%]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 10,
+    "help": "The fabric's fill strain under the prestress, from its biaxial test."
+   }
+  ]
+ },
+ {
   "id": "design.deflectionLimit",
   "title": "Deflection Limit",
   "part": "fem",

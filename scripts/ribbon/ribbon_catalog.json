@@ -29610,6 +29610,18 @@
   },
   {
    "tab": "design",
+   "group": "Tensile Membranes",
+   "buttons": [
+    {
+     "label": "Cutting Patterns",
+     "size": "large",
+     "description": "Cuts a fabric membrane into panels that fit the roll, flattens and compensates them, and writes them as DXF.",
+     "inspiredBy": "TensiNet guide"
+    }
+   ]
+  },
+  {
+   "tab": "design",
    "group": "Foundation Design",
    "buttons": [
     {

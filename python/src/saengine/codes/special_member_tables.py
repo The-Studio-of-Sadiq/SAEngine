@@ -271,6 +271,19 @@ class MembraneCase(_Group):
     duration: Literal["short", "long"]
 
 
+class MembraneCutting(_Group):
+    """Alpha 9 L7: cutting patterns of a fabric membrane (:mod:`saengine.fem.cutting_patterns`): the
+    panels flattened with the edge lengths kept as well as they can be, then shrunk by the
+    compensation (the fabric's strain under the prestress) along warp and fill; a panel whose
+    flattening changes a length by more than ``distortionLimit`` is flagged; ``seamWidth``
+    [mm] is added along the seams."""
+
+    compensationWarp: Share
+    compensationFill: Share
+    distortionLimit: Share
+    seamWidth: Positive
+
+
 class MembranesTable(TableModel):
     """Tensile membranes and cable nets: the found form's load cases and the strength
     reductions of the fabric (its strip tensile strength over the factor of the case's
@@ -287,6 +300,9 @@ class MembranesTable(TableModel):
     )
     deflectionLimit: float = Field(
         ge=0, description="Largest movement under a case as span / this (0: not checked)."
+    )
+    cutting: MembraneCutting | None = Field(
+        default=None, description="The fabric's cutting patterns (none: not covered)."
     )
 
 
