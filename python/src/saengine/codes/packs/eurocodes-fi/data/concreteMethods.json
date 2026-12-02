@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../schemas/concreteMethods.schema.json",
+  "$sources": [
+    "SFS-EN 1992-1-1 National Annex, 2.4.2.4 (γc, γs), 3.1.6(1)P (αcc)"
+  ],
+  "ultimate": {
+    "alphaCC": 0.85
+  },
+  "sources": {
+    "ultimate": "SFS-EN 1992-1-1 NA: αcc 0.85 (research T06d, see VERIFY.md)"
+  }
+}

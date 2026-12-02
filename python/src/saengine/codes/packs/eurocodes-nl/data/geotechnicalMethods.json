@@ -1,0 +1,10 @@
+{
+  "$schema": "../../../schemas/geotechnicalMethods.schema.json",
+  "$sources": [
+    "NEN-EN 1997-1 National Annex, 2.4.7.3.4"
+  ],
+  "designApproach": "DA3",
+  "sources": {
+    "designApproach": "NEN-EN 1997-1 NA 2.4.7.3.4.1: DA3 (research T06d); SAEngine applies the actions' A1 factors for DA2*, as the eurocodes-de pack does"
+  }
+}

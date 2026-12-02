@@ -386,6 +386,81 @@
     ],
     "columnPlateau": 0.3,
     "criticalBending": 0.78,
+    "joints": {
+      "gammaM": 1.3,
+      "embedment": [
+        0.082,
+        0.01
+      ],
+      "nailEmbedment": [
+        0.082,
+        -0.3
+      ],
+      "k90": {
+        "softwood": [
+          1.35,
+          0.015
+        ],
+        "lvl": [
+          1.3,
+          0.015
+        ],
+        "hardwood": [
+          0.9,
+          0.015
+        ]
+      },
+      "yieldMoment": [
+        0.3,
+        2.6
+      ],
+      "modeFactors": [
+        1.05,
+        1.15
+      ],
+      "ropeShare": {
+        "bolt": 0.25,
+        "dowel": 0.0,
+        "nail": 0.15,
+        "nailPredrilled": 0.15,
+        "screw": 1.0
+      },
+      "groupFactor": [
+        0.9,
+        13,
+        0.25
+      ],
+      "slip": {
+        "dowel": [
+          1.0,
+          23
+        ],
+        "bolt": [
+          1.0,
+          23
+        ],
+        "nailPredrilled": [
+          1.0,
+          23
+        ],
+        "nail": [
+          0.8,
+          30
+        ]
+      },
+      "thinPlateShare": 0.4,
+      "steelFactor": 2.0,
+      "ultimateShare": 0.6667
+    },
+    "serviceability": {
+      "instantaneous": 300,
+      "netFinal": 250,
+      "final": 150,
+      "frequencyMin": 8.0,
+      "pointDeflection": 1.5,
+      "impulseBase": 100,
+      "damping": 0.01
+    },
     "clauses": {
       "chapter": "EN 1995-1-1 Sections 2, 3, 6",
       "bending": "EN 1995-1-1 6.1.6, Eqs 6.11-6.12",
@@ -395,7 +470,11 @@
       "combinedTension": "EN 1995-1-1 6.2.3, Eqs 6.17-6.18",
       "combinedCompression": "EN 1995-1-1 6.2.4, Eqs 6.19-6.20",
       "columns": "EN 1995-1-1 6.3.2, Eqs 6.21-6.29",
-      "lateralTorsional": "EN 1995-1-1 6.3.3, Eqs 6.30-6.35"
+      "lateralTorsional": "EN 1995-1-1 6.3.3, Eqs 6.30-6.35",
+      "joints": "EN 1995-1-1 8.2.2-8.2.3 Eqs 8.6-8.13, 8.3.1.1, 8.5.1.1, Table 2.3",
+      "slip": "EN 1995-1-1 7.1 Table 7.1, 2.2.2",
+      "deflection": "EN 1995-1-1 2.2.3, 7.2 Table 7.2",
+      "vibration": "EN 1995-1-1 7.3.3 Eqs 7.3-7.7"
     }
   },
   "screws": null,

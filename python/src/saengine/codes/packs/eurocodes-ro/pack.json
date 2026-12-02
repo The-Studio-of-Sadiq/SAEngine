@@ -1,0 +1,34 @@
+{
+  "schema": "saengine.codePack/1",
+  "id": "eurocodes-ro",
+  "name": "Eurocodes with the National Annexes of Romania",
+  "edition": "SR EN 1990-1998 with the National Annexes (SR EN 199x/NA and CR 0-2012)",
+  "country": "RO",
+  "version": "0.1.0",
+  "extends": "eurocodes",
+  "covers": [
+    "areaLoads"
+  ],
+  "description": "The Eurocodes with the National Annexes of Romania (batch Y): only the Nationally Determined Parameters that differ from the recommended values (the partial and combination factors of EN 1990, the imposed loads of EN 1991-1-1, the concrete and steel partial factors, the geotechnical design approach and the seismic importance factors where the annex changes them); everything else is the base pack Eurocodes. The national snow, wind and seismic maps are not included: enter sk, vb,0 and agR as the site's custom values. No copy of the annexes was available; every value is in VERIFY.md, marked Check or Uncertain until confirmed.",
+  "sources": [
+    {
+      "id": "RONA",
+      "title": "National Annexes to EN 1990-EN 1998 (SR EN 199x/NA and CR 0-2012)",
+      "edition": "as adopted",
+      "publisher": "ASRO"
+    }
+  ],
+  "clauses": {
+    "areaLoads": [
+      "SR EN 1991-1-1 NA Table 6.2"
+    ]
+  },
+  "basis": {
+    "general": "SR EN 1990, SR EN 1991 with the National Annexes of Romania",
+    "concrete": "SR EN 1992-1-1 with its National Annex",
+    "steel": "SR EN 1993-1-1 with its National Annex"
+  },
+  "author": "SAEngine",
+  "licence": "AGPL-3.0-only",
+  "hooks": null
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "saengine.codePack/1",
+  "id": "eurocodes-pt",
+  "name": "Eurocodes with the National Annexes of Portugal",
+  "edition": "NP EN 1990-1998 with the National Annexes (NP EN 199x/NA)",
+  "country": "PT",
+  "version": "0.1.0",
+  "extends": "eurocodes",
+  "covers": [],
+  "description": "The Eurocodes with the National Annexes of Portugal (batch Y): only the Nationally Determined Parameters that differ from the recommended values (the partial and combination factors of EN 1990, the imposed loads of EN 1991-1-1, the concrete and steel partial factors, the geotechnical design approach and the seismic importance factors where the annex changes them); everything else is the base pack Eurocodes. The national snow, wind and seismic maps are not included: enter sk, vb,0 and agR as the site's custom values. No copy of the annexes was available; every value is in VERIFY.md, marked Check or Uncertain until confirmed.",
+  "sources": [
+    {
+      "id": "PTNA",
+      "title": "National Annexes to EN 1990-EN 1998 (NP EN 199x/NA)",
+      "edition": "as adopted",
+      "publisher": "IPQ"
+    }
+  ],
+  "clauses": {},
+  "basis": {
+    "general": "NP EN 1990, NP EN 1991 with the National Annexes of Portugal",
+    "concrete": "NP EN 1992-1-1 with its National Annex",
+    "steel": "NP EN 1993-1-1 with its National Annex"
+  },
+  "author": "SAEngine",
+  "licence": "AGPL-3.0-only",
+  "hooks": null
+}

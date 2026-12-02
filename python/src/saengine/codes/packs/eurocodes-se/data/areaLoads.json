@@ -1,0 +1,11 @@
+{
+  "$schema": "../../../schemas/areaLoads.schema.json",
+  "$sources": [
+    "SS-EN 1991-1-1 National Annex, Table 6.2 (qk)"
+  ],
+  "uses": {
+    "office": {
+      "live": 2.5
+    }
+  }
+}

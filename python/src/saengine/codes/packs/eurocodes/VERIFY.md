@@ -920,7 +920,62 @@ design clauses and citations are listed by group, each to check against the prin
 
 | # | Path | Value | Clause | Sure? |
 |---|---|---|---|---|
-| EC-TS1 | timber.screws | none: not entered (the limit state timber method checks no joints; EN 1995-1-1 8.2.3 steel-to-timber and 8.7 screws not covered) | EN 1995-1-1 8.2.3, 8.7 | Practice |
+| EC-TS1 | timber.screws | none: not entered (bolts, dowels and nails, timber-to-timber and steel-to-timber, are checked by `timber.limitState.joints` below; 8.7 screws in withdrawal not covered) | EN 1995-1-1 8.2.3, 8.7 | Practice |
+
+## Timber joints and serviceability (`timber.limitState.joints`, `timber.limitState.serviceability`)
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| EC-TJ1 | joints.gammaM | 1.3 (connections) | EN 1995-1-1 Table 2.3 | Sure |
+| EC-TJ2 | joints.embedment | fh,0,k = 0.082 (1 - 0.01 d) ρk (bolts, dowels up to 30 mm, pre-drilled nails) | EN 1995-1-1 8.5.1.1 Eq 8.32, 8.3.1.1 Eq 8.16 | Sure |
+| EC-TJ3 | joints.nailEmbedment | fh,k = 0.082 ρk d^-0.3 (nails without pre-drilling, timber) | EN 1995-1-1 8.3.1.1 Eq 8.15 | Sure |
+| EC-TJ4 | joints.k90 | softwood 1.35 + 0.015 d, LVL 1.30 + 0.015 d, hardwood 0.90 + 0.015 d | EN 1995-1-1 8.5.1.1 Eqs 8.31, 8.33 | Sure |
+| EC-TJ5 | joints.yieldMoment | My,Rk = 0.3 fu,k d^2.6 (bolts, dowels, round nails) | EN 1995-1-1 8.5.1.1 Eq 8.30, 8.3.1.1 Eq 8.14 | Sure |
+| EC-TJ6 | joints.modeFactors | 1.05 (one hinge), 1.15 (two hinges); thick steel plate modes 2.3 = 2 × 1.15 | EN 1995-1-1 8.2.2 Eqs 8.6-8.7, 8.2.3 Eqs 8.9-8.13 | Sure |
+| EC-TJ7 | joints.thinPlateShare | 0.4 fh,k t1 d (thin plate, t <= 0.5 d, single shear); thin to thick linear between 0.5 d and d | EN 1995-1-1 8.2.3 Eq 8.9, 8.2.3(3) | Sure |
+| EC-TJ8 | joints.ropeShare | bolts 25 %, dowels 0, round nails 15 %, screws 100 % of the Johansen part (square and grooved nails 25 %, other nails 50 %: not entered) | EN 1995-1-1 8.2.2(2) | Check |
+| EC-TJ9 | joints.groupFactor | nef = min(n, n^0.9 (a1 / 13 d)^0.25) along the grain, n at 90° (linear between: SAEngine practice of 8.5.1.1(4) Note) | EN 1995-1-1 8.5.1.1 Eq 8.34 | Check |
+| EC-TJ10 | joints.slip | Kser = ρm^1.5 d / 23 (dowels, bolts, pre-drilled nails), ρm^1.5 d^0.8 / 30 (nails); steel plates × 2 | EN 1995-1-1 7.1 Table 7.1, 7.1(3) | Sure |
+| EC-TJ11 | joints.ultimateShare | Ku = 2/3 Kser | EN 1995-1-1 2.2.2(2) | Sure |
+| EC-TJ12 | (not checked) | minimum spacings, end and edge distances (Tables 8.2-8.5), block shear (Annex A) | EN 1995-1-1 8.3-8.5, Annex A | Not covered |
+| EC-TS2 | serviceability.instantaneous, netFinal, final | w_inst <= l/300, w_net,fin <= l/250, w_fin <= l/150 (from the ranges l/300-l/500, l/250-l/350, l/150-l/300 of the code: least strict end; the National Annex sets them) | EN 1995-1-1 7.2 Table 7.2 | Check |
+| EC-TS3 | serviceability.frequencyMin | f1 > 8 Hz (residential floors; below: special investigation) | EN 1995-1-1 7.3.3(1) | Sure |
+| EC-TS4 | serviceability.pointDeflection, impulseBase | a = 1.5 mm/kN with b = 100 (a pair on the range of Fig 7.2; the National Annex sets them) | EN 1995-1-1 7.3.3 Fig 7.2, Eqs 7.3-7.4 | Check |
+| EC-TS5 | serviceability.damping | ζ = 0.01 | EN 1995-1-1 7.3.3(5) | Sure |
+| EC-TS6 | serviceability (method) | f1 = π / (2 l²) √((EI)l / m); n40 = (((40 / f1)² - 1) (b / l)^4 (EI)l / (EI)b)^0.25; v = 4 (0.4 + 0.6 n40) / (m b l + 200); v <= b^(f1 ζ - 1); the point load carried by the number of joists the engineer gives (SAEngine practice) | EN 1995-1-1 7.3.3 Eqs 7.5-7.7 | Sure |
+
+## Buckling of steel shells (`shellStructures.buckling`)
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| EC-SB1 | buckling.gammaM1 | 1.1 (recommended) | EN 1993-1-6 8.5.2(2) | Check |
+| EC-SB2 | buckling.quality | Q = 40 (A), 25 (B), 16 (C) | EN 1993-1-6 Annex D Table D.1 | Sure |
+| EC-SB3 | buckling.meridionalAlpha, meridional | αx = 0.62 / (1 + 1.91 (Δwk / t)^1.44), Δwk = √(r t) / Q; βx 0.6, ηx 1.0, λx0 0.2 (the 2007 text; the 2017 amendment changes these) | EN 1993-1-6 D.1.2.2 | Check |
+| EC-SB4 | buckling.circumferential, shear | αθ = ατ 0.75 (A), 0.65 (B), 0.50 (C); β 0.6, η 1.0, λ0 0.4 | EN 1993-1-6 D.1.3.2 Table D.5, D.1.4.2 Table D.6 | Check |
+| EC-SB5 | buckling.longMeridional, longMeridionalFloor | Cxb 6 (BC1-BC1), 3 (BC1-BC2), 1 (BC2-BC2); Cx = max(1 + 0.2 / Cxb (1 - 2 ω t / r), 0.6) (the research multiplied by Cxb: wrong) | EN 1993-1-6 D.1.2.1 Eq D.10, Table D.1 | Check |
+| EC-SB6 | buckling.hoopFactor | Cθ 1.5 (BC1-BC1), 1.25 (BC1-BC2), 1.0 (BC2-BC2), 0.6 (BC1-BC3), 0 (BC2-BC3, BC3-BC3) (the research gave 1.0 for BC1-BC1: wrong) | EN 1993-1-6 D.1.3.1 Table D.3 | Check |
+| EC-SB7 | buckling.shortHoop | Cθs = 1.5 + 10/ω² - 5/ω³ (BC1-BC1), 1.25 + 8/ω² - 4/ω³ (BC1-BC2), 1 + 3/ω^1.35 (BC2-BC2), 0.6 + 1/ω² - 0.3/ω³ (BC1-BC3) | EN 1993-1-6 D.1.3.1 Table D.4 | Check |
+| EC-SB8 | buckling.interaction | kx = 1.25 + 0.75 χx, kθ = 1.25 + 0.75 χθ, kτ = 1.75 + 0.25 χτ, ki = (χx χθ)² | EN 1993-1-6 8.5.3(3), D.1.6 | Sure |
+| EC-SB9 | (method) | σx,Rcr = 0.605 E Cx t / r; σθ,Rcr = 0.92 E (Cθ / ω) t / r, long E (t/r)² (0.275 + 2.03 (Cθ r / (ω t))⁴); τRcr = 0.75 E Cτ √(1/ω) t / r, Cτ √(1 + 42/ω³) short, 1 medium, √(ω t / r) / 3 long; length bounds ω 1.7 and 0.5 r/t (meridional), ω/Cθ 20 and 1.63 r/t (hoop), ω 10 and 8.7 r/t (shear) | EN 1993-1-6 D.1.2.1, D.1.3.1, D.1.4.1 | Check |
+| EC-SB10 | (not checked) | stiffened, conical and spherical shells, LS1/LS4 and the numerical (LBA/GMNIA) routes | EN 1993-1-6 6-8 | Not covered |
+
+## Bridge fatigue and staged construction (batch Y) — `bridgeDesign.fatigue`
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| L9E-F1 | bridgeDesign.fatigue.vehicle | FLM3: 4 axles of 120 kN at 1.2, 6.0, 1.2 m, one lane | EN 1991-2 4.6.4, Fig 4.8 | Sure |
+| L9E-F2 | bridgeDesign.fatigue.vehicleFactor | axle loads × 1.40 (sagging regions; 1.75 at intermediate supports not applied: the check is on the bottom bars) | EN 1992-2 Annex NN.2.1(101) | Check |
+| L9E-F3 | bridgeDesign.fatigue.loadFactor, dynamic | γF,fat 1.0; the dynamic allowance is in FLM3 (0) | EN 1992-1-1 2.4.2.3; EN 1991-2 4.6.1(6) | Check |
+| L9E-F4 | bridgeDesign.fatigue.barRange, steelFactor | ΔσRsk 162.5 MPa at 10⁶ cycles (straight bars), γs,fat 1.15 | EN 1992-1-1 Table 6.3N, Table 2.1N | Check |
+| L9E-F5 | bridgeDesign.fatigue.strandRange | 185 MPa (pretensioning strands); not used: strands are not checked | EN 1992-1-1 Table 6.4N | Check |
+| L9E-F6 | (input) | λs of the bars is the engineer's (Bridge > Fatigue damage equivalent factor); without it the check is not made | EN 1992-2 6.8.4, Annex NN.2.1 | Practice |
+| L9E-F7 | (staged construction) | the stress limits of `bridgeDesign.prestress` on the precast girder and the composite section; creep of the pack's concrete time model for continuity made later | EN 1992-2 7.2; EN 1992-1-1 3.1.4 | Check |
+
+## Ice on lattice towers (batch Y)
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| L9E-I1 | latticeTowers.ice | none: not covered (EN 1993-3-1 Annex C points to ISO 12494 ice classes, not a Eurocode; a tower with ice is an error under this pack) | EN 1993-3-1 Annex C | Not covered |
 
 ## Construction loads and shoring (`concreteTime.shoring`)
 

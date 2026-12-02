@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schemas/geotechnicalMethods.schema.json",
+  "$sources": [
+    "SFS-EN 1997-1 National Annex, 2.4.7.3.4"
+  ],
+  "designApproach": "DA2*",
+  "approaches": {
+    "DA2*": [
+      {
+        "actions": "A1",
+        "materials": "M1",
+        "resistances": "R2"
+      }
+    ]
+  },
+  "sources": {
+    "designApproach": "SFS-EN 1997-1 NA 2.4.7.3.4.1: DA2* (research T06d); SAEngine applies the actions' A1 factors for DA2*, as the eurocodes-de pack does"
+  }
+}

@@ -2389,6 +2389,32 @@ def fire_openings(project_root: str, mep_text: str | None = None) -> dict[str, A
     return {"openings": result["openings"], "notes": notes}
 
 
+def fire_chapter(project_root: str) -> dict[str, Any]:
+    """The fire protection chapter of the project report as the report prints it
+    (:func:`saengine.fire.chapter.fire_chapter`, from the saved 07 MEP): ``{"available": False,
+    "problem"}`` while 07 MEP has no fire section or a part cannot be read; never raises."""
+    from saengine.fire.chapter import fire_chapter as chapter
+    from saengine.mep.loads import services_by_discipline
+    from saengine.mep.report import _Project
+
+    try:
+        project = _Project(project_root)
+    except ValueError as error:
+        return {"available": False, "problem": _first_line(error), "notes": []}
+    if project.mep.fire is None:
+        return {"available": False, "problem": "07 MEP has no fire section", "notes": []}
+    try:
+        groups, _ = services_by_discipline(project.mep, project.materials)
+        loaded = {k: e.model_dump(mode="json") for k, e in groups.get("fire", {}).items()}
+    except Exception:  # noqa: BLE001 - the chapter still shows, without the load column
+        loaded = {}
+    try:
+        return chapter(project_root, project.mep, loaded)
+    except Exception as error:  # noqa: BLE001
+        return {"available": False, "problem": f"the fire chapter failed: {_first_line(error)}",
+                "notes": []}  # fmt: skip
+
+
 def warm_services() -> None:
     """Imports the plumbing, HVAC, electrical and fire modules ahead of the editor's first
     report (the plumbing's tank design imports the design package: many seconds cold)."""

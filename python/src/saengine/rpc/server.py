@@ -1532,6 +1532,12 @@ def create_server() -> JsonRPCServer:
         args = _plain(params)
         return handlers.fire_report(args["projectRoot"], args.get("mepText"))
 
+    @server.feature("mep/fireChapter")
+    @_in_worker
+    def _fire_chapter(params: Any) -> dict[str, Any]:
+        args = _plain(params)
+        return handlers.fire_chapter(args["projectRoot"])
+
     @server.feature("mep/fireProposals")
     def _fire_proposals(params: Any) -> dict[str, Any]:
         args = _plain(params)

@@ -32,6 +32,7 @@ from saengine.library.special_structures import (  # noqa: F401 - alpha 9 L9, th
     Bridge,
     BridgeBearing,
     BridgeRating,
+    BridgeStages,
     Chimney,
     CoolingTower,
     GirderPrestress,

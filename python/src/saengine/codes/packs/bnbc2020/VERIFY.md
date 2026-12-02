@@ -364,6 +364,12 @@ practice.
 | TP1 | steel.tapered.method | `elasticBucklingRatio`: each prismatic piece checked by Chapter 10 with K L = K L0 √(I / Ieq), Ieq = Pcr L² / (π² E) of the stepped member (Pcr by an eigenvalue analysis, pinned ends); lateral-torsional buckling of each piece with its own section over the unbraced length | AISC Design Guide 25 (2nd ed., 2021) Sec 5 (elastic buckling load ratio γe) | Practice |
 | TP2 | steel.tapered.taperRatioMax, taperRatioPerSlenderness | γ = (d1 - d0) / d0 at most 6.0 and at most 0.268 L / d0 | AISC LRFD 1999 Appendix F3.1 (the former US tapered member clauses) | Check |
 
+## Ice on lattice towers (batch Y)
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| Y-I1 | latticeTowers.ice | none: not covered (BNBC 2020 has no atmospheric ice loads; a tower with ice is an error under this pack) | — | Not covered |
+
 ## Construction loads and shoring (`concreteTime.shoring`)
 
 BNBC 2020 asks for the construction loads (Part 6 Sec 2.6.9, p. 686) and for an analysis before

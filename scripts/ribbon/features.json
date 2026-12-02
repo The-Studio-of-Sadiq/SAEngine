@@ -46107,30 +46107,252 @@
   "id": "femDesignConnections.dowelledJoint",
   "title": "Dowelled Joint",
   "part": "fem",
-  "help": "Compute Johansen yield-theory timber dowel embedment and single-shear capacity.",
+  "help": "Dowel-type timber joints by the yield limit equations of the code pack: embedment, yield moment, every failure mode per shear plane, the effective number in a row, the design resistance against FEd and the slip moduli for the analysis model.",
   "requiresProject": false,
   "fields": [
    {
+    "key": "config",
+    "label": "Joint",
+    "type": "select",
+    "default": "timberDouble",
+    "options": [
+     {
+      "value": "timberDouble",
+      "label": "Timber-timber, double shear"
+     },
+     {
+      "value": "timberSingle",
+      "label": "Timber-timber, single shear"
+     },
+     {
+      "value": "steelCentral",
+      "label": "Steel plate in the middle, double shear"
+     },
+     {
+      "value": "steelOuter",
+      "label": "Steel plates outside, double shear"
+     },
+     {
+      "value": "steelSingle",
+      "label": "Steel plate, single shear"
+     }
+    ]
+   },
+   {
+    "key": "fastener",
+    "label": "Fastener",
+    "type": "select",
+    "default": "bolt",
+    "options": [
+     {
+      "value": "bolt",
+      "label": "Bolt"
+     },
+     {
+      "value": "dowel",
+      "label": "Dowel"
+     },
+     {
+      "value": "nailPredrilled",
+      "label": "Nail, pre-drilled"
+     },
+     {
+      "value": "nail",
+      "label": "Nail, not pre-drilled"
+     }
+    ]
+   },
+   {
     "key": "dowelDiaMm",
-    "label": "Dowel/bolt diameter d [mm]",
+    "label": "Diameter d [mm]",
     "type": "number",
-    "default": 16.0,
-    "min": 6.0,
+    "default": 12.0,
+    "min": 2.0,
     "max": 30.0
    },
    {
-    "key": "memberThicknessMm",
-    "label": "Timber thickness t1 [mm]",
+    "key": "fuMpa",
+    "label": "Fastener tensile strength fu,k [MPa]",
     "type": "number",
-    "default": 90.0,
-    "min": 25.0
+    "default": 400.0,
+    "min": 200.0
    },
    {
-    "key": "timberDensityKgM3",
-    "label": "Characteristic density ρk [kg/m³]",
+    "key": "t1Mm",
+    "label": "Side member (or timber) thickness t1 [mm]",
+    "type": "number",
+    "default": 45.0,
+    "min": 10.0
+   },
+   {
+    "key": "t2Mm",
+    "label": "Central member thickness t2 [mm]",
+    "type": "number",
+    "default": 90.0,
+    "min": 0.0
+   },
+   {
+    "key": "plateMm",
+    "label": "Steel plate thickness [mm]",
+    "type": "number",
+    "default": 0.0,
+    "min": 0.0
+   },
+   {
+    "key": "rhoK1",
+    "label": "Characteristic density ρk (t1) [kg/m³]",
+    "type": "number",
+    "default": 350.0,
+    "min": 200.0
+   },
+   {
+    "key": "rhoK2",
+    "label": "Characteristic density ρk (t2) [kg/m³]",
+    "type": "number",
+    "default": 350.0,
+    "min": 200.0
+   },
+   {
+    "key": "rhoM",
+    "label": "Mean density ρm [kg/m³]",
     "type": "number",
     "default": 420.0,
-    "min": 250.0
+    "min": 200.0
+   },
+   {
+    "key": "alpha1",
+    "label": "Load to grain angle (t1) [°]",
+    "type": "number",
+    "default": 0.0,
+    "min": 0.0,
+    "max": 90.0
+   },
+   {
+    "key": "alpha2",
+    "label": "Load to grain angle (t2) [°]",
+    "type": "number",
+    "default": 0.0,
+    "min": 0.0,
+    "max": 90.0
+   },
+   {
+    "key": "wood",
+    "label": "Wood",
+    "type": "select",
+    "default": "softwood",
+    "options": [
+     {
+      "value": "softwood",
+      "label": "Softwood"
+     },
+     {
+      "value": "lvl",
+      "label": "LVL"
+     },
+     {
+      "value": "hardwood",
+      "label": "Hardwood"
+     }
+    ]
+   },
+   {
+    "key": "kind",
+    "label": "Timber",
+    "type": "select",
+    "default": "solid",
+    "options": [
+     {
+      "value": "solid",
+      "label": "Solid"
+     },
+     {
+      "value": "glulam",
+      "label": "Glued laminated"
+     }
+    ]
+   },
+   {
+    "key": "serviceClass",
+    "label": "Service class",
+    "type": "select",
+    "default": "1",
+    "options": [
+     {
+      "value": "1",
+      "label": "1"
+     },
+     {
+      "value": "2",
+      "label": "2"
+     },
+     {
+      "value": "3",
+      "label": "3"
+     }
+    ]
+   },
+   {
+    "key": "duration",
+    "label": "Load duration",
+    "type": "select",
+    "default": "medium",
+    "options": [
+     {
+      "value": "permanent",
+      "label": "Permanent"
+     },
+     {
+      "value": "long",
+      "label": "Long term"
+     },
+     {
+      "value": "medium",
+      "label": "Medium term"
+     },
+     {
+      "value": "short",
+      "label": "Short term"
+     },
+     {
+      "value": "instantaneous",
+      "label": "Instantaneous"
+     }
+    ]
+   },
+   {
+    "key": "nRow",
+    "label": "Fasteners in a row along the grain",
+    "type": "number",
+    "default": 1.0,
+    "min": 1.0
+   },
+   {
+    "key": "rows",
+    "label": "Rows",
+    "type": "number",
+    "default": 1.0,
+    "min": 1.0
+   },
+   {
+    "key": "a1Mm",
+    "label": "Spacing a1 in the row [mm]",
+    "type": "number",
+    "default": 0.0,
+    "min": 0.0
+   },
+   {
+    "key": "faxKn",
+    "label": "Withdrawal capacity Fax,Rk [kN]",
+    "type": "number",
+    "default": 0.0,
+    "min": 0.0
+   },
+   {
+    "key": "fEdKn",
+    "label": "Design force FEd on the joint [kN]",
+    "type": "number",
+    "default": 6.5,
+    "min": 0.0
    }
   ]
  },
@@ -53047,6 +53269,128 @@
   ]
  },
  {
+  "id": "femNonlinear.shellBuckling",
+  "title": "Shell Buckling",
+  "part": "fem",
+  "help": "Buckling of an unstiffened steel cylinder (tube, silo or tank wall, tower) under its design membrane stresses: critical stresses, slenderness, reduction factors, design resistances and their interaction, by the code pack's shell buckling method.",
+  "requiresProject": false,
+  "fields": [
+   {
+    "key": "radiusMm",
+    "label": "Middle-surface radius r [mm]",
+    "type": "number",
+    "default": 2000.0,
+    "min": 10.0
+   },
+   {
+    "key": "thicknessMm",
+    "label": "Wall thickness t [mm]",
+    "type": "number",
+    "default": 10.0,
+    "min": 0.5
+   },
+   {
+    "key": "lengthMm",
+    "label": "Length between boundaries l [mm]",
+    "type": "number",
+    "default": 6000.0,
+    "min": 1.0
+   },
+   {
+    "key": "fyMpa",
+    "label": "Yield strength fy [MPa]",
+    "type": "number",
+    "default": 355.0,
+    "min": 100.0
+   },
+   {
+    "key": "eMpa",
+    "label": "Elastic modulus E [MPa]",
+    "type": "number",
+    "default": 210000.0,
+    "min": 1000.0
+   },
+   {
+    "key": "quality",
+    "label": "Fabrication quality class",
+    "type": "select",
+    "default": "B",
+    "options": [
+     {
+      "value": "A",
+      "label": "A"
+     },
+     {
+      "value": "B",
+      "label": "B"
+     },
+     {
+      "value": "C",
+      "label": "C"
+     }
+    ]
+   },
+   {
+    "key": "top",
+    "label": "Top boundary",
+    "type": "select",
+    "default": "BC1",
+    "options": [
+     {
+      "value": "BC1",
+      "label": "BC1 (clamped or pinned, radially and axially held)"
+     },
+     {
+      "value": "BC2",
+      "label": "BC2 (radially held, axially free)"
+     },
+     {
+      "value": "BC3",
+      "label": "BC3 (free edge)"
+     }
+    ]
+   },
+   {
+    "key": "bottom",
+    "label": "Bottom boundary",
+    "type": "select",
+    "default": "BC1",
+    "options": [
+     {
+      "value": "BC1",
+      "label": "BC1 (clamped or pinned, radially and axially held)"
+     },
+     {
+      "value": "BC2",
+      "label": "BC2 (radially held, axially free)"
+     },
+     {
+      "value": "BC3",
+      "label": "BC3 (free edge)"
+     }
+    ]
+   },
+   {
+    "key": "sigmaX",
+    "label": "Meridional membrane stress σx,Ed (compression +) [MPa]",
+    "type": "number",
+    "default": 80.0
+   },
+   {
+    "key": "sigmaTheta",
+    "label": "Circumferential membrane stress σθ,Ed (compression +) [MPa]",
+    "type": "number",
+    "default": 10.0
+   },
+   {
+    "key": "tau",
+    "label": "Membrane shear stress τEd [MPa]",
+    "type": "number",
+    "default": 20.0
+   }
+  ]
+ },
+ {
   "id": "femNonlinear.steelYielding",
   "title": "Steel Yielding",
   "part": "fem",
@@ -56072,6 +56416,187 @@
   "help": "Assess global roof sway sensitivity and code serviceability limits.",
   "requiresProject": true,
   "fields": []
+ },
+ {
+  "id": "femServiceability.timberDeflection",
+  "title": "Timber Deflection",
+  "part": "fem",
+  "help": "Instantaneous, final (with creep kdef of the service class) and net final deflections of a simply supported timber member, against the code pack's span ratios.",
+  "requiresProject": false,
+  "fields": [
+   {
+    "key": "spanM",
+    "label": "Span L [m]",
+    "type": "number",
+    "default": 4.2,
+    "min": 0.5
+   },
+   {
+    "key": "widthMm",
+    "label": "Section width b [mm]",
+    "type": "number",
+    "default": 45.0,
+    "min": 10.0
+   },
+   {
+    "key": "depthMm",
+    "label": "Section depth h [mm]",
+    "type": "number",
+    "default": 220.0,
+    "min": 20.0
+   },
+   {
+    "key": "e0meanGpa",
+    "label": "E0,mean [GPa]",
+    "type": "number",
+    "default": 11.0,
+    "min": 1.0
+   },
+   {
+    "key": "spacingM",
+    "label": "Spacing (loaded width) [m]",
+    "type": "number",
+    "default": 0.6,
+    "min": 0.05
+   },
+   {
+    "key": "gKpa",
+    "label": "Permanent load gk [kN/m²]",
+    "type": "number",
+    "default": 0.5,
+    "min": 0.0
+   },
+   {
+    "key": "qKpa",
+    "label": "Variable load qk [kN/m²]",
+    "type": "number",
+    "default": 2.0,
+    "min": 0.0
+   },
+   {
+    "key": "psi2",
+    "label": "ψ2 of the variable load",
+    "type": "number",
+    "default": 0.3,
+    "min": 0.0,
+    "max": 1.0
+   },
+   {
+    "key": "precamberMm",
+    "label": "Precamber wc [mm]",
+    "type": "number",
+    "default": 0.0,
+    "min": 0.0
+   },
+   {
+    "key": "kind",
+    "label": "Timber",
+    "type": "select",
+    "default": "solid",
+    "options": [
+     {
+      "value": "solid",
+      "label": "Solid"
+     },
+     {
+      "value": "glulam",
+      "label": "Glued laminated"
+     }
+    ]
+   },
+   {
+    "key": "serviceClass",
+    "label": "Service class",
+    "type": "select",
+    "default": "1",
+    "options": [
+     {
+      "value": "1",
+      "label": "1"
+     },
+     {
+      "value": "2",
+      "label": "2"
+     },
+     {
+      "value": "3",
+      "label": "3"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "femServiceability.timberFloorVibration",
+  "title": "Timber Floor Vibration",
+  "part": "fem",
+  "help": "Residential timber floor: fundamental frequency, deflection under a 1 kN point load and the unit impulse velocity response against the code pack's limits.",
+  "requiresProject": false,
+  "fields": [
+   {
+    "key": "spanM",
+    "label": "Span l [m]",
+    "type": "number",
+    "default": 4.2,
+    "min": 0.5
+   },
+   {
+    "key": "floorWidthM",
+    "label": "Floor width b [m]",
+    "type": "number",
+    "default": 5.0,
+    "min": 0.5
+   },
+   {
+    "key": "joistWidthMm",
+    "label": "Joist width [mm]",
+    "type": "number",
+    "default": 45.0,
+    "min": 10.0
+   },
+   {
+    "key": "joistDepthMm",
+    "label": "Joist depth [mm]",
+    "type": "number",
+    "default": 220.0,
+    "min": 20.0
+   },
+   {
+    "key": "spacingM",
+    "label": "Joist spacing [m]",
+    "type": "number",
+    "default": 0.6,
+    "min": 0.05
+   },
+   {
+    "key": "e0meanGpa",
+    "label": "E0,mean [GPa]",
+    "type": "number",
+    "default": 11.0,
+    "min": 1.0
+   },
+   {
+    "key": "eiB",
+    "label": "Cross stiffness (EI)b [N·m²/m]",
+    "type": "number",
+    "default": 15000.0,
+    "min": 1.0
+   },
+   {
+    "key": "massKgM2",
+    "label": "Floor mass m [kg/m²]",
+    "type": "number",
+    "default": 45.0,
+    "min": 1.0
+   },
+   {
+    "key": "sharing",
+    "label": "Joists sharing a point load",
+    "type": "number",
+    "default": 1.0,
+    "min": 1.0
+   }
+  ]
  },
  {
   "id": "femServiceability.windDrift",
