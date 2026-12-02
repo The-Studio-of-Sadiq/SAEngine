@@ -965,8 +965,21 @@ New generic methods, chosen by id (no other pack sets them, so their results are
     safe side of the expected strength ASCE 7 allows); walls are not checked.
   - The Eurocodes pack checks the EN 1998-3 hinges at Significant Damage (EN 1998-1 gives no
     member deformation criteria for a new building).
-- **Not built (placeholder "Record Search and Wavelet Matching"):** searching open record
-  databases and time-domain wavelet matching. No third-party records are bundled.
+- **Built 2026-12-02 (T35): record search and wavelet matching.** Record search works offline
+  on a flatfile the user exports from a record database (fem/record_search.py; FEM Seismic >
+  Ground Motion > Record Search): filters by magnitude, distance, Vs30 and mechanism, each
+  candidate scaled by the factor of least mean squared log misfit over the suite's period
+  range, kept within the pack's `search` scale bounds and records per earthquake (SAEngine
+  practice: 0.25-4, two), ranked by that misfit, and the suite checked against the pack's
+  criterion. SAEngine still bundles and downloads no third-party records; the user gets the
+  picked records under the database's terms. Time-domain matching (`timeDomainWavelets`, the
+  pack's `matching.wavelets`: Al Atik and Abrahamson's tapered cosine wavelets, γ = 1.178
+  f^-0.93) solves the wavelet amplitudes by least squares with Tikhonov regularisation (0.1 ×
+  the largest diagonal term) and a relaxation of 0.7 (both practice, tuned so that synthetic
+  records converge in a few iterations; without the regularisation the dense wavelets of 40
+  periods made the iterations diverge). Chosen in Project Settings (Analysis, Time history:
+  matching method) or in FEM Seismic > Ground Motion > Spectrum Matching. BNBC gives no
+  matching, so its pack has no wavelets (not covered).
 - **Packs that extend the US or the Eurocodes pack:** the National Annex packs on the
   Eurocodes inherit its rules; the packs on the US pack (Saudi, Pakistan, Philippines,
   Indonesia, Myanmar, Canada, Mexico) replace its seismic table, so they show the time history

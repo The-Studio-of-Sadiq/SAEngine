@@ -28785,6 +28785,12 @@
      "inspiredBy": ""
     },
     {
+     "label": "Record Search",
+     "size": "small",
+     "description": "Rank the records of a flatfile you exported from a record database against the target spectrum and pick the suite.",
+     "inspiredBy": ""
+    },
+    {
      "label": "Motion Scaling",
      "size": "small",
      "description": "Scale records to the design intensity without changing frequency content.",

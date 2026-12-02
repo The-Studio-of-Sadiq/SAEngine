@@ -1107,7 +1107,7 @@ export class FemResultsEditor extends EditorPane {
 				yLabel: withUnit(localize('femResults.displacement', "Displacement"), this.units.length),
 				series: (['X', 'Y'] as const).map((axis, a) => ({ name: axis, color: AXIS_COLORS[axis], points: history.time.map((t, k) => [t, history.displacement[k][a] * this.units.length.scale]) })),
 			});
-			this.renderStore.add(appendPlannedChips(section, undefined, [FemPlanned.recordSearch], this.commandService));
+			append(section, $('.fem-results-note', undefined, localize('femResults.recordSearchPointer', "Records for a suite from a flatfile you exported from a record database: FEM Seismic > Ground Motion > Record Search; wavelet matching in the time domain: Spectrum Matching, or Project Settings, Analysis, Time history: matching method.")));
 		}
 		const historyDesign = response.spectrumDesign?.timeHistory;
 		if (historyDesign) {
@@ -1433,7 +1433,7 @@ export class FemResultsEditor extends EditorPane {
 		for (const note of found.notes ?? []) {
 			append(section, $('.fem-results-note', undefined, note));
 		}
-		this.renderStore.add(appendPlannedChips(section, undefined, [FemPlanned.recordSearch], this.commandService));
+		append(section, $('.fem-results-note', undefined, localize('femResults.recordSearchPointer2', "Records for a suite from a flatfile you exported from a record database: FEM Seismic > Ground Motion > Record Search; wavelet matching in the time domain: Spectrum Matching, or Project Settings, Analysis, Time history: matching method.")));
 	}
 
 	/** B25: the column shortening with the code pack's creep and shrinkage, line by line. */

@@ -1149,3 +1149,12 @@ cover them, the report lists them).
 | EM7 | existing.masonry.outOfPlane | h/t: S1 ≤ 0.24 g 20 / 20 / 14 / 20; ≤ 0.37 g 16 / 18 / 14 / 16; above 13 / 15 / 9 / 13 (one-storey / first / top / other) | ASCE/SEI 41-17 Table 11-5 | Check (table values from memory) |
 | EM8 | existing.masonry.confined | none | ASCE 41-17 has no confined masonry | Sure |
 | EM9 | m-factors of URM piers | not applied (m = 1) | SAEngine practice, on the safe side | Practice |
+
+## Record search and wavelet matching (`seismic.timeHistory.search`, `matching.wavelets`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| RS1 | seismic.timeHistory.search.scaleMin, scaleMax | 0.25 to 4 | SAEngine practice (ASCE 7-22 Sec 16.2.2 sets no bounds) | Practice |
+| RS2 | seismic.timeHistory.search.perEvent | 2 records per earthquake | SAEngine practice | Practice |
+| RS3 | seismic.timeHistory.matching.wavelets.durationFactor, durationExponent | γ = 1.178 f^-0.93 s | Al Atik and Abrahamson (2010), Earthquake Spectra 26(3) | Check |
+| RS4 | seismic.timeHistory.matching.wavelets.relaxation, regularisation | 0.7, 0.1 | SAEngine practice (tuned on synthetic records) | Practice |

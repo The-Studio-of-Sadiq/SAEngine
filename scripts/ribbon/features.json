@@ -55038,6 +55038,134 @@
   ]
  },
  {
+  "id": "femSeismic.recordSearch",
+  "title": "Record Search",
+  "part": "fem",
+  "help": "Ranks the records of a flatfile you exported from a record database by how well their spectral shape fits the target over the suite's period range, and picks the suite. Offline: no records are bundled or downloaded.",
+  "requiresProject": true,
+  "fields": [
+   {
+    "key": "flatfile",
+    "label": "Flatfile (CSV)",
+    "type": "text",
+    "default": "",
+    "help": "A flatfile exported from a record database: one row per record with its earthquake, magnitude, distance, Vs30, mechanism and 5 %-damped spectral ordinates (columns named by period, e.g. T0.200S). Path relative to the project folder."
+   },
+   {
+    "key": "periodS",
+    "label": "Period T [s]",
+    "type": "number",
+    "default": 1.0,
+    "min": 0.01,
+    "max": 10
+   },
+   {
+    "key": "procedure",
+    "label": "Target",
+    "type": "select",
+    "default": "linear",
+    "options": [
+     {
+      "value": "linear",
+      "label": "Linear procedure"
+     },
+     {
+      "value": "nonlinear",
+      "label": "Nonlinear procedure"
+     }
+    ]
+   },
+   {
+    "key": "count",
+    "label": "Records (0: the code pack's minimum)",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 100
+   },
+   {
+    "key": "mMin",
+    "label": "Magnitude from (0: any)",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 10
+   },
+   {
+    "key": "mMax",
+    "label": "Magnitude to (0: any)",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 10
+   },
+   {
+    "key": "rMin",
+    "label": "Distance from (0: any) [km]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 1000
+   },
+   {
+    "key": "rMax",
+    "label": "Distance to (0: any) [km]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 1000
+   },
+   {
+    "key": "vsMin",
+    "label": "Vs30 from (0: any) [m/s]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 3000
+   },
+   {
+    "key": "vsMax",
+    "label": "Vs30 to (0: any) [m/s]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 3000
+   },
+   {
+    "key": "mechanism",
+    "label": "Mechanism",
+    "type": "select",
+    "default": "",
+    "options": [
+     {
+      "value": "",
+      "label": "Any"
+     },
+     {
+      "value": "strike-slip",
+      "label": "Strike-slip"
+     },
+     {
+      "value": "normal",
+      "label": "Normal"
+     },
+     {
+      "value": "reverse",
+      "label": "Reverse"
+     },
+     {
+      "value": "reverse-oblique",
+      "label": "Reverse-oblique"
+     },
+     {
+      "value": "normal-oblique",
+      "label": "Normal-oblique"
+     }
+    ]
+   }
+  ]
+ },
+ {
   "id": "femSeismic.redundancyFactor",
   "title": "Redundancy Factor",
   "part": "fem",
@@ -55182,7 +55310,7 @@
   "id": "femSeismic.spectrumMatching",
   "title": "Spectrum Matching",
   "part": "fem",
-  "help": "Compute response spectrum of seed accelerogram and compare to target site spectrum.",
+  "help": "Compute response spectrum of seed accelerogram and compare to target site spectrum; with",
   "requiresProject": false,
   "fields": [
    {
@@ -55205,6 +55333,62 @@
     "default": 0.05,
     "min": 0.01,
     "max": 0.25
+   },
+   {
+    "key": "file",
+    "label": "Record file (optional)",
+    "type": "text",
+    "default": "",
+    "help": "A record file of the project (PEER .AT2, two columns, one value per line with dt) instead of the series; path relative to the project folder."
+   },
+   {
+    "key": "method",
+    "label": "Matching",
+    "type": "select",
+    "default": "none",
+    "options": [
+     {
+      "value": "none",
+      "label": "Spectrum only"
+     },
+     {
+      "value": "pack",
+      "label": "By the code pack"
+     },
+     {
+      "value": "frequencyDomain",
+      "label": "Frequency domain"
+     },
+     {
+      "value": "timeDomainWavelets",
+      "label": "Time-domain wavelets"
+     }
+    ],
+    "help": "Match the record to the project's target spectrum over the suite's period range: the code pack's method, Fourier amplitudes, or wavelets added in time."
+   },
+   {
+    "key": "periodS",
+    "label": "Period T [s]",
+    "type": "number",
+    "default": 1.0,
+    "min": 0.01,
+    "max": 10
+   },
+   {
+    "key": "procedure",
+    "label": "Target",
+    "type": "select",
+    "default": "linear",
+    "options": [
+     {
+      "value": "linear",
+      "label": "Linear procedure"
+     },
+     {
+      "value": "nonlinear",
+      "label": "Nonlinear procedure"
+     }
+    ]
    }
   ]
  },

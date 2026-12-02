@@ -191,6 +191,12 @@
   },
   "timeHistory": {
     "method": "periodRange",
+    "search": {
+      "scaleMin": 0.25,
+      "scaleMax": 4.0,
+      "perEvent": 2,
+      "note": "Picking records from the user's flatfile: the scale factor from 0.25 to 4 and at most two records of one earthquake are SAEngine practice; EN 1998-1 Sec 3.2.3.1.3 asks for recorded accelerograms adequately qualified for the seismogenetic features of the sources and the site, without numbers."
+    },
     "minimumRecords": 3,
     "periodLower": 0.2,
     "periodUpper": 2.0,
@@ -215,6 +221,13 @@
       "iterations": 20,
       "points": 40,
       "baselineOrder": 3,
+      "wavelets": {
+        "durationFactor": 1.178,
+        "durationExponent": 0.93,
+        "relaxation": 0.7,
+        "regularisation": 0.1,
+        "note": "Time-domain matching with the tapered cosine wavelets of Al Atik and Abrahamson (2010), gamma = 1.178 f^-0.93 s; the relaxation and the regularisation are SAEngine practice. EN 1998-1 Sec 3.2.3.1.2 allows artificial accelerograms matching the elastic spectrum."
+      },
       "note": "EN 1998-1 Sec 3.2.3.1.2 allows artificial accelerograms matching the elastic spectrum; the matching range, tolerance, iterations and the baseline polynomial are SAEngine practice."
     },
     "clauses": {

@@ -944,3 +944,12 @@ design clauses and citations are listed by group, each to check against the prin
 | EC-EM6 | existing.masonry.confined.concreteShear | 0.099 √fck (vmin, k = 2) | EN 1992-1-1 Eq 6.3N; sum rule EN 1996-1-1 Sec 6.9.3 basis; SAEngine practice | Check |
 | EC-EM7 | existing.masonry.outOfPlane | hef / tef ≤ 12 | EN 1998-1 Table 9.2 (new unreinforced masonry, recommended), used for existing walls | Check |
 | EC-EM8 | flexure and shear with mean strengths / CF; shear's D' from the demand's eccentricity | | EN 1998-3:2005 Annex C, SAEngine reading | Practice |
+
+## Record search and wavelet matching (`seismic.timeHistory.search`, `matching.wavelets`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EC-RS1 | seismic.timeHistory.search.scaleMin, scaleMax | 0.25 to 4 | SAEngine practice (EN 1998-1 Sec 3.2.3.1.3 sets no bounds) | Practice |
+| EC-RS2 | seismic.timeHistory.search.perEvent | 2 records per earthquake | SAEngine practice | Practice |
+| EC-RS3 | seismic.timeHistory.matching.wavelets.durationFactor, durationExponent | γ = 1.178 f^-0.93 s | Al Atik and Abrahamson (2010), Earthquake Spectra 26(3) | Check |
+| EC-RS4 | seismic.timeHistory.matching.wavelets.relaxation, regularisation | 0.7, 0.1 | SAEngine practice (tuned on synthetic records) | Practice |

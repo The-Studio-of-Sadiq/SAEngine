@@ -179,6 +179,12 @@
   },
   "timeHistory": {
     "method": "periodRange",
+    "search": {
+      "scaleMin": 0.25,
+      "scaleMax": 4.0,
+      "perEvent": 2,
+      "note": "Picking records from the user's flatfile: the scale factor from 0.25 to 4 and at most two records of one earthquake are SAEngine practice; ASCE 7-22 Sec 16.2.2 asks for records consistent with the controlling earthquakes' magnitudes, distances and site conditions, without numbers."
+    },
     "minimumRecords": 3,
     "periodLower": 0.2,
     "periodUpper": 2.0,
@@ -212,6 +218,13 @@
       "iterations": 20,
       "points": 40,
       "baselineOrder": 3,
+      "wavelets": {
+        "durationFactor": 1.178,
+        "durationExponent": 0.93,
+        "relaxation": 0.7,
+        "regularisation": 0.1,
+        "note": "Time-domain matching with the tapered cosine wavelets of Al Atik and Abrahamson (2010), gamma = 1.178 f^-0.93 s; the relaxation and the regularisation are SAEngine practice. ASCE 7-22 Sec 16.2.3.3 sets only the criterion of the matched suite."
+      },
       "note": "The matching range (0.8 x the lower to 1.25 x the upper bound of the period range), the tolerance (10 %), the iterations and the baseline polynomial are SAEngine practice; ASCE 7-22 Sec 16.2.3.3 sets only the criterion of the matched suite (110 % of the target)."
     },
     "clauses": {

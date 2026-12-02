@@ -2331,6 +2331,39 @@
       "title": "RareDriftRule",
       "type": "object"
     },
+    "RecordSearch": {
+      "additionalProperties": false,
+      "description": "T35: picking records from a flatfile the user imports (``fem.record_search``): each\ncandidate scaled by the factor that best fits its spectrum to the target over the period\nrange in log space, kept where that factor is from ``scaleMin`` to ``scaleMax``, at most\n``perEvent`` records from one earthquake, ranked by the mean squared log misfit.",
+      "properties": {
+        "scaleMin": {
+          "exclusiveMinimum": 0,
+          "title": "Scalemin",
+          "type": "number"
+        },
+        "scaleMax": {
+          "exclusiveMinimum": 0,
+          "title": "Scalemax",
+          "type": "number"
+        },
+        "perEvent": {
+          "minimum": 1,
+          "title": "Perevent",
+          "type": "integer"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scaleMin",
+        "scaleMax",
+        "perEvent"
+      ],
+      "title": "RecordSearch",
+      "type": "object"
+    },
     "RegularityCriteria": {
       "additionalProperties": false,
       "description": "Alpha 9 C5c: regularity in plan and in elevation by criteria (method ``criteria``,\n:mod:`saengine.fem.seismic_regularity`; EN 1998-1 4.2.3 type) and what follows from them.\n\nPlan: each floor's slenderness Lmax / Lmin at most ``slendernessMax``; its outline within a\nconvex envelope whose area exceeds the floor's by at most ``compactnessShare``; at each\nstorey the eccentricity e0 of the centre of stiffness (from the moments of inertia of the\ncolumns' and walls' sections) from the centre of mass (the floor's centroid) at most\n``eccentricityShare`` × the torsional radius r, and r at least the radius of gyration ls of\nthe floor (``torsionalRadius``). Elevation: the lateral systems run from the base to the\ntop (the offsets of the irregularity checks), setbacks preserving symmetry each at most\n``setbackShare`` of the dimension below, a single one in the lower ``baseHeightShare`` of\nthe height at most ``baseSetbackShare``, unsymmetric ones each at most\n``unsymmetricShare`` and in all at most ``unsymmetricTotal`` of the base dimension.\n\nConsequences: a structure not regular in elevation takes q × ``elevationFactor``; one not\nregular in plan takes αu/α1 as the mean of 1 and the system's (``planAverage``); the\nlateral force method needs regularity in elevation (``dynamicAnalysis``); a planar model\nneeds regularity in plan (SAEngine always analyses the spatial model).",
@@ -3425,10 +3458,13 @@
     },
     "SpectralMatching": {
       "additionalProperties": false,
-      "description": "P5: spectral matching of a record to the target (``fem.spectral_matching``), by method\nid: ``frequencyDomain`` (the Fourier amplitudes adjusted by the ratio of the target to the\nrecord's spectrum, iterated, with a baseline correction). The record is matched from ``lowerShare`` × the lower to ``upperShare`` × the upper bound\nof the procedure's period range on ``points`` periods, until every ordinate there is within\n``tolerance`` of the target or after ``iterations``; ``baselineOrder``: the degree of the\npolynomial taken off the displacement.",
+      "description": "P5: spectral matching of a record to the target (``fem.spectral_matching``), by method\nid: ``frequencyDomain`` (the Fourier amplitudes adjusted by the ratio of the target to the\nrecord's spectrum, iterated, with a baseline correction) or ``timeDomainWavelets`` (T35:\nwavelets added at the oscillators' peak times, ``wavelets``). The record is matched from ``lowerShare`` × the lower to ``upperShare`` × the upper bound\nof the procedure's period range on ``points`` periods, until every ordinate there is within\n``tolerance`` of the target or after ``iterations``; ``baselineOrder``: the degree of the\npolynomial taken off the displacement.",
       "properties": {
         "method": {
-          "const": "frequencyDomain",
+          "enum": [
+            "frequencyDomain",
+            "timeDomainWavelets"
+          ],
           "title": "Method",
           "type": "string"
         },
@@ -3472,6 +3508,18 @@
           "minimum": 1,
           "title": "Baselineorder",
           "type": "integer"
+        },
+        "wavelets": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WaveletMatching"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Time-domain matching's wavelets (none: not covered)."
         },
         "note": {
           "default": "",
@@ -4108,6 +4156,17 @@
             }
           ],
           "default": null
+        },
+        "search": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RecordSearch"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -4625,6 +4684,47 @@
         "combinationShare"
       ],
       "title": "VerticalComponentRule",
+      "type": "object"
+    },
+    "WaveletMatching": {
+      "additionalProperties": false,
+      "description": "T35: the wavelets of time-domain matching (``timeDomainWavelets``): tapered cosines\ncos(ω' (t - tj + Δtj)) exp(-((t - tj + Δtj) / γj)²) with γj = ``durationFactor`` ×\nfj^-``durationExponent`` [s] (fj in Hz); each iteration adds ``relaxation`` × the\nwavelets' solution, the system regularised by ``regularisation`` × its largest diagonal\nterm.",
+      "properties": {
+        "durationFactor": {
+          "exclusiveMinimum": 0,
+          "title": "Durationfactor",
+          "type": "number"
+        },
+        "durationExponent": {
+          "exclusiveMinimum": 0,
+          "title": "Durationexponent",
+          "type": "number"
+        },
+        "relaxation": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Relaxation",
+          "type": "number"
+        },
+        "regularisation": {
+          "exclusiveMaximum": 1,
+          "minimum": 0,
+          "title": "Regularisation",
+          "type": "number"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "durationFactor",
+        "durationExponent",
+        "relaxation",
+        "regularisation"
+      ],
+      "title": "WaveletMatching",
       "type": "object"
     }
   },

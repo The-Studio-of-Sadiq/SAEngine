@@ -2067,6 +2067,7 @@
 "femSeismic.lateralForceDistribution": "saengine.features.fem_seismic",
 "femSeismic.motionScaling": "saengine.features.fem_seismic",
 "femSeismic.periodEstimate": "saengine.features.fem_seismic",
+"femSeismic.recordSearch": "saengine.features.fem_record_search",
 "femSeismic.redundancyFactor": "saengine.features.fem_seismic",
 "femSeismic.responseSpectrum": "saengine.features.fem_seismic",
 "femSeismic.seedRecords": "saengine.features.fem_seismic",

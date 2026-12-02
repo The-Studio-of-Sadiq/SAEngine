@@ -11390,9 +11390,9 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 				},
 				timeHistoryMatching: {
 					default: 'pack',
-					description: 'The spectral matching method: the code pack\'s, or matching in the frequency domain (the Fourier amplitudes adjusted by the ratio of the target to the record\'s spectrum, with a baseline correction).',
-					enum: ['pack', 'frequencyDomain'],
-					enumDescriptions: ['By the code pack', 'Frequency domain'],
+					description: 'The spectral matching method: the code pack\'s, matching in the frequency domain (the Fourier amplitudes adjusted by the ratio of the target to the record\'s spectrum, with a baseline correction), or in the time domain (wavelets added where the oscillators peak; the code pack\'s wavelets).',
+					enum: ['pack', 'frequencyDomain', 'timeDomainWavelets'],
+					enumDescriptions: ['By the code pack', 'Frequency domain', 'Time-domain wavelets'],
 					title: 'Time history: matching method',
 					type: 'string',
 				},

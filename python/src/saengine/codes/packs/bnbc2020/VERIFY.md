@@ -391,3 +391,11 @@ basis of ASCE/SEI 41-17 Ch 11 (see the aci318-asce7-22 pack's VERIFY.md, EM1-EM7
 | EM3 | existing.masonry.confined | shear = masonry + confining concrete, bars not counted | BNBC 2020 Part 6 Sec 7.11.5.2 (p. 1060) | Sure |
 | EM4 | existing.masonry.confined.concreteShear | 0.17 √f'c | BNBC 2020 Part 6 Sec 6.4.2.1.1, Eq 6.6.49 (p. 925) | Sure |
 | EM5 | existing.masonry.outOfPlane | h/t ≤ 20 everywhere | BNBC 2020 Part 6 Sec 7.4.2.5(a) (p. 1017), the new load-bearing wall's limit used for existing walls | Practice |
+
+## Record search (`seismic.timeHistory.search`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| RS1 | seismic.timeHistory.search.scaleMin, scaleMax | 0.25 to 4 | SAEngine practice (BNBC 2020 Part 6 Sec 2.5.10.2 sets no bounds) | Practice |
+| RS2 | seismic.timeHistory.search.perEvent | 2 records per earthquake | SAEngine practice | Practice |
+| RS3 | seismic.timeHistory.matching (wavelets) | none | BNBC 2020 gives no spectral matching: not covered | Sure |

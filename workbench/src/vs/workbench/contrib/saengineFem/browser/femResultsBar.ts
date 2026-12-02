@@ -1679,7 +1679,7 @@ export class FemResultsBar extends Disposable {
 			this.renderCurve(container, entry.frames ?? []);
 			this.appendPlanned(container, [FemPlanned.fibreWalls]);
 		} else if (entry.kind === 'history') {
-			this.appendPlanned(container, [FemPlanned.recordSearch]);
+			appendPropertyNote(container, localize('femResults.recordSearchNote', "Records for a suite from a flatfile you exported from a record database: FEM Seismic > Ground Motion > Record Search; wavelet matching in the time domain: Spectrum Matching, or Project Settings, Analysis, Time history: matching method."));
 		} else if (entry.kind === 'static' && entry.frames?.length) {
 			appendPropertyNote(container, localize('femResults.shoringNote', "Construction loads on the floors and their shores and reshores, stage by stage: Design > Construction Stages > Shoring & Reshoring."));
 		}

@@ -379,31 +379,10 @@ registerPlannedFeature({
 // (fem/existing_masonry.py, the pack's existing.masonry: strength by failure mode, drift, out of
 // plane; Design > Existing Buildings > Masonry Pier Assessment, Masonry Walls Assessment).
 
-// T35 / B36 / P5: the nonlinear time history design, record scaling and frequency-domain spectral
-// matching are built (fem/nonlinear_history.py, fem/records.py, fem/spectral_matching.py);
-// searching open record databases and time-domain wavelet matching stay planned.
-registerPlannedFeature({
-	id: FemPlanned.recordSearch,
-	part: 'fem',
-	title: localize('planned.records.title', "Record Search and Wavelet Matching"),
-	summary: localize('planned.records.summary', "Picks ground-motion records from open databases, with their licences checked, and matches them in the time domain with wavelets. Built today: importing records (PEER .AT2, two columns, CSV) with their magnitude, distance and Vs30, scaling a suite to the code pack's target, and spectral matching in the frequency domain (Project Settings, Analysis, Time history: modification). SAEngine bundles no third-party records."),
-	steps: [
-		localize('planned.records.step1', "Search an open record database by magnitude, distance and site class."),
-		localize('planned.records.step2', "Download the chosen records with their licence terms."),
-		localize('planned.records.step3', "Match each record to the target in the time domain with wavelets."),
-	],
-	inputs: [
-		{ label: localize('planned.records.range', "Magnitude and distance ranges") },
-		{ label: localize('planned.records.method', "Method"), example: localize('planned.records.methodExample', "Spectral matching in the time domain") },
-	],
-	outputs: [
-		localize('planned.records.out1', "Records with their source and licence"),
-	],
-	references: [
-		localize('planned.records.ref1', "ASCE/SEI 7-22 Sec 16.2 (ground motion selection and modification)"),
-		localize('planned.records.ref2', "Al Atik and Abrahamson (2010), spectral matching in the time domain"),
-	],
-});
+// T35 / B36 / P5: the nonlinear time history design, record scaling, spectral matching in the
+// frequency domain and in the time domain with wavelets (fem/spectral_matching.py), and picking
+// records from a flatfile the user exports from a record database (fem/record_search.py: FEM
+// Seismic > Ground Motion > Record Search; offline, no third-party records bundled) are built.
 
 // T36 / alpha 9 P6: seismic isolators (B37, an option of the column types) and supplemental
 // dampers (an option of the brace types) are built: saengine.fem.isolation, saengine.fem.dampers.

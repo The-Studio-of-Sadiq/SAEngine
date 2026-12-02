@@ -1143,23 +1143,57 @@ class TimeHistoryTarget(BaseModel):
     )
 
 
+class WaveletMatching(BaseModel):
+    """T35: the wavelets of time-domain matching (``timeDomainWavelets``): tapered cosines
+    cos(ω' (t - tj + Δtj)) exp(-((t - tj + Δtj) / γj)²) with γj = ``durationFactor`` ×
+    fj^-``durationExponent`` [s] (fj in Hz); each iteration adds ``relaxation`` × the
+    wavelets' solution, the system regularised by ``regularisation`` × its largest diagonal
+    term."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    durationFactor: float = Field(gt=0)
+    durationExponent: float = Field(gt=0)
+    relaxation: float = Field(gt=0, le=1)
+    regularisation: float = Field(ge=0, lt=1)
+    note: str = ""
+
+
 class SpectralMatching(BaseModel):
     """P5: spectral matching of a record to the target (``fem.spectral_matching``), by method
     id: ``frequencyDomain`` (the Fourier amplitudes adjusted by the ratio of the target to the
-    record's spectrum, iterated, with a baseline correction). The record is matched from ``lowerShare`` × the lower to ``upperShare`` × the upper bound
+    record's spectrum, iterated, with a baseline correction) or ``timeDomainWavelets`` (T35:
+    wavelets added at the oscillators' peak times, ``wavelets``). The record is matched from ``lowerShare`` × the lower to ``upperShare`` × the upper bound
     of the procedure's period range on ``points`` periods, until every ordinate there is within
     ``tolerance`` of the target or after ``iterations``; ``baselineOrder``: the degree of the
     polynomial taken off the displacement."""
 
     model_config = ConfigDict(extra="forbid")
 
-    method: Literal["frequencyDomain"]
+    method: Literal["frequencyDomain", "timeDomainWavelets"]
     lowerShare: float = Field(default=0.8, gt=0, le=1)
     upperShare: float = Field(default=1.25, ge=1)
     tolerance: float = Field(default=0.1, gt=0, lt=1)
     iterations: int = Field(default=20, ge=1, le=200)
     points: int = Field(default=40, ge=8, le=200)
     baselineOrder: int = Field(default=3, ge=1, le=6)
+    wavelets: WaveletMatching | None = Field(
+        default=None, description="Time-domain matching's wavelets (none: not covered)."
+    )
+    note: str = ""
+
+
+class RecordSearch(BaseModel):
+    """T35: picking records from a flatfile the user imports (``fem.record_search``): each
+    candidate scaled by the factor that best fits its spectrum to the target over the period
+    range in log space, kept where that factor is from ``scaleMin`` to ``scaleMax``, at most
+    ``perEvent`` records from one earthquake, ranked by the mean squared log misfit."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    scaleMin: float = Field(gt=0)
+    scaleMax: float = Field(gt=0)
+    perEvent: int = Field(ge=1)
     note: str = ""
 
 
@@ -1210,6 +1244,7 @@ class TimeHistoryRules(BaseModel):
         "single or pair ratio).",
     )
     matching: SpectralMatching | None = None
+    search: RecordSearch | None = None
 
 
 # ── C1: the seismic hazard of the site from mapped spectral values (saengine.fem.spectral_hazard) ──
