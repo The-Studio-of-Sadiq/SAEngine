@@ -586,3 +586,14 @@ def test_rows_and_needs_are_finite() -> None:
     beam, _ = smf_beam()
     assert beam_need(beam, "intermediate", 10, lateral=False).outside_spacing is None
     assert _row("x", math.inf, 1, "")["demand"] == 0.0
+
+
+def test_a_cantilever_is_not_held_to_the_frame_beam_span_rule() -> None:
+    # A 1.2 m balcony cantilever (ln 950 mm < 4d = 1760 mm) frames into one column only: it is
+    # not a bay of the moment frame, so 8.3.4.1(b) ln >= 4d does not apply (a note says so).
+    section, r = smf_beam()
+    framed = beam_checks(section, r.transverse, "special", clear_span=950)
+    assert not by_name(framed, "Clear span")["ok"]
+    cantilever = beam_checks(section, r.transverse, "special", clear_span=950, framed=False)
+    assert not any("Clear span" in n for n in names(cantilever))
+    assert any("not a bay of the moment frame" in n for n in cantilever.notes)

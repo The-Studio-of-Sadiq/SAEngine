@@ -169,8 +169,62 @@ def elevations_of(building: Building) -> dict[str, float]:
     return {lv.id: lv.elevation for lv in building.levels}
 
 
+#: A building-model opening is a door when its sill is below this [mm] (from the floor) ...
+DOOR_SILL = 50.0
+#: ... and it is at least this tall [mm]; else a window.
+DOOR_HEIGHT = 1800.0
+
+
+def plan_opening_kind(height: float, sill: float) -> str:
+    """Door or window, for an opening of the building model (06 BIM's wall openings)."""
+    return "door" if sill < DOOR_SILL and height >= DOOR_HEIGHT else "window"
+
+
+def plan_opening_style(kind: str, width: float) -> tuple[str, int, str]:
+    """Style, leaf count and swing of a building-model opening: windows slide; doors up to
+    1200 mm swing on one leaf, to 2400 mm on two, wider ones (shutters) slide."""
+    if kind == "window":
+        return "sliding", 2, "none"
+    if width <= 1200:
+        return "single", 1, "left"
+    if width <= 2400:
+        return "double", 2, "both"
+    return "sliding", 2, "none"
+
+
+def plan_opening_marks(arch: Any, building: Building) -> dict[tuple[str, float, float], str]:
+    """Marks of the building model's openings by kind and size (D1, D2 ... and W1 ... smallest
+    first, skipping the architecture's own type ids)."""
+    sizes: dict[str, set[tuple[float, float]]] = {"door": set(), "window": set()}
+    for w in building.walls:
+        for _, width, height, sill in w.openings:
+            sizes[plan_opening_kind(height, sill)].add((width, height))
+    taken = {t.id for t in [*arch.doorTypes, *arch.windowTypes]}
+    marks: dict[tuple[str, float, float], str] = {}
+    for kind, prefix in (("door", "D"), ("window", "W")):
+        n = 0
+        for width, height in sorted(sizes[kind]):
+            n += 1
+            while f"{prefix}{n}" in taken:
+                n += 1
+            marks[(kind, width, height)] = f"{prefix}{n}"
+    return marks
+
+
+def _base_of(building: Building, bottom: float) -> str:
+    """The story a wall of the building model standing at ``bottom`` [mm] stands on."""
+    below = [lv for lv in building.levels if lv.elevation <= bottom + 1]
+    level = (
+        max(below, key=lambda lv: lv.elevation)
+        if below
+        else min(building.levels, key=lambda lv: lv.elevation)
+    )
+    return level.id
+
+
 def wall_geometry(arch: Any, building: Building) -> list[WallGeometry]:
-    """Every wall of ``arch`` whose stories ``building`` has, with its openings."""
+    """Every wall of ``arch`` whose stories ``building`` has, with its openings, and the walls
+    of the building model (05 Floor Plan's: brick partitions, RC walls) with theirs."""
     elevations = elevations_of(building)
     types = {t.id: t for t in arch.wallTypes}
     doors = {t.id: t for t in arch.doorTypes}
@@ -230,13 +284,58 @@ def wall_geometry(arch: Any, building: Building) -> list[WallGeometry]:
                     getattr(t, "lintel", None),
                 )
             )
+    marks = plan_opening_marks(arch, building) if building.levels else {}
+    for w in building.walls:
+        if w.id in by_id or not building.levels:
+            continue
+        centre = [tuple(w.start), tuple(w.end)]
+        pieces = _quads(centre, w.thickness / 2, -w.thickness / 2)
+        footprint = unary_union(pieces)
+        hatch = pattern_of(w.material) or ("AR-CONC" if w.structural else None)
+        geometry = WallGeometry(
+            w.id,
+            _base_of(building, w.bottom),
+            w.bottom,
+            w.top,
+            w.thickness,
+            centre,
+            footprint,
+            [(hatch, footprint)],
+            pieces,
+        )
+        for offset, width, height, sill in w.openings:
+            kind = plan_opening_kind(height, sill)
+            style, leaves, swing = plan_opening_style(kind, width)
+            point, direction = al.point_along([list(p) for p in centre], offset)
+            geometry.openings.append(
+                Opening(
+                    kind,
+                    marks[(kind, width, height)],
+                    style,
+                    width,
+                    height,
+                    sill,
+                    50.0,
+                    point,
+                    direction,
+                    w.thickness,
+                    leaf_count=leaves,
+                    swing=swing,
+                )
+            )
+        out.append(geometry)
     return out
 
 
 def on_story(walls: Iterable[WallGeometry], level: Level) -> list[WallGeometry]:
-    """The walls a plan of ``level`` cuts: those standing on it or rising through it."""
+    """The walls a plan of ``level`` cuts: those standing on it or rising through it (from its
+    floor or below: a wall standing on the floor above, under the cut height, is not on it)."""
     z = level.elevation + CUT
-    return [w for w in walls if w.base == level.id or w.bottom - EPS <= z < w.top - EPS]
+    return [
+        w
+        for w in walls
+        if w.base == level.id or (w.bottom - EPS <= level.elevation and z < w.top - EPS)
+    ]
 
 
 def plan_levels(arch: Any, building: Building) -> list[Level]:
@@ -907,6 +1006,7 @@ def door_window_tables(arch: Any, building: Building) -> list[Table]:
                 row.append(", ".join(f"{s:g}" for s in sills))
             row += [f"{t.frame:g}", levels, str(len(mine))]
             rows.append(row)
+        rows += _plan_opening_rows(kind.lower(), arch, building, names)
         if not rows:
             continue
         columns = [
@@ -925,6 +1025,33 @@ def door_window_tables(arch: Any, building: Building) -> list[Table]:
         ]
         out.append(Table(f"{kind} schedule", columns, rows))
     return out
+
+
+def _plan_opening_rows(
+    kind: str, arch: Any, building: Building, names: dict[str, str]
+) -> list[list[str]]:
+    """Schedule rows of the building model's openings of ``kind`` (door or window), by mark."""
+    marks = plan_opening_marks(arch, building)
+    found: dict[str, list[tuple[float, float, float, str]]] = {}
+    for w in building.walls:
+        base = _base_of(building, w.bottom) if building.levels else ""
+        for _, width, height, sill in w.openings:
+            if plan_opening_kind(height, sill) == kind:
+                found.setdefault(marks[(kind, width, height)], []).append(
+                    (width, height, sill, names.get(base, base))
+                )
+    rows = []
+    for mark in sorted(found, key=natural_key):
+        items = found[mark]
+        width, height = items[0][0], items[0][1]
+        style = plan_opening_style(kind, width)[0]
+        row = [mark, f"{kind.capitalize()} {width:g} x {height:g}", style.capitalize()]
+        row += [f"{width:g}", f"{height:g}"]
+        if kind == "window":
+            row.append(", ".join(f"{s:g}" for s in sorted({i[2] for i in items})))
+        row += ["50", _levels_text([i[3] for i in items]), str(len(items))]
+        rows.append(row)
+    return rows
 
 
 def room_tables(arch: Any, building: Building) -> list[Table]:

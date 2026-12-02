@@ -615,12 +615,15 @@ def architecture_import_drawing(
     return {"architecture": data, "summary": summary}
 
 
-def architecture_check(architecture_text: str, floor_plan_text: str | None) -> dict[str, Any]:
+def architecture_check(
+    architecture_text: str, floor_plan_text: str | None, objects_text: str | None = None
+) -> dict[str, Any]:
     """Problems of the architecture, with its rooms' net floor outlines and areas:
-    ``{"problems", "rooms": {id: {"outline", "area"}}}`` (areas in m²)."""
+    ``{"problems", "rooms": {id: {"outline", "area"}}}`` (areas in m²). The floor plan's walls
+    bound the rooms too, at the thicknesses of ``objects_text`` (04 Objects)."""
     from pydantic import ValidationError
 
-    from saengine.library.architecture import check, parse, room_boundary
+    from saengine.library.architecture import check, parse, room_boundary, with_floor_plan_walls
     from saengine.library.floorplan import FloorPlan
 
     try:
@@ -635,6 +638,13 @@ def architecture_check(architecture_text: str, floor_plan_text: str | None) -> d
             floor_plan = None
     rooms: dict[str, Any] = {}
     if floor_plan is not None:
+        objects = None
+        if objects_text:
+            try:
+                objects = json.loads(objects_text)
+            except ValueError:
+                objects = None
+        with_floor_plan_walls(architecture, floor_plan, objects)
         elevations = {s.id: s.elevation for s in floor_plan.stories}
         for room in architecture.rooms:
             boundary = room_boundary(architecture, room, elevations)

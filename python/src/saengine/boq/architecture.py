@@ -77,6 +77,8 @@ def measure_architecture(measure: Any, arch: arch_lib.Architecture, objects: Any
         return False
     building = measure.building
     bill = measure.bill
+    if not arch._boundingWalls:
+        arch_lib.with_building_walls(arch, building, objects)
     loads = al.architecture_loads(arch, building, objects, "architecture")
     types = {t.id: t for t in arch.wallTypes}
     masonry = _masonry_material(measure)

@@ -7,8 +7,8 @@ lists. Everything the pack does not set is the parent's (`bs8110`, then `bnbc202
 
 | # | Path | Value | Clause | What | Confidence |
 | --- | --- | --- | --- | --- | --- |
-| E1 | locations.*.zone | Cairo, Giza, Ismailia 3; Alexandria, Port Said, Mansoura, Tanta, Asyut, Luxor 2; Suez, Aswan 4; Hurghada, Sharm El Sheikh 5A; Nuweiba 5B | ECP 201 Table 8.1, Figure 8.1 | Towns' zones | Uncertain |
-| E2 | locations.*.windSpeed | 22 inland, 25 coast (hourly mean, BS 6399-2) | ECP 201 Ch 6 | Wind | Placeholder (ECP 201's map and method not set) |
+| E1 | locations.*.zone | Cairo, Giza, Ismailia, Port Said, Suez, Aswan 3; Alexandria, Mansoura, Tanta 2; Asyut, Luxor 1; Hurghada, Sharm El Sheikh, Nuweiba 5A | ECP 201-2012 Table 8-2B | Seismic zone of each town | Check (researched 2026-12-02: Port Said 2 → 3, Suez 4 → 3, Asyut 2 → 1, Luxor 2 → 1, Aswan 4 → 3, Nuweiba 5B → 5A) |
+| E2 | locations.*.windSpeed | Vb = V / 1.52: 19.7 (V 30: Mansoura, Tanta), 21.7 (V 33: Cairo, Giza, Luxor), 23.7 (V 36), 25.7 (V 39: Suez) | ECP 201-2012 Table 7-1, 7-4-2 | Hourly mean for the parent's BS 6399-2 | Check (the 3 s gust to hourly mean ratio 1.52 of the Durst curve: SAEngine practice; ECP 201 Annex 7-A uses 0.67 V; ECP 201's own wind method is not built) |
 | E3 | zoneCoefficients.zones | 0.10, 0.125, 0.15, 0.20, 0.25, 0.30 | ECP 201 Table 8.1 | ag | Check |
 | E4 | seismic.spectra | Type 1: A 1.0 / 0.05 / 0.25 / 1.2, B 1.35 / 0.05 / 0.25 / 1.2, C 1.5 / 0.10 / 0.25 / 1.2, D 1.8 / 0.10 / 0.30 / 1.2; Type 2: A 1.0 / 0.15 / 0.4 / 2.0, B 1.2 / 0.15 / 0.5 / 2.0, C 1.15 / 0.20 / 0.6 / 2.0, D 1.35 / 0.20 / 0.8 / 2.0 (S / TB / TC / TD) | ECP 201 Tables 8.2, 8.3 | Soil parameters | Uncertain (the numbers are EN 1998-1's; which type applies where is not known: Type 2 taken) |
 | E5 | seismic.designSpectrum | behaviourFactor, plateau 2.5, β 0.2 | ECP 201 8.3.3 | Design spectrum | Check |

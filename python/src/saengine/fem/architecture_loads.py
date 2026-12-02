@@ -242,6 +242,9 @@ def architecture_loads(
     """The loads of ``arch`` on ``building`` (object types ``objects``, an ObjectLibrary).
     ``mode``: ``analysis.partitionLoads`` (with "allowance" the walls are not applied)."""
     out = ArchitectureLoads()
+    if not arch._boundingWalls:
+        # The floor plan's walls bound the rooms too (their floor finishes' areas).
+        arch_lib.with_building_walls(arch, building, objects)
     context = level_context(building, objects)
 
     wall_types = {t.id: t for t in arch.wallTypes}

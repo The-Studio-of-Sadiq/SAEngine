@@ -62,7 +62,8 @@ export class LabelLayer {
 	private pending: Label[] = [];
 	private readonly uniforms: { labelScale: THREE.IUniform<number> }[] = [];
 
-	constructor(private readonly background: string) { }
+	/** `depthTest`: hidden behind solid elements (labels in the model, such as the ground grid's). */
+	constructor(private readonly background: string, private readonly depthTest = false) { }
 
 	get count(): number {
 		return this.pending.length;
@@ -156,7 +157,7 @@ export class LabelLayer {
 			const uniforms = { map: { value: texture }, labelScale: { value: 1 } };
 			this.uniforms.push(uniforms);
 			const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
-				uniforms, vertexShader, fragmentShader, transparent: true, depthTest: false,
+				uniforms, vertexShader, fragmentShader, transparent: true, depthTest: this.depthTest, depthWrite: false,
 			}));
 			mesh.frustumCulled = false;
 			mesh.renderOrder = 10;

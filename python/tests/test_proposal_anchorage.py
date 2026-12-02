@@ -56,7 +56,7 @@ def test_rooms_are_the_drawings_supports_and_foundations(sample) -> None:
 
 
 def test_slab_top_bars_are_limited_to_hooks_that_develop(sample) -> None:
-    slab = next(o for o in sample.objects.objects if o.id == "S150")
+    slab = next(o for o in sample.objects.objects if o.id == "S190")  # S2's type
     opts = Options.of({})
     designer = P.SlabDesigner(slab, 24.1, 420.0, 200000.0, opts)
     supports = {d: [(*f, "S2") for f in found] for d, found in sample.rooms["slabs"]["S2"].items()}

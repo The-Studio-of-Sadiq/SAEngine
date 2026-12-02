@@ -40798,6 +40798,12 @@ export const MEP_SCHEMA: IJSONSchema = {
 					title: 'Fixtures from',
 					type: 'string',
 				},
+				booster: {
+					default: false,
+					description: 'Fed by a booster pump from the overhead tank, where the tank is too low to give this floor its pressure (the default pack\'s Part 8 Sec 5.10.4.3): its residual head is checked with the pump, whose flow and head the report gives.',
+					title: 'Booster',
+					type: 'boolean',
+				},
 			},
 			required: ['story'],
 			title: 'PlumbingStory',

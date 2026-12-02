@@ -44,7 +44,7 @@ import { PROJECT_PARTS } from '../../../services/saengineProject/common/saengine
 import { propertyLink } from '../../saengineModel/browser/propertySheetView.js';
 import { appendPropertyHeading, appendPropertyNote, appendPropertyRow, EditorFrame } from '../../saengineProject/browser/editorFrame.js';
 import { RibbonSelectModel } from '../../saengineRibbon/browser/ribbonControls.js';
-import { addCeiling, addCurtainWall, addOpening, addRailing, addRamp, addRoof, addRoom, addSeparator, addWall, ARCH_LAYER_SPECS, ArchKind, architectureDrawing, centreLine, curtainWeight, elevationsOf, findRoom, GridLayout, IArchDrawing, IArchitecture, IArchRef, IArchWall, ICeiling, ICurtainGridRule, ICurtainWall, IDoor, IRailing, IRamp, IRoof, IRoom, itemOf, IWindow, nextId, openingSize, parseArchitecture, pathLength, pickItem, pointAlong, projectOnto, RAMP_KINDS, railingOf, rampGradient, RampKind, removeItem, roofEffectiveOutline, roofWeight, storyCounts, structureUnder, updateItem, updateType, wallLevels, wallsOnStory, wallSnapSegments, wallThickness, wallWeight } from './architectureModel.js';
+import { addCeiling, addCurtainWall, addOpening, addRailing, addRamp, addRoof, addRoom, addSeparator, addWall, ARCH_LAYER_SPECS, ArchKind, architectureDrawing, boundingWalls, centreLine, curtainWeight, elevationsOf, findRoom, GridLayout, IArchDrawing, IArchitecture, IArchRef, IArchWall, IBoundingWall, ICeiling, ICurtainGridRule, ICurtainWall, IDoor, IRailing, IRamp, IRoof, IRoom, itemOf, IWindow, nextId, openingSize, parseArchitecture, pathLength, pickItem, pointAlong, projectOnto, RAMP_KINDS, railingOf, rampGradient, RampKind, removeItem, roofEffectiveOutline, roofWeight, storyCounts, structureUnder, updateItem, updateType, wallLevels, wallsOnStory, wallSnapSegments, wallThickness, wallWeight } from './architectureModel.js';
 import { addComponent, addMass, componentOutline, exportTypesLibrary, IComponentInstance, IConceptualMass, IInPlaceElement, importTypesLibrary, massFloorAreaSummary, massVolumeM3, mirrorComponent } from './architectureComponents.js';
 import { signedArea } from '../../../../platform/saengine/common/geometry.js';
 import { IDrawingImportOptions, IDrawingInfo } from './architectureDrawingImport.js';
@@ -541,6 +541,11 @@ export class ArchitectureEditor extends EditorPane {
 		return elevationsOf(parse(this.planModel));
 	}
 
+	/** The floor plan's walls, which bound rooms as the architecture's walls do. */
+	private boundingWalls(): IBoundingWall[] {
+		return boundingWalls(parse(this.planModel), parse(this.objects));
+	}
+
 	/** Where a wall or separator point at `point` lands: the floor plan's snaps, the architecture's walls included. */
 	private snap(point: CadPoint): ISnap {
 		const story = this.story ?? '';
@@ -674,7 +679,7 @@ export class ArchitectureEditor extends EditorPane {
 				return;
 			}
 			case 'room': {
-				this.apply(addRoom(arch, story, point, this.elevations()), id => localize('arch.addedRoom', "Added room {0}: name it in the properties panel.", id), true);
+				this.apply(addRoom(arch, story, point, this.elevations(), undefined, this.boundingWalls()), id => localize('arch.addedRoom', "Added room {0}: name it in the properties panel.", id), true);
 				return;
 			}
 			case 'ceiling': {
@@ -848,7 +853,7 @@ export class ArchitectureEditor extends EditorPane {
 		}
 		const story = input.story ?? '';
 		const elevations = elevationsOf(layout);
-		this.drawing = this.arch ? architectureDrawing(this.arch, story, elevations) : undefined;
+		this.drawing = this.arch ? architectureDrawing(this.arch, story, elevations, this.boundingWalls()) : undefined;
 		if (input.reveal) {
 			// A wall linked from the Floor Plan's Loads list: selected, its properties shown.
 			const shape = this.drawing?.shapes.find(s => s.id === input.reveal);
@@ -929,7 +934,7 @@ export class ArchitectureEditor extends EditorPane {
 					outline(componentOutline({ point: snap.point }, type), true, layer);
 				}
 			} else if (this.tool === 'room' || this.tool === 'ceiling') {
-				const room = findRoom(this.arch, story, point, this.elevations());
+				const room = findRoom(this.arch, story, point, this.elevations(), this.boundingWalls());
 				if (room) {
 					outline(room.net, true, layer);
 				}

@@ -179,6 +179,8 @@ const DEVELOPER_MENUS = new Set([MenuId.MenubarSelectionMenu, MenuId.MenubarGoMe
 const SIMPLE_MENU_ITEMS: ReadonlyMap<MenuId, ReadonlySet<string>> = new Map([
 	[MenuId.MenubarFileMenu, new Set([
 		'workbench.action.files.save', 'workbench.action.files.saveAll', 'workbench.action.files.revert',
+		// Autosave is a document app's setting too (on by default, the status bar says so).
+		'workbench.action.toggleAutoSave',
 		'workbench.action.closeActiveEditor', 'workbench.action.closeWindow', 'workbench.action.newWindow',
 		'workbench.action.quit', MenuId.MenubarPreferencesMenu.id,
 	])],

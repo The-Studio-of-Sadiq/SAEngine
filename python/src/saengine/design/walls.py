@@ -1492,10 +1492,26 @@ def web_strip_check(
     vertical web bars only (the end bars stand at the pier's ends, not under the web's moment),
     the worst combination of M2 / lw against φMn2 at Pu / lw. The pier's P-M3-M2 row sums the
     whole section, end bars included, and so cannot show a web too weak out of its plane.
-    None without out-of-plane moment."""
+    None without out-of-plane moment.
+
+    A wall slender out of its plane (k lc / r > 22, r = 0.3 t) has its moment magnified as a
+    nonsway compression member (6.6.4.5): δ = Cm / (1 - Pu / 0.75 Pc) >= 1 per metre, Cm = 1.0
+    (the moment may come from loads between the floors), Pc = π² EI / (k lc)², EI = 0.4 Ec Ig /
+    (1 + βdns) with βdns = 0.6 (an SAEngine adoption: the sustained share is not split out
+    here), and Mu at least Pu (15 + 0.03 t) mm (Eq. 6.6.4.5.4 type). This is the design of a
+    wall the alternative slender-wall method (6.6.8) does not cover, Pu/Ag above its limit."""
     lw, t = geometry.length, geometry.thickness
     if lw <= 0 or not any(abs(f.M2) > 0 for f in forces):
         return None
+    from saengine.design.rc_detailing import concrete_modulus
+
+    k = _k_factor(geometry)
+    lc = geometry.clear_height
+    klr = k * lc / (0.3 * t) if t > 0 else 0.0
+    magnify = klr > 22 and lc > 0
+    if magnify:
+        ec, _ = concrete_modulus(fc)
+        pc = math.pi**2 * (0.4 * ec * 1000 * t**3 / 12 / 1.6) / (k * lc) ** 2
     face = t / 2 - bars.cover - bars.horizontal_dia - bars.vertical_dia / 2
     xs = [-face, face] if bars.layers == 2 and face > 0 else [0.0]
     area = bar_area(bars.vertical_dia) * 1000 / bars.vertical_spacing
@@ -1515,13 +1531,18 @@ def web_strip_check(
             continue
         pu = f.P / lw * 1000
         mu = abs(f.M2) / lw * 1000
+        delta = 1.0
+        if magnify and pu > 0:
+            delta = 1 / (1 - pu / (0.75 * pc)) if pu < 0.75 * pc else math.inf
+            delta = max(delta, 1.0)
+            mu = delta * max(mu, pu * (15 + 0.03 * t))
         cap = strip.capacity(pu, "M2", 1 if f.M2 >= 0 else -1)
-        u = mu / cap if cap > 0 else math.inf
+        u = mu / cap if cap > 0 and math.isfinite(mu) else math.inf
         if worst is None or u > worst[0]:
-            worst = (u, f, mu, cap, pu)
+            worst = (u, f, mu, cap, pu, delta)
     if worst is None:
         return None
-    u, f, mu, cap, pu = worst
+    u, f, mu, cap, pu, delta = worst
     layout = f"{len(xs)} x Ø{bars.vertical_dia:g} @ {bars.vertical_spacing:g}" + (
         " at the faces" if len(xs) == 2 else " at mid-thickness"
     )
@@ -1533,6 +1554,12 @@ def web_strip_check(
         f.combination,
         f"Mu = M2 / lw, Pu = {pu / 1e3:.1f} kN/m (P / lw), 1 m strip of the web: {layout}"
         + (f" at {f.where}" if f.where else "")
+        + (
+            f"; magnified (6.6.4.5, k lc / r = {klr:.1f}): δ = {delta:.2f}, Pc = "
+            f"{pc / 1e3:.0f} kN/m, Mu >= Pu (15 + 0.03 t)"
+            if magnify
+            else ""
+        )
         + ("" if cap > 0 else "; the strip cannot carry Pu"),
         utilisation=u,
     )
@@ -3272,6 +3299,16 @@ def slender_wall_checks(
         for row in rows:
             row["flag"] = True
             row["note"] += "; informative: the wall is not slender out of its plane"
+    elif stress > float(rules.maxAxialShare) * fc:
+        # The alternative method is an option for lightly loaded walls only (6.6.8.1): above
+        # its axial limit the wall is designed as a compression member with magnified moments
+        # (6.6.4), the out-of-plane strip check (web_strip_check); these rows only inform.
+        for row in rows:
+            row["flag"] = True
+            row["note"] += (
+                f"; informative: Pu/Ag above {rules.maxAxialShare:g} f'c, so the method of {where} "
+                "does not apply; designed as a compression member with magnified moments (6.6.4.5)"
+            )
     return rows
 
 

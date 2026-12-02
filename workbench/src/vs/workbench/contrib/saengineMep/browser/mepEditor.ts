@@ -35,6 +35,7 @@ import { DEFAULT_EDITOR_ASSOCIATION, IEditorOpenContext } from '../../../common/
 import { IEditorGroup } from '../../../services/editor/common/editorGroupsService.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { DEVELOPER_MODE_SETTING } from '../../../services/saengineProject/common/developerMode.js';
+import { ACTIONS_APPLY_COMMAND, ACTIONS_RUN_COMMAND, IActionsOutcome } from '../../../services/saengineProject/common/saengineActions.js';
 import { IPartSectionPane, sectionOption } from '../../../services/saengineProject/common/partSections.js';
 import { partById } from '../../../services/saengineProject/common/saengineProject.js';
 import { appendPropertyHeading, appendPropertyNote, appendPropertyRow, EditorFrame, IEditorFrameStatus } from '../../saengineProject/browser/editorFrame.js';
@@ -232,6 +233,11 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 	private problems: IMepProblem[] = [];
 	private context: IMepContext = EMPTY_CONTEXT;
 	private applying = false;
+	/** The text a structural edit sent through `part.set` is to give the model (its change needs no reload). */
+	private expectedText: string | undefined;
+	/** Structural edits through the engine, one after the other. */
+	private actionQueue: Promise<void> = Promise.resolve();
+	private pendingActions = 0;
 	private view: View = 'plan';
 	private story: string | undefined;
 	private selection: MepSelection | undefined;
@@ -475,7 +481,7 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 		}
 		this.model = reference.object.textEditorModel;
 		this.inputDisposables.add(this.model.onDidChangeContent(() => {
-			if (!this.applying) {
+			if (!this.applying && (this.expectedText === undefined || this.model?.getValue() !== this.expectedText)) {
 				this.load(); // undo/redo, revert, external edits
 			}
 		}));
@@ -718,8 +724,13 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 		this.render();
 	}
 
-	/** Writes the document to the text model as one undoable edit. */
-	private commit(): void {
+	/**
+	 * Writes the document to the project as one undoable edit. A structural edit (an element
+	 * added, moved or removed, a choice) goes through the shared action `part.set` (#280), checked
+	 * by the MEP model, like the terminal and the assistant; typing (batched, many times a second)
+	 * and an edit without the engine stay a direct text edit.
+	 */
+	private commit(structural = false): void {
 		this.commitScheduler.cancel();
 		const model = this.model;
 		if (!model || !this.document || model.isDisposed()) {
@@ -729,6 +740,25 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 		if (text === model.getValue()) {
 			return;
 		}
+		if (structural && CommandsRegistry.getCommand(ACTIONS_RUN_COMMAND) && CommandsRegistry.getCommand(ACTIONS_APPLY_COMMAND)) {
+			const value: unknown = JSON.parse(text);
+			this.pendingActions++;
+			this.actionQueue = this.actionQueue.then(() => this.commitThroughAction(model, text, value)).finally(() => this.pendingActions--);
+			return;
+		}
+		if (this.pendingActions) {
+			// After the structural edits sent before it, so the engine's change does not overwrite it.
+			this.actionQueue = this.actionQueue.then(() => this.writeText(model, this.document ? serializeMep(this.document) : text));
+			return;
+		}
+		this.writeText(model, text);
+	}
+
+	/** Writes `text` to the text model as one undoable edit. */
+	private writeText(model: ITextModel, text: string): void {
+		if (model.isDisposed() || text === model.getValue()) {
+			return;
+		}
 		this.applying = true;
 		try {
 			model.pushStackElement();
@@ -736,6 +766,38 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 			model.pushStackElement();
 		} finally {
 			this.applying = false;
+		}
+		this.reportScheduler.schedule();
+	}
+
+	/**
+	 * Sends the document through `part.set`; the engine's change is applied to the text model as
+	 * one undo step. Refused (or the engine failing), the document is written as text as before
+	 * and the reason is shown.
+	 */
+	private async commitThroughAction(model: ITextModel, text: string, value: unknown): Promise<void> {
+		if (model.isDisposed() || model !== this.model || text === model.getValue()) {
+			return;
+		}
+		let outcome: IActionsOutcome | undefined;
+		let reason: string | undefined;
+		this.expectedText = text;
+		try {
+			outcome = await this.commandService.executeCommand<IActionsOutcome>(ACTIONS_APPLY_COMMAND, [{ action: 'part.set', params: { part: 'mep', value } }]);
+		} catch (error) {
+			reason = error instanceof Error ? error.message : String(error);
+		} finally {
+			this.expectedText = undefined;
+		}
+		if (model.isDisposed() || model !== this.model) {
+			return;
+		}
+		if (!outcome?.ok) {
+			const failed = outcome?.results[outcome.failedStep ?? 0];
+			reason = reason ?? failed?.problems[0]?.reason ?? failed?.message ?? '';
+			this.writeText(model, this.document ? serializeMep(this.document) : text);
+			this.notificationService.warn(localize('mep.refused', "MEP saved as edited, not checked by the engine yet: {0}", reason));
+			return;
 		}
 		this.reportScheduler.schedule();
 	}
@@ -753,7 +815,7 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 		}
 		this.problems = this.check(this.document);
 		if (structural) {
-			this.commit();
+			this.commit(true);
 			this.render();
 		} else {
 			this.commitScheduler.schedule();
@@ -3942,6 +4004,7 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 		const columns = [
 			{ label: localize('plb.f.story', "Storey"), width: 110 }, { label: localize('plb.f.occupancy', "Occupancy"), width: 270 },
 			{ label: localize('plb.f.fixturesFrom', "Fixtures from"), width: 150, title: localize('plb.f.fixturesFromTitle', "Auto: the counts typed here when any is given (they override the rooms), else the wet rooms of the architecture") },
+			{ label: localize('plb.f.booster', "Booster"), width: 70, title: localize('plb.f.boosterTitle', "Fed by a booster pump from the overhead tank, where the tank is too low to give this floor its pressure: the check gives the pump's flow and head") },
 			{ label: P.population.label, numeric: true, width: 80 },
 			...FIXTURES.map(key => ({ label: fixtureLabel(key), numeric: true, width: 62 })), { label: '', width: 28 },
 		];
@@ -3992,6 +4055,15 @@ export class MepEditor extends EditorPane implements IPartSectionPane {
 			if (fromRooms) {
 				tr.classList.add('plb-from-rooms');
 			}
+			append(append(tr, $('td.plb-booster')), this.checkbox(row?.booster === true, value => {
+				const r = target();
+				if (value) {
+					r.booster = true;
+				} else {
+					delete r.booster;
+				}
+				this.changed(true);
+			}, localize('plb.f.boosterOf', "{0} fed by a booster pump", this.storyName(storyId))));
 			// Blank: the population the backend used (from the rooms, or the floor area over the area per person of the occupancy, N-E11).
 			const used = this.plumbingReport?.demand.find(d => d.story === storyId)?.population;
 			const populationHint = row?.population !== undefined ? undefined

@@ -599,6 +599,12 @@ class PlumbingStory(_Model):
             ["Auto (typed counts override the rooms)", "The architecture's wet rooms", "Typed"]
         ),
     )
+    booster: bool = Field(
+        default=False,
+        description="Fed by a booster pump from the overhead tank, where the tank is too low "
+        "to give this floor its pressure (the default pack's Part 8 Sec 5.10.4.3): its residual "
+        "head is checked with the pump, whose flow and head the report gives.",
+    )
 
 
 WetRoomKind = Literal[tuple(WET_ROOM_KINDS)]  # type: ignore[valid-type]

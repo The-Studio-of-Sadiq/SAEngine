@@ -110,6 +110,11 @@ def building_of(bim: Any, objects: Any, plan: Any = None, substructure: Any = No
     holes: dict[str, list[list[tuple]]] = {}
     for o in bim.additions.slabOpenings:
         holes.setdefault(o.host, []).append(_rect(o.x, o.y, o.xDim, o.yDim, o.rotation))
+    wall_holes: dict[str, list[tuple[float, float, float, float]]] = {}
+    for o in bim.additions.wallOpenings:
+        wall_holes.setdefault(o.host, []).append(
+            (o.offset + o.width / 2, o.width, o.height, o.sill)
+        )
     for e in bim.elements:
         t = types.get(e.type)
         if e.kind == "column" and t is not None and getattr(t, "profile", None) is not None:
@@ -149,6 +154,9 @@ def building_of(bim: Any, objects: Any, plan: Any = None, substructure: Any = No
                     getattr(t, "thickness", 200),
                     e.bottom,
                     e.top,
+                    str(getattr(t, "material", "") or ""),
+                    bool(getattr(t, "structural", True)),
+                    sorted(wall_holes.get(e.id, [])),
                 )
             )
         elif e.kind == "slab" and t is not None:
@@ -1243,7 +1251,8 @@ def drawing_set(
         except ValueError as error:
             data.problems.append(f"The architecture could not be read, so it is not drawn: {error}")
         else:
-            if architecture.walls:
+            arch_lib.with_building_walls(architecture, bim, objects)
+            if architecture.walls or architecture.rooms:
                 data.architecture = architecture
     if bim.additions.slabTendons:
         from saengine.drawings.sheets.pt import pt_tendons
@@ -1258,7 +1267,9 @@ def drawing_set(
             from saengine.library import architecture as arch_lib
 
             try:
-                arch = arch_lib.parse(texts["architecture"])
+                arch = arch_lib.with_building_walls(
+                    arch_lib.parse(texts["architecture"]), bim, objects
+                )
             except ValueError:
                 arch = None
         data.mep, problems = mep_drawing(texts["mep"], bim, arch)

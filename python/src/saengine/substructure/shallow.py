@@ -793,10 +793,14 @@ def _transverse_strip(
     """The strip of a combined footing under ``column`` that spans across the footing: width
     c + d along ``long_axis`` (cut at the footing's ends), centred on the column, carrying the
     column's load and its moment across (ACI 336.2R practice). A piece of a wall (no
-    punching) spans across over its own length: per length of wall."""
-    d = spec.d if column.punching else 0.0
+    punching) spans across over its own length: per length of wall. A piece of a wall that
+    runs across the footing (its side along ``long_axis`` its thickness, the shorter) is as a
+    column there: the strip is c + d wide."""
     span = spec.length if long_axis == "u" else spec.width
     s, side = (column.u, column.cu) if long_axis == "u" else (column.v, column.cv)
+    other = column.cv if long_axis == "u" else column.cu
+    across = not column.punching and side < other
+    d = spec.d if column.punching or across else 0.0
     lo, hi = max(s - side / 2 - d / 2, -span / 2), min(s + side / 2 + d / 2, span / 2)
     if long_axis == "u":
         strip = replace(spec, length=hi - lo, columns=[replace(column, u=0.0)])
@@ -1963,9 +1967,12 @@ def _wall_pieces(
     axis_u: np.ndarray,
     axis_v: np.ndarray,
     founding: float,
+    across: bool = False,
 ) -> list[tuple[ColumnBase, int]]:
     """The support nodes of a wall along a strip footing, each a piece of the wall over its
-    tributary length (half the distance to its neighbours)."""
+    tributary length (half the distance to its neighbours). ``across``: the footing is rigid
+    (a combined footing, a strip under columns), so a wall may also run across it (along its
+    local y): its pieces are then that long along y and the wall's thickness along x."""
     from saengine.library.objects import Wall
     from saengine.substructure.context import Skip
 
@@ -1974,11 +1981,15 @@ def _wall_pieces(
         raise Skip(f"{wall.id}: unknown wall type '{wall.type}'")
     along = np.array([*wall.end, 0.0]) - np.array([*wall.start, 0.0])
     length = float(np.linalg.norm(along))
-    if length <= 0 or abs(float(along @ axis_v)) / length > math.sin(math.radians(1)):
+    tolerance = math.sin(math.radians(1))
+    if length <= 0:
+        raise Skip(f"{wall.id} does not run along the strip")
+    on_v = across and abs(float(along @ axis_u)) / length <= tolerance
+    if not on_v and abs(float(along @ axis_v)) / length > tolerance:
         raise Skip(f"{wall.id} does not run along the strip")
     start = np.array([*wall.start, 0.0])
     s = [float((xyz - start) @ along) / length for _, xyz in base.nodes]
-    sign = 1.0 if float(along @ axis_u) >= 0 else -1.0
+    sign = 1.0 if float(along @ (axis_v if on_v else axis_u)) >= 0 else -1.0
     pieces = []
     for k, (node, xyz) in enumerate(base.nodes):
         lo = (s[k] + s[k - 1]) / 2 if k > 0 else s[k]
@@ -1991,10 +2002,10 @@ def _wall_pieces(
             (
                 ColumnBase(
                     f"{wall.id}#{k + 1}",
-                    float(offset @ axis_u) + sign * mid,
-                    float(offset @ axis_v),
-                    hi - lo,
-                    wall_type.thickness,
+                    float(offset @ axis_u) + (0.0 if on_v else sign * mid),
+                    float(offset @ axis_v) + (sign * mid if on_v else 0.0),
+                    wall_type.thickness if on_v else hi - lo,
+                    hi - lo if on_v else wall_type.thickness,
                     max(wall.bottom - founding, 0.0),
                     punching=False,
                 ),
@@ -2052,11 +2063,20 @@ def place_footing(ctx: Any, foundation: Any) -> Placed:
         if base is None:
             raise Skip(f"{element_id} stands on no support of the analysis model")
         if isinstance(element, WallElement):
-            if not strip:
-                raise Skip(f"wall {element_id} can stand on a strip footing only")
-            for piece, node in _wall_pieces(ctx, element, base, center, axis_u, axis_v, founding):
+            if not strip and foundation.type != "combined":
+                raise Skip(f"wall {element_id} can stand on a strip or combined footing only")
+            # A combined footing, or a strip under columns, is rigid: walls may cross it.
+            rigid = not strip or any(
+                isinstance(ctx.elements.get(i), ColumnElement) for i in foundation.columns
+            )
+            pieces = _wall_pieces(
+                ctx, element, base, center, axis_u, axis_v, founding, across=rigid
+            )
+            for piece, node in pieces:
                 if abs(piece.u) > length / 2 + 1 or abs(piece.v) + piece.cv / 2 > width / 2 + 1:
-                    raise Skip(f"wall {element_id} extends beyond the strip")
+                    raise Skip(
+                        f"wall {element_id} extends beyond the {'strip' if strip else 'footing'}"
+                    )
                 if node in nodes:
                     continue
                 columns.append(piece)

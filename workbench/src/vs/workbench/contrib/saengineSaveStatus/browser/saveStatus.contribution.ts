@@ -11,9 +11,12 @@ import { Disposable } from '../../../../base/common/lifecycle.js';
 import { URI } from '../../../../base/common/uri.js';
 import { localize } from '../../../../nls.js';
 import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
+import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+import { Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { FileOperation, IFileService } from '../../../../platform/files/common/files.js';
 import { ILabelService } from '../../../../platform/label/common/label.js';
 import { INotificationService, Severity } from '../../../../platform/notification/common/notification.js';
+import { Registry } from '../../../../platform/registry/common/platform.js';
 import { IWorkspaceContextService } from '../../../../platform/workspace/common/workspace.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { GroupModelChangeKind } from '../../../common/editor.js';
@@ -29,6 +32,15 @@ import { TIME, formatDate } from '../../../services/saengineProject/common/forma
 const SAVE_ALL_COMMAND_ID = 'saveAll';
 const SHOW_FAILURES_COMMAND_ID = 'saengine.saveStatus.showFailures';
 const ENTRY_ID = 'saengine-save-status';
+const AUTO_SAVE_ENTRY_ID = 'saengine-auto-save-status';
+/** The workbench's own Toggle Auto Save command. */
+const TOGGLE_AUTO_SAVE_COMMAND_ID = 'workbench.action.toggleAutoSave';
+
+// SAEngine saves as you work, as a document app does: auto save after a short delay is the
+// default (a user can still turn it off, here or in the settings).
+Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).registerDefaultConfigurations([{
+	overrides: { 'files.autoSave': 'afterDelay', 'files.autoSaveDelay': 1000 },
+}]);
 /** Lists at most this many documents in the tooltip. */
 const MAX_LISTED = 8;
 
@@ -48,6 +60,8 @@ class SaveStatusContribution extends Disposable implements IWorkbenchContributio
 
 	private readonly model = this._register(new SaveStatusModel());
 	private readonly entry: IStatusbarEntryAccessor;
+	/** "Autosave on" / "Autosave off" beside the save status; a click turns it off or on. */
+	private readonly autoSaveEntry: IStatusbarEntryAccessor;
 	/** The thin bar along the bottom of the entry (coloured by `progressBar.background`). */
 	private readonly progressContainer = $('.saengine-save-progress', { 'aria-hidden': 'true' }, $('.saengine-save-progress-bit'));
 	private readonly render = this._register(new RunOnceScheduler(() => this.update(), 0));
@@ -64,9 +78,12 @@ class SaveStatusContribution extends Disposable implements IWorkbenchContributio
 		@IFileService fileService: IFileService,
 		@IWorkspaceContextService private readonly contextService: IWorkspaceContextService,
 		@ILabelService private readonly labelService: ILabelService,
+		@IConfigurationService private readonly configurationService: IConfigurationService,
 	) {
 		super();
 		this.entry = this._register(statusbarService.addEntry(this.entryFor(this.model.status(Date.now())), ENTRY_ID, StatusbarAlignment.RIGHT, 102));
+		this.autoSaveEntry = this._register(statusbarService.addEntry(this.autoSaveEntryFor(), AUTO_SAVE_ENTRY_ID, StatusbarAlignment.RIGHT, 101.5));
+		this._register(this.filesConfigurationService.onDidChangeAutoSaveConfiguration(() => this.autoSaveEntry.update(this.autoSaveEntryFor())));
 		this._register(this.model.onDidChange(() => this.render.schedule()));
 
 		// Unsaved documents
@@ -205,9 +222,10 @@ class SaveStatusContribution extends Disposable implements IWorkbenchContributio
 				};
 			}
 			case SaveStatusKind.Saving: {
+				// As a document app: "Saving…" from the first change until it is written.
 				const text = localize('saveStatus.saving', "Saving…");
 				return {
-					name, content, text: state.autoSavePending ? `$(circle-filled) ${text}` : text, ariaLabel: text,
+					name, content, text: `$(sync~spin) ${text}`, ariaLabel: text,
 					tooltip: state.autoSavePending
 						? [localize('saveStatus.autoSaveTooltip', "Auto save will save shortly:"), ...this.list(state.unsaved)].join('\n')
 						: localize('saveStatus.savingTooltip', "Saving changes to the project."),
@@ -222,6 +240,27 @@ class SaveStatusContribution extends Disposable implements IWorkbenchContributio
 				};
 			}
 		}
+	}
+
+	/** Whether auto save is on (after a delay, on focus change or on window change). */
+	private autoSaveOn(): boolean {
+		return this.configurationService.getValue<string>('files.autoSave') !== 'off';
+	}
+
+	private autoSaveEntryFor(): IStatusbarEntry {
+		const on = this.autoSaveOn();
+		const text = on ? localize('saveStatus.autoSaveOn', "Autosave on") : localize('saveStatus.autoSaveOff', "Autosave off");
+		return {
+			name: localize('saveStatus.autoSaveName', "Autosave"),
+			text: on ? `$(cloud) ${text}` : `$(circle-slash) ${text}`,
+			ariaLabel: on
+				? localize('saveStatus.autoSaveOnAria', "Autosave is on: changes are saved as you work. Click to turn it off.")
+				: localize('saveStatus.autoSaveOffAria', "Autosave is off: save with Ctrl+S. Click to turn it on."),
+			tooltip: on
+				? localize('saveStatus.autoSaveOnTooltip', "Autosave is on: every change is saved a moment after you make it. Click to turn it off.")
+				: localize('saveStatus.autoSaveOffTooltip', "Autosave is off: changes stay unsaved until you save (Ctrl+S). Click to turn it on."),
+			command: { id: TOGGLE_AUTO_SAVE_COMMAND_ID, title: localize('saveStatus.toggleAutoSave', "Toggle Autosave") },
+		};
 	}
 
 	private list(labels: readonly string[]): string[] {

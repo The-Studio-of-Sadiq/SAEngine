@@ -106,9 +106,10 @@ def test_indonesia_town_carries_tl():
 
     with code_context.using(registry.load("indonesia-sni")):
         z = derived(_settings("indonesia-sni", "padang"))["Z"]
-    # Padang SS 1.55, S1 0.65 (VERIFY I1), SD: Fa 1.0, Fv 1.7; TL 20 s (VERIFY I2).
-    assert float(z) == pytest.approx(2 / 3 * 1.0 * 1.55, rel=1e-6)
-    assert z.sd1 == pytest.approx(2 / 3 * 1.7 * 0.65, rel=1e-6)
+    # Padang SS 1.12, S1 0.57 (VERIFY I1), SD: Fa 1.1 - 0.1 x 0.12/0.25 = 1.052 (Tabel 6 between
+    # 1.0 and 1.25), Fv 1.8 - 0.1 x 0.7 = 1.73 (Tabel 7 between 0.5 and 0.6); TL 20 s (VERIFY I2).
+    assert float(z) == pytest.approx(2 / 3 * 1.052 * 1.12, rel=1e-6)
+    assert z.sd1 == pytest.approx(2 / 3 * 1.73 * 0.57, rel=1e-6)
     assert z.tl == 20.0
 
 

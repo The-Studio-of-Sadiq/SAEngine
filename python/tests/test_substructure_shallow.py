@@ -635,7 +635,7 @@ def test_strip_footing_reports_what_it_cannot_design() -> None:
     with pytest.raises(Skip, match="wall W1 extends beyond the strip"):
         design_shallow(ctx, narrow)
     isolated = Foundation.model_validate(footing("F9", ["W1"], center=[2000, 0]))
-    with pytest.raises(Skip, match="wall W1 can stand on a strip footing only"):
+    with pytest.raises(Skip, match="wall W1 can stand on a strip or combined footing only"):
         design_shallow(ctx, isolated)
 
 
@@ -1423,3 +1423,52 @@ def _general_engine(monkeypatch: pytest.MonkeyPatch) -> None:
     from saengine.substructure import shallow_rules
 
     monkeypatch.setattr(shallow_rules, "rules", lambda: None)
+
+
+def test_combined_footing_carries_a_wall_running_across_it() -> None:
+    """A combined footing is rigid: a wall may stand on it in either direction (a lift core's
+    box of walls on one footing). A 2 m wall along y, 150 kN/m on five supports, on a 2.5 m
+    square footing: its pieces lie along y and the bearing is the wall's load spread over it."""
+    nodes = []
+    for k in range(5):
+        share = 0.5 if k in (0, 4) else 1.0
+        nodes.append(
+            (k + 1, [0.0, -1000.0 + 500 * k, -1000.0], [0, 0, share * 150 * 0.5 * KN, 0, 0, 0])
+        )
+    ctx = synthetic(
+        [
+            {
+                "id": "W2",
+                "kind": "wall",
+                "type": "WL",
+                "start": [0, -1000],
+                "end": [0, 1000],
+                "bottom": -1000,
+                "top": 2000,
+            }
+        ],
+        {"W2": nodes},
+        {
+            "foundations": [
+                {
+                    "id": "F1",
+                    "type": "combined",
+                    "columns": ["W2"],
+                    "center": [0, 0],
+                    "length": 2500,
+                    "width": 2500,
+                    "thickness": 500,
+                    "foundingLevel": -1500,
+                    "material": "C24.1",
+                    "reinforcement": REINFORCEMENT,
+                    "allowableBearing": 300,
+                }
+            ]
+        },
+        SETTINGS.model_copy(update={"foundation": FoundationSettings(groundLevel=0)}),
+    )
+    result, _ = design_shallow(ctx, ctx.substructure.foundations[0])
+    assert result["columns"] == ["W2"]
+    bearing = by_name(result["checks"])["Bearing (service)"]
+    # 300 kN of wall, the footing's own weight and the 0.5 m of soil over it, on 6.25 m².
+    assert 300 / 6.25 < bearing["demand"] < 300 / 6.25 + 25

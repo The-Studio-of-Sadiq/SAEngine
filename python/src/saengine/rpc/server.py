@@ -684,7 +684,9 @@ def create_server() -> JsonRPCServer:
     @server.feature("architecture/check")
     def _architecture_check(params: Any) -> dict[str, Any]:
         args = _plain(params)
-        return handlers.architecture_check(args["architectureText"], args.get("floorPlanText"))
+        return handlers.architecture_check(
+            args["architectureText"], args.get("floorPlanText"), args.get("objectsText")
+        )
 
     @server.feature("architecture/ramps")
     def _architecture_ramps(params: Any) -> dict[str, Any]:
