@@ -210,7 +210,7 @@
   },
   "service": [
     {
-      "name": "Characteristic: G + Q + 0.5Lr + 0.6W",
+      "name": "Characteristic: G + Q + 0.5S + 0.6W",
       "$remove": true
     },
     {
