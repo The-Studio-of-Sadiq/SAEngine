@@ -132,6 +132,84 @@ export interface IFirePumpRoom {
 	[key: string]: unknown;
 }
 
+/** A storey's means of escape as the engineer gives it (`fire.lifeSafety.egress`). */
+export interface IFireEgress {
+	story: string;
+	/** The occupants; undefined: the floor area by the code pack's load factor. */
+	occupants?: number;
+	/** Exits; undefined: the building model's stairs serving the storey. */
+	exits?: number;
+	/** Longest travel distance to an exit [m]. */
+	travel?: number;
+	/** Longest dead-end corridor [m]. */
+	deadEnd?: number;
+	/** Distance between the two farthest exits [m]. */
+	separation?: number;
+	/** The floor's diagonal [m]; undefined: of its slabs. */
+	diagonal?: number;
+	/** Clear stair widths [mm]; empty: the stairs' flight widths. */
+	stairWidths?: number[];
+	/** Exit doors of the floor plan. */
+	exitDoors?: string[];
+	/** Exit door clear widths [mm] beside those doors. */
+	doorWidths?: number[];
+	[key: string]: unknown;
+}
+
+/** Fire-fighting access as built (`fire.lifeSafety.access`). */
+export interface IFireAccess {
+	/** [m] */
+	roadWidth?: number;
+	/** [m] */
+	clearance?: number;
+	/** Length of a dead-end access road [m]. */
+	deadEndRoad?: number;
+	turningArea?: boolean;
+	/** From the nearest hydrant [m]. */
+	hydrantDistance?: number;
+	[key: string]: unknown;
+}
+
+/** Fire resistance provided [h] (`fire.lifeSafety.provided`); undefined: from the members' least sizes. */
+export interface IFireRatingsProvided {
+	columns?: number;
+	beams?: number;
+	floors?: number;
+	roof?: number;
+	walls?: number;
+	exitEnclosures?: number;
+	shafts?: number;
+	[key: string]: unknown;
+}
+
+/** The life-safety inputs (`fire.lifeSafety`): checks FP-01 to FP-12. */
+export interface IFireLifeSafety {
+	egress: IFireEgress[];
+	access: IFireAccess;
+	provided: IFireRatingsProvided;
+	[key: string]: unknown;
+}
+
+export const FIRE_RATED_ELEMENTS: readonly (readonly [string, string])[] = [
+	['columns', localize('saengine.fire.ls.columns', "Columns")],
+	['beams', localize('saengine.fire.ls.beams', "Beams and girders")],
+	['floors', localize('saengine.fire.ls.floors', "Floors")],
+	['roof', localize('saengine.fire.ls.roof', "Roof")],
+	['walls', localize('saengine.fire.ls.walls', "Bearing walls")],
+	['exitEnclosures', localize('saengine.fire.ls.exitEnclosures', "Exit stair enclosures")],
+	['shafts', localize('saengine.fire.ls.shafts', "Shafts")],
+];
+
+/** The life-safety inputs, filled in (in place) and created on the first edit. */
+export function ensureLifeSafety(fire: IFire): IFireLifeSafety {
+	const life: IFireLifeSafety = isRecord(fire.lifeSafety) ? fire.lifeSafety as IFireLifeSafety : { egress: [], access: {}, provided: {} };
+	life.egress = recordList<IFireEgress>(life.egress);
+	life.access = isRecord(life.access) ? life.access : {};
+	life.provided = isRecord(life.provided) ? life.provided : {};
+	fire.lifeSafety = life;
+	return life;
+}
+
 export interface IFire {
 	building: IFireBuilding;
 	supply: IFireSupply;
@@ -145,6 +223,7 @@ export interface IFire {
 	tanks: ITank[];
 	pumps: IFirePump[];
 	pumpRoom?: IFirePumpRoom;
+	lifeSafety?: IFireLifeSafety;
 	[key: string]: unknown;
 }
 
@@ -169,6 +248,13 @@ export function normalizeFire(value: unknown): IFire | undefined {
 			fire.pumpRoom.outline = Array.isArray(fire.pumpRoom.outline) ? fire.pumpRoom.outline.filter(isPoint) : [];
 		} else {
 			delete fire.pumpRoom;
+		}
+	}
+	if (fire.lifeSafety !== undefined) {
+		if (isRecord(fire.lifeSafety)) {
+			ensureLifeSafety(fire);
+		} else {
+			delete fire.lifeSafety;
 		}
 	}
 	return fire;

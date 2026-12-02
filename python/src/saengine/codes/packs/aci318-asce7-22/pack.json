@@ -30,6 +30,7 @@
     "zoneCoefficients"
   ],
   "covers": [
+    "fireSafety",
     "cranes",
     "deadLoads",
     "designLimits",
@@ -183,6 +184,9 @@
     }
   ],
   "clauses": {
+    "fireSafety": [
+      "IBC 2021 Chapters 3, 5, 6, 9, 10 and IFC 2021 Sec 503, 507: classification, allowable height and area, Table 601, fire protection systems, means of egress, fire apparatus access"
+    ],
     "cfdWind": [
       "ASCE/SEI 7-22 Ch 31 (wind tunnel procedure), Sec 31.4.3 (80 % lower limit): the CFD wind tunnel link gives engineer-supplied wind loads to be validated by a wind tunnel test; z0 from Commentary Table C26.7-1"
     ],
@@ -341,6 +345,7 @@
     "method": "Strength design (LRFD); timber NDS 2018 and masonry TMS 402-22 by allowable stresses (ASD) unless chosen otherwise"
   },
   "tableCodes": {
+    "fireSafety": "IBC 2021",
     "citations.soilSprings": "ASCE 7-22",
     "citations.thermal": "ASCE 7-22",
     "citations.thermalCombination": "ASCE 7-22",

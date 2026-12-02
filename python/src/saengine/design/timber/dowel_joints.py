@@ -19,8 +19,12 @@ Per shear plane:
 - slip moduli Kser = ρm^1.5 d^s / u per shear plane (× the steel factor with steel plates),
   Ku = share × Kser and Kser,fin = Kser / (1 + kdef).
 
-The minimum spacings, end and edge distances and block shear of the timber are not checked
-here (said in the notes).
+- the least spacings a1 (along the grain) and a2 (across it) and the end and edge distances
+  a3 and a4 (loaded or unloaded) of the pack's ``spacing`` rules at the force-to-grain angle α:
+  max((A + B |cos α| + C |sin α|) d, sinMm |sin α|, minD d, minMm); a spacing not given is not
+  checked, and a pack without the rules does not cover them.
+
+Block shear and plug shear of the timber are not checked here (said in the notes).
 """
 
 from __future__ import annotations
@@ -234,6 +238,71 @@ def slip(rho_m: float, d: float, fastener: str, steel: bool) -> float:
     return k * (float(j.steelFactor) if steel else 1.0)
 
 
+#: The spacings and distances checked, by the rule names of the pack.
+SPACINGS = {
+    "a1": "Spacing a1 along the grain",
+    "a2": "Spacing a2 across the grain",
+    "a3t": "Loaded end distance a3,t",
+    "a3c": "Unloaded end distance a3,c",
+    "a4t": "Loaded edge distance a4,t",
+    "a4c": "Unloaded edge distance a4,c",
+}
+
+
+def least_spacing(rule_name: str, fastener: str, d: float, alpha_deg: float) -> float | None:
+    """The least spacing or distance [mm] of a rule (a1, a2, a3t, a3c, a4t, a4c) at the angle
+    α between the force and the grain; None when the pack gives no rules."""
+    rules = joints_table().spacing
+    kind = (rules or {}).get(fastener)
+    if kind is None:
+        return None
+    rule = getattr(kind, rule_name)
+    if kind.largeFrom is not None and d >= float(kind.largeFrom) - 1e-9:
+        rule = kind.large.get(rule_name, rule)
+    a = math.radians(alpha_deg)
+    cos, sin = abs(math.cos(a)), abs(math.sin(a))
+    k0, k1, k2 = (float(v) for v in rule.terms)
+    return max(
+        (k0 + k1 * cos + k2 * sin) * d,
+        float(rule.sinMm) * sin,
+        float(rule.minD) * d,
+        float(rule.minMm),
+    )
+
+
+def spacing_checks(
+    fastener: str,
+    d: float,
+    alpha_deg: float,
+    given: dict[str, float],
+    end_loaded: bool,
+    edge_loaded: bool,
+) -> list[dict[str, Any]]:
+    """The spacings given (a1, a2, a3, a4 [mm], 0: not given) against their least values."""
+    out = []
+    for name, value in given.items():
+        if value <= 0:
+            continue
+        rule = name
+        if name == "a3":
+            rule = "a3t" if end_loaded else "a3c"
+        elif name == "a4":
+            rule = "a4t" if edge_loaded else "a4c"
+        need = least_spacing(rule, fastener, d, alpha_deg)
+        if need is None:
+            continue
+        out.append(
+            {
+                "rule": rule,
+                "name": SPACINGS[rule],
+                "required": need,
+                "provided": float(value),
+                "ok": value + 1e-9 >= need,
+            }
+        )
+    return out
+
+
 @dataclass
 class JointResult:
     modes: dict[str, float]
@@ -249,6 +318,7 @@ class JointResult:
     kser_fin: float
     utilisation: float | None
     notes: list[str] = field(default_factory=list)
+    spacing: list[dict[str, Any]] = field(default_factory=list)
 
 
 def check(
@@ -274,8 +344,14 @@ def check(
     fax: float = 0.0,
     plate: float = 0.0,
     f_ed: float = 0.0,
+    a2: float = 0.0,
+    a3: float = 0.0,
+    a4: float = 0.0,
+    end_loaded: bool = True,
+    edge_loaded: bool = False,
 ) -> JointResult:
-    """Checks a joint: N, mm, MPa, kg/m³, degrees. FEd [N] on the whole joint."""
+    """Checks a joint: N, mm, MPa, kg/m³, degrees. FEd [N] on the whole joint; a1 to a4 [mm]
+    the spacings and distances in member 1 (0: not given, not checked)."""
     if fastener not in KINDS:
         raise ValueError(f"unknown fastener '{fastener}'")
     j = joints_table()
@@ -293,12 +369,30 @@ def check(
     steel = config.startswith("steel")
     ks = slip(rho_m, d, fastener, steel)
     kd = kdef(kind, service_class)
-    notes = [
-        (
-            "Minimum spacings, end and edge distances and block shear of the timber are not "
-            "checked by this method."
-        ),
-    ]
+    spaced = spacing_checks(
+        fastener,
+        d,
+        alpha1,
+        {"a1": a1 if n_row > 1 else 0.0, "a2": a2 if rows > 1 else 0.0, "a3": a3, "a4": a4},
+        end_loaded,
+        edge_loaded,
+    )
+    notes = ["Block shear and plug shear of the timber are not checked by this method."]
+    if j.spacing is None:
+        notes.append(
+            "The code pack gives no least spacings or end and edge distances: not covered."
+        )
+    elif fastener not in j.spacing:
+        notes.append(f"The code pack gives no least spacings of a {fastener}: not covered.")
+    else:
+        missing = [
+            n
+            for n, v in (("a1", a1 if n_row > 1 else 1), ("a2", a2 if rows > 1 else 1),
+                         ("a3", a3), ("a4", a4))
+            if v <= 0
+        ]  # fmt: skip
+        if missing:
+            notes.append(f"Not given, not checked: {', '.join(missing)}.")
     return JointResult(
         modes=m,
         governing=gov,
@@ -313,4 +407,5 @@ def check(
         kser_fin=ks / (1.0 + kd),
         utilisation=(f_ed / fvrd) if f_ed > 0 and fvrd > 0 else None,
         notes=notes,
+        spacing=spaced,
     )

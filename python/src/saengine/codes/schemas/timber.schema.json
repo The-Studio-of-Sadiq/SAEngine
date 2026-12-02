@@ -1,5 +1,110 @@
 {
   "$defs": {
+    "FastenerSpacing": {
+      "additionalProperties": false,
+      "description": "The least spacings and distances of one fastener kind: a1 (along the grain), a2 (across\nit), a3t / a3c (loaded / unloaded end), a4t / a4c (loaded / unloaded edge); ``large``\nreplaces rules from ``largeFrom`` [mm] diameter up.",
+      "properties": {
+        "a1": {
+          "$ref": "#/$defs/SpacingRule"
+        },
+        "a2": {
+          "$ref": "#/$defs/SpacingRule"
+        },
+        "a3t": {
+          "$ref": "#/$defs/SpacingRule"
+        },
+        "a3c": {
+          "$ref": "#/$defs/SpacingRule"
+        },
+        "a4t": {
+          "$ref": "#/$defs/SpacingRule"
+        },
+        "a4c": {
+          "$ref": "#/$defs/SpacingRule"
+        },
+        "largeFrom": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "[mm]",
+          "title": "Largefrom"
+        },
+        "large": {
+          "additionalProperties": {
+            "$ref": "#/$defs/SpacingRule"
+          },
+          "title": "Large",
+          "type": "object"
+        }
+      },
+      "required": [
+        "a1",
+        "a2",
+        "a3t",
+        "a3c",
+        "a4t",
+        "a4c"
+      ],
+      "title": "FastenerSpacing",
+      "type": "object"
+    },
+    "SpacingRule": {
+      "additionalProperties": false,
+      "description": "A least spacing or end/edge distance of a fastener [mm], at the angle α between the\nforce and the grain: max((A + B |cos α| + C |sin α|) d, sinMm |sin α|, minD d, minMm).",
+      "properties": {
+        "terms": {
+          "description": "[A, B, C] of (A + B |cos α| + C |sin α|) d.",
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Terms",
+          "type": "array"
+        },
+        "sinMm": {
+          "default": 0.0,
+          "description": "A distance [mm] × |sin α| (or 0).",
+          "minimum": 0,
+          "title": "Sinmm",
+          "type": "number"
+        },
+        "minD": {
+          "default": 0.0,
+          "description": "At least this × d.",
+          "minimum": 0,
+          "title": "Mind",
+          "type": "number"
+        },
+        "minMm": {
+          "default": 0.0,
+          "description": "At least this [mm].",
+          "minimum": 0,
+          "title": "Minmm",
+          "type": "number"
+        }
+      },
+      "required": [
+        "terms"
+      ],
+      "title": "SpacingRule",
+      "type": "object"
+    },
     "TimberBeamStability": {
       "additionalProperties": false,
       "description": "CL: le from lu (the generic rule for any load), RB = √(le d / b²) <= rbMax, FbE = fbe\nEmin' / RB², CL = (1 + α)/a - √(((1 + α)/a)² - α/b), α = FbE / Fb*.",
@@ -781,6 +886,22 @@
           "maximum": 1,
           "title": "Ultimateshare",
           "type": "number"
+        },
+        "spacing": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/FastenerSpacing"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Least spacings and end/edge distances by fastener (bolt, dowel, nailPredrilled, nail); None: not covered (not checked).",
+          "title": "Spacing"
         }
       },
       "required": [

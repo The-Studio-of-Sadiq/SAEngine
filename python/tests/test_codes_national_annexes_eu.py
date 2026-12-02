@@ -112,3 +112,12 @@ def test_service_combinations_have_unique_ids(pack_id):
     c = registry.load(pack_id).table("combinations")
     ids = [x.id for x in c.service]
     assert len(ids) == len(set(ids)), pack_id
+
+
+def test_uk_service_combinations_have_unique_ids():
+    """The UK annex replaces the parent's 6.14b-Q; its ``$remove`` names the parent's
+    combination exactly, so the id is not listed twice."""
+    c = registry.load("eurocodes-uk").table("combinations")
+    ids = [x.id for x in c.service]
+    assert len(ids) == len(set(ids))
+    assert "Characteristic: G + Q + 0.5S + 0.6W" not in [x.name for x in c.service]
