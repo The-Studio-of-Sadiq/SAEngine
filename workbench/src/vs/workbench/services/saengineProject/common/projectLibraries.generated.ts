@@ -1597,6 +1597,9 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 									$ref: '#/$defs/FlangePlateConnection',
 								},
 								{
+									$ref: '#/$defs/EndPlateMomentConnection',
+								},
+								{
 									$ref: '#/$defs/HssJointConnection',
 								},
 								{
@@ -1609,7 +1612,7 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 						},
 					],
 					default: null,
-					description: 'Steel beams: the connection at both ends (fin plate or shear end plate: simple, the ends pinned in the analysis; flange plates or a welded HSS moment connection: the ends kept rigid); none: not checked.',
+					description: 'Steel beams: the connection at both ends (fin plate or shear end plate: simple, the ends pinned in the analysis; flange plates, bolted end-plate moment connection, or a welded HSS moment connection: the ends kept rigid); none: not checked.',
 					title: 'Connection',
 				},
 				splice: {
@@ -2019,6 +2022,9 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 								},
 								{
 									$ref: '#/$defs/FlangePlateConnection',
+								},
+								{
+									$ref: '#/$defs/EndPlateMomentConnection',
 								},
 								{
 									$ref: '#/$defs/HssJointConnection',
@@ -3070,7 +3076,7 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 		},
 		ColumnBasePlate: {
 			additionalProperties: false,
-			description: 'Base plate of a steel column on concrete, with anchor rods. Checked for the column\'s\nforces at a support: bearing on the concrete (with the base moment), the anchor rods\'\ntension from uplift and moment, their steel and their anchorage in the concrete, and the\nwelds.',
+			description: 'Base plate of a steel column on concrete, with anchor rods. Checked for the column\'s\nforces at a support: bearing on the concrete (with the base moment), plate bending\n(thickness) by the cantilever method, the anchor rods\' tension from uplift and moment,\ntheir steel and their anchorage in the concrete, and the welds.',
 			properties: {
 				type: {
 					const: 'basePlate',
@@ -4588,6 +4594,240 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 				},
 			},
 			title: 'EndPlateConnection',
+			type: 'object',
+		},
+		EndPlateMomentConnection: {
+			additionalProperties: false,
+			description: 'Bolted end-plate moment connection of an I-beam to a column flange (flush 2-bolt or\nextended 4-bolt unstiffened; 8-bolt stiffened not included): end plate and column flange\nchecked by yield lines, tension bolts without prying, compression bolts for shear, and the\nbeam-to-plate welds. The beam end is kept rigid in the analysis.',
+			properties: {
+				type: {
+					const: 'endPlateMoment',
+					default: 'endPlateMoment',
+					title: 'Type',
+					type: 'string',
+				},
+				configuration: {
+					default: 'extended4',
+					description: 'End-plate layout: flush (2 tension bolts inside the flange) or extended (4 tension bolts: 2 outside and 2 inside the flange).',
+					enum: ['flush2', 'extended4'],
+					enumDescriptions: ['Flush (2-bolt)', 'Extended (4-bolt unstiffened)'],
+					title: 'Configuration',
+					type: 'string',
+				},
+				boltGrade: {
+					default: 'A490N',
+					description: 'Bolt grade.',
+					enum: ['A307', 'A325N', 'A325X', 'A490N', 'A490X', '4.6', '8.8', '10.9'],
+					title: 'Bolt grade',
+					type: 'string',
+				},
+				boltDiameter: {
+					default: 24,
+					description: 'Bolt diameter [mm].',
+					enum: [16, 20, 22, 24, 27, 30, 36],
+					title: 'Bolt diameter',
+					type: 'integer',
+				},
+				plateThickness: {
+					default: 25,
+					description: 'End plate thickness tp [mm].',
+					exclusiveMinimum: 0,
+					title: 'Plate thickness',
+					type: 'number',
+				},
+				plateWidth: {
+					default: 220,
+					description: 'End plate width bp [mm].',
+					exclusiveMinimum: 0,
+					title: 'Plate width',
+					type: 'number',
+				},
+				plateMaterial: {
+					anyOf: [
+						{
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: '03 Materials id; none: the beam\'s material.',
+					title: 'Plate material',
+				},
+				gauge: {
+					default: 100,
+					description: 'Horizontal bolt gauge g [mm].',
+					exclusiveMinimum: 0,
+					title: 'Gauge',
+					type: 'number',
+				},
+				pfi: {
+					default: 45,
+					description: 'Distance from inside face of beam flange to inner bolt row, pfi [mm].',
+					exclusiveMinimum: 0,
+					title: 'Pfi',
+					type: 'number',
+				},
+				pfo: {
+					default: 45,
+					description: 'Extended plate: distance from outside face of beam flange to outer bolt row, pfo [mm].',
+					exclusiveMinimum: 0,
+					title: 'Pfo',
+					type: 'number',
+				},
+				endDistance: {
+					default: 40,
+					description: 'Extended plate: distance from outer bolt row to top/bottom plate edge, de [mm].',
+					exclusiveMinimum: 0,
+					title: 'End distance',
+					type: 'number',
+				},
+				flangeWeld: {
+					default: 'fillet',
+					description: 'Beam flanges to end plate: fillet welds all around or CJP groove welds.',
+					enum: ['fillet', 'cjp'],
+					title: 'Flange weld',
+					type: 'string',
+				},
+				flangeWeldSize: {
+					default: 10,
+					description: 'Beam flange-to-plate fillet weld leg [mm].',
+					exclusiveMinimum: 0,
+					title: 'Flange weld size',
+					type: 'number',
+				},
+				webWeldSize: {
+					default: 8,
+					description: 'Beam web-to-plate fillet weld leg [mm].',
+					exclusiveMinimum: 0,
+					title: 'Web weld size',
+					type: 'number',
+				},
+				electrode: {
+					default: 480,
+					description: 'Weld filler FEXX [MPa].',
+					exclusiveMinimum: 0,
+					title: 'Electrode',
+					type: 'number',
+				},
+				shearedEdges: {
+					default: false,
+					description: 'Sheared plate edges (else rolled or thermally cut).',
+					title: 'Sheared edges',
+					type: 'boolean',
+				},
+				slipCritical: {
+					default: 'none',
+					description: 'Bearing-type (none), or pretensioned bolts designed against slip.',
+					enum: ['none', 'serviceability', 'strength'],
+					enumDescriptions: ['Bearing-type', 'Slip: serviceability', 'Slip: strength'],
+					title: 'Slip-critical',
+					type: 'string',
+				},
+				surfaceClass: {
+					default: 'A',
+					description: 'Slip-critical: class A or B faying surface.',
+					enum: ['A', 'B'],
+					title: 'Faying surface',
+					type: 'string',
+				},
+				holeType: {
+					default: 'standard',
+					description: 'Hole type of the slip-critical plies (bearing-type connections use standard holes).',
+					enum: ['standard', 'oversized', 'shortSlot', 'longSlot'],
+					title: 'Holes',
+					type: 'string',
+				},
+				columnSection: {
+					anyOf: [
+						{
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Supporting column section (steel sections table), for column flange yield lines, web and panel zone checks; none: column side not checked.',
+					title: 'Column section',
+				},
+				columnMaterial: {
+					anyOf: [
+						{
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: '03 Materials id of the column; none: the beam\'s material.',
+					title: 'Column material',
+				},
+				columnStiffeners: {
+					default: false,
+					description: 'A pair of transverse stiffeners (continuity plates) opposite each beam flange.',
+					title: 'Column stiffeners',
+					type: 'boolean',
+				},
+				stiffenerWidth: {
+					default: 0,
+					description: 'Width of each stiffener [mm]; 0: the beam flange\'s reach.',
+					minimum: 0,
+					title: 'Stiffener width',
+					type: 'number',
+				},
+				stiffenerThickness: {
+					default: 0,
+					description: 'Stiffener thickness [mm]; 0: the beam flange\'s.',
+					minimum: 0,
+					title: 'Stiffener thickness',
+					type: 'number',
+				},
+				doublerThickness: {
+					default: 0,
+					description: 'Web doubler plate on the panel zone [mm]; 0: none.',
+					minimum: 0,
+					title: 'Doubler thickness',
+					type: 'number',
+				},
+				doubleSided: {
+					default: false,
+					description: 'Beams on both column flanges at this level.',
+					title: 'Double sided',
+					type: 'boolean',
+				},
+				columnEndDistance: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Column end (top) to the beam flange [mm]; none: far from the end.',
+					title: 'Column end distance',
+				},
+				columnAxialRatio: {
+					default: 0,
+					description: 'Column axial force Pr / Py at the joint.',
+					maximum: 1,
+					minimum: 0,
+					title: 'Column axial ratio',
+					type: 'number',
+				},
+				panelZoneInAnalysis: {
+					default: false,
+					description: 'The analysis includes plastic panel-zone deformation.',
+					title: 'Panel zone in analysis',
+					type: 'boolean',
+				},
+			},
+			title: 'EndPlateMomentConnection',
 			type: 'object',
 		},
 		FerrocementBars: {
@@ -24587,6 +24827,9 @@ export const TEMPLATES: { readonly [defName: string]: object } = {
 	},
 	FlangePlateConnection: {
 		type: 'flangePlate',
+	},
+	EndPlateMomentConnection: {
+		type: 'endPlateMoment',
 	},
 	HssJointConnection: {
 		type: 'hssJoint',

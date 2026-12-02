@@ -28,9 +28,6 @@ export const FemPlanned = {
 	tendonLongTermLosses: 'fem.tendonLongTermLosses',
 	/** Timber wood-screw joints and steel side plates (nails, bolts, rings and dowels: B6). */
 	timberConnections: 'fem.timberConnections',
-	/** T27: base plate thickness, end-plate moment connections (anchors in concrete and moment-base rod tension: built in B26). */
-	basePlateDesign: 'fem.basePlateDesign',
-	endPlateMoment: 'fem.endPlateMoment',
 	/** T30: cold-formed purlins and girts (AISI S100). */
 	coldFormedSteel: 'fem.coldFormedSteel',
 	/** T44 / P8: what stays planned of composite members: their fire resistance (beams, columns and slabs on deck are built). */
@@ -42,9 +39,6 @@ export const FemPlanned = {
 	bridgeStages: 'fem.bridgeStages',
 	specialStructuresMore: 'fem.specialStructuresMore',
 } as const;
-
-/** The planned steel connection features, shown with the steel members' checks. */
-export const STEEL_CONNECTIONS_PLANNED: readonly string[] = [FemPlanned.basePlateDesign, FemPlanned.endPlateMoment];
 
 /** The planned steel shed features (cold-formed purlins and girts), shown with the steel members' checks. */
 export const STEEL_SHEDS_PLANNED: readonly string[] = [FemPlanned.coldFormedSteel];

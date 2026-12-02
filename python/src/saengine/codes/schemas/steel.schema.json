@@ -582,6 +582,38 @@
           "title": "Concretebearingmax",
           "type": "number"
         },
+        "basePlateDepthFactor": {
+          "default": 0.95,
+          "description": "Base plate cantilever m = (N - this × d) / 2 for I and rectangular HSS columns.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Baseplatedepthfactor",
+          "type": "number"
+        },
+        "basePlateFlangeFactor": {
+          "default": 0.8,
+          "description": "Base plate cantilever n = (B - this × bf) / 2 for I columns.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Baseplateflangefactor",
+          "type": "number"
+        },
+        "basePlateHssFactor": {
+          "default": 0.95,
+          "description": "Base plate cantilever n = (B - this × b) / 2 for rectangular HSS columns.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Baseplatehssfactor",
+          "type": "number"
+        },
+        "basePlateRoundFactor": {
+          "default": 0.8,
+          "description": "Base plate cantilever m = n = (N - this × D) / 2 for round HSS columns.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Baseplateroundfactor",
+          "type": "number"
+        },
         "methods": {
           "additionalProperties": {
             "type": "string"

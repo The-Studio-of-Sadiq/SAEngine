@@ -46,7 +46,9 @@
     "hssMomentPlastificationRect": 1.0,
     "hssMomentSidewall": 1.0,
     "hssMomentUneven": 0.95,
-    "hssMomentDistortion": 1.0
+    "hssMomentDistortion": 1.0,
+    "basePlateBending": 0.9,
+    "endPlateYielding": 0.9
   },
   "slenderness": {
     "compression": 150.0,
@@ -101,13 +103,19 @@
     "concreteBearingFull": 0.8,
     "concreteBearingPartial": 0.8,
     "concreteBearingMax": 1.7,
+    "basePlateDepthFactor": 0.95,
+    "basePlateFlangeFactor": 0.8,
+    "basePlateHssFactor": 0.95,
+    "basePlateRoundFactor": 0.8,
     "methods": {
       "prying": "tStub",
       "boltGroup": "elastic",
       "weldGroup": "elasticLine",
       "gussetSpread": "whitmore30",
       "plateFlexure": "plastic",
-      "momentBase": "bearingBlock"
+      "momentBase": "bearingBlock",
+      "basePlateThickness": "cantilever",
+      "momentEndPlate": "yieldLine"
     }
   },
   "bracing": {
@@ -250,7 +258,9 @@
     "filletMax": "BNBC 2020 Part 6 Sec 10.10.2.2.2 (part2 p. 116): along edges under 6 mm the thickness, else the thickness - 2 mm",
     "concreteBearing": "BNBC 2020 Part 6 Sec 10.10.8 Eqs 6.10.183-184 (part2 p. 138): Pp = 0.8 f'c A1 (full area), 0.8 f'c A1 √(A2/A1) <= 1.7 f'c A1. 0.8 is printed (AISC 360-05 J8 has 0.85); the printed, lower value is used (owner decision)",
     "anchorRods": "BNBC 2020 Part 6 Sec 10.10.9 (part2 p. 138): anchor rods for the net tension of the base moments, as threaded parts of Table 6.10.10; their concrete anchorage by the anchors table (Appendix K)",
-    "methods": "SAEngine practice, not BNBC (BNBC requires the effect but gives no method): prying by the T-stub method of the steel design manuals (Sec 10.10.3.6 requires prying in the bolt tension); the elastic method for eccentric bolt groups and weld lines; the Whitmore section (30° spread) and gusset buckling K for gussets; plate flexure φ 0.90 Fy Z; the anchor rod tension of moment bases (Sec 10.10.9 requires it) from a rigid plate on a rectangular bearing block at φc Pp / A1 (method bearingBlock)",
+    "methods": "SAEngine practice, not BNBC (BNBC requires the effect but gives no method): prying by the T-stub method of the steel design manuals (Sec 10.10.3.6 requires prying in the bolt tension); the elastic method for eccentric bolt groups and weld lines; the Whitmore section (30° spread) and gusset buckling K for gussets; plate flexure φ 0.90 Fy Z; the anchor rod tension of moment bases (Sec 10.10.9 requires it) from a rigid plate on a rectangular bearing block at φc Pp / A1 (method bearingBlock); base plate thickness by the cantilever method (basePlateThickness: cantilever); end-plate moment connections by yield lines (momentEndPlate: yieldLine)",
+    "basePlateThickness": "SAEngine practice, not BNBC (the code gives concrete bearing and anchor rods but no plate thickness method): cantilever method after AISC Design Guide 1 (φb 0.90; 0.95 d / 0.80 bf for I, 0.95 d / 0.95 b for rectangular HSS, 0.80 D for round HSS)",
+    "momentEndPlate": "SAEngine practice, not BNBC (the code gives bolts and welds but no yield-line method): yield-line method for flush 2-bolt and extended 4-bolt unstiffened end plates and column flanges after AISC Design Guides 4 and 16 and AISC 358 (φb 0.90)",
     "bracing": "BNBC 2020 Part 6 Sec 10.19 (part2 pp. 222-227): columns relative Eqs 6.10.285-286, nodal Eqs 6.10.287-288; beams lateral relative Eqs 6.10.289-290, nodal Eqs 6.10.291-292, torsional Eqs 6.10.293-297; φ 0.75; Sec 10.19.4 L/r <= 180",
     "ponding": "BNBC 2020 Part 6 Sec 10.16 (part2 pp. 194-195): simplified Eqs 6.10.272-273 (Cp = 504 Ls Lp⁴ / Ip, Cs = 504 S Ls⁴ / Is, trusses and joists Is - 15 %), improved Eqs 6.10.274-275 with Figures 6.10.1 and 6.10.2 (part2 p. 197) digitised at about ±0.01 from the printed curves. The printed figures label their lowest curve 'Cp = 0' (Figure 6.10.1) and 'Cs = 0' (Figure 6.10.2): read here, as the text says, as Cs (Figure 6.10.1) and Cp (Figure 6.10.2)",
     "members": "BNBC 2020 Part 6 (part2 pp. 64-66, 86-89, 93-96, 101-106; gazette pp. 3845-3847, 3867-3870, 3874-3877, 3882-3887)",

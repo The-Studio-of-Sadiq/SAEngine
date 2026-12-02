@@ -174,8 +174,8 @@ scope by decision. The gaps and the first verifications to do are tracked on the
 | Beam-column interaction | ✓ | ✓ | ✓ | – | ✓ | Verified (DT4) | python/src/saengine/verification/cases/steel.py | 8 | Same |
 | Steel seismic systems (moment and braced frames) | ✓ | ✓ | ? | – | ? | Built, untested | python/src/saengine/design/steel/seismic.py, python/src/saengine/design/steel/seismic_braced.py | 8 | AISC seismic design manual-style example |
 | Simple shear and bracing connections | ✓ | ? | add-on | – | ✓ | Verified (block shear by hand, Whitmore) | python/tests/test_design_steel_connections.py; python/src/saengine/design/steel_connections.py | 8 | AISC manual-style example |
-| Moment end-plate connections | ? | ? | add-on | – | ✓ | Missing (planned as `fem.endPlateMoment`) | workbench/src/vs/workbench/contrib/saengineFem/browser/femPlannedFeatures.ts | 8 | AISC DG4-style |
-| Base plates | ? | ? | add-on | – | ✓ | Partial. Anchors and concrete bearing are built; plate thickness is planned | python/src/saengine/design/steel_connections.py (check_base_plate), python/src/saengine/design/anchors.py | 8 | AISC DG1-style |
+| Moment end-plate connections | ? | ? | add-on | – | ✓ | Built (tested against hand calculations) | python/src/saengine/design/steel_connections.py (check_end_plate_moment); python/tests/test_end_plate_moment.py | 8 | AISC DG4-style |
+| Base plates | ? | ? | add-on | – | ✓ | Built (tested against hand calculations). Concrete bearing, plate thickness (cantilever method), rod tension and concrete anchorage | python/src/saengine/design/steel_connections.py (check_base_plate), python/src/saengine/design/anchors.py; python/tests/test_base_plate_thickness.py | 8 | AISC DG1-style |
 | Connection FE check (CBFEM) | add-on | add-on | add-on | – | add-on | Built, untested | python/src/saengine/design/connection_fe.py | 8 | Component-method comparison |
 | Composite beams | ✓ | ? | ? | – | ✓ | Built, untested (code equations only) | python/src/saengine/design/steel/composite.py; python/tests/test_design_composite.py | 8 | Design-guide composite beam |
 | Composite columns | ✓ | – | – | – | ? | Built, untested | python/src/saengine/design/steel/composite.py | 8 | Same |
@@ -280,16 +280,15 @@ scope by decision. The gaps and the first verifications to do are tracked on the
 | Status | Rows |
 |---|---|
 | Verified | 76 |
-| Built, untested | 93 |
-| Partial | 14 |
-| Missing | 7 |
+| Built, untested | 95 |
+| Partial | 13 |
+| Missing | 6 |
 
-The 7 Missing rows are:
+The 6 Missing rows are:
 - non-orthogonal grids
 - user point springs
 - Ritz vectors
 - cracked nonlinear slab analysis
-- moment end-plate connections
 - SAFE .f2k exchange
 - Robot exchange
 

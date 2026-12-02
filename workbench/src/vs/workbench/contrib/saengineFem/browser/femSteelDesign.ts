@@ -108,7 +108,7 @@ export interface IFemSteelDesign {
  * `section` is an object, `lengths` a sentence; Lb, Lp, Lr, Cb, the flexure classes, KL/r and
  * the H1 ratios are in its checks' notes. Connections (design/steel_connections.py
  * check_connection and the connections 2 checks) are `{connection: 'finPlate'|'endPlate'|'gusset'|
- * 'flangePlate'|'hssJoint'|'hssMoment'|'coverPlate'|'basePlate'|'capPlate', checks, ok, assumptions}`.
+ * 'flangePlate'|'endPlateMoment'|'hssJoint'|'hssMoment'|'coverPlate'|'basePlate'|'capPlate', checks, ok, assumptions}`.
  */
 interface IFemSteelMemberEntry {
 	readonly section?: {
@@ -170,6 +170,7 @@ function connectionKindLabel(kind: string | undefined): string {
 		case 'endPlate': return localize('femSteel.endPlate', "End plate");
 		case 'gusset': return localize('femSteel.gusset', "Brace gusset");
 		case 'flangePlate': return localize('femSteel.flangePlate', "Flange-plate moment connection");
+		case 'endPlateMoment': return localize('femSteel.endPlateMoment', "End-plate moment connection");
 		case 'hssJoint': return localize('femSteel.hssJoint', "HSS truss joint");
 		case 'coverPlate': return localize('femSteel.coverPlate', "Cover-plate splice");
 		case 'basePlate': return localize('femSteel.basePlate', "Column base plate");

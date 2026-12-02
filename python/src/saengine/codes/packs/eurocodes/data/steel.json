@@ -10,7 +10,9 @@
     "shearYielding": 0.9623,
     "shearRupture": 0.7698,
     "plateFlexure": 1.0,
-    "compression": 1.0
+    "compression": 1.0,
+    "basePlateBending": 0.9,
+    "endPlateYielding": 0.9
   },
   "connections": {
     "holes": {
@@ -53,7 +55,15 @@
     },
     "edgeOverRolled": 1.3,
     "edgeOverSheared": 1.3,
-    "minSpacing": 2.5
+    "minSpacing": 2.5,
+    "basePlateDepthFactor": 0.95,
+    "basePlateFlangeFactor": 0.8,
+    "basePlateHssFactor": 0.95,
+    "basePlateRoundFactor": 0.8,
+    "methods": {
+      "basePlateThickness": "cantilever",
+      "momentEndPlate": "yieldLine"
+    }
   },
   "sources": {
     "holes": "EN 1090-2 Table 11: normal round holes d + 1 (M12, M14), d + 2 (M16-M24), d + 3 (M27 and above)",
@@ -75,7 +85,9 @@
     "filletMax": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
     "concreteBearing": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
     "anchorRods": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
-    "methods": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
+    "methods": "SAEngine practice: base plate thickness by the cantilever method (EN 1993-1-8 Sec 6.2.5 equivalent T-stub not implemented; SAEngine practice after AISC Design Guide 1) and end-plate moment connections by yield lines (EN 1993-1-8 Sec 6.2.6.5 equivalent T-stub not implemented; SAEngine practice after AISC Design Guides 4 and 16); the remaining methods inherited",
+    "basePlateThickness": "SAEngine practice (EN 1993-1-8 Sec 6.2.5 equivalent T-stub not implemented): cantilever method after AISC Design Guide 1 (φb 0.90; 0.95 d / 0.80 bf for I, 0.95 d / 0.95 b for rectangular HSS, 0.80 D for round HSS)",
+    "momentEndPlate": "SAEngine practice (EN 1993-1-8 Sec 6.2.6.5 equivalent T-stub not implemented): yield-line method for flush 2-bolt and extended 4-bolt unstiffened end plates and column flanges after AISC Design Guides 4 and 16 and AISC 358 (φb 0.90)",
     "bracing": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
     "ponding": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
     "members": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",

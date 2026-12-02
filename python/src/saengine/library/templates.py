@@ -262,6 +262,7 @@ TEMPLATES: dict[str, dict[str, Any]] = {
             ("EndPlateConnection", "endPlate"),
             ("BraceGussetConnection", "gusset"),
             ("FlangePlateConnection", "flangePlate"),
+            ("EndPlateMomentConnection", "endPlateMoment"),
             ("HssJointConnection", "hssJoint"),
             ("HssMomentConnection", "hssMoment"),
         )

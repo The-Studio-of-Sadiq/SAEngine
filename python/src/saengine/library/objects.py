@@ -671,6 +671,119 @@ class FlangePlateConnection(_Bolted):
     )
 
 
+class EndPlateMomentConnection(_Model):
+    """Bolted end-plate moment connection of an I-beam to a column flange (flush 2-bolt or
+    extended 4-bolt unstiffened; 8-bolt stiffened not included): end plate and column flange
+    checked by yield lines, tension bolts without prying, compression bolts for shear, and the
+    beam-to-plate welds. The beam end is kept rigid in the analysis."""
+
+    type: Literal["endPlateMoment"] = "endPlateMoment"
+    configuration: Literal["flush2", "extended4"] = Field(
+        default="extended4",
+        title="Configuration",
+        description="End-plate layout: flush (2 tension bolts inside the flange) or extended "
+        "(4 tension bolts: 2 outside and 2 inside the flange).",
+        json_schema_extra={"enumDescriptions": ["Flush (2-bolt)", "Extended (4-bolt unstiffened)"]},
+    )
+    boltGrade: BoltGrade = Field(default="A490N", description="Bolt grade.")
+    boltDiameter: BoltDiameter = Field(default=24, description="Bolt diameter [mm].")
+    plateThickness: float = Field(default=25, gt=0, description="End plate thickness tp [mm].")
+    plateWidth: float = Field(default=220, gt=0, description="End plate width bp [mm].")
+    plateMaterial: str | None = Field(
+        default=None, description="03 Materials id; none: the beam's material."
+    )
+    gauge: float = Field(default=100, gt=0, description="Horizontal bolt gauge g [mm].")
+    pfi: float = Field(
+        default=45,
+        gt=0,
+        description="Distance from inside face of beam flange to inner bolt row, pfi [mm].",
+    )
+    pfo: float = Field(
+        default=45,
+        gt=0,
+        description="Extended plate: distance from outside face of beam flange to outer bolt "
+        "row, pfo [mm].",
+    )
+    endDistance: float = Field(
+        default=40,
+        gt=0,
+        description="Extended plate: distance from outer bolt row to top/bottom plate edge, "
+        "de [mm].",
+    )
+    flangeWeld: Literal["fillet", "cjp"] = Field(
+        default="fillet",
+        title="Flange weld",
+        description="Beam flanges to end plate: fillet welds all around or CJP groove welds.",
+    )
+    flangeWeldSize: float = Field(
+        default=10, gt=0, description="Beam flange-to-plate fillet weld leg [mm]."
+    )
+    webWeldSize: float = Field(
+        default=8, gt=0, description="Beam web-to-plate fillet weld leg [mm]."
+    )
+    electrode: float = Field(default=480, gt=0, description="Weld filler FEXX [MPa].")
+    shearedEdges: bool = Field(
+        default=False, description="Sheared plate edges (else rolled or thermally cut)."
+    )
+    slipCritical: Literal["none", "serviceability", "strength"] = Field(
+        default="none",
+        title="Slip-critical",
+        description="Bearing-type (none), or pretensioned bolts designed against slip.",
+        json_schema_extra={
+            "enumDescriptions": ["Bearing-type", "Slip: serviceability", "Slip: strength"]
+        },
+    )
+    surfaceClass: Literal["A", "B"] = Field(
+        default="A",
+        title="Faying surface",
+        description="Slip-critical: class A or B faying surface.",
+    )
+    holeType: Literal["standard", "oversized", "shortSlot", "longSlot"] = Field(
+        default="standard",
+        title="Holes",
+        description="Hole type of the slip-critical plies (bearing-type connections use "
+        "standard holes).",
+    )
+    columnSection: str | None = Field(
+        default=None,
+        description="Supporting column section (steel sections table), for column flange yield "
+        "lines, web and panel zone checks; none: column side not checked.",
+    )
+    columnMaterial: str | None = Field(
+        default=None, description="03 Materials id of the column; none: the beam's material."
+    )
+    columnStiffeners: bool = Field(
+        default=False,
+        description="A pair of transverse stiffeners (continuity plates) opposite each beam "
+        "flange.",
+    )
+    stiffenerWidth: float = Field(
+        default=0, ge=0, description="Width of each stiffener [mm]; 0: the beam flange's reach."
+    )
+    stiffenerThickness: float = Field(
+        default=0, ge=0, description="Stiffener thickness [mm]; 0: the beam flange's."
+    )
+    doublerThickness: float = Field(
+        default=0, ge=0, description="Web doubler plate on the panel zone [mm]; 0: none."
+    )
+    doubleSided: bool = Field(
+        default=False,
+        description="Beams on both column flanges at this level.",
+    )
+    columnEndDistance: float | None = Field(
+        default=None,
+        ge=0,
+        description="Column end (top) to the beam flange [mm]; none: far from the end.",
+    )
+    columnAxialRatio: float = Field(
+        default=0, ge=0, le=1, description="Column axial force Pr / Py at the joint."
+    )
+    panelZoneInAnalysis: bool = Field(
+        default=False,
+        description="The analysis includes plastic panel-zone deformation.",
+    )
+
+
 class HssJointConnection(_Model):
     """A welded HSS-to-HSS truss joint at the brace end: the brace (the branch) welded to an
     HSS chord, both round or both rectangular. Checked for the brace axial forces."""
@@ -757,6 +870,7 @@ SteelConnection = Annotated[
     | EndPlateConnection
     | BraceGussetConnection
     | FlangePlateConnection
+    | EndPlateMomentConnection
     | HssJointConnection
     | HssMomentConnection,
     Field(discriminator="type"),
@@ -907,9 +1021,9 @@ class AnchorConcrete(_Model):
 
 class ColumnBasePlate(_Model):
     """Base plate of a steel column on concrete, with anchor rods. Checked for the column's
-    forces at a support: bearing on the concrete (with the base moment), the anchor rods'
-    tension from uplift and moment, their steel and their anchorage in the concrete, and the
-    welds."""
+    forces at a support: bearing on the concrete (with the base moment), plate bending
+    (thickness) by the cantilever method, the anchor rods' tension from uplift and moment,
+    their steel and their anchorage in the concrete, and the welds."""
 
     type: Literal["basePlate"] = "basePlate"
     length: float = Field(default=400, gt=0, description="Along the column depth, N [mm].")
@@ -2319,8 +2433,8 @@ class Beam(_ObjectBase):
     connection: SteelConnection | None = Field(
         default=None,
         description="Steel beams: the connection at both ends (fin plate or shear end plate: "
-        "simple, the ends pinned in the analysis; flange plates or a welded HSS moment "
-        "connection: the ends kept rigid); none: not checked.",
+        "simple, the ends pinned in the analysis; flange plates, bolted end-plate moment "
+        "connection, or a welded HSS moment connection: the ends kept rigid); none: not checked.",
     )
     splice: SteelSplice | None = Field(
         default=None, description="Steel I-beams: a bolted cover-plate splice; none: no splice."

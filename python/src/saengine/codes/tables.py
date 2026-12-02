@@ -4552,6 +4552,22 @@ class SteelConnectionData(_Group):
         description="Pp / (f'c A1 √(A2/A1)) on part of the concrete area ..."
     )
     concreteBearingMax: Positive = Field(description="... and Pp / (f'c A1) at most this.")
+    basePlateDepthFactor: Share = Field(
+        default=0.95,
+        description="Base plate cantilever m = (N - this × d) / 2 for I and rectangular HSS columns.",
+    )
+    basePlateFlangeFactor: Share = Field(
+        default=0.80,
+        description="Base plate cantilever n = (B - this × bf) / 2 for I columns.",
+    )
+    basePlateHssFactor: Share = Field(
+        default=0.95,
+        description="Base plate cantilever n = (B - this × b) / 2 for rectangular HSS columns.",
+    )
+    basePlateRoundFactor: Share = Field(
+        default=0.80,
+        description="Base plate cantilever m = n = (N - this × D) / 2 for round HSS columns.",
+    )
     methods: dict[str, str] = Field(
         default_factory=dict,
         description="Method ids where the code gives a requirement but no method (e.g. "

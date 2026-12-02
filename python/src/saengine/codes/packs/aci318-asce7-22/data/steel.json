@@ -49,7 +49,9 @@
     "hssMomentPlastificationRect": 1.0,
     "hssMomentSidewall": 1.0,
     "hssMomentUneven": 0.95,
-    "hssMomentDistortion": 1.0
+    "hssMomentDistortion": 1.0,
+    "basePlateBending": 0.9,
+    "endPlateYielding": 0.9
   },
   "omega": {
     "tensionYield": 1.67,
@@ -75,7 +77,9 @@
     "shearRupture": 2.0,
     "slip": 1.5,
     "torsion": 1.67,
-    "bracing": 2.0
+    "bracing": 2.0,
+    "basePlateBending": 1.67,
+    "endPlateYielding": 1.67
   },
   "slenderness": {
     "compression": 200.0,
@@ -186,6 +190,14 @@
     "concreteBearingFull": 0.85,
     "concreteBearingPartial": 0.85,
     "concreteBearingMax": 1.7,
+    "basePlateDepthFactor": 0.95,
+    "basePlateFlangeFactor": 0.8,
+    "basePlateHssFactor": 0.95,
+    "basePlateRoundFactor": 0.8,
+    "methods": {
+      "basePlateThickness": "cantilever",
+      "momentEndPlate": "yieldLine"
+    },
     "references": {
       "Eq 6.10.16-19": "Eqs E3-1 to E3-4",
       "Eq 6.10.162-163": "Eqs J2-3, J2-4",
@@ -367,7 +379,9 @@
     "filletMax": "AISC 360-22 Sec J2.2b: along edges under 6 mm the thickness, else the thickness - 2 mm",
     "concreteBearing": "AISC 360-22 Sec J8, Eqs J8-1, J8-2: Pp = 0.85 f'c A1 (full area), 0.85 f'c A1 sqrt(A2/A1) <= 1.7 f'c A1; φc 0.65",
     "anchorRods": "AISC 360-22 Sec J9: anchor rods as threaded parts of Table J3.2; their concrete anchorage by the anchors table (ACI 318-19 Chapter 17)",
-    "methods": "SAEngine practice (AISC 360 requires the effects but gives no method): prying by the T-stub method of the AISC Steel Construction Manual (Sec J3.6), the elastic method for eccentric bolt groups and weld lines, the Whitmore section (30 degrees) for gussets, plate flexure φ 0.90 Fy Z, moment bases by a rigid plate on a bearing block",
+    "methods": "SAEngine practice (AISC 360 requires the effects but gives no method): prying by the T-stub method of the AISC Steel Construction Manual (Sec J3.6), the elastic method for eccentric bolt groups and weld lines, the Whitmore section (30 degrees) for gussets, plate flexure φ 0.90 Fy Z, moment bases by a rigid plate on a bearing block, base plate thickness by the cantilever method (basePlateThickness: cantilever), and end-plate moment connections by yield lines (momentEndPlate: yieldLine)",
+    "basePlateThickness": "SAEngine practice (AISC 360-22 Sec J8 gives bearing without a plate thickness formula): cantilever method after AISC Design Guide 1 (φb 0.90; 0.95 d / 0.80 bf for I, 0.95 d / 0.95 b for rectangular HSS, 0.80 D for round HSS)",
+    "momentEndPlate": "SAEngine practice (AISC 360-22 Ch J gives bolts and welds without a yield-line formula): yield-line method for flush 2-bolt and extended 4-bolt unstiffened end plates and column flanges after AISC Design Guides 4 and 16 and AISC 358 (φb 0.90)",
     "references": "The connection notes name the AISC 360-22 sections and equations; the HSS connections by the Chapter K section and table of the limit state (Sec K2 plates on HSS, K3 HSS-to-HSS truss, K4 HSS-to-HSS moment connections, K5 welds), whose equations have the forms the notes print",
     "bracing": "AISC 360-22 Appendix 6: φ 0.75 (Ω 2.00); columns relative Prb = 0.005 Pr, βbr = 2 Pr / (φ Lbr) (Sec 6.2.1), nodal Prb = 0.01 Pr, βbr = 8 Pr / (φ Lbr) (Sec 6.2.2); beams lateral relative Prb = 0.005 Mr Cd / ho, βbr = 4 Mr Cd / (φ Lbr ho) (Sec 6.3.1a), nodal Prb = 0.02 Mr Cd / ho, βbr = 10 Mr Cd / (φ Lbr ho) (Sec 6.3.1b); torsional nodal Mbr = 0.02 Mr, βT = 3.6 L Mr² / (φ n E Iyeff Cb²), βsec = 3.3 E / ho (1.5 ho tw³/12 + ts bs³/12) (Sec 6.3.2a); the brace L/r 180 is the default pack's limit (SAEngine keeps it as a flag)",
     "ponding": "AISC 360-22 Appendix 2: simplified Cp + 0.9 Cs <= 0.25 and Id >= 3940 S⁴ (Sec 2.1; SI Cp = 504 Ls Lp⁴ / Ip, Cs = 504 S Ls⁴ / Is, Is of trusses and joists 15 % lower), improved by the stress indexes (0.8 Fy - fo) / fo and Figures A-2.1, A-2.2 (Sec 2.2); the digitised curves are the default pack's (the same figures)",

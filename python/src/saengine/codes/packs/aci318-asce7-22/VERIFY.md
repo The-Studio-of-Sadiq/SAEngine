@@ -1041,3 +1041,7 @@ cover them, the report lists them).
 | W4-23 | seismic.irregularities clauses.strength | ACI 318-19 22.5.5.1 (Table 22.5.5.1(a)), 22.5.8.5.3 | | Check |
 | W4-24 | serviceability.overturning.note | FS 1.5 (practice); foundations 75 % of the overturning moment | ASCE 7-22 Sec 12.13.4 | Check |
 | W4-25 | embeddedWalls.clauses.required | IBC 2021 Sec 3304.1 | | Check |
+| W4-26 | steel.phi.basePlateBending, endPlateYielding (and omega) | 0.90, 0.90 (Ω 1.67) | AISC 360-22 Sec B3.1 / Design Guides 1, 4, 16, AISC 358 | PRACTICE |
+| W4-27 | steel.connections.basePlateDepthFactor, basePlateFlangeFactor, basePlateHssFactor, basePlateRoundFactor | 0.95, 0.80, 0.95, 0.80 | AISC Design Guide 1 (I: 0.95 d, 0.80 bf; rect HSS: 0.95 d, 0.95 b; round: 0.80 D) | PRACTICE |
+| W4-28 | steel.connections.methods.basePlateThickness | cantilever | AISC Design Guide 1 cantilever method (AISC 360-22 gives no plate thickness formula) | PRACTICE |
+| W4-29 | steel.connections.methods.momentEndPlate | yieldLine | AISC Design Guides 4 and 16 / AISC 358 yield-line method (flush 2-bolt and extended 4-bolt unstiffened) | PRACTICE |

@@ -502,60 +502,6 @@ registerPlannedFeature({
 	],
 });
 
-// T27: the steel connection methods the code pack does not give (base plate thickness,
-// end-plate moment connections by yield lines). B26 built the anchors in concrete and the
-// anchor rod tension of moment bases.
-registerPlannedFeature({
-	id: FemPlanned.basePlateDesign,
-	part: 'fem',
-	title: localize('planned.basePlateThickness.title', "Base Plate Thickness"),
-	summary: localize('planned.basePlateThickness.summary', "Sizes the base plate thickness of a steel column by the cantilever method, from the bearing stress and the anchor rod tension. Today the base plate is checked for bearing (with the base moment), the anchor rods' tension, steel and anchorage in the concrete, and the welds; the code pack gives no plate thickness method."),
-	steps: [
-		localize('planned.basePlateThickness.step1', "Take the bearing length and stress and the anchor rod tension the base plate checks already find."),
-		localize('planned.basePlateThickness.step2', "Work out the plate thickness from the cantilevers m, n and λn' and from the anchor rod tension."),
-		localize('planned.basePlateThickness.step3', "Propose the plate size and thickness, and draw the base detail."),
-	],
-	inputs: [
-		{ label: localize('planned.basePlateDesign.size', "Plate N × B"), unit: 'mm', example: '450 × 350' },
-		{ label: localize('planned.basePlateDesign.thickness', "Plate thickness"), unit: 'mm', example: '30' },
-	],
-	outputs: [
-		localize('planned.basePlateDesign.out1', "Required plate thickness and the plate bending check per combination"),
-		localize('planned.basePlateDesign.out3', "A base plate detail on the steel drawings"),
-	],
-	references: [
-		localize('planned.basePlateThickness.ref1', "The active code pack's column base clauses (bearing on concrete; no plate thickness method)"),
-		localize('planned.basePlateDesign.ref2', "AISC Design Guide 1 (base plate and anchor rod design)"),
-	],
-});
-
-registerPlannedFeature({
-	id: FemPlanned.endPlateMoment,
-	part: 'fem',
-	title: localize('planned.endPlateMoment.title', "End-Plate Moment Connections"),
-	summary: localize('planned.endPlateMoment.summary', "Designs flush and extended end-plate moment connections: the end plate and the column flange by yield lines, the bolts in tension with prying, and the stiffeners. Today moment connections are checked as bolted flange plates."),
-	steps: [
-		localize('planned.endPlateMoment.step1', "Choose the end-plate configuration: flush, extended four-bolt or eight-bolt, stiffened or not."),
-		localize('planned.endPlateMoment.step2', "Find the bolt tension and the plate thickness from the yield-line mechanism of the plate."),
-		localize('planned.endPlateMoment.step3', "Check the column flange by its yield lines, and the web, panel zone and stiffeners."),
-		localize('planned.endPlateMoment.step4', "Check the shear bolts and welds, and draw the connection."),
-	],
-	inputs: [
-		{ label: localize('planned.endPlateMoment.configuration', "Configuration"), example: localize('planned.endPlateMoment.configurationExample', "Extended, four bolts") },
-		{ label: localize('planned.endPlateMoment.bolts', "Bolts"), example: 'M24 10.9' },
-		{ label: localize('planned.endPlateMoment.plate', "End plate thickness"), unit: 'mm', example: '25' },
-	],
-	outputs: [
-		localize('planned.endPlateMoment.out1', "End plate, bolt and column flange checks per combination"),
-		localize('planned.endPlateMoment.out2', "An end-plate detail on the steel drawings"),
-	],
-	references: [
-		localize('planned.endPlateMoment.ref1', "{0} Part 6 Sec 10.10 (bolts and welds; no yield-line method)", defaultCodeName()),
-		localize('planned.endPlateMoment.ref2', "AISC Design Guide 4 and 16 (end-plate moment connections)"),
-		localize('planned.endPlateMoment.ref3', "AISC 358 (prequalified connections)"),
-	],
-});
-
 // T30: cold-formed steel purlins and girts. Alpha 9 C12: lipped C and Z members (the 04 Objects
 // profiles "C" and "Z") are designed by the code pack's coldFormed table (AISI S100, EN 1993-1-3,
 // IS 801; BNBC 2020 has no cold-formed provisions); the purlin and girt systems stay planned.

@@ -155,6 +155,7 @@ DESCRIPTIONS = {
     "endPlate": "shear end plate at both ends",
     "gusset": "bolted gusset at both ends",
     "flangePlate": "bolted flange-plate moment connection at both ends",
+    "endPlateMoment": "bolted end-plate moment connection at both ends",
     "hssJoint": "welded HSS truss joint at both ends",
     "coverPlate": "bolted cover-plate splice",
     "basePlate": "column base plate and anchor rods",
@@ -299,6 +300,18 @@ def _connection_results(
             if kind != "beam":
                 raise ValueError("flange-plate moment connections are for beams")
             result = sc.check_flange_plate(
+                connection,
+                section,
+                member,
+                plate,
+                _end_rows(stations),
+                _section_named(connection.columnSection, "column"),
+                _steel_of(mats, connection.columnMaterial, "column"),
+            )
+        elif connection.type == "endPlateMoment":
+            if kind != "beam":
+                raise ValueError("end-plate moment connections are for beams")
+            result = sc.check_end_plate_moment(
                 connection,
                 section,
                 member,

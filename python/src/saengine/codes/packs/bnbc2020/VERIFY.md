@@ -263,3 +263,16 @@ Read by `saengine.library.steel_sections` (the section library, the design mode 
 | S286-3 | rolled.UPN | UPN 80 to UPN 400 (16 sizes), mean flange thickness | EN 10365 / DIN 1026-1 | Check (taken with parallel flanges and no toe radius: about 2 % heavier than published) |
 | S286-4 | unequalAngles | L 30x20x3 to L 200x150x15 (45 sizes), root radius r1 | EN 10056-1 | Uncertain (root radii recalled from the standard; masses within 0.2 % of the published ones) |
 | S286-5 | hollow | SHS 350, 400; RHS 140x80, 180x100, 250x100, 300x100, 300x150, 400x200; CHS 33.7, 42.4, 355.6, 406.4, 457 | EN 10219-2 | Check (sizes of the standard's range; walls by the table's b/t and d/t limits) |
+
+## Base plate thickness and end-plate moment connections (`steel`)
+
+BNBC 2020 Part 6 Chapter 10 gives concrete bearing, anchor rods, bolts and welds without a base-plate thickness formula or a yield-line method for end-plate moment connections.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| C1 | steel.phi.basePlateBending | 0.90 | SAEngine practice (after AISC Design Guide 1 / Part 6 Sec 10.6 φb 0.90) | Practice |
+| C2 | steel.phi.endPlateYielding | 0.90 | SAEngine practice (after AISC Design Guides 4 and 16 / AISC 358 φb 0.90) | Practice |
+| C3 | steel.connections.basePlateDepthFactor, basePlateFlangeFactor | 0.95, 0.80 | SAEngine practice (AISC Design Guide 1: m = (N - 0.95 d)/2, n = (B - 0.80 bf)/2 for I columns) | Practice |
+| C4 | steel.connections.basePlateHssFactor, basePlateRoundFactor | 0.95, 0.80 | SAEngine practice (AISC Design Guide 1: 0.95 b for rectangular HSS, 0.80 D for round HSS) | Practice |
+| C5 | steel.connections.methods.basePlateThickness | cantilever | SAEngine practice (AISC Design Guide 1 cantilever method; BNBC gives no plate thickness rule) | Practice |
+| C6 | steel.connections.methods.momentEndPlate | yieldLine | SAEngine practice (AISC Design Guides 4 and 16 / AISC 358 yield-line method, flush 2-bolt and extended 4-bolt unstiffened; BNBC gives no method) | Practice |

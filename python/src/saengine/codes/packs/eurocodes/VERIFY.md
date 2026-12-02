@@ -860,3 +860,7 @@ design clauses and citations are listed by group, each to check against the prin
 | W26 | designClauses.generator.zoneName/zoneTable, windName/windTable | agR (EN 1998-1 3.2.1), vb,0 (EN 1991-1-4 4.2) | the site messages and the no-earthquake note | OK? |
 | W27 | designClauses.foundationsReport.concrete | footing punching EN 1992-1-1 6.4; one-way shear and flexure SAEngine practice after ACI 318-19 | the engine has no EN 1992-1-1 footing shear and flexure method yet | Check (engine) |
 | W28 | floorVibration.clauses.walkingAcceleration | AISC Design Guide 11 Chapter 4 as SAEngine practice | the pack's own method is the response factor | OK? |
+| W29 | steel.phi.basePlateBending, endPlateYielding | 0.90, 0.90 | SAEngine practice (EN 1993-1-8 Sec 6.2.5 / 6.2.6.5 equivalent T-stub not implemented; AISC Design Guides 1, 4, 16 φb 0.90) | Practice |
+| W30 | steel.connections.basePlateDepthFactor, basePlateFlangeFactor, basePlateHssFactor, basePlateRoundFactor | 0.95, 0.80, 0.95, 0.80 | SAEngine practice (AISC Design Guide 1 cantilever factors) | Practice |
+| W31 | steel.connections.methods.basePlateThickness | cantilever | SAEngine practice (EN 1993-1-8 Sec 6.2.5 equivalent T-stub not implemented; cantilever method after AISC Design Guide 1) | Practice |
+| W32 | steel.connections.methods.momentEndPlate | yieldLine | SAEngine practice (EN 1993-1-8 Sec 6.2.6.5 equivalent T-stub not implemented; yield-line method after AISC Design Guides 4 and 16) | Practice |
