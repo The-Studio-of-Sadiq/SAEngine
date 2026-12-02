@@ -501,30 +501,10 @@ registerPlannedFeature({
 	],
 });
 
-// Alpha 9 L7: steel joists, castellated and cellular beams, aluminium joints (EN 1999), glass,
-// tensile membranes and concrete-filled composite plate walls are designed by the code pack's
-// tables (04 Objects); aluminium by the US Aluminum Design Manual and membrane cutting patterns
-// stay planned.
-registerPlannedFeature({
-	id: FemPlanned.aluminiumAdm,
-	part: 'fem',
-	title: localize('planned.aluminiumAdm.title', "Aluminium by the Aluminum Design Manual"),
-	summary: localize('planned.aluminiumAdm.summary', "Aluminium members and joints are designed today by a code pack with partial-factor aluminium rules (EN 1999-1-1 in the Eurocodes pack). Planned: the US Aluminum Design Manual's member and connection checks in the US pack (its buckling constants by alloy and temper, element slenderness limits, welded members)."),
-	steps: [
-		localize('planned.aluminiumAdm.step1', "Pick the alloy and temper of the US pack's aluminium table."),
-		localize('planned.aluminiumAdm.step2', "Check the members by the manual's limit states and the joints by its bolt and weld rules."),
-	],
-	inputs: [
-		{ label: localize('planned.aluminiumAdm.alloy', "Alloy and temper"), example: '6061-T6' },
-	],
-	outputs: [
-		localize('planned.aluminiumAdm.out1', "Aluminium member and joint utilisations by the US pack"),
-	],
-	references: [
-		localize('planned.aluminiumAdm.ref1', "Aluminum Design Manual 2020 (Specification for Aluminum Structures)"),
-	],
-});
-
+// Alpha 9 L7: steel joists, castellated and cellular beams, aluminium members and joints
+// (partial-factor and LRFD buckling methods), glass, tensile membranes and concrete-filled
+// composite plate walls are designed by the code pack's tables (04 Objects); membrane cutting
+// patterns stay planned.
 registerPlannedFeature({
 	id: FemPlanned.membranePatterns,
 	part: 'fem',

@@ -84,6 +84,7 @@ equations; split rings and disc-dowels are flagged not covered under this method
 | `coldFormed.json` | lipped C and Z members (04 Objects profiles `C` and `Z`): Winter's effective widths, distortional buckling by the direct strength curves, compression, flexure with lateral-torsional buckling, web shear, the linear interaction; LRFD φ | AISI S100-16 1.1, B4, D-H |
 | `steelFire.json` | steel members at their fire rating: Table A-4.2.1 retention factors, the steel temperature by the lumped heat capacity (SAEngine practice), the critical temperature where ky = μ0, compression by Eq A-4-9 | AISC 360-22 Appendix 4 |
 | `steel.json` `bracing.rows` | the Appendix 6 brace strength and stiffness listed as flagged rows of the members (they were notes) | AISC 360-22 Appendix 6 |
+| `aluminium.json` | method `lrfdBuckling`: 6061-T6, 6063-T5/T6, 6005-T5, 5052-H32, 3003-H14 (SI strengths Ftu, Fty, Fcy, Fsu and welded Ftuw, Ftyw, Fcyw, Fsuw); buckling constants by temper class (Tables B.4.1 / B.4.2); element local buckling, weighted-average member compression and flexure, LTB, web shear buckling, H.1 interaction; bolted and welded joints | Aluminum Design Manual 2020 Tables A.3.3M, A.3.4M, B.4.1, B.4.2; Ch B, D–H, J |
 
 The protection of the steel (thickness, conductivity, density, specific heat; default none) is set under Code Values (`steelFire.protection`). Values: VERIFY.md rows S1-S18.
 

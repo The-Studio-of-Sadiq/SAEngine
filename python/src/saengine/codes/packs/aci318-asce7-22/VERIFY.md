@@ -891,7 +891,25 @@ Not covered by this pack: composite slabs on steel deck (the compositeSlab table
 | L7U22 | compositePlateWalls.limits | b/tp ≤ 1.2 √(Es/Fy); s/tp ≤ 1.05 √(Es/((2α+1)Fy)), α = 1.7 (tsc/tp − 2)(tp/dtie)⁴ | AISC 360-22 I1.6 | Unsure |
 | L7U23 | compositePlateWalls.limits | tsc 230–1520 mm, ρ 1–10 %, tp ≥ 9.5 mm | AISC 341-22 H7.4 | Unsure |
 
-Not covered by this pack: aluminium (the Aluminum Design Manual; a planned feature).
+## Aluminium (`aluminium.json`)
+
+| # | Key | Value | Source | Status |
+|---|---|---|---|---|
+| AL1 | modulus / shearModulus / density | E = 70 000 MPa, G = 26 000 MPa, ρ = 2700 kg/m³ | ADM 2020 Specification B.2 / A.3 | Check |
+| AL2 | alloys.6061-T6 | Ftu 260, Fty 240, Fcy 240, Fsu 165; welded Ftuw 165, Ftyw 105, Fcyw 105, Fsuw 105 MPa; artificiallyAged; kt 1.0 | ADM 2020 Tables A.3.3M, A.3.4M | Check |
+| AL3 | alloys.6063-T5 | Ftu 150, Fty 110, Fcy 110, Fsu 90; welded Ftuw 115, Ftyw 55, Fcyw 55, Fsuw 75 MPa; artificiallyAged; kt 1.0 | ADM 2020 Tables A.3.3M, A.3.4M (t ≤ 12.5 mm) | Check |
+| AL4 | alloys.6063-T6 | Ftu 205, Fty 170, Fcy 170, Fsu 130; welded Ftuw 115, Ftyw 55, Fcyw 55, Fsuw 75 MPa; artificiallyAged; kt 1.0 | ADM 2020 Tables A.3.3M, A.3.4M | Check |
+| AL5 | alloys.6005-T5 | Ftu 260, Fty 240, Fcy 240, Fsu 165; welded Ftuw 165, Ftyw 90, Fcyw 90, Fsuw 105 MPa; artificiallyAged; kt 1.0 | ADM 2020 Tables A.3.3M, A.3.4M | Check |
+| AL6 | alloys.5052-H32 | Ftu 215, Fty 160, Fcy 145, Fsu 130; welded Ftuw 170, Ftyw 65, Fcyw 65, Fsuw 110 MPa; other; kt 1.0 | ADM 2020 Tables A.3.3M, A.3.4M | Check |
+| AL7 | alloys.3003-H14 | Ftu 140, Fty 115, Fcy 97, Fsu 83; welded Ftuw 95, Ftyw 35, Fcyw 35, Fsuw 69 MPa; other; kt 1.0 | ADM 2020 Tables A.3.3M, A.3.4M | Check |
+| AL8 | lrfdBuckling.phi | tensionYield 0.90, tensionRupture 0.75, compression 0.90, flexure 0.90, shear 0.90 | ADM 2020 D.2, E.2, F.2, G.2 | Check |
+| AL9 | bucklingConstants.artificiallyAged | Bc = Fcy(1+√(Fcy/15500)), Dc = (Bc/10)√(Bc/E), Cc = 0.41 Bc/Dc; Bp = Fcy(1+Fcy^(1/3)/21.7), Dp = (Bp/10)√(Bp/E), Cp = 0.41 Bp/Dp; Bbr = 1.3 Fcy(1+Fcy^(1/3)/13.3), Dbr = (Bbr/20)√(6 Bbr/E), Cbr = (2/3) Bbr/Dbr; Bs = Fsy(1+Fsy^(1/3)/17.7), Ds = (Bs/10)√(Bs/E), Cs = 0.41 Bs/Ds; Bt = Fcy(1+Fcy^0.2/12.8), Dt = (Bt/4.5)(Bt/E)^(1/3); Btb = 1.5 Fcy(1+Fcy^0.2/12.8), Dtb = (Btb/2.7)(Btb/E)^(1/3); k1 0.35, k2 2.27 | ADM 2020 Table B.4.2 (SI conversion with 1 ksi = 6.895 MPa) | Check |
+| AL10 | bucklingConstants.other | Bc = Fcy(1+√(Fcy/6895)), Dc = (Bc/20)√(6 Bc/E), Cc = (2/3) Bc/Dc; Bp = Fcy(1+Fcy^(1/3)/14.5), Dp = (Bp/20)√(6 Bp/E), Cp = (2/3) Bp/Dp; Bbr = 1.3 Fcy(1+Fcy^(1/3)/13.3), Dbr = (Bbr/20)√(6 Bbr/E), Cbr = (2/3) Bbr/Dbr; Bs = Fsy(1+Fsy^(1/3)/11.8), Ds = (Bs/20)√(6 Bs/E), Cs = (2/3) Bs/Ds; Bt = Fcy(1+Fcy^0.2/8.53), Dt = (Bt/3.7)(Bt/E)^(1/3); Btb = 1.5 Fcy(1+Fcy^0.2/8.53), Dtb = (Btb/2.7)(Btb/E)^(1/3); k1 0.50, k2 2.04 | ADM 2020 Table B.4.1 (SI conversion with 1 ksi = 6.895 MPa) | Check |
+| AL11 | weldedBucklingClass | other (Table B.4.1) | ADM 2020 Sec B.4 (all welded members use Table B.4.1) | Check |
+| AL12 | welded members | Ftuw, Ftyw, Fcyw, Fsuw applied over the whole cross-section | ADM 2020 E.3.4 / F.1 (whole-section welded strength instead of Awz/A weighting) | SAEngine practice (conservative) |
+| AL13 | elements | oneEdgeCompression 5.0, bothEdgesCompression 1.6, bothEdgesFlexure 0.67, oneEdgeFlexure 3.5, shearWeb 1.25, flexureShapeCap 1.5, flexureWebK1 0.50, flexureWebK2 2.04, roundElasticDivisor 16, roundImperfectionDivisor 35, shearYieldFactor 0.6 | ADM 2020 B.5.4, B.5.5, F.2, G.2 | Check |
+| AL14 | joints (bolted) | φbolt 0.65, φbearing 0.75; holeClearance 1.6 mm; bolts Fsu [MPa] (stressArea): 2024-T4 255 (0.75), 7075-T73 280 (0.75), 6061-T6 165 (0.75), A307 165 (1.0), A325 372 (1.0), 304 275 (0.75); bearing min(e1, p1 − d0/2, 2 d) t Ftu | ADM 2020 J.3.4, J.3.6, Table J.3.1 (resultant end force: SAEngine practice) | Check |
+| AL15 | joints (welded) | φweld 0.75; fillet welds Fsw [MPa]: 4043 80, 5356 115, 6063-T5/T6\|5356 83; HAZ / welded base metal shear Fsuw t L | ADM 2020 J.2.2, Table J.2.1 (resultant end force: SAEngine practice) | Check |
 
 ## Steel fabrication (`fabrication`) and rebar CNC (`barSchedule` bvbs; alpha 9 L10)
 

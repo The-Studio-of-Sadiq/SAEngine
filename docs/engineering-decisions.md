@@ -396,9 +396,11 @@ the default pack (BNBC 2020) has none of them, so its results do not change.
   types. A pack without `webOpenings` fails the beam with a "not covered" row (the gross-section
   checks alone would be unsafe).
 - **SAEngine practice, aluminium joints.** The joint is checked for the largest resultant end
-  force; fillet welds and the heat-affected zone take the whole force as shear (the criterion's
-  least favourable direction). The US Aluminum Design Manual is not built (planned feature): the
-  US pack does not cover aluminium.
+  force; under partial-factor rules fillet welds and the heat-affected zone take the whole
+  force as shear (the criterion's least favourable direction), and under LRFD buckling rules
+  bolted shear/bearing and fillet weld / HAZ shear use the pack's resistance factors. Welded
+  members under both methods apply the welded strengths over the whole cross-section (on the
+  safe side).
 - **SAEngine practice, glass.** Glass panels, floors, balustrades and fins are designed per type
   from their own size and actions (characteristic wind, snow, live load; balustrades the pack's
   barrier line load), on linear plate theory (Timoshenko's simply supported plate; no

@@ -28,8 +28,7 @@ export const FemPlanned = {
 	tendonLongTermLosses: 'fem.tendonLongTermLosses',
 	/** Timber wood-screw joints and steel side plates (nails, bolts, rings and dowels: B6). */
 	timberConnections: 'fem.timberConnections',
-	/** Alpha 9 L7: what stays planned of the special members: US aluminium (Aluminum Design Manual) and membrane cutting patterns. */
-	aluminiumAdm: 'fem.aluminiumAdm',
+	/** Alpha 9 L7: what stays planned of the special members: membrane cutting patterns. */
 	membranePatterns: 'fem.membranePatterns',
 	/** Alpha 9 L9: what stays planned of the bridges and special structures (the core is built: Project Settings, Bridges and Special Structures). */
 	bridgeStages: 'fem.bridgeStages',
