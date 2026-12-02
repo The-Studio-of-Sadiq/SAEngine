@@ -378,8 +378,99 @@ class Tier1Item(_Row):
     group: str = Field(default="", description="Building system, foundation, ...")
 
 
+class MasonryStrengthModes(_Row):
+    """URM pier strengths by mode (method ``strengthModes``, ASCE 41 type; L pier length,
+    heff effective height, An = L t, fa = P / An, α 0.5 cantilever or 1 fixed-fixed):
+    rocking ``rocking`` α P L / heff; bed-joint sliding vme An with vme = ``slidingShare``
+    (``slidingTest`` vte + P / An) / ``slidingDivisor``; toe crushing α P L / heff (1 - fa /
+    (``toeCrushing`` fm)); diagonal tension fdt An β √(1 + fa / fdt), β = L / heff kept in
+    ``diagonalBeta``. Rocking and sliding are deformation-controlled (expected strengths), toe
+    crushing and diagonal tension force-controlled (lower-bound: expected × ``lowerBound``)."""
+
+    method: Literal["strengthModes"]
+    rocking: Positive
+    slidingTest: Positive
+    slidingShare: Positive
+    slidingDivisor: Positive
+    toeCrushing: Positive
+    diagonalBeta: tuple[Positive, Positive]
+    lowerBound: Share = Field(description="Lower-bound over expected strength of the masonry.")
+
+
+class MasonryMeanOverCf(_Row):
+    """URM pier strengths from mean strengths over CF (method ``meanOverCf``, EN 1998-3 Annex C
+    type; D length, H0 shear span, ν = N / (D t fd), fd = fm / CF): flexure (D N / 2 H0)
+    (1 - ``flexureFactor`` ν); shear (sliding) fvd D' t, fvd = fvm0 + ``frictionShare`` N / (D'
+    t) ≤ ``shearCap`` fm, D' the compressed length 3 (D / 2 - e); ``brittleFactor``: the
+    partial factor of the brittle diagonal cracking (its τ0 / CF over it)."""
+
+    method: Literal["meanOverCf"]
+    flexureFactor: Positive
+    frictionShare: Positive
+    shearCap: Positive
+    brittleFactor: float = Field(ge=1.0)
+
+
+class MasonryDiagonalCracking(_Row):
+    """Diagonal cracking of a URM pier (Turnšek and Čačovič): L t (``factor`` τ0d / b) √(1 + σ0
+    / (``factor`` τ0d)), b = heff / L kept in ``shape``; τ0d the tested τ0 over CF."""
+
+    factor: Positive
+    shape: tuple[Positive, Positive]
+
+
+class MasonryConfined(_Row):
+    """A confined masonry pier's shear as the sum of the masonry's (the unreinforced modes over
+    the masonry's length, the tie columns' depth taken off) and the tie columns' concrete at
+    ``concreteShear`` √f'c [MPa] over their width × depth; their bars not counted."""
+
+    concreteShear: Positive
+
+
+class MasonryOutOfPlaneBand(_Row):
+    """The largest h / t of URM walls out of plane up to a hazard (``upTo``: the 1-s spectral
+    acceleration in g; None: any), by the wall's place: one-storey building, first storey,
+    top storey, other storeys."""
+
+    upTo: float | None = Field(default=None, gt=0)
+    single: Positive
+    first: Positive
+    top: Positive
+    other: Positive
+
+
+class MasonryDrift(_Row):
+    """Drift limits of a deformation-controlled mode by performance level (the ids of the
+    table's ``linear.levels``; a level left out has no drift limit), times the pier's ``aspect``:
+    none, heff / L ("height") or the shear span H0 / L ("shearSpan")."""
+
+    limits: dict[str, Positive]
+    aspect: Literal["none", "height", "shearSpan"] = "none"
+    unscaled: list[str] = Field(
+        default_factory=list, description="Levels whose limit is not times the aspect."
+    )
+
+
+class MasonryAssessment(_Row):
+    """Existing masonry buildings (:mod:`saengine.fem.existing_masonry`): the piers' strength by
+    mode, their drift limits, confined masonry, and the walls' slenderness out of plane."""
+
+    strengths: MasonryStrengthModes | MasonryMeanOverCf = Field(discriminator="method")
+    diagonalCracking: MasonryDiagonalCracking | None = None
+    confined: MasonryConfined | None = None
+    drift: dict[str, MasonryDrift] = Field(
+        default_factory=dict,
+        description="By mode: rocking, sliding (strengthModes); flexure, shear (meanOverCf).",
+    )
+    outOfPlane: list[MasonryOutOfPlaneBand] = Field(min_length=1)
+    note: str = ""
+
+
 class ExistingTable(TableModel):
     """The assessment and retrofit of existing buildings (:mod:`saengine.fem.existing_building`)."""
+
+    # T22: existing unreinforced and confined masonry buildings (none: not covered).
+    masonry: MasonryAssessment | None = None
 
     knowledge: list[KnowledgeLevel] = Field(min_length=1)
     defaultKnowledge: str = Field(description="The level of a project that chooses none.")
@@ -400,4 +491,10 @@ class ExistingTable(TableModel):
     def _default_level(self) -> ExistingTable:
         if self.defaultKnowledge not in {k.id for k in self.knowledge}:
             raise ValueError(f"defaultKnowledge '{self.defaultKnowledge}' is not a level")
+        if self.masonry is not None:
+            levels = {lv.id for lv in self.linear.levels}
+            for mode, drift in self.masonry.drift.items():
+                unknown = set(drift.limits) - levels
+                if unknown:
+                    raise ValueError(f"masonry.drift.{mode}: {sorted(unknown)} are not levels")
         return self

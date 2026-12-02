@@ -42,7 +42,6 @@ import { IFemDesignRequired, IFemSteelRequirement, resultsFolder, runDesignRequi
 import { cableSheet, FEM_NONLINEAR_STABILITY_COMMAND, hasStability, IFemNonlinearStability, pathSeries, pathXLabel, stabilityHelp } from './femNonlinearStability.js';
 import { FEM_SPECIAL_STRUCTURES_COMMAND, hasSpecialStructures, IFemSpecialStructures, specialHelp, specialSeries, specialSheet } from './femSpecialStructures.js';
 import { assessmentHelp, assessmentTitle, checklistSheet, FEM_EXISTING_ASSESSMENT_COMMAND, hasExistingAssessment, hazardSheet, IFemExistingAssessment, memberSheet, strengthSheet } from './femExisting.js';
-import { appendPlannedChips, FemPlanned } from './femPlannedFeatures.js';
 import { errorSummary, FEM_RESULT_LIST_COMMAND, IFemRunTracker } from './femResultsBar.js';
 import { formatNumber } from '../../../services/saengineProject/common/formatting.js';
 import { activeCodeName, defaultClause } from '../../../services/saengineProject/common/activeCodePack.js';
@@ -761,8 +760,8 @@ export class FemResultsEditor extends EditorPane {
 		if (found.checklist?.length) {
 			renderSheet(section, checklistSheet(found));
 		}
-		// What stays planned: masonry buildings.
-		this.renderStore.add(appendPlannedChips(section, undefined, [FemPlanned.existingMasonry], this.commandService));
+		// T22: existing masonry piers are assessed by their own buttons.
+		append(section, $('.fem-results-note', undefined, localize('femResults.masonryPointer', "Existing masonry piers (unreinforced or confined), by failure mode, drift and out of plane: Design > Existing Buildings > Masonry Pier Assessment, Masonry Walls Assessment.")));
 	}
 
 	private async loadRequired(): Promise<void> {
@@ -955,8 +954,7 @@ export class FemResultsEditor extends EditorPane {
 		} else if (acceptance && !acceptance.available) {
 			append(section, $('.fem-results-note', undefined, localize('femResults.noAcceptance', "No member acceptance: {0}", acceptance.reason ?? '')));
 		}
-		// What stays planned: walls with openings as nonlinear piers and spandrels.
-		this.renderStore.add(appendPlannedChips(section, undefined, [FemPlanned.fibreWalls], this.commandService));
+		append(section, $('.fem-results-note', undefined, localize('femResults.fibreWallsRowsNote', "Walls with openings are fibre piers between the openings and fibre coupling beams over them: the piers' rows are walls, the beams' rows coupling beams (their chord rotation).")));
 	}
 
 	/** P3: the rows of a target displacement found by another method than `coefficient`. */
@@ -1107,7 +1105,7 @@ export class FemResultsEditor extends EditorPane {
 				yLabel: withUnit(localize('femResults.displacement', "Displacement"), this.units.length),
 				series: (['X', 'Y'] as const).map((axis, a) => ({ name: axis, color: AXIS_COLORS[axis], points: history.time.map((t, k) => [t, history.displacement[k][a] * this.units.length.scale]) })),
 			});
-			this.renderStore.add(appendPlannedChips(section, undefined, [FemPlanned.recordSearch], this.commandService));
+			append(section, $('.fem-results-note', undefined, localize('femResults.recordSearchPointer', "Records for a suite from a flatfile you exported from a record database: FEM Seismic > Ground Motion > Record Search; wavelet matching in the time domain: Spectrum Matching, or Project Settings, Analysis, Time history: matching method.")));
 		}
 		const historyDesign = response.spectrumDesign?.timeHistory;
 		if (historyDesign) {
@@ -1433,7 +1431,7 @@ export class FemResultsEditor extends EditorPane {
 		for (const note of found.notes ?? []) {
 			append(section, $('.fem-results-note', undefined, note));
 		}
-		this.renderStore.add(appendPlannedChips(section, undefined, [FemPlanned.recordSearch], this.commandService));
+		append(section, $('.fem-results-note', undefined, localize('femResults.recordSearchPointer2', "Records for a suite from a flatfile you exported from a record database: FEM Seismic > Ground Motion > Record Search; wavelet matching in the time domain: Spectrum Matching, or Project Settings, Analysis, Time history: matching method.")));
 	}
 
 	/** B25: the column shortening with the code pack's creep and shrinkage, line by line. */
@@ -1444,7 +1442,7 @@ export class FemResultsEditor extends EditorPane {
 		);
 		if (!found.available || !found.lines) {
 			append(section, $('.fem-results-note', undefined, localize('femResults.noShortening', "No column shortening: {0}", found.reason ?? '')));
-			this.renderStore.add(appendPlannedChips(section, undefined, [FemPlanned.stagedConstructionLoads], this.commandService));
+			append(section, $('.fem-results-note', undefined, localize('femResults.shoringPointer', "Construction loads on the floors and their shores and reshores, stage by stage: Design > Construction Stages > Shoring & Reshoring.")));
 			return;
 		}
 		if (found.model) {
@@ -1550,8 +1548,7 @@ export class FemResultsEditor extends EditorPane {
 				});
 			}
 		}
-		// What stays planned: construction loads and shoring.
-		this.renderStore.add(appendPlannedChips(section, undefined, [FemPlanned.stagedConstructionLoads], this.commandService));
+		append(section, $('.fem-results-note', undefined, localize('femResults.shoringPointer2', "Construction loads on the floors and their shores and reshores, stage by stage: Design > Construction Stages > Shoring & Reshoring.")));
 	}
 
 	/** The linear time-history design (B19): each suite's spectrum against the code's criterion, the suites' base shears and factors, the drifts. */

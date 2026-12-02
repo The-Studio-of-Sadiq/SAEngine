@@ -20,8 +20,15 @@ force (``seismic.timeHistory``, :class:`saengine.codes.tables.TimeHistoryRules`,
   Fourier amplitudes are multiplied by the ratio of the target to its spectrum (interpolated
   in log frequency, tapered to 1 over half an octave outside the matching range) and the
   baseline is corrected; repeated until every ordinate of the procedure's range is within the
-  tolerance of the target, the best iteration kept. (Time-domain wavelet matching is not
-  built; it stays a planned feature.)
+  tolerance of the target, the best iteration kept. ``timeDomainWavelets`` (T35): at each
+  iteration every oscillator's peak time tj and sign are found and a tapered cosine wavelet
+  (Al Atik and Abrahamson 2010, the pack's ``wavelets``) is placed at it, its crest the
+  oscillator's phase lag before; the wavelets' amplitudes b solve C b = ΔR, C[i, j] the
+  response of oscillator i at ti to wavelet j and ΔR the signed misfit (Q - R) at the peaks,
+  by least squares with Tikhonov regularisation (neighbouring wavelets are nearly alike);
+  the record gains the relaxation × Σ bj wavelet j and is baseline corrected; repeated until
+  within the tolerance, the best iteration kept. The record's non-stationary character is
+  kept, the changes local in time.
 
   The baseline correction takes the polynomial t² … t^n (n: the pack's ``baselineOrder``,
   at least 2) that best fits the displacement off the acceleration (its second derivative),
@@ -267,9 +274,86 @@ def _frequency_domain(
     return best, history
 
 
+def wavelet(
+    t: np.ndarray, period: float, damping: float, peak: float, factor: float, exponent: float
+) -> np.ndarray:
+    """The tapered cosine wavelet of the oscillator of ``period`` [s] for its peak at ``peak``
+    [s], its crest Δtj (the oscillator's phase lag) before it: cos(ω' (t - tj + Δtj))
+    exp(-((t - tj + Δtj) / γ)²),
+    ω' = ω √(1 - β²), γ = ``factor`` f^-``exponent``, Δtj = atan(√(1 - β²) / β) / ω'."""
+    omega = 2.0 * np.pi / period
+    root = np.sqrt(1.0 - damping**2)
+    wd = omega * root
+    gamma = factor * (1.0 / period) ** (-exponent)
+    x = t - peak + np.arctan(root / damping) / wd
+    return np.cos(wd * x) * np.exp(-((x / gamma) ** 2))
+
+
+def _peaks(dt: float, a: np.ndarray, periods: np.ndarray, damping: float):
+    u = displacements(dt, a, periods, damping)
+    k = np.argmax(np.abs(u), axis=1)
+    signed = u[np.arange(periods.size), k] * (2.0 * np.pi / periods) ** 2
+    return k, signed
+
+
+def _time_domain_wavelets(
+    dt: float,
+    accel: np.ndarray,
+    periods: np.ndarray,
+    goal: np.ndarray,
+    rule: Any,
+    damping: float,
+    measure: Callable[[np.ndarray], float],
+) -> tuple[np.ndarray, list[float]]:
+    w = getattr(rule, "wavelets", None)
+    if w is None:
+        raise ValueError("the code pack in force gives no wavelets for time-domain matching")
+    a = np.asarray(accel, dtype=float).copy()
+    n, size = a.size, periods.size
+    t = np.arange(n) * dt
+    omega2 = (2.0 * np.pi / periods) ** 2
+    best, best_misfit, history = a.copy(), np.inf, []
+    for _ in range(int(rule.iterations)):
+        k, signed = _peaks(dt, a, periods, damping)
+        sa = np.abs(signed)
+        misfit = measure(sa)
+        history.append(misfit)
+        if misfit < best_misfit:
+            best, best_misfit = a.copy(), misfit
+        if misfit <= rule.tolerance:
+            break
+        target_change = (goal - sa) * np.sign(np.where(signed == 0, 1.0, signed))
+        waves = np.array(
+            [
+                wavelet(t, p, damping, k[j] * dt, w.durationFactor, w.durationExponent)
+                for j, p in enumerate(periods)
+            ]
+        )
+        c = np.empty((size, size))
+        rows = np.arange(size)
+        for j in range(size):
+            c[:, j] = displacements(dt, waves[j], periods, damping)[rows, k] * omega2
+        # Tikhonov: the neighbouring wavelets are nearly alike, so C is ill-conditioned.
+        lam = float(w.regularisation) * float(np.max(np.abs(np.diag(c))))
+        normal = c.T @ c + lam**2 * np.eye(size)
+        try:
+            b = np.linalg.solve(normal, c.T @ target_change)
+        except np.linalg.LinAlgError:
+            b = np.linalg.lstsq(c, target_change, rcond=None)[0]
+        a = baseline_corrected(dt, a + float(w.relaxation) * (b @ waves), rule.baselineOrder)
+    else:
+        sa = spectrum(dt, a, periods, damping)
+        misfit = measure(sa)
+        history.append(misfit)
+        if misfit < best_misfit:
+            best = a.copy()
+    return best, history
+
+
 #: Spectral matching methods by the pack's ``matching.method`` id.
 METHODS: dict[str, Callable[..., tuple[np.ndarray, list[float]]]] = {
     "frequencyDomain": _frequency_domain,
+    "timeDomainWavelets": _time_domain_wavelets,
 }
 
 

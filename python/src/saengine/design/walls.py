@@ -2578,6 +2578,19 @@ class Diagonal:
         return self.count * bar_area(self.dia)
 
 
+def diagonal_geometry(
+    diagonal: Diagonal | None, cover: float, h: float, ln: float
+) -> tuple[float, float]:
+    """(edge [mm], α [rad]) of a coupling beam's diagonal groups: the group's centroid from the
+    beam's face at the wall face (as given, else the cover, a 10 mm hoop and two 20 mm bars:
+    SAEngine practice) and their angle to the beam's axis (as given, else from the depth ``h``,
+    the edges and the clear span ``ln`` [mm])."""
+    edge = diagonal.edge if diagonal and diagonal.edge else cover + 10.0 + 2 * 20.0
+    if diagonal is not None and diagonal.angle:
+        return edge, diagonal.angle
+    return edge, math.atan(max(h - 2 * edge, 0.0) / ln)
+
+
 @dataclass(frozen=True)
 class GroupHoops:
     """Hoops around each group of diagonal bars (8.3.6.7(d)(iii)): out-to-out ``width``
@@ -2973,8 +2986,7 @@ def coupling_beam_checks(
         out = CouplingBeam("diagonal" if row is not None and not row["flag"] else "either")
         if row is not None:
             out.checks.append(row)
-        edge = diagonal.edge if diagonal and diagonal.edge else cover + 10.0 + 2 * 20.0
-        alpha = diagonal.angle if diagonal and diagonal.angle else math.atan((h - 2 * edge) / ln)
+        edge, alpha = diagonal_geometry(diagonal, cover, h, ln)
         # Alpha 9 C18c: fyd, or φ fy under the capacity-factor basis (NZS 3101 type).
         fyd = ductile_detailing.design_yield(fy)
         sin = math.sin(alpha)
@@ -3008,11 +3020,7 @@ def coupling_beam_checks(
             "either": "diagonal bars or the beam rules (8.3.6.7(c))",
         }[mode]
     )
-    edge = diagonal.edge if diagonal and diagonal.edge else cover + 10.0 + 2 * 20.0
-    if diagonal is not None and diagonal.angle is not None:
-        alpha = diagonal.angle
-    else:
-        alpha = math.atan((h - 2 * edge) / ln)
+    edge, alpha = diagonal_geometry(diagonal, cover, h, ln)
     vmax = 0.83 * acw * root
     sin = math.sin(alpha)
     phi_d = wall_phi("diagonalCoupling")

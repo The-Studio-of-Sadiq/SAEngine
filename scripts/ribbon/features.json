@@ -19510,6 +19510,48 @@
   ]
  },
  {
+  "id": "design.cuttingPatterns",
+  "title": "Cutting Patterns",
+  "part": "fem",
+  "help": "Cuts a fabric membrane's found form into panels along its warp lines that fit the fabric roll, flattens them, shrinks them by the compensation and writes them as DXF.",
+  "requiresProject": true,
+  "fields": [
+   {
+    "key": "type",
+    "label": "Membrane type (empty: the first)",
+    "type": "text",
+    "default": "",
+    "help": "The id of a fabric membrane type of 04 Objects."
+   },
+   {
+    "key": "fabricWidth",
+    "label": "Fabric roll width [mm]",
+    "type": "number",
+    "default": 2500,
+    "min": 300,
+    "max": 6000
+   },
+   {
+    "key": "warp",
+    "label": "Warp compensation (0: the code pack's) [%]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 10,
+    "help": "The fabric's warp strain under the prestress, from its biaxial test."
+   },
+   {
+    "key": "fill",
+    "label": "Fill compensation (0: the code pack's) [%]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 10,
+    "help": "The fabric's fill strain under the prestress, from its biaxial test."
+   }
+  ]
+ },
+ {
   "id": "design.deflectionLimit",
   "title": "Deflection Limit",
   "part": "fem",
@@ -19554,6 +19596,289 @@
   "help": "Size and check footings from 08 FEM/model.results support reactions.",
   "requiresProject": true,
   "fields": []
+ },
+ {
+  "id": "design.masonryPierAssessment",
+  "title": "Masonry Pier Assessment",
+  "part": "fem",
+  "help": "An existing masonry pier's in-plane strength by failure mode (rocking, sliding, toe crushing, diagonal tension or the pack's), the governing one against the shear, the drift limits and the out-of-plane h/t, by the code pack's existing masonry rules.",
+  "requiresProject": true,
+  "fields": [
+   {
+    "key": "length",
+    "label": "Pier length L [m]",
+    "type": "number",
+    "default": 2.0,
+    "min": 0.1,
+    "max": 50
+   },
+   {
+    "key": "height",
+    "label": "Effective height heff [m]",
+    "type": "number",
+    "default": 2.6,
+    "min": 0.1,
+    "max": 20
+   },
+   {
+    "key": "thickness",
+    "label": "Thickness t [m]",
+    "type": "number",
+    "default": 0.25,
+    "min": 0.05,
+    "max": 2
+   },
+   {
+    "key": "axial",
+    "label": "Axial load P (gravity) [kN]",
+    "type": "number",
+    "default": 180,
+    "min": 0,
+    "max": 100000.0
+   },
+   {
+    "key": "shearForce",
+    "label": "In-plane shear V [kN]",
+    "type": "number",
+    "default": 100,
+    "min": 0,
+    "max": 100000.0
+   },
+   {
+    "key": "fixed",
+    "label": "Fixed at both ends",
+    "type": "checkbox",
+    "default": true,
+    "help": "Off: a cantilever pier (α 0.5, H0 = heff)."
+   },
+   {
+    "key": "fm",
+    "label": "Masonry strength fm [MPa]",
+    "type": "number",
+    "default": 4.5,
+    "min": 0.5,
+    "max": 40,
+    "help": "Expected (mean) compressive strength from prism tests or the drawings."
+   },
+   {
+    "key": "shear",
+    "label": "Bed-joint shear vt / fvm0 [MPa]",
+    "type": "number",
+    "default": 0.3,
+    "min": 0.01,
+    "max": 5,
+    "help": "In-place shear test strength (vt) or the initial shear strength fvm0, by the code pack's method."
+   },
+   {
+    "key": "tension",
+    "label": "Diagonal tension fdt / τ0 [MPa]",
+    "type": "number",
+    "default": 0.0,
+    "min": 0,
+    "max": 5,
+    "help": "Diagonal tension strength (0: the mode is not checked)."
+   },
+   {
+    "key": "ties",
+    "label": "Tie columns (confined; 0: none)",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 10
+   },
+   {
+    "key": "tieWidth",
+    "label": "Tie column width [m]",
+    "type": "number",
+    "default": 0.25,
+    "min": 0.1,
+    "max": 1
+   },
+   {
+    "key": "tieDepth",
+    "label": "Tie column depth [m]",
+    "type": "number",
+    "default": 0.25,
+    "min": 0.1,
+    "max": 1
+   },
+   {
+    "key": "tieFc",
+    "label": "Tie column f'c [MPa]",
+    "type": "number",
+    "default": 20,
+    "min": 10,
+    "max": 80
+   },
+   {
+    "key": "drift",
+    "label": "Drift (0: not checked) [rad]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 0.1
+   },
+   {
+    "key": "place",
+    "label": "Wall's place (out of plane)",
+    "type": "select",
+    "default": "other",
+    "options": [
+     {
+      "value": "other",
+      "label": "Other storeys"
+     },
+     {
+      "value": "first",
+      "label": "First storey"
+     },
+     {
+      "value": "top",
+      "label": "Top storey"
+     },
+     {
+      "value": "single",
+      "label": "One-storey building"
+     }
+    ]
+   },
+   {
+    "key": "level",
+    "label": "Performance level",
+    "type": "select",
+    "default": "",
+    "options": [
+     {
+      "value": "",
+      "label": "The pack's main level"
+     },
+     {
+      "value": "IO",
+      "label": "IO"
+     },
+     {
+      "value": "LS",
+      "label": "LS"
+     },
+     {
+      "value": "CP",
+      "label": "CP"
+     },
+     {
+      "value": "DL",
+      "label": "DL"
+     },
+     {
+      "value": "SD",
+      "label": "SD"
+     },
+     {
+      "value": "NC",
+      "label": "NC"
+     }
+    ],
+    "help": "A level of the code pack (IO / LS / CP or DL / SD / NC)."
+   },
+   {
+    "key": "s1",
+    "label": "S1 (0: strictest band) [g]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 3,
+    "help": "The 1-s spectral acceleration that picks the out-of-plane h/t band."
+   }
+  ]
+ },
+ {
+  "id": "design.masonryWallsAssessment",
+  "title": "Masonry Walls Assessment",
+  "part": "fem",
+  "help": "Every masonry wall pier of the run assessed as an existing pier: its length, height and thickness from the model, its axial load and shear from the governing combination of the design, the tested masonry strengths entered here.",
+  "requiresProject": true,
+  "fields": [
+   {
+    "key": "fm",
+    "label": "Masonry strength fm [MPa]",
+    "type": "number",
+    "default": 4.5,
+    "min": 0.5,
+    "max": 40,
+    "help": "Expected (mean) compressive strength from prism tests or the drawings."
+   },
+   {
+    "key": "shear",
+    "label": "Bed-joint shear vt / fvm0 [MPa]",
+    "type": "number",
+    "default": 0.3,
+    "min": 0.01,
+    "max": 5,
+    "help": "In-place shear test strength (vt) or the initial shear strength fvm0, by the code pack's method."
+   },
+   {
+    "key": "tension",
+    "label": "Diagonal tension fdt / τ0 [MPa]",
+    "type": "number",
+    "default": 0.0,
+    "min": 0,
+    "max": 5,
+    "help": "Diagonal tension strength (0: the mode is not checked)."
+   },
+   {
+    "key": "drift",
+    "label": "Storey drift (0: not checked) [rad]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 0.1
+   },
+   {
+    "key": "level",
+    "label": "Performance level",
+    "type": "select",
+    "default": "",
+    "options": [
+     {
+      "value": "",
+      "label": "The pack's main level"
+     },
+     {
+      "value": "IO",
+      "label": "IO"
+     },
+     {
+      "value": "LS",
+      "label": "LS"
+     },
+     {
+      "value": "CP",
+      "label": "CP"
+     },
+     {
+      "value": "DL",
+      "label": "DL"
+     },
+     {
+      "value": "SD",
+      "label": "SD"
+     },
+     {
+      "value": "NC",
+      "label": "NC"
+     }
+    ],
+    "help": "A level of the code pack (IO / LS / CP or DL / SD / NC)."
+   },
+   {
+    "key": "s1",
+    "label": "S1 (0: strictest band) [g]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 3,
+    "help": "The 1-s spectral acceleration that picks the out-of-plane h/t band."
+   }
+  ]
  },
  {
   "id": "design.pileCapCheck",
@@ -19999,6 +20324,171 @@
   "help": "Check and design transverse shear reinforcement across all analyzed members.",
   "requiresProject": true,
   "fields": []
+ },
+ {
+  "id": "design.shoringReshoring",
+  "title": "Shoring & Reshoring",
+  "part": "fem",
+  "help": "Casts the floors one after another on shores and reshores and shares each load between the floors the shores join as their stiffness (Grundy and Kabaila 1963, simplified method): the load ratio of every floor and the shore forces at every stage, each floor checked at its age in flexure and shear under the code pack's combinations, the shores against their safe working load.",
+  "requiresProject": true,
+  "fields": [
+   {
+    "key": "floors",
+    "label": "Floors cast (0: the building's storeys)",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 200,
+    "help": "Suspended floors cast one after another; 0 takes the storeys of 6 BIM."
+   },
+   {
+    "key": "cycle",
+    "label": "Floor cycle [days]",
+    "type": "number",
+    "default": 7,
+    "min": 1,
+    "max": 60
+   },
+   {
+    "key": "shored",
+    "label": "Shored levels",
+    "type": "number",
+    "default": 3,
+    "min": 1,
+    "max": 10,
+    "help": "Levels of shores under the floor cast."
+   },
+   {
+    "key": "reshored",
+    "label": "Reshored levels",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 10,
+    "help": "Levels of reshores under the shores (put in snug after stripping)."
+   },
+   {
+    "key": "slab",
+    "label": "Slab self-weight D [kPa]",
+    "type": "number",
+    "default": 4.8,
+    "min": 0.5,
+    "max": 50,
+    "help": "Thickness × unit weight of the fresh concrete (200 mm: about 4.8 kPa)."
+   },
+   {
+    "key": "formwork",
+    "label": "Forms (0: the code pack's) [kPa]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 10
+   },
+   {
+    "key": "live",
+    "label": "Construction live load (0: the code pack's) [kPa]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 20
+   },
+   {
+    "key": "stiffness",
+    "label": "Load sharing",
+    "type": "select",
+    "default": "equal",
+    "options": [
+     {
+      "value": "equal",
+      "label": "Equal floors (Grundy and Kabaila)"
+     },
+     {
+      "value": "age",
+      "label": "By each floor's modulus at its age"
+     }
+    ]
+   },
+   {
+    "key": "fc",
+    "label": "Specified concrete strength f'c [MPa]",
+    "type": "number",
+    "default": 30,
+    "min": 10,
+    "max": 100
+   },
+   {
+    "key": "superimposed",
+    "label": "Superimposed dead load (design) [kPa]",
+    "type": "number",
+    "default": 1.5,
+    "min": 0,
+    "max": 50,
+    "help": "With D and the live load: the factored load the floor is designed for, taken as its 28-day strength when the capacities below are 0."
+   },
+   {
+    "key": "designLive",
+    "label": "Live load (design) [kPa]",
+    "type": "number",
+    "default": 2.0,
+    "min": 0,
+    "max": 50
+   },
+   {
+    "key": "flexure",
+    "label": "28-day factored capacity in flexure (0: the design load) [kPa]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 200
+   },
+   {
+    "key": "shear",
+    "label": "28-day factored capacity in shear (0: the design load) [kPa]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 200,
+    "help": "One-way or punching shear of the floor as a uniform load: flat plates usually govern in punching at an early age."
+   },
+   {
+    "key": "mechanical",
+    "label": "Reinforcement index q = ρ fy / f'c",
+    "type": "number",
+    "default": 0.08,
+    "min": 0.01,
+    "max": 0.5,
+    "help": "Of the floor's main tension bars, for the young slab's flexural strength."
+   },
+   {
+    "key": "shoreLoad",
+    "label": "Shore safe working load (0: not checked) [kN]",
+    "type": "number",
+    "default": 0,
+    "min": 0
+   },
+   {
+    "key": "shoreArea",
+    "label": "Floor area per shore [m²]",
+    "type": "number",
+    "default": 1.5,
+    "min": 0.1,
+    "max": 20
+   },
+   {
+    "key": "reshoreLoad",
+    "label": "Reshore safe working load (0: as the shores) [kN]",
+    "type": "number",
+    "default": 0,
+    "min": 0
+   },
+   {
+    "key": "reshoreArea",
+    "label": "Floor area per reshore (0: as the shores) [m²]",
+    "type": "number",
+    "default": 0,
+    "min": 0
+   }
+  ]
  },
  {
   "id": "design.slabFlexureCheck",
@@ -54590,6 +55080,134 @@
   ]
  },
  {
+  "id": "femSeismic.recordSearch",
+  "title": "Record Search",
+  "part": "fem",
+  "help": "Ranks the records of a flatfile you exported from a record database by how well their spectral shape fits the target over the suite's period range, and picks the suite. Offline: no records are bundled or downloaded.",
+  "requiresProject": true,
+  "fields": [
+   {
+    "key": "flatfile",
+    "label": "Flatfile (CSV)",
+    "type": "text",
+    "default": "",
+    "help": "A flatfile exported from a record database: one row per record with its earthquake, magnitude, distance, Vs30, mechanism and 5 %-damped spectral ordinates (columns named by period, e.g. T0.200S). Path relative to the project folder."
+   },
+   {
+    "key": "periodS",
+    "label": "Period T [s]",
+    "type": "number",
+    "default": 1.0,
+    "min": 0.01,
+    "max": 10
+   },
+   {
+    "key": "procedure",
+    "label": "Target",
+    "type": "select",
+    "default": "linear",
+    "options": [
+     {
+      "value": "linear",
+      "label": "Linear procedure"
+     },
+     {
+      "value": "nonlinear",
+      "label": "Nonlinear procedure"
+     }
+    ]
+   },
+   {
+    "key": "count",
+    "label": "Records (0: the code pack's minimum)",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 100
+   },
+   {
+    "key": "mMin",
+    "label": "Magnitude from (0: any)",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 10
+   },
+   {
+    "key": "mMax",
+    "label": "Magnitude to (0: any)",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 10
+   },
+   {
+    "key": "rMin",
+    "label": "Distance from (0: any) [km]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 1000
+   },
+   {
+    "key": "rMax",
+    "label": "Distance to (0: any) [km]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 1000
+   },
+   {
+    "key": "vsMin",
+    "label": "Vs30 from (0: any) [m/s]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 3000
+   },
+   {
+    "key": "vsMax",
+    "label": "Vs30 to (0: any) [m/s]",
+    "type": "number",
+    "default": 0,
+    "min": 0,
+    "max": 3000
+   },
+   {
+    "key": "mechanism",
+    "label": "Mechanism",
+    "type": "select",
+    "default": "",
+    "options": [
+     {
+      "value": "",
+      "label": "Any"
+     },
+     {
+      "value": "strike-slip",
+      "label": "Strike-slip"
+     },
+     {
+      "value": "normal",
+      "label": "Normal"
+     },
+     {
+      "value": "reverse",
+      "label": "Reverse"
+     },
+     {
+      "value": "reverse-oblique",
+      "label": "Reverse-oblique"
+     },
+     {
+      "value": "normal-oblique",
+      "label": "Normal-oblique"
+     }
+    ]
+   }
+  ]
+ },
+ {
   "id": "femSeismic.redundancyFactor",
   "title": "Redundancy Factor",
   "part": "fem",
@@ -54734,7 +55352,7 @@
   "id": "femSeismic.spectrumMatching",
   "title": "Spectrum Matching",
   "part": "fem",
-  "help": "Compute response spectrum of seed accelerogram and compare to target site spectrum.",
+  "help": "Compute response spectrum of seed accelerogram and compare to target site spectrum; with",
   "requiresProject": false,
   "fields": [
    {
@@ -54757,6 +55375,62 @@
     "default": 0.05,
     "min": 0.01,
     "max": 0.25
+   },
+   {
+    "key": "file",
+    "label": "Record file (optional)",
+    "type": "text",
+    "default": "",
+    "help": "A record file of the project (PEER .AT2, two columns, one value per line with dt) instead of the series; path relative to the project folder."
+   },
+   {
+    "key": "method",
+    "label": "Matching",
+    "type": "select",
+    "default": "none",
+    "options": [
+     {
+      "value": "none",
+      "label": "Spectrum only"
+     },
+     {
+      "value": "pack",
+      "label": "By the code pack"
+     },
+     {
+      "value": "frequencyDomain",
+      "label": "Frequency domain"
+     },
+     {
+      "value": "timeDomainWavelets",
+      "label": "Time-domain wavelets"
+     }
+    ],
+    "help": "Match the record to the project's target spectrum over the suite's period range: the code pack's method, Fourier amplitudes, or wavelets added in time."
+   },
+   {
+    "key": "periodS",
+    "label": "Period T [s]",
+    "type": "number",
+    "default": 1.0,
+    "min": 0.01,
+    "max": 10
+   },
+   {
+    "key": "procedure",
+    "label": "Target",
+    "type": "select",
+    "default": "linear",
+    "options": [
+     {
+      "value": "linear",
+      "label": "Linear procedure"
+     },
+     {
+      "value": "nonlinear",
+      "label": "Nonlinear procedure"
+     }
+    ]
    }
   ]
  },

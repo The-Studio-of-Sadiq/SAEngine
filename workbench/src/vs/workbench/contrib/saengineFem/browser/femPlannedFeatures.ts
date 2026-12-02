@@ -15,15 +15,7 @@ import { appendPlannedFeatureChip } from '../../saengineProject/browser/plannedF
  * `saengineFem.contribution.ts`; the panels show chips to their pages where they will appear.
  */
 export const FemPlanned = {
-	/** T17 / B25 / P2: what stays planned of staged construction: construction loads and shoring (the creep and shrinkage forces case and wall shortening are built). */
-	stagedConstructionLoads: 'fem.stagedConstructionLoads',
-	/** T21 / B20 / P3: what stays planned of the pushover: walls with openings. */
-	fibreWalls: 'fem.fibreWalls',
-	/** T22 / P4: what stays planned of existing buildings: masonry buildings (RC and steel are built). */
-	existingMasonry: 'fem.existingMasonry',
-	/** T35 / B36 / P5: what stays planned of the time histories: searching open record databases and time-domain wavelet matching (scaling, frequency-domain matching and the NLTH design are built). */
-	recordSearch: 'fem.recordSearch',
-	/** Alpha 9 L7: what stays planned of the special members: membrane cutting patterns. */
+	/** Alpha 9 L7: what stays planned of the special members: membranes of any number of corners, with masts and ridge cables (cutting patterns are built). */
 	membranePatterns: 'fem.membranePatterns',
 	/** Alpha 9 L9: what stays planned of the bridges and special structures (the core is built: Project Settings, Bridges and Special Structures). */
 	bridgeStages: 'fem.bridgeStages',

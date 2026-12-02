@@ -13,8 +13,11 @@ ties and forces, and whose deformation is measured from the fibre analysis itsel
   what exceeds the chord rotation at which the end yields, the first yield of a tension bar of
   the end section in the analysis (reinforced concrete) or θy = Z·Fy·L/(k·E·I) (steel, times
   1 - P/Pye for columns);
-- fibre walls: the rotation over the storey segment (in its plane), beyond its value at the
-  first yield of the segment's base bars; walls controlled by shear: the storey drift ratio;
+- fibre walls (and the piers of walls with openings): the rotation over the storey segment (in
+  its plane), beyond its value at the first yield of the segment's base bars; walls controlled
+  by shear: the storey drift ratio;
+- coupling beams of walls with openings (``rcCouplingBeam``): the chord rotation of their ends
+  at the piers' faces, as frame members;
 - steel braces: the axial deformation beyond the yield (tension) or buckling (compression)
   deformation, in multiples of it.
 
@@ -22,7 +25,7 @@ The analysis is not changed by the hinges (SAEngine practice): their states are 
 same run the target displacement is found on.
 
 Models of the parameters, by the pack's ``model`` id per component (``rcBeam``, ``rcColumn``,
-``rcWall``, ``rcWallShear``, ``steelBeam``, ``steelColumn``, ``steelBrace``):
+``rcWall``, ``rcWallShear``, ``rcCouplingBeam``, ``steelBeam``, ``steelColumn``, ``steelBrace``):
 
 - ``table``: rows matched by categorical variables or numeric ranges, interpolated linearly
   between the grid points of their numeric variables, held beyond the ends;
@@ -37,7 +40,8 @@ shear stress variables is in): ``rhoBalance`` ((ρ - ρ')/ρbal), ``shearStress`
 for beams, V/(tw·lw·√fc) for walls), ``conforming`` (C/NC), ``control`` (flexure/shear),
 ``spacing`` (close/wide), ``axialStress`` (((As - A's)·fy + P)/(tw·lw·fc)), ``boundary``
 (confined/unconfined), ``slenderness`` (0 compact to 1 noncompact), ``axialRatio`` (P/PCL),
-``action`` (tension/compression).
+``action`` (tension/compression), ``reinforcement`` (coupling beams: diagonal/conventional),
+``rhoDiagonal`` (coupling beams: one diagonal group's area / (b·h)).
 
 Units: m, N, rad; stresses in MPa where a formula needs them.
 """
@@ -60,6 +64,7 @@ COMPONENTS = (
     "rcColumn",
     "rcWall",
     "rcWallShear",
+    "rcCouplingBeam",
     "steelBeam",
     "steelColumn",
     "steelBrace",
@@ -205,7 +210,13 @@ class Hinge:
 
 
 def _type_id(section_name: str) -> str:
-    for tail in (" column fibers", " beam fibers", " wall fibers and shear", " wall fibers"):
+    for tail in (
+        " coupling beam fibers and shear",
+        " column fibers",
+        " beam fibers",
+        " wall fibers and shear",
+        " wall fibers",
+    ):
         if section_name.endswith(tail):
             return section_name[: -len(tail)]
     return ""
@@ -321,7 +332,9 @@ def _frame_hinges(
         return []
     axes = _axes(coords[first], coords[last], e_first.get("vecxz"))
     slope = abs(axis[2]) / length
-    if sec.concrete:
+    if sec.concrete and name.endswith(" coupling beam fibers and shear"):
+        component = "rcCouplingBeam"
+    elif sec.concrete:
         component = "rcColumn" if slope > 0.999 else "rcBeam"
     else:
         component = (
@@ -477,8 +490,20 @@ def balanced_ratio(fc: float, fy: float, es: float, rule: Any) -> float:
 
 def _ties(hinge: Hinge) -> tuple[float, float, int, float] | None:
     """(tie area per leg [m²], spacing in the hinge region [m], legs, fyt [MPa]) of the
-    member's object type; None without ties."""
+    member's object type; None without ties. Coupling beams: the hoops of the wall type's
+    diagonal bars (their vertical legs), else the wall's vertical web bars (a leg per layer)."""
     reinforcement = getattr(hinge.object_type, "reinforcement", None)
+    if hinge.component == "rcCouplingBeam":
+        diagonal = getattr(reinforcement, "diagonal", None)
+        hoop = getattr(diagonal, "hoop", None)
+        if hoop is not None and hoop.spacing:
+            leg = math.pi * (hoop.dia * 1e-3) ** 2 / 4
+            return leg, hoop.spacing * 1e-3, hoop.legsAlong, hinge.section.fy
+        mesh = getattr(reinforcement, "vertical", None)
+        if mesh is None or not mesh.spacing:
+            return None
+        leg = math.pi * (mesh.dia * 1e-3) ** 2 / 4
+        return leg, mesh.spacing * 1e-3, int(reinforcement.layers), hinge.section.fy
     ties = getattr(reinforcement, "transverse", None)
     if ties is None or not ties.spacing:
         return None
@@ -590,6 +615,15 @@ def variables(
             hoop = getattr(boundary, "hoop", None)
             out["boundary"] = "confined" if hoop is not None and hoop.spacing > 0 else "unconfined"
             out["aspect"] = hinge.height / lw if lw > 0 else 0.0
+        if hinge.component == "rcCouplingBeam":
+            reinforcement = getattr(hinge.object_type, "reinforcement", None)
+            group = getattr(reinforcement, "diagonal", None)
+            out["reinforcement"] = "diagonal" if group is not None else "conventional"
+            out["rhoDiagonal"] = (
+                group.count * math.pi * (group.dia * 1e-3) ** 2 / 4 / (b * h)
+                if group is not None
+                else 0.0
+            )
     else:
         fy, e = sec.fy, sec.es
         area = sec.area
@@ -766,6 +800,7 @@ def chord_rotation_capacity(hinge: Hinge, rule: Any, values: dict[str, Any]) -> 
         lv / h,
         confinement,
         hinge.component in ("rcWall", "rcWallShear"),
+        float(values.get("rhoDiagonal", 0.0)),
     )
     values["LV"] = lv
     values["nu"] = nu
@@ -788,10 +823,12 @@ def theta_um_formula(
     span_ratio: float,
     confinement: float,
     wall: bool,
+    diagonal: float = 0.0,
 ) -> float:
     """θum of :class:`saengine.codes.tables.ChordRotationCapacity` from its terms (fc in MPa,
-    ``span_ratio`` LV/h, ``confinement`` α·ρsx·fyw/fc); shared with the linear assessment of
-    existing buildings (:mod:`saengine.fem.existing_building`)."""
+    ``span_ratio`` LV/h, ``confinement`` α·ρsx·fyw/fc, ``diagonal`` ρd of one diagonal group:
+    the term diagonalBase^(100·ρd)); shared with the linear assessment of existing buildings
+    (:mod:`saengine.fem.existing_building`)."""
     theta = (
         1
         / rule.gammaEl
@@ -800,6 +837,7 @@ def theta_um_formula(
         * (max(rule.omegaMin, omega_c) / max(rule.omegaMin, omega) * fc) ** rule.omegaExponent
         * span_ratio**rule.spanExponent
         * rule.confinementBase**confinement
+        * rule.diagonalBase ** (100 * diagonal)
     )
     if wall:
         theta *= rule.wallFactor
@@ -875,7 +913,7 @@ def evaluate_hinge(
             hinge.component = component_id
     component = rules.components.get(component_id)
     steps = len(hist.theta)
-    if hinge.component in ("rcBeam", "rcWall", "rcWallShear", "steelBeam"):
+    if hinge.component in ("rcBeam", "rcWall", "rcWallShear", "rcCouplingBeam", "steelBeam"):
         axis = 0
     else:
         last = min(step, steps - 1)

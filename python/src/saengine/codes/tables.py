@@ -1143,23 +1143,57 @@ class TimeHistoryTarget(BaseModel):
     )
 
 
+class WaveletMatching(BaseModel):
+    """T35: the wavelets of time-domain matching (``timeDomainWavelets``): tapered cosines
+    cos(ω' (t - tj + Δtj)) exp(-((t - tj + Δtj) / γj)²) with γj = ``durationFactor`` ×
+    fj^-``durationExponent`` [s] (fj in Hz); each iteration adds ``relaxation`` × the
+    wavelets' solution, the system regularised by ``regularisation`` × its largest diagonal
+    term."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    durationFactor: float = Field(gt=0)
+    durationExponent: float = Field(gt=0)
+    relaxation: float = Field(gt=0, le=1)
+    regularisation: float = Field(ge=0, lt=1)
+    note: str = ""
+
+
 class SpectralMatching(BaseModel):
     """P5: spectral matching of a record to the target (``fem.spectral_matching``), by method
     id: ``frequencyDomain`` (the Fourier amplitudes adjusted by the ratio of the target to the
-    record's spectrum, iterated, with a baseline correction). The record is matched from ``lowerShare`` × the lower to ``upperShare`` × the upper bound
+    record's spectrum, iterated, with a baseline correction) or ``timeDomainWavelets`` (T35:
+    wavelets added at the oscillators' peak times, ``wavelets``). The record is matched from ``lowerShare`` × the lower to ``upperShare`` × the upper bound
     of the procedure's period range on ``points`` periods, until every ordinate there is within
     ``tolerance`` of the target or after ``iterations``; ``baselineOrder``: the degree of the
     polynomial taken off the displacement."""
 
     model_config = ConfigDict(extra="forbid")
 
-    method: Literal["frequencyDomain"]
+    method: Literal["frequencyDomain", "timeDomainWavelets"]
     lowerShare: float = Field(default=0.8, gt=0, le=1)
     upperShare: float = Field(default=1.25, ge=1)
     tolerance: float = Field(default=0.1, gt=0, lt=1)
     iterations: int = Field(default=20, ge=1, le=200)
     points: int = Field(default=40, ge=8, le=200)
     baselineOrder: int = Field(default=3, ge=1, le=6)
+    wavelets: WaveletMatching | None = Field(
+        default=None, description="Time-domain matching's wavelets (none: not covered)."
+    )
+    note: str = ""
+
+
+class RecordSearch(BaseModel):
+    """T35: picking records from a flatfile the user imports (``fem.record_search``): each
+    candidate scaled by the factor that best fits its spectrum to the target over the period
+    range in log space, kept where that factor is from ``scaleMin`` to ``scaleMax``, at most
+    ``perEvent`` records from one earthquake, ranked by the mean squared log misfit."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    scaleMin: float = Field(gt=0)
+    scaleMax: float = Field(gt=0)
+    perEvent: int = Field(ge=1)
     note: str = ""
 
 
@@ -1210,6 +1244,7 @@ class TimeHistoryRules(BaseModel):
         "single or pair ratio).",
     )
     matching: SpectralMatching | None = None
+    search: RecordSearch | None = None
 
 
 # ── C1: the seismic hazard of the site from mapped spectral values (saengine.fem.spectral_hazard) ──
@@ -11000,6 +11035,49 @@ class TimeAnalysis(_Row):
     note: str = Field(default="")
 
 
+class ShoringCombination(_Row):
+    """A factored combination of the construction stages: ``dead`` × the dead load (the slab,
+    the formwork) + ``live`` × the construction live load."""
+
+    name: str
+    dead: Positive
+    live: float = Field(ge=0)
+
+
+class ShoringLive(_Row):
+    """The construction live load on the floor being cast: ``value`` [kPa]; or, with
+    ``shareOfSlab``, that share of the fresh slab's weight, kept between ``min`` and ``max``."""
+
+    value: float | None = Field(default=None, gt=0, description="Uniform load [kPa].")
+    shareOfSlab: float | None = Field(
+        default=None, gt=0, le=1, description="Share of the fresh slab's weight."
+    )
+    min: float | None = Field(default=None, gt=0, description="Least load [kPa].")
+    max: float | None = Field(default=None, gt=0, description="Largest load [kPa].")
+
+    @model_validator(mode="after")
+    def _one(self) -> ShoringLive:
+        if (self.value is None) == (self.shareOfSlab is None):
+            raise ValueError("give value or shareOfSlab")
+        return self
+
+
+class Shoring(_Row):
+    """T17: construction loads, shores and reshores of the floors of a multistorey concrete
+    building (:mod:`saengine.fem.shoring`): the loads the pack prescribes for the stages and
+    the scaling of a young slab's strength from its 28-day strength. ``flexureBlock`` k: the
+    flexural strength scales as (1 - k q / r) / (1 - k q) with q = ρ fy / f'c and r = f'c(t) /
+    f'c (from the stress block); ``shearExponent`` e: the shear strength (one-way and
+    punching) as r^e."""
+
+    live: ShoringLive
+    formwork: Positive = Field(description="Weight of the forms of a floor [kPa].")
+    combinations: list[ShoringCombination] = Field(min_length=1)
+    flexureBlock: Positive = Field(description="k of the young slab's flexural strength.")
+    shearExponent: Positive = Field(description="e of the young slab's shear strength.")
+    note: str = ""
+
+
 class ConcreteTimeTable(TableModel):
     """Time-dependent properties of concrete: creep, shrinkage, exposure, the strength gain for
     the modulus at the age of loading, and the lump values of the prestress losses."""
@@ -11020,6 +11098,10 @@ class ConcreteTimeTable(TableModel):
     )
     analysis: TimeAnalysis | None = Field(
         default=None, description="The shortening's analysis method (none: superposition)."
+    )
+    # T17: construction loads and shoring of the floors (none: not covered).
+    shoring: Shoring | None = Field(
+        default=None, description="Construction loads and shoring of the floors."
     )
 
 

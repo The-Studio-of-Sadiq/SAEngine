@@ -438,8 +438,9 @@ def nonlinear_copy(
 ) -> tuple[dict[str, Any] | None, list[str], dict[int, int], dict[int, float]]:
     """A copy of the derived analysis model ``linear`` with its members nonlinear: frames as
     force-based fiber elements (``section_keys`` maps each elastic section id to its object
-    type, quarter turns and whether it is vertical), reinforced concrete walls without openings
-    (``walls``) as fibre wall elements (:func:`fibre_walls`) when ``fibre_walls_on``; slabs stay
+    type, quarter turns and whether it is vertical), reinforced concrete walls (``walls``) as
+    fibre wall elements, those with openings as fibre piers and coupling beams
+    (:func:`fibre_walls`) when ``fibre_walls_on``; slabs stay
     elastic shells. Shared by the pushover and the nonlinear time histories (B36); ``label``
     starts the notes. Returns ``(model or None, notes, {dropped node: node it moved to}, the
     node weights with the dropped nodes moved)``."""
@@ -1011,7 +1012,11 @@ class WallSpec:
     type: str
     start: tuple[float, float]
     end: tuple[float, float]
-    openings: bool = False
+    #: Its openings: (offset from the start, width, sill above the bottom, height) [m].
+    openings: list[tuple[float, float, float, float]] = field(default_factory=list)
+    #: Its bottom level and height [m] (for the openings).
+    bottom: float = 0.0
+    height: float = 0.0
 
 
 def wall_fiber_section(
@@ -1021,10 +1026,12 @@ def wall_fiber_section(
     length: float,
     materials: dict[str, Material],
     library: FiberMaterials,
+    ends: tuple[bool, bool] = (True, True),
 ) -> dict[str, Any] | None:
-    """The fibre section of a reinforced concrete wall ``length`` m long, in the element's
-    local axes: y across the thickness, z along the length (the element's ``vecxz`` along the
-    wall). Boundary elements (or end bars with ties) are cores at both ends, confined by their
+    """The fibre section of a reinforced concrete wall (or wall pier) ``length`` m long, in the
+    element's local axes: y across the thickness, z along the length (the element's ``vecxz``
+    along the wall). Boundary elements (or end bars with ties) are cores at the ends ``ends``
+    (-z, +z) has (a pier's ends at the wall's ends; both for a whole wall), confined by their
     hoops; the web is unconfined. The section also carries ``shear`` (G·(5/6)·A [N]) and ``E``
     [Pa] for the caller to take out. None without concrete, reinforcement or vertical bars."""
     material = materials.get(wall_type.material)
@@ -1082,7 +1089,7 @@ def wall_fiber_section(
         d = boundary.dia * MM
         y_bar = t / 2 - cover - hoop_dia - d / 2
         first_row = max(1, boundary.count - boundary.count // 2)
-        for side in (1.0, -1.0):
+        for side in [s for s, on in ((1.0, ends[1]), (-1.0, ends[0])) if on]:
             a, b = sorted((side * (half - zone), side * (half - cover)))
             rect(core, -tc / 2, a, tc / 2, b, 2, 4)
             a, b = sorted((side * (half - zone), side * half))
@@ -1097,16 +1104,20 @@ def wall_fiber_section(
                     bar(y, z, d)
     else:
         zone = 0.0
-    web = half - zone
-    if web > 1e-6:
-        n = min(WEB_FIBRES_MAX, max(4, round(2 * web * WEB_FIBRES_PER_M)))
-        rect(web_concrete, -t / 2, -web, t / 2, web, 2, n)
+    lo_zone, hi_zone = (zone if ends[0] else 0.0), (zone if ends[1] else 0.0)
+    lo_web, hi_web = -half + lo_zone, half - hi_zone
+    if hi_web - lo_web > 1e-6:
+        n = min(WEB_FIBRES_MAX, max(4, round((hi_web - lo_web) * WEB_FIBRES_PER_M)))
+        rect(web_concrete, -t / 2, lo_web, t / 2, hi_web, 2, n)
     mesh = bars.vertical
     if mesh is not None and mesh.spacing > 0:
         d, s = mesh.dia * MM, mesh.spacing * MM
-        if zone > 0:  # between the boundary zones, the first a spacing in
-            count = max(0, round(2 * web / s) - 1)
-            zs = [-web + 2 * web * (i + 1) / (count + 1) for i in range(count)]
+        if lo_zone > 0 or hi_zone > 0:  # from a boundary zone, the first a spacing in
+            a = lo_web if lo_zone > 0 else -half + cover + d / 2
+            b = hi_web if hi_zone > 0 else half - cover - d / 2
+            count = max(1, round((b - a) / s))
+            zs = [a + (b - a) * i / count for i in range(count + 1)]
+            zs = zs[(1 if lo_zone > 0 else 0) : (count if hi_zone > 0 else count + 1)]
         else:
             end = half - cover - d / 2
             zs = spread(max(2, int(2 * end / s) + 1), -end, end)
@@ -1116,12 +1127,7 @@ def wall_fiber_section(
                 bar(y, z, d)
     if not fibres:
         return None
-    from saengine.design.rc_detailing import material_modulus
-
-    fc = material.concrete.fc if material.concrete else 20.0
-    e = material_modulus(material, fc=fc)[0] * MPA
-    nu = material.mechanical.nu if material.mechanical.nu is not None else 0.2
-    shear_g = e / (2 * (1 + nu))
+    e, shear_g = _moduli(material)
     return {
         "id": section_id,
         "name": name,
@@ -1135,6 +1141,147 @@ def wall_fiber_section(
     }
 
 
+def _moduli(material: Material) -> tuple[float, float]:
+    """(E, G) [Pa] of a wall's concrete."""
+    from saengine.design.rc_detailing import material_modulus
+
+    fc = material.concrete.fc if material.concrete else 20.0
+    e = material_modulus(material, fc=fc)[0] * MPA
+    nu = material.mechanical.nu if material.mechanical.nu is not None else 0.2
+    return e, e / (2 * (1 + nu))
+
+
+def coupling_beam_section(
+    section_id: int,
+    name: str,
+    wall_type: Any,
+    depth: float,
+    span: float,
+    materials: dict[str, Material],
+    library: FiberMaterials,
+) -> dict[str, Any] | None:
+    """The fibre section of a coupling beam (the wall over or under an opening, between two
+    piers) ``depth`` m deep with a clear ``span`` [m], in the element's local axes: y across the
+    thickness, z up (the element's ``vecxz`` vertical). The wall's concrete, unconfined; its
+    longitudinal bars the type's coupling beam bars (``reinforcement.diagonal.longitudinal``),
+    else the wall's horizontal web bars, in rows down the depth; the two diagonal groups
+    (``reinforcement.diagonal``) as one bar of the group's area × cos α at the group's centroid
+    near the top and the bottom faces: at yield it pulls Asd·fy·cos α, which over the lever arm
+    gives the beam's yield moment Asd·fy·sin α·ln (SAEngine practice; the edge and α as the
+    walls' design, :func:`saengine.design.walls.diagonal_geometry`). Carries ``shear`` and ``E``
+    as :func:`wall_fiber_section`; None without concrete, reinforcement or bars."""
+    material = materials.get(wall_type.material)
+    bars = wall_type.reinforcement
+    if material is None or material.category.value != "concrete" or bars is None:
+        return None
+    rebar = materials.get(bars.material)
+    t, cover = wall_type.thickness * MM, bars.cover * MM
+    if rebar is None or t <= 2 * cover or depth <= 2 * cover or span <= 0:
+        return None
+    bar_mat = library.steel(rebar)
+    web = library.concrete(material, role="web")
+    n = min(WEB_FIBRES_MAX, max(4, round(depth * WEB_FIBRES_PER_M)))
+    patches = [
+        {
+            "kind": "rect",
+            "material_id": web,
+            "n_fib_y": 2,
+            "n_fib_z": n,
+            "y_i": -t / 2,
+            "z_i": -depth / 2,
+            "y_j": t / 2,
+            "z_j": depth / 2,
+        }
+    ]
+    fibres: list[dict[str, Any]] = []
+    diagonal = bars.diagonal
+    rows = diagonal.longitudinal if diagonal is not None and diagonal.longitudinal else None
+    rows = rows or bars.horizontal
+    if rows is not None and rows.spacing > 0:
+        d, s = rows.dia * MM, rows.spacing * MM
+        end = depth / 2 - cover - d / 2
+        if end > 0:
+            count = max(2, int(2 * end / s) + 1)
+            ys = (0.0,) if bars.layers == 1 else (t / 2 - cover - d / 2, -(t / 2 - cover - d / 2))
+            for i in range(count):
+                z = -end + 2 * end * i / (count - 1)
+                for y in ys:
+                    fibres.append(
+                        {"y": y, "z": z, "area": math.pi * d**2 / 4, "material_id": bar_mat}
+                    )
+    if diagonal is not None:
+        from saengine.design.wall_design import coupling_diagonal
+        from saengine.design.walls import diagonal_geometry
+
+        group = coupling_diagonal(diagonal)
+        if group is not None:
+            edge, alpha = diagonal_geometry(group, bars.cover, depth / MM, span / MM)
+            z = depth / 2 - edge * MM
+            area = group.area() * MM**2 * math.cos(alpha)
+            if z > 0 and area > 0:
+                for side in (1.0, -1.0):
+                    fibres.append({"y": 0.0, "z": side * z, "area": area, "material_id": bar_mat})
+    if not fibres:
+        return None
+    e, shear_g = _moduli(material)
+    return {
+        "id": section_id,
+        "name": name,
+        "type": "FiberSection",
+        "GJ": max(shear_g * depth * t**3 / 3, 1.0),
+        "patches": patches,
+        "layers": [],
+        "fibres": fibres,
+        "shear": shear_g * SHEAR_AREA * depth * t,
+        "E": e,
+    }
+
+
+def wall_piers(wall: WallSpec, length: float) -> list[tuple[float, float]]:
+    """The piers of ``wall`` ``length`` m long, as (start, end) from its start [m]: its lengths
+    between the openings that split it (:func:`saengine.design.walls.pier_segments`, as its
+    design); the whole wall without such openings."""
+    if not wall.openings or wall.height <= 0:
+        return [(0.0, length)]
+    from saengine.design.walls import pier_segments
+
+    found = pier_segments(
+        length / MM,
+        wall.height / MM,
+        [
+            {"offset": o / MM, "width": w / MM, "sill": s / MM, "height": h / MM}
+            for o, w, s, h in wall.openings
+        ],
+    )
+    return [(p["start"] * MM, p["end"] * MM) for p in found]
+
+
+def spandrel(
+    wall: WallSpec,
+    gap: tuple[float, float],
+    z: float,
+    below: float | None,
+    above: float | None,
+) -> tuple[float, float] | None:
+    """The solid wall over the ``gap`` between two piers [m from the wall's start] at the level
+    ``z`` (a height the wall is tied to the model at): from the head of the openings below it to
+    the sill of those above, at most halfway to the next heights ``below`` and ``above`` (none:
+    the wall's bottom or top). None where an opening crosses the level or no wall is left."""
+    lo = z if below is None else (below + z) / 2
+    hi = z if above is None else (z + above) / 2
+    for offset, width, sill, height in wall.openings:
+        if offset + width <= gap[0] + 1e-6 or offset >= gap[1] - 1e-6:
+            continue
+        z0, z1 = wall.bottom + sill, wall.bottom + sill + height
+        if z0 < z - 1e-6 and z1 > z + 1e-6:
+            return None
+        if z1 <= z + 1e-6:
+            lo = max(lo, z1)
+        if z0 >= z - 1e-6:
+            hi = min(hi, z0)
+    return (lo, hi) if hi - lo > 1e-6 else None
+
+
 def fibre_walls(
     project: dict[str, Any],
     walls: list[WallSpec],
@@ -1143,13 +1290,17 @@ def fibre_walls(
     library: FiberMaterials,
     notes: list[str],
 ) -> tuple[int, dict[int, int]]:
-    """Replace the shells of each reinforced concrete wall without openings by fibre wall
-    elements (a "wide column" model): at every height where the wall's mesh meets the rest of
-    the model (floors, beams, columns, supports) a node on the wall's centre line, tied to the
-    wall's nodes there by rigid arms; between those nodes a force-based element with the wall's
-    fibre section (:func:`wall_fiber_section`) and an elastic shear stiffness G·(5/6)·A. The
-    wall's other nodes go; their loads and masses move to the centre node of the nearest
-    height kept.
+    """Replace the shells of each reinforced concrete wall by fibre wall elements (a "wide
+    column" model): at every height where the wall's mesh meets the rest of the model (floors,
+    beams, columns, supports) a node on the centre line of each pier, tied to the wall's nodes
+    there by rigid arms; between those nodes a force-based element with the pier's fibre
+    section (:func:`wall_fiber_section`) and an elastic shear stiffness G·(5/6)·A. A wall
+    without openings is one pier. A wall with openings is split into its piers
+    (:func:`wall_piers`) and, at each of those heights but its fixed base, a coupling beam over
+    each gap between two piers (:func:`spandrel`, :func:`coupling_beam_section`, the same
+    elastic shear), between the piers' faces, tied to their centre nodes by rigid arms (the
+    piers' width is rigid: an equivalent frame). The wall's other nodes go; their loads and
+    masses move to the centre node of the nearest pier at the nearest height kept.
 
     Returns the number of walls converted and ``{dropped node: node its loads moved to}``."""
     nodes = {n["id"]: n for n in project["nodes"]}
@@ -1165,58 +1316,112 @@ def fibre_walls(
         if element["type"] == "Shell":
             of_wall.setdefault(element["name"].split("#")[0], []).append(element)
     moved: dict[int, int] = {}
-    converted, skipped = 0, []
-    next_node = max(nodes) + 1
+    converted, coupled, beams = 0, 0, 0
+    skipped: list[str] = []
+    counter = {"node": max(nodes) + 1}
     for wall in walls:
         shells = of_wall.get(wall.id)
         wall_type = types.get(wall.type)
         if not shells or wall_type is None:
             continue
-        if wall.openings:
-            skipped.append(f"{wall.id} (openings)")
-            continue
-        sx, sy = wall.start
-        ex, ey = wall.end
-        length = math.hypot(ex - sx, ey - sy)
-        # The wall's nodes, and those it shares with the rest of the model.
-        shell_ids = {s["id"] for s in shells}
-        wall_nodes = {n for s in shells for n in s["nodes"]}
-        shared = {
-            n
-            for element in project["elements"]
-            if element["id"] not in shell_ids
-            for n in element.get("nodes", [])
-            if n in wall_nodes
-        }
-        shared |= {
-            n for n in wall_nodes if n in constrained or any(nodes[n].get("restraint") or [])
-        }
-        heights = sorted({round(coords[n][2], 6) for n in shared})
-        if len(heights) < 2:
-            skipped.append(f"{wall.id} (not tied to the model at two heights)")
-            continue
-        section = wall_fiber_section(
-            len(project["sections"]) + 1,
-            f"{wall.type} wall fibers",
+        done = _fibre_wall(
+            project,
+            wall,
             wall_type,
-            length,
+            shells,
+            nodes,
+            coords,
+            constrained,
             materials,
             library,
+            counter,
         )
-        if section is None:
-            skipped.append(f"{wall.id} (no reinforced concrete with vertical bars)")
+        if isinstance(done, str):
+            skipped.append(f"{wall.id} ({done})")
             continue
-        shear, e = section.pop("shear"), section.pop("E")
-        project["sections"].append(section)
+        moved.update(done[0])
+        converted += 1
+        if done[1] is not None:
+            coupled += 1
+            beams += done[1]
+    if moved:
+        _move_nodes(project, moved)
+    if converted:
+        notes.append(
+            f"pushover: {converted} wall{'s' if converted != 1 else ''} as fibre wall elements "
+            "(one per storey on the wall's centre line, rigid arms to the floors, elastic shear)"
+        )
+    if coupled:
+        notes.append(
+            f"pushover: {coupled} of them with openings, as fibre piers and {beams} fibre "
+            "coupling beam" + ("s" if beams != 1 else "") + " (each at the level it ties to, "
+            "between the piers' faces; the piers' width rigid)"
+        )
+    if skipped:
+        notes.append("pushover: walls kept as elastic shells: " + ", ".join(skipped))
+    return converted, moved
+
+
+def _fibre_wall(
+    project: dict[str, Any],
+    wall: WallSpec,
+    wall_type: Any,
+    shells: list[dict[str, Any]],
+    nodes: dict[int, dict[str, Any]],
+    coords: dict[int, Any],
+    constrained: set[int],
+    materials: dict[str, Material],
+    library: FiberMaterials,
+    counter: dict[str, int],
+) -> tuple[dict[int, int], int | None] | str:
+    """One wall of :func:`fibre_walls`: ``({dropped node: centre node}, coupling beams or None
+    when the wall is one pier)``, or why it stays shells."""
+    sx, sy = wall.start
+    ex, ey = wall.end
+    length = math.hypot(ex - sx, ey - sy)
+    unit = ((ex - sx) / length, (ey - sy) / length)
+    # The wall's nodes, and those it shares with the rest of the model.
+    shell_ids = {s["id"] for s in shells}
+    wall_nodes = {n for s in shells for n in s["nodes"]}
+    shared = {
+        n
+        for element in project["elements"]
+        if element["id"] not in shell_ids
+        for n in element.get("nodes", [])
+        if n in wall_nodes
+    }
+    shared |= {n for n in wall_nodes if n in constrained or any(nodes[n].get("restraint") or [])}
+    heights = sorted({round(coords[n][2], 6) for n in shared})
+    if len(heights) < 2:
+        return "not tied to the model at two heights"
+
+    def fixed_at(z: float) -> bool:
+        return any(
+            all(nodes[n].get("restraint") or []) for n in shared if abs(coords[n][2] - z) < 1e-6
+        )
+
+    def along(n: int) -> float:
+        return (coords[n][0] - sx) * unit[0] + (coords[n][1] - sy) * unit[1]
+
+    piers = wall_piers(wall, length)
+    if not piers:
+        return "openings over its whole length"
+    split = len(piers) > 1 or piers[0][0] > 1e-3 or piers[0][1] < length - 1e-3
+    # The sections first: the wall is converted only when all of them can be built.
+    new_sections: list[dict[str, Any]] = []
+    first_id = len(project["sections"]) + 1
+
+    def add(section: dict[str, Any], shear: float, label: str) -> int:
+        new_sections.append(section)
         shear_material = library._add(
             ("elastic", round(shear)),
-            {"name": f"{wall.type} wall shear", "type": "Elastic", "E": shear},
+            {"name": f"{label} shear", "type": "Elastic", "E": shear},
         )
-        aggregated = len(project["sections"]) + 1
-        project["sections"].append(
+        aggregated = first_id + len(new_sections)
+        new_sections.append(
             {
                 "id": aggregated,
-                "name": f"{wall.type} wall fibers and shear",
+                "name": f"{label} fibers and shear",
                 "type": "SectionAggregator",
                 "section_id": section["id"],
                 "pairings": [
@@ -1225,26 +1430,100 @@ def fibre_walls(
                 ],
             }
         )
-        rigid = len(project["sections"]) + 1
-        thickness = wall_type.thickness * MM
-        project["sections"].append(
-            {
-                "id": rigid,
-                "name": f"{wall.id} rigid arms",
-                "type": "ElasticSection",
-                "E": RIGID_FACTOR * e,
-                "A": thickness,
-                "Iz": thickness / 12,
-                "Iy": thickness**3 / 12,
-                "G": RIGID_FACTOR * e / 2.4,
-                "J": thickness**3 / 3,
-            }
-        )
-        project["elements"] = [e2 for e2 in project["elements"] if e2["id"] not in shell_ids]
-        elements = project["elements"]
-        mid = ((sx + ex) / 2, (sy + ey) / 2)
-        along = [round((ex - sx) / length, 9), round((ey - sy) / length, 9), 0.0]
-        centre: dict[float, int] = {}
+        return aggregated
+
+    pier_section: list[int] = []
+    e_wall = 0.0
+    built: dict[tuple, int] = {}
+    for a, b in piers:
+        ends = (a <= 1e-3, b >= length - 1e-3)
+        key = ("pier", round(b - a, 6), ends)
+        if key not in built:
+            section = wall_fiber_section(
+                first_id + len(new_sections),
+                f"{wall.type} wall fibers",
+                wall_type,
+                b - a,
+                materials,
+                library,
+                ends,
+            )
+            if section is None:
+                return "no reinforced concrete with vertical bars"
+            shear, e_wall = section.pop("shear"), section.pop("E")
+            built[key] = add(section, shear, f"{wall.type} wall")
+        pier_section.append(built[key])
+    # The coupling beams: (gap, height index, section).
+    couplings: list[tuple[int, int, int]] = []
+    for g, ((_, a), (b, _)) in enumerate(pairwise(piers)):
+        for k, z in enumerate(heights):
+            if fixed_at(z):
+                continue
+            solid = spandrel(
+                wall,
+                (a, b),
+                z,
+                heights[k - 1] if k > 0 else None,
+                heights[k + 1] if k + 1 < len(heights) else None,
+            )
+            if solid is None:
+                continue
+            key = ("beam", round(solid[1] - solid[0], 6), round(b - a, 6))
+            if key not in built:
+                section = coupling_beam_section(
+                    first_id + len(new_sections),
+                    f"{wall.type} coupling beam fibers",
+                    wall_type,
+                    solid[1] - solid[0],
+                    b - a,
+                    materials,
+                    library,
+                )
+                if section is None:
+                    return "its coupling beams have no bars"
+                shear = section.pop("shear")
+                section.pop("E")
+                built[key] = add(section, shear, f"{wall.type} coupling beam")
+            couplings.append((g, k, built[key]))
+    project["sections"].extend(new_sections)
+    rigid = len(project["sections"]) + 1
+    thickness = wall_type.thickness * MM
+    project["sections"].append(
+        {
+            "id": rigid,
+            "name": f"{wall.id} rigid arms",
+            "type": "ElasticSection",
+            "E": RIGID_FACTOR * e_wall,
+            "A": thickness,
+            "Iz": thickness / 12,
+            "Iy": thickness**3 / 12,
+            "G": RIGID_FACTOR * e_wall / 2.4,
+            "J": thickness**3 / 3,
+        }
+    )
+    project["elements"] = [e2 for e2 in project["elements"] if e2["id"] not in shell_ids]
+    elements = project["elements"]
+
+    def point(s: float) -> tuple[float, float]:
+        return (sx + s * unit[0], sy + s * unit[1])
+
+    def new_node(xy: tuple[float, float], z: float, fixed: bool) -> int:
+        node = {
+            "id": counter["node"],
+            "name": "",
+            "coords": [round(xy[0], 6), round(xy[1], 6), z],
+            "mass": [0.0] * 6,
+            "restraint": [True] * 6 if fixed else [False] * 6,
+        }
+        project["nodes"].append(node)
+        nodes[node["id"]] = node
+        coords[node["id"]] = node["coords"]
+        counter["node"] += 1
+        return node["id"]
+
+    centre: dict[tuple[int, float], int] = {}
+    for p, (a, b) in enumerate(piers):
+        mid = point((a + b) / 2)
         for z in heights:
             here = next(
                 (
@@ -1255,70 +1534,83 @@ def fibre_walls(
                 ),
                 None,
             )
-            if here is not None:  # a node of the wall's mesh is on its centre line
-                centre[z] = here
-                continue
-            fixed = any(
-                all(nodes[n].get("restraint") or []) for n in shared if abs(coords[n][2] - z) < 1e-6
-            )
-            node = {
-                "id": next_node,
-                "name": "",
-                "coords": [round(mid[0], 6), round(mid[1], 6), z],
-                "mass": [0.0] * 6,
-                "restraint": [True] * 6 if fixed else [False] * 6,
+            # A node of the wall's mesh on the pier's centre line, or a new one.
+            centre[p, z] = here if here is not None else new_node(mid, z, fixed_at(z))
+    ids = [max((e2["id"] for e2 in elements), default=0) + 1]
+
+    def element(item: dict[str, Any]) -> None:
+        elements.append({"id": ids[0], **item})
+        ids[0] += 1
+
+    def arm(i: int, j: int) -> None:
+        element(
+            {
+                "name": f"{wall.id}/arm",
+                "type": "ElasticBeamColumn",
+                "nodes": [i, j],
+                "section_id": rigid,
+                "geom_transf": "Linear",
+                "vecxz": [0.0, 0.0, 1.0],
             }
-            project["nodes"].append(node)
-            nodes[next_node] = node
-            coords[next_node] = node["coords"]
-            centre[z] = next_node
-            next_node += 1
-        next_element = max((e2["id"] for e2 in elements), default=0) + 1
-        for k, (lower, upper) in enumerate(pairwise(heights)):
-            elements.append(
-                {
-                    "id": next_element,
-                    "name": wall.id if k == 0 else f"{wall.id}#{k + 1}",
-                    "type": "ForceBeamColumn",
-                    "nodes": [centre[lower], centre[upper]],
-                    "section_id": aggregated,
-                    "integration_points": 5,
-                    "integration": "Lobatto",
-                    "max_iter": 100,
-                    "tolerance": 1e-10,
-                    "geom_transf": "PDelta",
-                    "vecxz": along,
-                }
-            )
-            next_element += 1
-        for n in sorted(shared - set(centre.values())):
-            elements.append(
-                {
-                    "id": next_element,
-                    "name": f"{wall.id}/arm",
-                    "type": "ElasticBeamColumn",
-                    "nodes": [centre[round(coords[n][2], 6)], n],
-                    "section_id": rigid,
-                    "geom_transf": "Linear",
-                    "vecxz": [0.0, 0.0, 1.0],
-                }
-            )
-            next_element += 1
-        # The wall's other nodes go, their loads and masses to the nearest centre node.
-        for n in wall_nodes - shared:
-            z = coords[n][2]
-            moved[n] = centre[min(heights, key=lambda h, z=z: abs(h - z))]
-        converted += 1
-    if moved:
-        _move_nodes(project, moved)
-    if converted:
-        notes.append(
-            f"pushover: {converted} wall{'s' if converted != 1 else ''} as fibre wall elements "
-            "(one per storey on the wall's centre line, rigid arms to the floors, elastic shear)"
         )
-    if skipped:
-        notes.append("pushover: walls kept as elastic shells: " + ", ".join(skipped))
-    return converted, moved
+
+    def pier(name: str, i: int, j: int, section_id: int) -> None:
+        element(
+            {
+                "name": name,
+                "type": "ForceBeamColumn",
+                "nodes": [i, j],
+                "section_id": section_id,
+                "integration_points": 5,
+                "integration": "Lobatto",
+                "max_iter": 100,
+                "tolerance": 1e-10,
+                "geom_transf": "PDelta",
+                "vecxz": [round(unit[0], 9), round(unit[1], 9), 0.0],
+            }
+        )
+
+    def coupling_beam(name: str, i: int, j: int, section_id: int) -> None:
+        # Displacement-based: its curvature linear along it, as the double-curvature moment of
+        # a coupling beam (a force-based element, held at its ends by the floor, stops
+        # converging once it cracks).
+        element(
+            {
+                "name": name,
+                "type": "DispBeamColumn",
+                "nodes": [i, j],
+                "section_id": section_id,
+                "integration_points": 5,
+                "integration": "Lobatto",
+                "geom_transf": "Linear",
+                "vecxz": [0.0, 0.0, 1.0],
+            }
+        )
+
+    def nearest_pier(s: float) -> int:
+        return min(range(len(piers)), key=lambda p: max(piers[p][0] - s, s - piers[p][1], 0.0))
+
+    for p in range(len(piers)):
+        name = f"{wall.id}/P{p + 1}" if split else wall.id
+        for k, (lower, upper) in enumerate(pairwise(heights)):
+            label = name if k == 0 else f"{name}#{k + 1}"
+            pier(label, centre[p, lower], centre[p, upper], pier_section[p])
+    centres = set(centre.values())
+    for n in sorted(shared - centres):
+        arm(centre[nearest_pier(along(n)), round(coords[n][2], 6)], n)
+    for g, k, section_id in couplings:
+        z = heights[k]
+        face_i = new_node(point(piers[g][1]), z, False)
+        face_j = new_node(point(piers[g + 1][0]), z, False)
+        arm(centre[g, z], face_i)
+        arm(centre[g + 1, z], face_j)
+        coupling_beam(f"{wall.id}/CB{g + 1}.{k + 1}", face_i, face_j, section_id)
+    # The wall's other nodes go, their loads and masses to the nearest centre node.
+    moved = {}
+    for n in wall_nodes - shared:
+        z = coords[n][2]
+        moved[n] = centre[nearest_pier(along(n)), min(heights, key=lambda h: abs(h - z))]
+    return moved, (len(couplings) if split else None)
 
 
 def _move_nodes(project: dict[str, Any], moved: dict[int, int]) -> None:

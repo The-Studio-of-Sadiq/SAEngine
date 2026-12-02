@@ -107,5 +107,48 @@
     "note": "EN 1998-3 gives no environmental factors: 1.0 (a project overrides them). Full wraps: ff,e = Ef·εfe with εfe = 0.004 at most half the rupture strain (SAEngine practice for the debonding-free full wrap of A.4.4.2). Flexural strengthening with FRP is not covered by this pack."
   },
   "tier1": [],
-  "note": "EN 1998-3:2005 with the recommended values of its Notes (the national annex may change them, as a project override). EN 1998-3 has no screening checklist."
+  "note": "EN 1998-3:2005 with the recommended values of its Notes (the national annex may change them, as a project override). EN 1998-3 has no screening checklist.",
+  "masonry": {
+    "strengths": {
+      "method": "meanOverCf",
+      "flexureFactor": 1.15,
+      "frictionShare": 0.4,
+      "shearCap": 0.065,
+      "brittleFactor": 1.5
+    },
+    "diagonalCracking": {
+      "factor": 1.5,
+      "shape": [
+        1.0,
+        1.5
+      ]
+    },
+    "drift": {
+      "flexure": {
+        "limits": {
+          "SD": 0.008,
+          "NC": 0.010667
+        },
+        "aspect": "shearSpan"
+      },
+      "shear": {
+        "limits": {
+          "SD": 0.004,
+          "NC": 0.005333
+        }
+      }
+    },
+    "confined": {
+      "concreteShear": 0.099
+    },
+    "outOfPlane": [
+      {
+        "single": 12,
+        "first": 12,
+        "top": 12,
+        "other": 12
+      }
+    ],
+    "note": "EN 1998-3:2005 Annex C: flexure C.4.2.1 (drift SD 0.008 H0/D, NC 4/3 of SD), shear C.4.3.1 (fvd ≤ 0.065 fm, drift SD 0.004, NC 4/3 of SD). Diagonal cracking (Turnšek and Čačovič) with the brittle partial factor 1.5 (EN 1998-1 Sec 9.6(3)): SAEngine practice. Confined masonry: the masonry's and the confining concrete's shear summed (EN 1996-1-1 Sec 6.9.3 basis), the concrete at vmin = 0.035 k^1.5 √fck with k = 2 (EN 1992-1-1 Eq 6.3N), SAEngine practice. Out of plane: hef/tef ≤ 12 (EN 1998-1 Table 9.2, recommended value, as a screening of existing walls)."
+  }
 }

@@ -859,6 +859,8 @@ def _design_masonry(
                 "storey": story_names.get(pier.get("storey"), pier.get("storey") or ""),
                 "lw": round(float(pier["lw"]), 1),
                 "tw": round(float(pier["tw"]), 1),
+                # T22: the pier's height (the existing masonry assessment's heff).
+                "height": round(float(pier["top"]) - float(pier["bottom"]), 1),
                 "members": list(pier.get("shells", [])),
                 "forces": _governing_forces(pier, d.checks),
                 "checks": d.checks,

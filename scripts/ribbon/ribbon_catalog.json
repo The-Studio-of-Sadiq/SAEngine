@@ -28785,6 +28785,12 @@
      "inspiredBy": ""
     },
     {
+     "label": "Record Search",
+     "size": "small",
+     "description": "Rank the records of a flatfile you exported from a record database against the target spectrum and pick the suite.",
+     "inspiredBy": ""
+    },
+    {
      "label": "Motion Scaling",
      "size": "small",
      "description": "Scale records to the design intensity without changing frequency content.",
@@ -29569,6 +29575,48 @@
      "size": "small",
      "description": "Checks the flexural strength with fps and the hyperstatic moments.",
      "inspiredBy": "SAFE"
+    }
+   ]
+  },
+  {
+   "tab": "design",
+   "group": "Construction Stages",
+   "buttons": [
+    {
+     "label": "Shoring & Reshoring",
+     "size": "large",
+     "description": "Loads each floor and shore level as the floors are cast on shores and reshores, and checks the young floors and the shores.",
+     "inspiredBy": "ACI 347.2R"
+    }
+   ]
+  },
+  {
+   "tab": "design",
+   "group": "Existing Buildings",
+   "buttons": [
+    {
+     "label": "Masonry Pier Assessment",
+     "size": "large",
+     "description": "Assesses an existing unreinforced or confined masonry pier by failure mode, drift and out-of-plane slenderness.",
+     "inspiredBy": "ASCE 41 Ch 11"
+    },
+    {
+     "label": "Masonry Walls Assessment",
+     "size": "large",
+     "description": "Assesses every masonry wall pier of the run as an existing pier with the tested masonry strengths.",
+     "inspiredBy": "EN 1998-3 Annex C"
+    }
+   ]
+  },
+  {
+   "tab": "design",
+   "group": "Tensile Membranes",
+   "buttons": [
+    {
+     "label": "Cutting Patterns",
+     "size": "large",
+     "description": "Cuts a fabric membrane into panels that fit the roll, flattens and compensates them, and writes them as DXF.",
+     "inspiredBy": "TensiNet guide"
     }
    ]
   },

@@ -70,6 +70,7 @@
       "rcBeam": "EN 1998-3 A.3.2.2, Eq A.1; A.3.2.3; A.3.2.4",
       "rcColumn": "EN 1998-3 A.3.2.2, Eq A.1; A.3.2.3; A.3.2.4",
       "rcWall": "EN 1998-3 A.3.2.2(1) (walls), Eq A.1",
+      "rcCouplingBeam": "EN 1998-3 A.3.2.2, Eq A.1 (with ρd); A.3.2.3; A.3.2.4",
       "steelBeam": "EN 1998-3 B.5.2",
       "steelColumn": "EN 1998-3 B.5.2",
       "steelBrace": "EN 1998-3 B.5.3"
@@ -110,6 +111,28 @@
           "wallFactor": 0.58,
           "yieldLevel": "DL",
           "shares": {"SD": 0.75, "NC": 1.0}
+        }
+      },
+      "rcCouplingBeam": {
+        "model": "chordRotationCapacity",
+        "deformation": "chordRotation",
+        "source": "EN 1998-3 A.3.2.2 Eq A.1 (primary members, with the diagonal term), A.3.2.3, A.3.2.4",
+        "note": "Coupling beams as beams: their diagonal bars in the term 1.25^(100·ρd), ρd one group's area / (b·h).",
+        "chordRotation": {
+          "gammaEl": 1.5,
+          "k": 0.016,
+          "axialBase": 0.3,
+          "omegaMin": 0.01,
+          "omegaExponent": 0.225,
+          "spanExponent": 0.35,
+          "confinementBase": 25,
+          "diagonalBase": 1.25,
+          "wallFactor": 0.58,
+          "yieldLevel": "DL",
+          "shares": {
+            "SD": 0.75,
+            "NC": 1.0
+          }
         }
       },
       "rcWall": {
