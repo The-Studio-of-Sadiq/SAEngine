@@ -18,10 +18,12 @@ station of every combination:
   = 0.78 b² E0,05 / (h lef), lef the member's length (simply supported, SAEngine practice), and
   with compression the combined check of the code.
 
-Rectangular sections only (other shapes: an error the run lists). The deflection and the
-joints are not checked in the member run (said in the notes): the pack's joints and
-serviceability groups check them in their own tools (:mod:`saengine.design.timber.dowel_joints`,
-:mod:`saengine.design.timber.serviceability`).
+Rectangular sections only (other shapes: an error the run lists). The deflection is not
+checked in the member run (said in the notes): the pack's serviceability group checks it in its
+own tools (:mod:`saengine.design.timber.serviceability`). The member's screwed end joints are
+checked here by :mod:`saengine.design.timber.screws_limit_state` (with the yield modes of
+:mod:`saengine.design.timber.dowel_joints`); other end joints are reported not covered, and
+dowelled joints have their own tool.
 """
 
 from __future__ import annotations
@@ -262,6 +264,40 @@ def check_member(
     return checks, summary
 
 
+def joint_checks(
+    joint: Any,
+    section: Section,
+    material: Any,
+    stations: Sequence[Any],
+    factors: Sequence[dict[str, float]],
+) -> tuple[list[dict[str, Any]], str]:
+    """The rows of a member's end joints by the method (screws:
+    :mod:`saengine.design.timber.screws_limit_state`; other joints not covered) and a note."""
+    from saengine.design.timber import screws_limit_state
+
+    t = table()
+    kind = getattr(joint, "type", "joint")
+    if kind != "screws":
+        row = _row(
+            f"Joint ({kind})", 0.0, 0.0, 1.0, "kN", None,
+            "not covered in the member run (screwed joints only; bolts, dowels and nails: the "
+            "Dowelled Joint tool)",
+            _clause("screws"), flag=True,
+        )  # fmt: skip
+        return [row], "joints other than screws: not checked in the member run"
+    name, sc = strength_class(material)
+    props = getattr(material, "timber", None)
+    service = SERVICE_CLASS.get(getattr(props, "location", "inside"), t.defaultServiceClass)
+    kmods = []
+    for c in range(len(stations)):
+        duration = duration_of(factors[c] if c < len(factors) else {})
+        kmods.append((kmod(sc.kind, service, duration), f"{duration}, service class {service}"))
+    rows, _summary = screws_limit_state.check(
+        joint, section, float(sc.rhok), name.startswith("D"), stations, kmods
+    )
+    return rows, f"screwed joints by {_clause('screws') or 'the pack'}"
+
+
 def design_member(
     member_id: str,
     kind: str,
@@ -284,6 +320,11 @@ def design_member(
     length = float(s[-1] - s[0]) * 1000.0
     stations = member_stations(pieces, combinations, turned)
     checks, summary = check_member(section, material, stations, length, factors, kind)
+    joint = getattr(object_type, "timberJoint", None)
+    joint_note = "joints: none given"
+    if joint is not None:
+        joint_rows, joint_note = joint_checks(joint, section, material, stations, factors)
+        checks += joint_rows
     strength = [c for c in checks if not c["flag"]]
     code = code_context.code_name()
     return {
@@ -305,9 +346,10 @@ def design_member(
             "basis": _clause("chapter"),
             "notes": [
                 (
-                    "deflection and joints: not checked in the member run (the Dowelled Joint, Timber "
-                    "Deflection and Timber Floor Vibration tools check them)"
+                    "deflection: not checked in the member run (the Timber Deflection and Timber "
+                    "Floor Vibration tools check it)"
                 ),
+                joint_note,
             ],
         },
     }
@@ -325,7 +367,8 @@ def method_lines() -> list[str]:
             "bending with km, shear with kcr, tension, compression and their combinations with "
             f"bending ({_clause('combinedCompression')}), columns by kc and beams by kcrit "
             f"({_clause('columns')}); lef the member's length. Rectangular sections; the "
-            "deflection and the joints are checked by their own tools, not in the member run."
+            "deflection is checked by its own tools, not in the member run; screwed end joints "
+            f"by {_clause('screws') or 'the pack'}, other end joints not covered."
         )
     ]
 

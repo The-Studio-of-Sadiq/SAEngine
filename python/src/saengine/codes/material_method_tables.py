@@ -441,6 +441,38 @@ class TimberStrengthClass(_Group):
     kind: Literal["solid", "glulam"]
 
 
+class TimberLimitStateScrews(_Group):
+    """Screws in single shear through a timber or steel side plate by the limit state method
+    (EN 1995-1-1 8.7 type): the screw-only values. The embedment strength, the yield moment,
+    the yield modes, the rope share and γM are the joints group's (:class:`TimberDowelJoints`,
+    fastener ``screw``); here the effective diameter, the withdrawal resistance, the effective
+    number in a row and the spacings."""
+
+    smallDiameter: Positive = Field(
+        description="Screws up to this effective diameter [mm] follow the nail rules, larger "
+        "the bolt rules."
+    )
+    effectiveDiameter: Positive = Field(description="def = this × the root diameter d1.")
+    rootShare: Share = Field(description="d1 = this × d when the joint gives no root diameter.")
+    screwFu: Positive = Field(description="fu,k of the screw wire [MPa] when the joint gives none.")
+    withdrawal: dict[str, float] = Field(
+        description="fax,k = coefficient d^diameterExp lef^lengthExp ρk^densityExp; kd = "
+        "min(d / kdDiameter, 1); Fax,Rk = kd fax,k d lef / (cosFactor cos²α + sin²α); lef >= "
+        "minLength d."
+    )
+    nefSmall: list[tuple[Positive, Positive]] = Field(
+        description="Nail rules, not pre-drilled: kef by a1 / d ([[a1/d, kef], ...] ascending, "
+        "interpolated), n_ef = n^kef."
+    )
+    nefAxial: Positive = Field(description="Axially loaded screws: n_ef = n^this.")
+    steelSpacing: Share = Field(description="Steel-to-timber, nail rules: a1 and a2 times this.")
+    spacing: dict[str, dict[str, tuple[float, float, float, float]]] = Field(
+        description="Least spacings by table (smallUnder5, small, smallPredrilledUnder5, "
+        "smallPredrilled, bolt) -> a1, a2, a3t, a3c, a4t, a4c -> [c0, c|cos α|, c|sin α|, least "
+        "mm]: (c0 + ...) d, at least the mm."
+    )
+
+
 class TimberLimitState(_Group):
     """Alpha 9 C6, ``timber.method = "partialFactors"``: limit state design of timber members
     by the strength classes, kmod by service class and load duration, γM, kdef and the member
@@ -485,6 +517,11 @@ class TimberLimitState(_Group):
         default=None,
         description="Batch Y: the instantaneous and final deflections with kdef and the "
         "vibration of residential floors.",
+    )
+    screws: TimberLimitStateScrews | None = Field(
+        default=None,
+        description="Screwed joints (timber or steel side plates): the screw-only values, with the "
+        "joints group; None: not covered.",
     )
     clauses: dict[str, str] = Field(default_factory=dict)
 

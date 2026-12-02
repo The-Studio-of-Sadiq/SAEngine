@@ -629,6 +629,44 @@
           "description": "Alpha 9 C3: the clause references the connection notes are written with (the default pack's) -> this pack's references; empty: the notes as written.",
           "title": "References",
           "type": "object"
+        },
+        "endPlateNoPrying": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Thick-plate (no prying) design of moment end plates by yield lines: φ Fyp tp² Yp >= this × Mu (and the column flange); None: the yield-line plate checks are not covered.",
+          "title": "Endplatenoprying"
+        },
+        "endPlateSeismic": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SteelEndPlateSeismic"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Seismic (prequalified) extended end plates; None: not covered."
+        },
+        "tStub": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SteelTStub"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The T-stub component method (methods momentEndPlate / basePlateThickness = tStub); None: not covered."
         }
       },
       "required": [
@@ -677,6 +715,75 @@
         "c2"
       ],
       "title": "SteelEffectiveWidthFactors",
+      "type": "object"
+    },
+    "SteelEndPlateSeismic": {
+      "additionalProperties": false,
+      "description": "Seismic (prequalified) extended end-plate moment connections: the probable moment at the\ncolumn face Mf = Mpr + Vu Sh, Mpr = Cpr Ry Fy Z, Cpr = (Fy + Fu) / (2 Fy) <= ``cprMax``.",
+      "properties": {
+        "phiDuctile": {
+          "description": "φd of the ductile limit states (plate, column flange).",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Phiductile",
+          "type": "number"
+        },
+        "phiNonDuctile": {
+          "description": "φn of the non-ductile limit states (bolt rupture).",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Phinonductile",
+          "type": "number"
+        },
+        "cprMax": {
+          "description": "Largest Cpr, the peak connection strength factor.",
+          "exclusiveMinimum": 0,
+          "title": "Cprmax",
+          "type": "number"
+        },
+        "stiffenerAngle": {
+          "description": "Stiffened plates: the stiffener's slope [degrees]; its length Lst = hst / tan(this), and the hinge sits at Sh = Lst + tp from the column face.",
+          "exclusiveMinimum": 0,
+          "title": "Stiffenerangle",
+          "type": "number"
+        },
+        "stiffenerSlenderness": {
+          "description": "Stiffener local buckling: hst / ts <= this × √(E / Fys).",
+          "exclusiveMinimum": 0,
+          "title": "Stiffenerslenderness",
+          "type": "number"
+        },
+        "limits": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "object"
+          },
+          "description": "Prequalification limits by configuration (extended4, extended4Stiffened, extended8Stiffened): parameter (tp, bp, g, pfi, pfo, pb, d, tbf, bbf) -> [least, largest] [mm]. A configuration not listed is not prequalified.",
+          "title": "Limits",
+          "type": "object"
+        }
+      },
+      "required": [
+        "phiDuctile",
+        "phiNonDuctile",
+        "cprMax",
+        "stiffenerAngle",
+        "stiffenerSlenderness",
+        "limits"
+      ],
+      "title": "SteelEndPlateSeismic",
       "type": "object"
     },
     "SteelMemberMethods": {
@@ -1177,6 +1284,180 @@
         "hsc"
       ],
       "title": "SteelSlip",
+      "type": "object"
+    },
+    "SteelTStub": {
+      "additionalProperties": false,
+      "description": "The T-stub component method of bolted end plates and column bases (γM0, γM2, k2 and\nthe bolts are the limit state table's ``connections``): each bolt row's tension resistance\nas the least of its components (the T-stubs of the end plate and the\ncolumn flange in modes 1-3, the column web and the beam web in tension), the rows' groups,\nthe compression components and the web panel; the moment resistance Mj,Rd = Σ hr Ftr,Rd,\nthe initial rotational stiffness and the joint's classification.",
+      "properties": {
+        "gammaC": {
+          "description": "Partial factor of the concrete (column bases).",
+          "exclusiveMinimum": 0,
+          "title": "Gammac",
+          "type": "number"
+        },
+        "alphaCC": {
+          "description": "Long-term factor of the concrete strength fcd.",
+          "exclusiveMinimum": 0,
+          "title": "Alphacc",
+          "type": "number"
+        },
+        "betaJ": {
+          "description": "Joint material coefficient βj of the grout bed.",
+          "exclusiveMinimum": 0,
+          "title": "Betaj",
+          "type": "number"
+        },
+        "bearingMax": {
+          "description": "Concrete bearing: √(Ac1 / Ac0) at most this (the spread under the plate).",
+          "exclusiveMinimum": 0,
+          "title": "Bearingmax",
+          "type": "number"
+        },
+        "baseSpread": {
+          "description": "Additional bearing width c = tp √(fy / (this × fjd γM0)).",
+          "exclusiveMinimum": 0,
+          "title": "Basespread",
+          "type": "number"
+        },
+        "weldReduction": {
+          "description": "The distance m is taken to this × the fillet throat × √2 from the weld (this × r from the root radius of a rolled column).",
+          "exclusiveMinimum": 0,
+          "title": "Weldreduction",
+          "type": "number"
+        },
+        "nOverM": {
+          "description": "n = emin, at most this × m (mode 2).",
+          "exclusiveMinimum": 0,
+          "title": "Noverm",
+          "type": "number"
+        },
+        "pryingLength": {
+          "description": "Prying develops while the bolt length Lb <= Lb* = this × m³ As nb / (Σleff,1 tf³).",
+          "exclusiveMinimum": 0,
+          "title": "Pryinglength",
+          "type": "number"
+        },
+        "boltHead": {
+          "description": "Bolt head height as a share of d (for Lb).",
+          "exclusiveMinimum": 0,
+          "title": "Bolthead",
+          "type": "number"
+        },
+        "boltNut": {
+          "description": "Nut height as a share of d (for Lb).",
+          "exclusiveMinimum": 0,
+          "title": "Boltnut",
+          "type": "number"
+        },
+        "washer": {
+          "description": "Washer thickness under head and nut [mm] (for Lb).",
+          "minimum": 0,
+          "title": "Washer",
+          "type": "number"
+        },
+        "stiffenerAlpha": {
+          "description": "α of a bolt row next to a stiffener or the beam flange (leff,nc = α m), the chart's least value (on the safe side).",
+          "exclusiveMinimum": 0,
+          "title": "Stiffeneralpha",
+          "type": "number"
+        },
+        "plasticRowLimit": {
+          "description": "A row whose Ftr,Rd exceeds this × Ft,Rd limits the rows below it to a triangular distribution.",
+          "exclusiveMinimum": 0,
+          "title": "Plasticrowlimit",
+          "type": "number"
+        },
+        "panelShare": {
+          "description": "Web panel shear Vwp,Rd = this × fy Avc / (√3 γM0).",
+          "exclusiveMinimum": 0,
+          "title": "Panelshare",
+          "type": "number"
+        },
+        "stiffness": {
+          "additionalProperties": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "description": "Stiffness coefficients: panel (0.38), webCompression (0.7), webTension (0.7), flange (0.9), plate (0.9), bolts (1.6), basePlate (0.85) and basePlateNoPrying (0.425), anchors (1.6) and anchorsNoPrying (2.0), concrete (k13 = Ec √(beff leff) / (this E), 1.275).",
+          "title": "Stiffness",
+          "type": "object"
+        },
+        "webStressLimit": {
+          "description": "kwc = 1 while the column's axial stress is at most this × fy, else 1.7 - σ / fy.",
+          "exclusiveMinimum": 0,
+          "title": "Webstresslimit",
+          "type": "number"
+        },
+        "stiffnessRatio": {
+          "description": "ψ of the stiffness ratio μ = (1.5 Mj,Ed / Mj,Rd)^ψ above 2/3 Mj,Rd.",
+          "exclusiveMinimum": 0,
+          "title": "Stiffnessratio",
+          "type": "number"
+        },
+        "rigidBraced": {
+          "description": "Rigid joint: Sj,ini >= this × E Ib / Lb, braced.",
+          "exclusiveMinimum": 0,
+          "title": "Rigidbraced",
+          "type": "number"
+        },
+        "rigidUnbraced": {
+          "description": "... and this × E Ib / Lb, unbraced.",
+          "exclusiveMinimum": 0,
+          "title": "Rigidunbraced",
+          "type": "number"
+        },
+        "pinned": {
+          "description": "Nominally pinned: Sj,ini <= this × E Ib / Lb.",
+          "exclusiveMinimum": 0,
+          "title": "Pinned",
+          "type": "number"
+        },
+        "baseRigid": {
+          "description": "A column base is rigid when Sj,ini >= this × E Ic / Lc (unbraced frames).",
+          "exclusiveMinimum": 0,
+          "title": "Baserigid",
+          "type": "number"
+        },
+        "concreteModulus": {
+          "description": "Ec [MPa] of the foundation concrete (the base's stiffness).",
+          "exclusiveMinimum": 0,
+          "title": "Concretemodulus",
+          "type": "number"
+        },
+        "anchorLength": {
+          "description": "Anchor rod elongation length Lb = this × d + the grout, plate, washer and half the nut.",
+          "exclusiveMinimum": 0,
+          "title": "Anchorlength",
+          "type": "number"
+        }
+      },
+      "required": [
+        "gammaC",
+        "alphaCC",
+        "betaJ",
+        "bearingMax",
+        "baseSpread",
+        "weldReduction",
+        "nOverM",
+        "pryingLength",
+        "boltHead",
+        "boltNut",
+        "washer",
+        "stiffenerAlpha",
+        "plasticRowLimit",
+        "panelShare",
+        "stiffness",
+        "webStressLimit",
+        "stiffnessRatio",
+        "rigidBraced",
+        "rigidUnbraced",
+        "pinned",
+        "baseRigid",
+        "concreteModulus",
+        "anchorLength"
+      ],
+      "title": "SteelTStub",
       "type": "object"
     },
     "SteelTapered": {

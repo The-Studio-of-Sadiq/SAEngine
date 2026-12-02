@@ -464,7 +464,8 @@ Tables `steelLimitState` (groups `memberResistance`, `connections`, `seismic`), 
 | 294 | Class limits β/ε internal A 11/16/22, A welded 9/13/18, B 13/16.5/18, B welded 10/13.5/15; outstand A 3/4.5/6, A welded 2.5/4/5, B 3.5/4.5/5, B welded 3/3.5/4; ε = √(250/f0) | Table 6.2 | Webs in bending β = 0.4 b/t; CHS β = 3√(D/t) | unsure (each value) |
 | 295 | ρc = C1/(β/ε) - C2/(β/ε)²: internal A 32/220, A welded 29/198, B 29/198, B welded 25/150; outstand A 10/24, A welded 9/20, B 9/20, B welded 8/16 | Table 6.3 | Weff = ρc Wel: SAEngine practice | unsure (each value) |
 | 296 | Flexural buckling class A α 0.20, λ̄0 0.10; class B 0.32, 0.00; LTB α 0.10, λ̄0 0.6 (class 1-2), 0.20, 0.4 (3-4) | Table 6.6, 6.3.2.2 | | unsure |
-| 297 | Combined: exponents ξ 0.8 (the conservative values); section linear; shear Av f0/(√3 γM1) while hw/tw <= 39 ε | 6.3.3, 6.2.9, 6.5.5 | HAZ over the whole section of welded members (on the safe side) | unsure (exponent form) |
+| 297 | Combined: exponents ξ 0.8 (the conservative values); section linear; shear Av f0/(√3 γM1) while hw/tw <= 39 ε | 6.3.3, 6.2.9, 6.5.5 | HAZ over the whole section of welded members unless the material's HAZ area share is given (row 297a) | unsure (exponent form) |
+| 297a | aluminium.clauses.hazMember; welded members with a HAZ area share Awz / A | No,Rd = A f0 (1 - s + s ρo,haz) / γM1, Nu,Rd = 0.9 A fu (1 - s + s ρu,haz) / γM2, Nc,Rd and Nb,Rd with Aeff f0 (1 - s + s ρo,haz); bending, shear and LTB with ρo,haz over the whole section; ε = √(250 / f0) of the parent metal | EN 1999-1-1 6.1.6, 6.2.3-6.2.4, 6.3.1 | The share is the engineer's input (no bhaz geometry); κ of Table 6.5 for welded columns not applied (the HAZ area instead); the bending moduli with the HAZ in place not computed (whole section reduced, on the safe side) | Check |
 
 ## Alpha 9 C12 (steel half): torsion, bracing, joints, EBF links, cold-formed, fire, deck
 
@@ -883,10 +884,20 @@ design clauses and citations are listed by group, each to check against the prin
 | SR-2 | siteInvestigation.siteResponse.column.defaultBedrockVs | 800.0 m/s | EN 1998-1 Table 3.1 Ground Type A (vs,30 > 800 m/s) | Sure |
 | SR-3 | siteInvestigation.siteResponse.vsCorrelation, column, solver, curves, synthetic | Imai & Tonouchi (1982) Vs = 97 N^0.314 m/s, h ≤ min(2 m, Vs/100 Hz), exact complex modulus, effective strain 0.65, tol 2 %, Darendeli (2001) & Vucetic–Dobry (1991), 3 synthetic rock motions | EN 1998-1 gives no mandatory 1D equivalent-linear procedure or dynamic curves | SAEngine practice |
 
-| W29 | steel.phi.basePlateBending, endPlateYielding | 0.90, 0.90 | SAEngine practice (EN 1993-1-8 Sec 6.2.5 / 6.2.6.5 equivalent T-stub not implemented; AISC Design Guides 1, 4, 16 φb 0.90) | Practice |
-| W30 | steel.connections.basePlateDepthFactor, basePlateFlangeFactor, basePlateHssFactor, basePlateRoundFactor | 0.95, 0.80, 0.95, 0.80 | SAEngine practice (AISC Design Guide 1 cantilever factors) | Practice |
-| W31 | steel.connections.methods.basePlateThickness | cantilever | SAEngine practice (EN 1993-1-8 Sec 6.2.5 equivalent T-stub not implemented; cantilever method after AISC Design Guide 1) | Practice |
-| W32 | steel.connections.methods.momentEndPlate | yieldLine | SAEngine practice (EN 1993-1-8 Sec 6.2.6.5 equivalent T-stub not implemented; yield-line method after AISC Design Guides 4 and 16) | Practice |
+| W29 | steel.phi.basePlateBending, endPlateYielding | 0.90, 0.90 | Not used by the pack's methods (tStub); kept from the pack it extends | Practice |
+| W30 | steel.connections.basePlateDepthFactor, basePlateFlangeFactor, basePlateHssFactor, basePlateRoundFactor | 0.95, 0.80, 0.95, 0.80 | Not used by the pack's methods (tStub); kept from the pack it extends | Practice |
+| W31 | steel.connections.methods.basePlateThickness | tStub | EN 1993-1-8 6.2.5, 6.2.6.9-6.2.6.12, 6.2.8, 6.3.4 (I columns, the major axis) | Sure |
+| W32 | steel.connections.methods.momentEndPlate | tStub | EN 1993-1-8 6.2.6, 6.2.7, 6.3 (flush and extended unstiffened end plates; stiffened extensions and seismic end plates not covered) | Sure |
+| W33 | steel.connections.tStub.gammaC, alphaCC, betaJ, bearingMax, baseSpread | 1.5, 1.0, 2/3, 3.0, 3 | EN 1992-1-1 2.4.2.4, 3.1.6(1), 6.7(2); EN 1993-1-8 6.2.5(7), Eq 6.5 | Sure |
+| W34 | steel.connections.tStub.weldReduction, nOverM, pryingLength | 0.8 (m to 0.8 a√2 of the weld, 0.8 r of the root), 1.25, 8.8 | EN 1993-1-8 Fig 6.2, 6.8, Table 6.2 | Sure |
+| W35 | steel.connections.tStub.stiffenerAlpha | 4.45 (leff,nc = α m of a row next to the flange or a stiffener) | EN 1993-1-8 Fig 6.11: the chart's least value, taken on the safe side in place of reading the chart | Practice |
+| W36 | steel.connections.tStub.boltHead, boltNut, washer, anchorLength | 0.625 d, 0.8 d, 4 mm; anchors Lb = 8 d + tp + washer + nut/2 | SAEngine practice (bolt length Lb of Table 6.2 needs the bolt's dimensions; EN 1993-1-8 6.2.6.12 for anchors with the grout in the 8 d) | Practice |
+| W37 | steel.connections.tStub.plasticRowLimit, panelShare, webStressLimit | 1.9 Ft,Rd, 0.9, 0.7 fy | EN 1993-1-8 6.2.7.2(9), Eq 6.7, 6.2.6.2(2) | Sure |
+| W38 | steel.connections.tStub.stiffness | k1 0.38, k2 0.7, k3 0.7, k4 0.9, k5 0.9, k10 1.6; bases k13 Ec √(beff leff) / (1.275 E), k15 0.85 / 0.425, k16 1.6 / 2.0 | EN 1993-1-8 Table 6.11 | Check (k15, k16 with and without prying) |
+| W39 | steel.connections.tStub.stiffnessRatio | ψ 2.7 (bolted end plates) | EN 1993-1-8 Table 6.8 | Sure (not yet used: the initial stiffness only) |
+| W40 | steel.connections.tStub.rigidBraced, rigidUnbraced, pinned, baseRigid | 8, 25, 0.5; column base 30 E Ic / Lc | EN 1993-1-8 5.2.2.5(1), (4) | Check (the base rule simplified to the unbraced 30 E Ic / Lc) |
+| W41 | steel.connections.tStub.concreteModulus | 31 000 MPa | SAEngine practice (Ecm of C25/30, EN 1992-1-1 Table 3.1; the footing's own Ec governs) | Practice |
+| W42 | T-stub rules in code (method tStub) | β = 1 (one-sided; two-sided taken so), the column flange rows of an extended plate grouped (p = pfo + tfb + pfi), sp = 2 tp (extended) or tp (flush) in beff,c,wc, Mc,Rd = Wpl fy (class 1 or 2 beam) | EN 1993-1-8 5.3, Table 6.4, 6.2.6.2(1), 6.2.6.7 | Check |
 
 ## Cold-formed purlins and girts (`coldFormed.purlin`)
 
@@ -920,7 +931,13 @@ design clauses and citations are listed by group, each to check against the prin
 
 | # | Path | Value | Clause | Sure? |
 |---|---|---|---|---|
-| EC-TS1 | timber.screws | none: not entered (bolts, dowels and nails, timber-to-timber and steel-to-timber, are checked by `timber.limitState.joints` below; 8.7 screws in withdrawal not covered) | EN 1995-1-1 8.2.3, 8.7 | Practice |
+| EC-TS1 | timber.screws | none: the permissible stress screws are not used. Bolts, dowels and nails by `timber.limitState.joints`; screws by the same joints group (embedment, My,Rk, the yield modes, the rope effect) with the screw-only values in `timber.limitState.screws` (rows EC-SW) | EN 1995-1-1 8.2, 8.5, 8.7 | Sure |
+| EC-SW1 | timber.limitState.screws.smallDiameter, effectiveDiameter | 6 mm (the nail rules of joints up to it: nailEmbedment not pre-drilled, embedment without k90 pre-drilled; the bolt rules with k90 above), def = 1.1 d1 | EN 1995-1-1 8.7.1(3)-(5) | Sure |
+| EC-SW2 | timber.limitState.screws.rootShare, screwFu | d1 = 0.65 d, fu,k 400 MPa when the joint gives none | SAEngine practice (EN 14592: the product's declared values) | Practice |
+| EC-SW3 | timber.limitState.screws.withdrawal | fax,k = 0.52 d^-0.5 lef^-0.1 ρk^0.8, kd = min(d / 8, 1), 1.2 cos²α + sin²α, lef >= 6 d | EN 1995-1-1 8.7.2, Eqs 8.38, 8.40a | Check (Eq 8.40a is for 6 <= d <= 12 mm: smaller screws take it too) |
+| EC-SW4 | timber.limitState.screws.nefSmall, nefAxial | kef 0.7 / 0.85 / 1.0 at a1 = 7 d / 10 d / 14 d (interpolated); axial n^0.9; the bolt rules n^0.9 (a1 / 13 d)^0.25 by joints.groupFactor | EN 1995-1-1 Table 8.1, Eq 8.34, 8.7.2(8) | Check (kef of pre-drilled screws taken the same) |
+| EC-SW5 | timber.limitState.screws.spacing, steelSpacing | Table 8.2 not pre-drilled a1 (5 + 5|cos|) d below 5 mm, (5 + 7|cos|) d from 5 mm, a2 5 d, a3,t (10 + 5 cos) d, a3,c 10 d, a4,t (5 + 2 sin) d / (5 + 5 sin) d, a4,c 5 d; pre-drilled (4 + |cos|) d, (3 + |sin|) d, (7 + 5 cos) d, 7 d, (3 + 2 sin) d / (3 + 4 sin) d, 3 d; bolt rules (Table 8.4) (4 + |cos|) d, 4 d, max(7 d, 80), 4 d, (2 + 2 sin) d, 3 d; steel plates a1, a2 × 0.7 | EN 1995-1-1 Tables 8.2, 8.4, 8.3.1.4(1) | Check (ρk <= 420 rows only; a3,c of the bolt rules simplified to 4 d; a4,t of the bolt rules at least 3 d not applied) |
+| EC-SW6 | joint geometry in code | t1 = lef = the threaded penetration; β = 1 (timber side of the member's class); α = 90° of the screw axis for withdrawal; γM, the modes and the rope share (screws 100 %) from `joints`; the head pull-through and the screw's tensile resistance not checked | SAEngine practice | Practice |
 
 ## Timber joints and serviceability (`timber.limitState.joints`, `timber.limitState.serviceability`)
 

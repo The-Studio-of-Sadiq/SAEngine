@@ -315,6 +315,7 @@ def _connection_results(
         elif connection.type == "endPlateMoment":
             if kind != "beam":
                 raise ValueError("end-plate moment connections are for beams")
+            lengths = [float(st.s[-1]) for st in stations if len(st.s)]
             result = sc.check_end_plate_moment(
                 connection,
                 section,
@@ -323,6 +324,7 @@ def _connection_results(
                 _end_rows(stations),
                 _section_named(connection.columnSection, "column"),
                 _steel_of(mats, connection.columnMaterial, "column"),
+                span=max(lengths) * 1e3 if lengths else None,
             )
         elif connection.type == "hssJoint":
             chord = _section_named(connection.chordSection, "chord")
@@ -403,8 +405,15 @@ def _connection_results(
     if base is not None and kind == "column":
         rows = _base_rows(stations, pieces or [], project)
         if rows:
+            lengths = [float(st.s[-1]) for st in stations if len(st.s)]
             result = sc.check_base_plate(
-                base, section, member, _steel_of(mats, base.plateMaterial, "plate"), rows, seismic
+                base,
+                section,
+                member,
+                _steel_of(mats, base.plateMaterial, "plate"),
+                rows,
+                seismic,
+                column_length=max(lengths) * 1e3 if lengths else None,
             )
             result["end"] = None
             result["description"] = DESCRIPTIONS["basePlate"]
