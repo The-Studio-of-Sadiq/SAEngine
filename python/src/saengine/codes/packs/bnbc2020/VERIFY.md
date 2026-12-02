@@ -286,13 +286,13 @@ BNBC 2020 gives no elastic pile-group interaction factors (Sec 3.10.5 gives sing
 | PR-8 | piles.piledRaft.targetShareMin / Max | 0.20 / 0.80 | ISSMGE CPRF Guideline (2013) typical pile load share band | SAEngine practice |
 | PR-9 | piles.piledRaft.loadTransferStiffnessFactor | 0.85 | Secant t-z/q-z pile spring stiffness reduction vs linear elastic | SAEngine practice |
 
-## Post-tensioned slabs: time-step losses and automatic layout (`concrete.prestress.timeStep`, `concrete.prestress.layout`, `concreteTime.ageing`)
+## Post-tensioned slabs: time-step losses and automatic layout (`concrete.prestress.timeStep`, `concrete.prestress.layout`)
 
 BNBC 2020 Part 6 Chapter 9 gives lump-sum prestress losses (Sec 9.6.5–9.6.7) and minimum average precompression / tendon spacing (Sec 9.12.4), without a time-step AAEM formulation, upper average precompression limit, or flat-slab banding defaults.
 
 | # | Path | Value | Source | Sure? |
 |---|---|---|---|---|
-| PT-TS1 | concreteTime.ageing.chi | 0.8 | Trost (1967) / Bažant (1972) AAEM ageing coefficient | SAEngine practice |
+| PT-TS1 | (no concreteTime.ageing) | χ = 0.8, the generic AAEM ageing coefficient the engine uses when the pack gives none (Trost 1967 / Bažant 1972); BNBC 2020 gives no χ | SAEngine practice | Practice |
 | PT-TS2 | concrete.prestress.timeStep.method, divisorLow, divisorNormal, threshold | logarithmic, 45.0, 10.0, 0.55 | Magura, Sozen & Siess (1964) logarithmic intrinsic relaxation (`fpi * (log10(t_h)/divisor) * (fpi/fpy - 0.55)`) | SAEngine practice |
 | PT-TS3 | concrete.prestress.timeStep.reductionFactor | 0.8 | Creep/shrinkage interaction reduction factor on intrinsic relaxation | SAEngine practice |
 | PT-TS4 | concrete.prestress.timeStep.finalAgeDays, steps, reportAgesDays | 10950.0, 30, [28.0, 365.0, 10950.0] | 30-year horizon (matches `concreteTime.creep.finalAgeDays`) | SAEngine practice |

@@ -109,11 +109,6 @@
     "source": "SAEngine practice, not BNBC: f'c(t) = t / (a + b t) × f'c (ACI 209R, moist-cured ordinary cement)",
     "note": "BNBC gives the modulus at 28 days only (Sec 5.13.2) and asks for the modulus at the age of loading Et in Eq 6.5.3, without a strength-age relation. SAEngine takes the strength gain t / (4 + 0.85 t), capped at f'c, and Et from the pack's Ec rule at that strength. Lower Et at early ages gives more creep: on the safe side for the shortening."
   },
-  "ageing": {
-    "chi": 0.8,
-    "source": "SAEngine practice: the usual ageing coefficient of the age-adjusted effective modulus method",
-    "note": "BNBC 2020 does not tabulate χ; 0.8 is the usual value for loads applied at once."
-  },
   "prestress": {
     "creepAgesDays": [7, 28, 365],
     "creepCoefficients": [2.2, 1.6, 1.1],
