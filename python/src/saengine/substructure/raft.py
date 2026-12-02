@@ -1613,7 +1613,9 @@ def piled_raft_pdr(
     denom_k = 1.0 - (alpha_rp**2) * (kr / kp)
     num_k = kp + kr * (1.0 - 2.0 * alpha_rp)
     kpr = num_k / denom_k
-    raft_share_elastic = (kr * (1.0 - alpha_rp)) / (kp + kr * (1.0 - alpha_rp))
+    # Load share from the same flexibility matrix as Kpr (Clancy & Randolph 1993, Randolph 1994);
+    # Poulos (2001) prints the denominator as Kp + Kr(1 - αrp), which does not match Kpr.
+    raft_share_elastic = (kr * (1.0 - alpha_rp)) / num_k
     pile_share_elastic = 1.0 - raft_share_elastic
 
     p_pu = float(pr_rules.pileCapacityFactor) * n * float(pile_qult_kn)
