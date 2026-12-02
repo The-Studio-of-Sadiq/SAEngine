@@ -1090,6 +1090,9 @@ cover them, the report lists them).
 | W4-27 | steel.connections.basePlateDepthFactor, basePlateFlangeFactor, basePlateHssFactor, basePlateRoundFactor | 0.95, 0.80, 0.95, 0.80 | AISC Design Guide 1 (I: 0.95 d, 0.80 bf; rect HSS: 0.95 d, 0.95 b; round: 0.80 D) | PRACTICE |
 | W4-28 | steel.connections.methods.basePlateThickness | cantilever | AISC Design Guide 1 cantilever method (AISC 360-22 gives no plate thickness formula) | PRACTICE |
 | W4-29 | steel.connections.methods.momentEndPlate | yieldLine | AISC Design Guides 4 and 16 / AISC 358 yield-line method (flush 2-bolt and extended 4-bolt unstiffened) | PRACTICE |
+| W4-30 | steel.connections.endPlateNoPrying | 1.11 (φb Fyp tp² Yp >= 1.11 Mu, end plate and column flange) | AISC Design Guide 4 Sec 2.3, AISC 358 Eq 6.9 (thick-plate design) | CHECK (column flange 1.11) |
+| W4-31 | stiffened end plates (code, not pack values) | 4ES and 8ES Yp (de <= s and de > s), 8ES column flange Yc (stiffened and unstiffened) | AISC 358-22 Tables 6.3, 6.4, 6.6 | CHECK |
+| W4-32 | steel.connections.endPlateSeismic | φd 1.00, φn 0.90, Cpr <= 1.2, Lst = hst / tan 30°, hst / ts <= 0.56 √(E / Fys); limits 4E: tbf 9.5-19.1, bbf 152-235, d 349-1397, tp 12.7-57.2, bp 178-273, g 102-152, pfi/pfo 38.1-114.3; 4ES: tbf 9.5-19.1, bbf 152-229, d 349-610, tp 12.7-38.1, bp 273-273, g 82.6-152, pfi/pfo 44.5-139.7; 8ES: tbf 14.3-25.4, bbf 191-311, d 457-914, tp 19.1-63.5, bp 229-381, g 127-152, pfi/pfo 41.3-50.8, pb 88.9-95.3 mm (the inch limits × 25.4) | AISC 358-22 Table 6.1, Sec 6.8-6.9, Eq 2.4-2 | CHECK (Table 6.1 limits entered from memory) |
 
 ## Cold-formed purlins and girts (`coldFormed.purlin`)
 

@@ -4636,6 +4636,93 @@ class SteelSlip(_Group):
     hsc: dict[str, Positive] = Field(description="Hole factor by hole type.")
 
 
+class SteelEndPlateSeismic(_Group):
+    """Seismic (prequalified) extended end-plate moment connections: the probable moment at the
+    column face Mf = Mpr + Vu Sh, Mpr = Cpr Ry Fy Z, Cpr = (Fy + Fu) / (2 Fy) <= ``cprMax``."""
+
+    phiDuctile: Phi = Field(description="φd of the ductile limit states (plate, column flange).")
+    phiNonDuctile: Phi = Field(description="φn of the non-ductile limit states (bolt rupture).")
+    cprMax: Positive = Field(description="Largest Cpr, the peak connection strength factor.")
+    stiffenerAngle: Positive = Field(
+        description="Stiffened plates: the stiffener's slope [degrees]; its length Lst = hst / "
+        "tan(this), and the hinge sits at Sh = Lst + tp from the column face."
+    )
+    stiffenerSlenderness: Positive = Field(
+        description="Stiffener local buckling: hst / ts <= this × √(E / Fys)."
+    )
+    limits: dict[str, dict[str, tuple[float, float]]] = Field(
+        description="Prequalification limits by configuration (extended4, extended4Stiffened, "
+        "extended8Stiffened): parameter (tp, bp, g, pfi, pfo, pb, d, tbf, bbf) -> [least, "
+        "largest] [mm]. A configuration not listed is not prequalified."
+    )
+
+
+class SteelTStub(_Group):
+    """The T-stub component method of bolted end plates and column bases (γM0, γM2, k2 and
+    the bolts are the limit state table's ``connections``): each bolt row's tension resistance
+    as the least of its components (the T-stubs of the end plate and the
+    column flange in modes 1-3, the column web and the beam web in tension), the rows' groups,
+    the compression components and the web panel; the moment resistance Mj,Rd = Σ hr Ftr,Rd,
+    the initial rotational stiffness and the joint's classification."""
+
+    gammaC: Positive = Field(description="Partial factor of the concrete (column bases).")
+    alphaCC: Positive = Field(description="Long-term factor of the concrete strength fcd.")
+    betaJ: Positive = Field(description="Joint material coefficient βj of the grout bed.")
+    bearingMax: Positive = Field(
+        description="Concrete bearing: √(Ac1 / Ac0) at most this (the spread under the plate)."
+    )
+    baseSpread: Positive = Field(
+        description="Additional bearing width c = tp √(fy / (this × fjd γM0))."
+    )
+    weldReduction: Positive = Field(
+        description="The distance m is taken to this × the fillet throat × √2 from the weld "
+        "(this × r from the root radius of a rolled column)."
+    )
+    nOverM: Positive = Field(description="n = emin, at most this × m (mode 2).")
+    pryingLength: Positive = Field(
+        description="Prying develops while the bolt length Lb <= Lb* = this × m³ As nb / "
+        "(Σleff,1 tf³)."
+    )
+    boltHead: Positive = Field(description="Bolt head height as a share of d (for Lb).")
+    boltNut: Positive = Field(description="Nut height as a share of d (for Lb).")
+    washer: float = Field(ge=0, description="Washer thickness under head and nut [mm] (for Lb).")
+    stiffenerAlpha: Positive = Field(
+        description="α of a bolt row next to a stiffener or the beam flange (leff,nc = α m), "
+        "the chart's least value (on the safe side)."
+    )
+    plasticRowLimit: Positive = Field(
+        description="A row whose Ftr,Rd exceeds this × Ft,Rd limits the rows below it to a "
+        "triangular distribution."
+    )
+    panelShare: Positive = Field(description="Web panel shear Vwp,Rd = this × fy Avc / (√3 γM0).")
+    stiffness: dict[str, Positive] = Field(
+        description="Stiffness coefficients: panel (0.38), webCompression (0.7), webTension "
+        "(0.7), flange (0.9), plate (0.9), bolts (1.6), basePlate (0.85) and "
+        "basePlateNoPrying (0.425), anchors (1.6) and anchorsNoPrying (2.0), concrete (k13 = Ec "
+        "√(beff leff) / (this E), 1.275)."
+    )
+    webStressLimit: Positive = Field(
+        description="kwc = 1 while the column's axial stress is at most this × fy, else 1.7 - "
+        "σ / fy."
+    )
+    stiffnessRatio: Positive = Field(
+        description="ψ of the stiffness ratio μ = (1.5 Mj,Ed / Mj,Rd)^ψ above 2/3 Mj,Rd."
+    )
+    rigidBraced: Positive = Field(description="Rigid joint: Sj,ini >= this × E Ib / Lb, braced.")
+    rigidUnbraced: Positive = Field(description="... and this × E Ib / Lb, unbraced.")
+    pinned: Positive = Field(description="Nominally pinned: Sj,ini <= this × E Ib / Lb.")
+    baseRigid: Positive = Field(
+        description="A column base is rigid when Sj,ini >= this × E Ic / Lc (unbraced frames)."
+    )
+    concreteModulus: Positive = Field(
+        description="Ec [MPa] of the foundation concrete (the base's stiffness)."
+    )
+    anchorLength: Positive = Field(
+        description="Anchor rod elongation length Lb = this × d + the grout, plate, washer and "
+        "half the nut."
+    )
+
+
 class SteelConnectionData(_Group):
     """Bolts, holes, edges and fillet welds of steel connections."""
 
@@ -4701,6 +4788,21 @@ class SteelConnectionData(_Group):
         default_factory=dict,
         description="Alpha 9 C3: the clause references the connection notes are written with "
         "(the default pack's) -> this pack's references; empty: the notes as written.",
+    )
+    endPlateNoPrying: Positive | None = Field(
+        default=None,
+        description="Thick-plate (no prying) design of moment end plates by yield lines: φ Fyp "
+        "tp² Yp >= this × Mu (and the column flange); None: the yield-line plate checks are not "
+        "covered.",
+    )
+    endPlateSeismic: SteelEndPlateSeismic | None = Field(
+        default=None,
+        description="Seismic (prequalified) extended end plates; None: not covered.",
+    )
+    tStub: SteelTStub | None = Field(
+        default=None,
+        description="The T-stub component method (methods momentEndPlate / basePlateThickness "
+        "= tStub); None: not covered.",
     )
 
 

@@ -1124,12 +1124,19 @@ class _Builder:
         dia = bolt_hole(c.boltDiameter)
         h = me.s.h if me.s is not None else me.m.depth
         tf = me.s.tf if me.s is not None else 10.0
-        ext = (c.pfo + c.endDistance) if c.configuration == "extended4" else 0.0
+        eight = c.configuration == "extended8Stiffened"
+        pb = c.boltPitch if eight else 0.0
+        ext = (c.pfo + pb + c.endDistance) if c.configuration != "flush2" else 0.0
         hp = h + 2.0 * ext
         bp = c.plateWidth
         ys = [ext + tf + c.pfi, hp - ext - tf - c.pfi]
-        if c.configuration == "extended4":
-            ys = [c.endDistance, *ys, hp - c.endDistance]
+        if eight:
+            ys = [ys[0] + pb, *ys, ys[1] - pb]
+        if c.configuration != "flush2":
+            outer = [c.endDistance, hp - c.endDistance]
+            if eight:
+                outer = [c.endDistance, c.endDistance + pb, hp - c.endDistance - pb, outer[1]]
+            ys = sorted([*outer, *ys])
         xs = ((bp - c.gauge) / 2.0, (bp + c.gauge) / 2.0)
         holes = [Hole("v", y, x, dia, bolt_dia=c.boltDiameter) for y in ys for x in xs]
         grade = self._plate_grade(c, me)

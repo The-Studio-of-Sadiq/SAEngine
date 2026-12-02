@@ -883,10 +883,20 @@ design clauses and citations are listed by group, each to check against the prin
 | SR-2 | siteInvestigation.siteResponse.column.defaultBedrockVs | 800.0 m/s | EN 1998-1 Table 3.1 Ground Type A (vs,30 > 800 m/s) | Sure |
 | SR-3 | siteInvestigation.siteResponse.vsCorrelation, column, solver, curves, synthetic | Imai & Tonouchi (1982) Vs = 97 N^0.314 m/s, h ≤ min(2 m, Vs/100 Hz), exact complex modulus, effective strain 0.65, tol 2 %, Darendeli (2001) & Vucetic–Dobry (1991), 3 synthetic rock motions | EN 1998-1 gives no mandatory 1D equivalent-linear procedure or dynamic curves | SAEngine practice |
 
-| W29 | steel.phi.basePlateBending, endPlateYielding | 0.90, 0.90 | SAEngine practice (EN 1993-1-8 Sec 6.2.5 / 6.2.6.5 equivalent T-stub not implemented; AISC Design Guides 1, 4, 16 φb 0.90) | Practice |
-| W30 | steel.connections.basePlateDepthFactor, basePlateFlangeFactor, basePlateHssFactor, basePlateRoundFactor | 0.95, 0.80, 0.95, 0.80 | SAEngine practice (AISC Design Guide 1 cantilever factors) | Practice |
-| W31 | steel.connections.methods.basePlateThickness | cantilever | SAEngine practice (EN 1993-1-8 Sec 6.2.5 equivalent T-stub not implemented; cantilever method after AISC Design Guide 1) | Practice |
-| W32 | steel.connections.methods.momentEndPlate | yieldLine | SAEngine practice (EN 1993-1-8 Sec 6.2.6.5 equivalent T-stub not implemented; yield-line method after AISC Design Guides 4 and 16) | Practice |
+| W29 | steel.phi.basePlateBending, endPlateYielding | 0.90, 0.90 | Not used by the pack's methods (tStub); kept from the pack it extends | Practice |
+| W30 | steel.connections.basePlateDepthFactor, basePlateFlangeFactor, basePlateHssFactor, basePlateRoundFactor | 0.95, 0.80, 0.95, 0.80 | Not used by the pack's methods (tStub); kept from the pack it extends | Practice |
+| W31 | steel.connections.methods.basePlateThickness | tStub | EN 1993-1-8 6.2.5, 6.2.6.9-6.2.6.12, 6.2.8, 6.3.4 (I columns, the major axis) | Sure |
+| W32 | steel.connections.methods.momentEndPlate | tStub | EN 1993-1-8 6.2.6, 6.2.7, 6.3 (flush and extended unstiffened end plates; stiffened extensions and seismic end plates not covered) | Sure |
+| W33 | steel.connections.tStub.gammaC, alphaCC, betaJ, bearingMax, baseSpread | 1.5, 1.0, 2/3, 3.0, 3 | EN 1992-1-1 2.4.2.4, 3.1.6(1), 6.7(2); EN 1993-1-8 6.2.5(7), Eq 6.5 | Sure |
+| W34 | steel.connections.tStub.weldReduction, nOverM, pryingLength | 0.8 (m to 0.8 a√2 of the weld, 0.8 r of the root), 1.25, 8.8 | EN 1993-1-8 Fig 6.2, 6.8, Table 6.2 | Sure |
+| W35 | steel.connections.tStub.stiffenerAlpha | 4.45 (leff,nc = α m of a row next to the flange or a stiffener) | EN 1993-1-8 Fig 6.11: the chart's least value, taken on the safe side in place of reading the chart | Practice |
+| W36 | steel.connections.tStub.boltHead, boltNut, washer, anchorLength | 0.625 d, 0.8 d, 4 mm; anchors Lb = 8 d + tp + washer + nut/2 | SAEngine practice (bolt length Lb of Table 6.2 needs the bolt's dimensions; EN 1993-1-8 6.2.6.12 for anchors with the grout in the 8 d) | Practice |
+| W37 | steel.connections.tStub.plasticRowLimit, panelShare, webStressLimit | 1.9 Ft,Rd, 0.9, 0.7 fy | EN 1993-1-8 6.2.7.2(9), Eq 6.7, 6.2.6.2(2) | Sure |
+| W38 | steel.connections.tStub.stiffness | k1 0.38, k2 0.7, k3 0.7, k4 0.9, k5 0.9, k10 1.6; bases k13 Ec √(beff leff) / (1.275 E), k15 0.85 / 0.425, k16 1.6 / 2.0 | EN 1993-1-8 Table 6.11 | Check (k15, k16 with and without prying) |
+| W39 | steel.connections.tStub.stiffnessRatio | ψ 2.7 (bolted end plates) | EN 1993-1-8 Table 6.8 | Sure (not yet used: the initial stiffness only) |
+| W40 | steel.connections.tStub.rigidBraced, rigidUnbraced, pinned, baseRigid | 8, 25, 0.5; column base 30 E Ic / Lc | EN 1993-1-8 5.2.2.5(1), (4) | Check (the base rule simplified to the unbraced 30 E Ic / Lc) |
+| W41 | steel.connections.tStub.concreteModulus | 31 000 MPa | SAEngine practice (Ecm of C25/30, EN 1992-1-1 Table 3.1; the footing's own Ec governs) | Practice |
+| W42 | T-stub rules in code (method tStub) | β = 1 (one-sided; two-sided taken so), the column flange rows of an extended plate grouped (p = pfo + tfb + pfi), sp = 2 tp (extended) or tp (flush) in beff,c,wc, Mc,Rd = Wpl fy (class 1 or 2 beam) | EN 1993-1-8 5.3, Table 6.4, 6.2.6.2(1), 6.2.6.7 | Check |
 
 ## Cold-formed purlins and girts (`coldFormed.purlin`)
 

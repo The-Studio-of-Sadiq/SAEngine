@@ -672,18 +672,70 @@ class FlangePlateConnection(_Bolted):
 
 
 class EndPlateMomentConnection(_Model):
-    """Bolted end-plate moment connection of an I-beam to a column flange (flush 2-bolt or
-    extended 4-bolt unstiffened; 8-bolt stiffened not included): end plate and column flange
-    checked by yield lines, tension bolts without prying, compression bolts for shear, and the
-    beam-to-plate welds. The beam end is kept rigid in the analysis."""
+    """Bolted end-plate moment connection of an I-beam to a column flange (flush 2-bolt,
+    extended 4-bolt unstiffened or stiffened, extended 8-bolt stiffened): end plate and column
+    flange checked by the code pack's method (yield lines with thick-plate design, or the
+    T-stub component method with the joint's stiffness and classification), the tension bolts,
+    compression bolts for shear, and the beam-to-plate welds. The beam end is kept rigid in the
+    analysis."""
 
     type: Literal["endPlateMoment"] = "endPlateMoment"
-    configuration: Literal["flush2", "extended4"] = Field(
-        default="extended4",
-        title="Configuration",
-        description="End-plate layout: flush (2 tension bolts inside the flange) or extended "
-        "(4 tension bolts: 2 outside and 2 inside the flange).",
-        json_schema_extra={"enumDescriptions": ["Flush (2-bolt)", "Extended (4-bolt unstiffened)"]},
+    configuration: Literal["flush2", "extended4", "extended4Stiffened", "extended8Stiffened"] = (
+        Field(
+            default="extended4",
+            title="Configuration",
+            description="End-plate layout: flush (2 tension bolts inside the flange), extended "
+            "(4 tension bolts: 2 outside and 2 inside the flange), the same with a stiffener on "
+            "the extension, or extended 8-bolt stiffened (two rows outside and two inside).",
+            json_schema_extra={
+                "enumDescriptions": [
+                    "Flush (2-bolt)",
+                    "Extended (4-bolt unstiffened)",
+                    "Extended (4-bolt stiffened)",
+                    "Extended (8-bolt stiffened)",
+                ]
+            },
+        )
+    )
+    boltPitch: float = Field(
+        default=90,
+        gt=0,
+        title="Bolt pitch pb",
+        description="8-bolt stiffened plate: distance between the two bolt rows on each side "
+        "of a beam flange, pb [mm].",
+    )
+    plateStiffenerThickness: float = Field(
+        default=0,
+        ge=0,
+        title="Extension stiffener thickness",
+        description="Stiffened plates: thickness of the stiffener on the extension ts [mm]; 0: "
+        "the beam web's.",
+    )
+    seismic: bool = Field(
+        default=False,
+        title="Seismic (prequalified) design",
+        description="Design for the probable moment at the column face Mf = Mpr + Vu Sh of a "
+        "plastic hinge in the beam, within the prequalification limits of the code pack.",
+    )
+    hingeSpan: float = Field(
+        default=0,
+        ge=0,
+        title="Hinge span Lh",
+        description="Seismic design: distance between the beam's plastic hinges Lh [mm]; 0: the "
+        "member length.",
+    )
+    gravityShear: float = Field(
+        default=0,
+        ge=0,
+        title="Gravity shear",
+        description="Seismic design: beam shear from the gravity loads of the seismic "
+        "combination at the hinge [kN].",
+    )
+    frameBraced: bool = Field(
+        default=False,
+        title="Braced frame",
+        description="The frame is braced (for the rigid / semi-rigid / pinned classification "
+        "of the joint's stiffness).",
     )
     boltGrade: BoltGrade = Field(default="A490N", description="Bolt grade.")
     boltDiameter: BoltDiameter = Field(default=24, description="Bolt diameter [mm].")
