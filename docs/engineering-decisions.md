@@ -1978,6 +1978,23 @@ defaults (`codes/generic/data`), named "generic default (SAEngine practice), not
   pack see the same results.
 - Where: `fem/pushover_target.py`, `fem/hinges.py`, `fem/acceptance.py`, the packs'
   `data/pushover.json` (values in their `VERIFY.md`).
+- **Walls with openings (built 2026-12-02).** They no longer stay elastic shells in the
+  pushover and the nonlinear time histories: an equivalent frame. Piers are the wall's lengths
+  between the openings that split it (as its design, `walls.pier_segments`), each a fibre wall
+  element per storey (boundary zones only at the wall's own ends). At each height the wall is
+  tied to the model, but its fixed base, a coupling beam spans each gap between two piers'
+  faces: the solid wall from the head of the opening below to the sill of the one above (at
+  most halfway to the next heights), placed at the tie level, rigid arms across the piers. Its
+  fibre section has the type's coupling beam longitudinal bars (else the wall's horizontal
+  bars) and each diagonal group as a bar of Asd·cos α at the group's centroid (the same yield
+  moment Asd·fy·sin α·ln); elastic shear G·(5/6)·A; a displacement-based element (a force-based
+  one, held by the floor, stopped converging once cracked). Hinges `rcCouplingBeam`: the US pack
+  by ASCE 41-17 Table 10-19 (ii) against the whole chord rotation (the table's a, b are
+  plastic: the safe side), conforming hoops from the diagonal hoops else the wall's vertical
+  bars; the Eurocodes pack by EN 1998-3 Eq A.1 as beams, with its diagonal term 1.25^(100·ρd)
+  now applied (ρd one group / (b·h)). The default pack has no hinges: its fibre strain
+  acceptance covers the piers and beams. A wall whose piers or coupling beams cannot have a
+  section stays shells with a note. SAEngine practice (the model), code values (the tables).
 
 ## 2026-11-04: the US loads pack (alpha 9, track C1)
 

@@ -609,6 +609,10 @@ checked before the pack is used for an assessment.
 | H20 | Steel beams, flexure (× θy): compact a 9 b 11 c 0.6, IO 1 LS 9 CP 11; noncompact a 4 b 6 c 0.2, IO 0.25 LS 3 CP 4 | Table 9-7.1 | LS/CP of the one-row 41-17 table as recalled (41-13 primary: LS 6, CP 8) | UNSURE |
 | H21 | Steel columns, P/PCL < 0.2: as beams; 0.2-0.5 compact: a 11(1 − 5/3 P/PCL), b 17(1 − 5/3 P/PCL), c 0.2, IO 0.25, LS 14(…), CP 17(…); noncompact a 1 b 1.5 c 0.2, IO 0.25 LS 1.2 CP 1.2; > 0.5: force-controlled | Table 9-7.1 | 41-17 replaced these by equations (Eqs 9-?); the older form is entered | UNSURE |
 | H22 | Braces (× ΔT or Δc): tension a 11 b 14 c 0.8, IO 0.25 LS 7 CP 9; compression (W, I, 2L, 2C in plane) a 0.5 b 10 c 0.3, IO 0.25 LS 5 CP 7 | Table 9-7.1 | Primary-member values of the older edition | UNSURE |
+| H23 | Coupling beams, conventional bars, conforming transverse: v ≤ 3: a 0.025 b 0.050 c 0.75, IO 0.010 LS 0.025 CP 0.050; v ≥ 6: 0.020 0.040 0.50, 0.005 0.020 0.040 | Table 10-19 (ii) | The 41-13 values as recalled; 41-17 revisions not entered | Check |
+| H24 | Coupling beams, conventional bars, nonconforming: v ≤ 3: 0.020 0.035 0.50, IO 0.006 LS 0.020 CP 0.035; v ≥ 6: 0.010 0.025 0.25, 0.005 0.010 0.025 | Table 10-19 (ii) | As H23 | Check |
+| H25 | Coupling beams, diagonal bars: a 0.030 b 0.050 c 0.80, IO 0.006 LS 0.030 CP 0.050 | Table 10-19 (ii) | The research draft gave LS 0.018 CP 0.030 (the primary-member values of ASCE 41-06) | Check |
+| H26 | Coupling beams checked by their whole chord rotation against H23-H25 (a, b are plastic rotations); v = V/(bw d √f'c); conforming by H2 with the diagonal bars' hoops, else the wall's vertical web bars | Table 10-19 notes | SAEngine practice: the safe side | Practice |
 
 ## Not covered in this version (fall back or absent)
 
@@ -634,7 +638,8 @@ checked before the pack is used for an assessment.
   history (Ch 16), ice (Ch 10): BNBC's tables or not covered.
 - ASCE 41 (pushover, P3): the strength degradation limit μmax (Eq 7-32), the expected
   strength factors, beams with inadequate development or embedment (Table 10-7 iii, iv),
-  columns controlled by inadequate splices, coupling beams, the knowledge factor and the
+  columns controlled by inadequate splices, coupling beams controlled by shear (Table 10-20),
+  the knowledge factor and the
   linear procedures are not covered.
 - The ground loads worksheet of the report covers zone-factor packs only.
 

@@ -42,7 +42,6 @@ import { IFemDesignRequired, IFemSteelRequirement, resultsFolder, runDesignRequi
 import { cableSheet, FEM_NONLINEAR_STABILITY_COMMAND, hasStability, IFemNonlinearStability, pathSeries, pathXLabel, stabilityHelp } from './femNonlinearStability.js';
 import { FEM_SPECIAL_STRUCTURES_COMMAND, hasSpecialStructures, IFemSpecialStructures, specialHelp, specialSeries, specialSheet } from './femSpecialStructures.js';
 import { assessmentHelp, assessmentTitle, checklistSheet, FEM_EXISTING_ASSESSMENT_COMMAND, hasExistingAssessment, hazardSheet, IFemExistingAssessment, memberSheet, strengthSheet } from './femExisting.js';
-import { appendPlannedChips, FemPlanned } from './femPlannedFeatures.js';
 import { errorSummary, FEM_RESULT_LIST_COMMAND, IFemRunTracker } from './femResultsBar.js';
 import { formatNumber } from '../../../services/saengineProject/common/formatting.js';
 import { activeCodeName, defaultClause } from '../../../services/saengineProject/common/activeCodePack.js';
@@ -955,8 +954,7 @@ export class FemResultsEditor extends EditorPane {
 		} else if (acceptance && !acceptance.available) {
 			append(section, $('.fem-results-note', undefined, localize('femResults.noAcceptance', "No member acceptance: {0}", acceptance.reason ?? '')));
 		}
-		// What stays planned: walls with openings as nonlinear piers and spandrels.
-		this.renderStore.add(appendPlannedChips(section, undefined, [FemPlanned.fibreWalls], this.commandService));
+		append(section, $('.fem-results-note', undefined, localize('femResults.fibreWallsRowsNote', "Walls with openings are fibre piers between the openings and fibre coupling beams over them: the piers' rows are walls, the beams' rows coupling beams (their chord rotation).")));
 	}
 
 	/** P3: the rows of a target displacement found by another method than `coefficient`. */

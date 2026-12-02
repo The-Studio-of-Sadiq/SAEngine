@@ -521,13 +521,14 @@ Rows numbered S1-S36 (their own series, so the parallel tracks do not collide).
 | N6 | dt* ≤ 3 det* | Annex B.5 Note | | unsure |
 | N7 | Iteration with dm* = dt* (optional) | Annex B.6 | SAEngine iterates until it settles | sure |
 | N8 | Limit states SD (design action, 475 years, main), NC (2475 years, spectrum × 1.73), DL (225 years, × 0.78) | EN 1998-3 2.1(3); scale (TLR/TL)^(1/3) by EN 1998-1 2.1(4) Note, k = 3 | The scales are SAEngine practice where the National Annex gives no spectra | unsure |
-| N9 | θum = (1/γel) 0.016 (0.3^ν) [max(0.01, ω')/max(0.01, ω) fc]^0.225 (LV/h)^0.35 25^(α ρsx fyw/fc) 1.25^(100 ρd), γel = 1.5 (primary) | EN 1998-3 A.3.2.2(1), Eq A.1 | ρ over b·h; ρd = 0; members with seismic detailing; no laps in the hinge | sure |
+| N9 | θum = (1/γel) 0.016 (0.3^ν) [max(0.01, ω')/max(0.01, ω) fc]^0.225 (LV/h)^0.35 25^(α ρsx fyw/fc) 1.25^(100 ρd), γel = 1.5 (primary) | EN 1998-3 A.3.2.2(1), Eq A.1 | ρ over b·h; ρd = 0 but in coupling beams (N16); members with seismic detailing; no laps in the hinge | sure |
 | N10 | Walls: θum × 0.58 | EN 1998-3 A.3.2.2(1) | | unsure |
 | N11 | α = (1 − sh/2bo)(1 − sh/2ho)(1 − Σbi²/6hobo); every bar held by a tie corner or cross-tie | EN 1998-3 A.3.2.2(1) | The held bars are SAEngine practice | sure |
 | N12 | SD = 3/4 θum, NC = θum, DL = θy (the chord rotation at the first yield of the tension bars in the analysis) | EN 1998-3 A.3.2.3, A.3.2.4 | θy from the analysis instead of Eq A.10: SAEngine practice | sure |
 | N13 | Steel beams and columns (× θy): class 1 DL 1.0 SD 6.0 NC 8.0; class 2 DL 0.25 SD 2.0 NC 3.0; columns only up to N/Npl = 0.3 | EN 1998-3 B.5.2 | | unsure |
 | N14 | Braces (× ΔT, Δc): tension DL 0.25 SD 7 NC 9; compression DL 0.25 SD 4 NC 6 | EN 1998-3 B.5.3 | | unsure |
 | N15 | Class 1 / 2 by EN 1993-1-1 Table 5.2: flange c/tf 9ε / 10ε, web 72ε / 83ε, as √(E/fy) multiples 0.301 / 0.334 and 2.41 / 2.78 (E = 210 GPa) | EN 1993-1-1 Table 5.2 | Flange c taken as bf/2 | sure |
+| N16 | Coupling beams of walls with openings: θum by Eq A.1 as beams (no × 0.58), with 1.25^(100 ρd), ρd = one diagonal group's area / (b·h); SD 3/4 θum, NC θum, DL θy | EN 1998-3 A.3.2.2(1), A.3.2.3, A.3.2.4 | ρd over b·h as ρ (the code's d or h basis not checked) | Check |
 
 ## EN ISO 3766:2003 bar schedules (alpha 9 C14)
 

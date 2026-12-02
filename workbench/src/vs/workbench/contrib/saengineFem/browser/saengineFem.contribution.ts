@@ -351,26 +351,9 @@ registerWorkbenchContribution2(FemModelEditorResolverContribution.ID, FemModelEd
 
 // T21 / B20 / P3: the pushover's target displacement (coefficient, ASCE 41 coefficient, FEMA 440,
 // N2), the hinges with their performance levels and the member acceptance follow the code
-// pack's methods (fem/pushover_target.py, fem/hinges.py, fem/acceptance.py). Still planned:
-// walls with openings as nonlinear piers and spandrels.
-registerPlannedFeature({
-	id: FemPlanned.fibreWalls,
-	part: 'fem',
-	title: localize('planned.fibreWalls.title', "Nonlinear Walls with Openings"),
-	summary: localize('planned.fibreWalls.summary', "Models walls with openings as nonlinear piers and spandrels (coupling beams) in the pushover model. Today walls without openings become fibre wall elements, and walls with openings stay elastic shells, with a note."),
-	steps: [
-		localize('planned.fibreWalls.step1', "Split each wall with openings into piers and spandrels from its openings."),
-		localize('planned.fibreWalls.step2', "Give the piers fibre sections and the spandrels diagonal or flexural models from their bars."),
-		localize('planned.fibreWalls.step3', "Check their strains and shear in the member acceptance."),
-	],
-	outputs: [
-		localize('planned.fibreWalls.out1', "Pier and spandrel forces per step"),
-		localize('planned.fibreWalls.out2', "Their acceptance in the member acceptance table"),
-	],
-	references: [
-		localize('planned.fibreWalls.ref1', "ASCE/SEI 41-17 Sec 10.7 (concrete shear walls and coupling beams)"),
-	],
-});
+// pack's methods (fem/pushover_target.py, fem/hinges.py, fem/acceptance.py), and walls with
+// openings are fibre piers and coupling beams (fem/nonlinear.py fibre_walls; hinges
+// rcCouplingBeam).
 
 // T22 / P4: the assessment and retrofit of existing RC and steel buildings are built
 // (fem/existing_building.py, the code pack's existing table: knowledge factors, as-built

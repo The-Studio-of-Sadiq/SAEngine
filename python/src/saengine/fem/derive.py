@@ -678,6 +678,14 @@ class _Builder:
         return self.nodes[key]
 
 
+def _spec_openings(openings: list[Any] | None) -> list[tuple[float, float, float, float]]:
+    """A wall's openings for its fibre piers (``nonlinear.WallSpec``): (offset, width, sill,
+    height) [m]."""
+    return [
+        (o.offset * MM, o.width * MM, (o.sill or 0.0) * MM, o.height * MM) for o in openings or []
+    ]
+
+
 def local_axes(
     a: np.ndarray, b: np.ndarray, vecxz: Sequence[float] | None = None
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -3568,7 +3576,9 @@ def _derive_fem(
                 e.type,
                 (e.start[0] * MM, e.start[1] * MM),
                 (e.end[0] * MM, e.end[1] * MM),
-                bool(wall_openings.get(e.id)),
+                _spec_openings(wall_openings.get(e.id)),
+                e.bottom * MM,
+                (e.top - e.bottom) * MM,
             )
             for e in building.elements
             if isinstance(e, WallElement)
@@ -3615,7 +3625,9 @@ def _derive_fem(
                 e.type,
                 (e.start[0] * MM, e.start[1] * MM),
                 (e.end[0] * MM, e.end[1] * MM),
-                bool(wall_openings.get(e.id)),
+                _spec_openings(wall_openings.get(e.id)),
+                e.bottom * MM,
+                (e.top - e.bottom) * MM,
             )
             for e in building.elements
             if isinstance(e, WallElement)

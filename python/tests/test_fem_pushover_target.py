@@ -315,10 +315,10 @@ def test_fibre_walls_replace_the_shells() -> None:
     assert {p["dof"] for p in section["pairings"]} == {"Vy", "Vz"}
 
 
-def test_walls_with_openings_stay_shells() -> None:
+def test_walls_opened_over_their_whole_length_stay_shells() -> None:
     project = wall_project()
     notes: list[str] = []
-    walls = [WallSpec("W1", "WL", (0.0, 0.0), (2.0, 0.0), openings=True)]
+    walls = [WallSpec("W1", "WL", (0.0, 0.0), (2.0, 0.0), [(0.0, 2.0, 0.0, 2.1)], 0.0, 3.0)]
     count, _ = fibre_walls(project, walls, {"WL": WALL_TYPE}, BY_ID, FiberMaterials(), notes)
     assert count == 0 and any("openings" in n for n in notes)
     assert sum(e["type"] == "Shell" for e in project["elements"]) == 4

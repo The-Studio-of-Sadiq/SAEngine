@@ -399,3 +399,12 @@ basis of ASCE/SEI 41-17 Ch 11 (see the aci318-asce7-22 pack's VERIFY.md, EM1-EM7
 | RS1 | seismic.timeHistory.search.scaleMin, scaleMax | 0.25 to 4 | SAEngine practice (BNBC 2020 Part 6 Sec 2.5.10.2 sets no bounds) | Practice |
 | RS2 | seismic.timeHistory.search.perEvent | 2 records per earthquake | SAEngine practice | Practice |
 | RS3 | seismic.timeHistory.matching (wavelets) | none | BNBC 2020 gives no spectral matching: not covered | Sure |
+
+## Walls with openings in the pushover (fibre piers and coupling beams)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| FW1 | pushover.hinges (none) | Not covered: BNBC 2020 gives no hinge tables for walls or coupling beams (Part 6 Sec 2.5.12) | BNBC 2020 Part 6 Sec 2.5.12, p. 642-644 | Not covered |
+| FW2 | pushover.acceptance (fibreStrain) | The piers and coupling beams are checked by the pack's fibre strain acceptance like any fibre member | BNBC 2020 Part 6 Sec 2.5.12.4, p. 644 | Code |
+| FW3 | the equivalent frame | Piers between the openings, coupling beams at the tie levels between the piers' faces, rigid arms, diagonal groups as horizontal bars of Asd·cos α | SAEngine practice | Practice |
+

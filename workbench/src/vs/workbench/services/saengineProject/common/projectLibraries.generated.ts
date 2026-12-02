@@ -14730,7 +14730,7 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 			properties: {
 				fibreWalls: {
 					default: true,
-					description: 'Reinforced concrete walls without openings become fibre wall elements (as in the pushover); off: walls stay elastic shells.',
+					description: 'Reinforced concrete walls become fibre wall elements, walls with openings fibre piers and coupling beams (as in the pushover); off: walls stay elastic shells.',
 					title: 'Fibre walls',
 					type: 'boolean',
 				},
@@ -15471,7 +15471,7 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 				},
 				fibreWalls: {
 					default: true,
-					description: 'Reinforced concrete walls without openings become fibre wall elements that crack and yield (one per storey, tied to the floors by rigid arms); off: walls stay elastic shells.',
+					description: 'Reinforced concrete walls become fibre wall elements that crack and yield (one per storey, tied to the floors by rigid arms); walls with openings become fibre piers between the openings and fibre coupling beams over them; off: walls stay elastic shells.',
 					title: 'Fibre walls',
 					type: 'boolean',
 				},
