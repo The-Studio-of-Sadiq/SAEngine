@@ -288,3 +288,18 @@ BNBC 2020 gives no structural fire design method for steel-concrete composite be
 | CF3 | compositeFire.filledColumn | tabulated ratings [30, 60, 90, 120, 180] min by load band (0.28 / 0.47 / 0.66) | SAEngine practice (after EN 1994-1-2 Table 4.7) | Practice |
 | CF4 | compositeFire.encasedColumn | tabulated ratings [30, 60, 90, 120, 180, 240] min (minDim, minCover, minAxis) | SAEngine practice (after EN 1994-1-2 Table 4.4) | Practice |
 | CF5 | compositeFire.slab | effective thickness heff >= [60, 80, 100, 120, 150, 175] mm; unreinforcedMaxHours 0.5 (R30); rib bar temperatures | SAEngine practice (after EN 1994-1-2 Annex D) | Practice |
+
+## Timber wood screws and steel side plates (`timber.screws`, `timber.bolts`)
+
+BNBC 2020 Part 6 Chapter 11 gives no wood screw values and its bolt tables are for wooden side
+plates: every value below is SAEngine practice.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| TS1 | timber.bolts.steelSideParallel, steelSidePerpendicular | × 1.25 along the grain, × 1.0 across | The steel side plate rule of the bolt tables of IS 883 and the former US timber specification (NDS before 1991) | Check |
+| TS2 | timber.screws.dowels | The yield limit equations' constants of the US pack (Fe = 11200 G, 6100 G^1.45/√D, 16600 G^1.84 below 6.35 mm; Rd 4 / 3.6 / 3.2 Kθ, KD 2.2 to 4.32 mm, 10 D + 0.5 above; steel side plates 1.5 Fu) | NDS 2018 Sec 12.3, Tables 12.3.1B, 12.3.3, 12.3.3B | Practice |
+| TS3 | timber.screws.dowels.screwFyb, screwRootShare, screwMinPenetration | Fyb 100 000 / 90 000 / 80 000 / 70 000 psi by root diameter up to 2.6 / 3.3 / 4.0 mm / above; root 0.72 D; p at least 6 D | NDS 2018 Table 12L footnotes, Table L3, Sec 12.1.5.6 | Practice |
+| TS4 | timber.screws.specificGravityPerDensity | G = 0.00089 × density (kg/m³): oven-dry mass over the volume at about 12 % moisture | SAEngine practice (the species table gives the density) | Practice |
+| TS5 | timber.screws.groupDensity | A 750, B 600, C 450 kg/m³ (members without a species) | SAEngine practice (low ends of the groups' typical densities) | Practice |
+| TS6 | timber.screws end, spacing, edge, rows | end 15 D (tension) / 10 D (compression), along the grain 10 D, edge 5 D, rows 5 D | SAEngine practice after the code's nail spacing (Table 6.11.14) | Practice |
+| TS7 | the screws' Z used as the permissible load, times K2 | the yield limit value Z (ASD reference value) as the permissible lateral load | SAEngine practice | Practice |

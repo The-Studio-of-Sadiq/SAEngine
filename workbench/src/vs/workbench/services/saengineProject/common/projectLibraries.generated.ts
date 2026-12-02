@@ -1652,6 +1652,9 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 									$ref: '#/$defs/TimberBoltedJoint',
 								},
 								{
+									$ref: '#/$defs/TimberScrewedJoint',
+								},
+								{
 									$ref: '#/$defs/TimberSplitRingJoint',
 								},
 								{
@@ -2109,6 +2112,9 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 								},
 								{
 									$ref: '#/$defs/TimberBoltedJoint',
+								},
+								{
+									$ref: '#/$defs/TimberScrewedJoint',
 								},
 								{
 									$ref: '#/$defs/TimberSplitRingJoint',
@@ -2948,6 +2954,9 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 								},
 								{
 									$ref: '#/$defs/TimberBoltedJoint',
+								},
+								{
+									$ref: '#/$defs/TimberScrewedJoint',
 								},
 								{
 									$ref: '#/$defs/TimberSplitRingJoint',
@@ -9264,7 +9273,7 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 		},
 		TimberBoltedJoint: {
 			additionalProperties: false,
-			description: 'Bolts through the member and wooden splice plates.',
+			description: 'Bolts through the member and splice plates of wood or steel.',
 			properties: {
 				joint: {
 					default: 'node',
@@ -9363,6 +9372,21 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 					description: 'Hardwood (else softwood): end distance.',
 					title: 'Hardwood',
 					type: 'boolean',
+				},
+				sideMaterial: {
+					default: 'wood',
+					description: 'Wooden splice plates, or steel side plates (``sideThickness`` their thickness).',
+					enum: ['wood', 'steel'],
+					enumDescriptions: ['Wood', 'Steel'],
+					title: 'Side plates',
+					type: 'string',
+				},
+				sidePlateFu: {
+					default: 400,
+					description: 'Steel side plates: tensile strength Fu [MPa].',
+					exclusiveMinimum: 0,
+					title: 'Side plate fu',
+					type: 'number',
 				},
 			},
 			title: 'TimberBoltedJoint',
@@ -9648,6 +9672,128 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 			},
 			required: ['depth', 'length'],
 			title: 'TimberNotch',
+			type: 'object',
+		},
+		TimberScrewedJoint: {
+			additionalProperties: false,
+			description: 'Wood screws in single shear through a side plate of wood or steel into the member.',
+			properties: {
+				joint: {
+					default: 'node',
+					description: 'Node (members meeting) or lengthening (splice) joint at each end.',
+					enum: ['node', 'lengthening'],
+					enumDescriptions: ['Node joint', 'Lengthening joint'],
+					title: 'Joint',
+					type: 'string',
+				},
+				count: {
+					default: 4,
+					description: 'Fasteners at each end.',
+					maximum: 200,
+					minimum: 1,
+					title: 'Number of bars',
+					type: 'integer',
+				},
+				type: {
+					const: 'screws',
+					default: 'screws',
+					title: 'Type',
+					type: 'string',
+				},
+				diameter: {
+					default: 6,
+					description: 'Shank diameter D [mm].',
+					exclusiveMinimum: 0,
+					maximum: 12,
+					title: 'Diameter',
+					type: 'number',
+				},
+				rootDiameter: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Root diameter of the thread [mm]; none: the code pack\'s share of D.',
+					title: 'Root diameter',
+				},
+				penetration: {
+					default: 50,
+					description: 'Threaded length in the member, p [mm].',
+					exclusiveMinimum: 0,
+					title: 'Penetration',
+					type: 'number',
+				},
+				sideThickness: {
+					default: 25,
+					description: 'Side plate [mm].',
+					exclusiveMinimum: 0,
+					title: 'Side thickness',
+					type: 'number',
+				},
+				sideMaterial: {
+					default: 'wood',
+					description: 'Wooden or steel side plate.',
+					enum: ['wood', 'steel'],
+					enumDescriptions: ['Wood', 'Steel'],
+					title: 'Side plate',
+					type: 'string',
+				},
+				sidePlateFu: {
+					default: 400,
+					description: 'Steel side plate: tensile strength Fu [MPa].',
+					exclusiveMinimum: 0,
+					title: 'Side plate fu',
+					type: 'number',
+				},
+				endDistance: {
+					default: 100,
+					description: '[mm]',
+					exclusiveMinimum: 0,
+					title: 'End distance',
+					type: 'number',
+				},
+				spacing: {
+					default: 60,
+					description: 'Along the grain [mm].',
+					exclusiveMinimum: 0,
+					title: 'Spacing',
+					type: 'number',
+				},
+				edgeDistance: {
+					default: 30,
+					description: '[mm]',
+					exclusiveMinimum: 0,
+					title: 'Edge distance',
+					type: 'number',
+				},
+				rowSpacing: {
+					default: 30,
+					description: 'Between rows, across the grain [mm].',
+					exclusiveMinimum: 0,
+					title: 'Row spacing',
+					type: 'number',
+				},
+				species: {
+					anyOf: [
+						{
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Species of the member\'s timber; none: the member\'s.',
+					title: 'Species',
+				},
+			},
+			title: 'TimberScrewedJoint',
 			type: 'object',
 		},
 		TimberSpaced: {
@@ -24926,6 +25072,11 @@ export const TEMPLATES: { readonly [defName: string]: object } = {
 		type: 'bolts',
 		diameter: 16,
 		count: 4,
+	},
+	TimberScrewedJoint: {
+		type: 'screws',
+		diameter: 6,
+		count: 8,
 	},
 	TimberSplitRingJoint: {
 		type: 'splitRing',

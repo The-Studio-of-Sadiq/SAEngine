@@ -310,6 +310,7 @@ TEMPLATES: dict[str, dict[str, Any]] = {
     "TimberSpaced": {"pieces": 2, "connectors": "end20"},
     "TimberNailedJoint": {"type": "nails", "size": "3.55", "count": 8},
     "TimberBoltedJoint": {"type": "bolts", "diameter": 16, "count": 4},
+    "TimberScrewedJoint": {"type": "screws", "diameter": 6, "count": 8},
     "TimberSplitRingJoint": {"type": "splitRing", "diameter": 100, "count": 2},
     "TimberDiscDowelJoint": {"type": "discDowel", "diameter": 100, "thickness": 30, "count": 2},
     "NominalMix": {

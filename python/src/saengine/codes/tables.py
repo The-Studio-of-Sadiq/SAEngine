@@ -7513,6 +7513,14 @@ class TimberBolts(_Group):
     bearing: list[TimberBoltBearing] = Field(min_length=1)
     diameterFactor: dict[str, Positive] = Field(description="Bolt diameter [mm] -> df.")
     spacing: TimberBoltSpacing
+    steelSideParallel: Positive | None = Field(
+        default=None,
+        description="Steel side plates: the permissible load along the grain × this; none: "
+        "steel side plates not covered.",
+    )
+    steelSidePerpendicular: Positive | None = Field(
+        default=None, description="Steel side plates: the load across the grain × this."
+    )
 
 
 class TimberConnectors(_Group):
@@ -7701,6 +7709,46 @@ class TimberDowels(_Group):
     spacingFull: Positive = Field(description="Spacing in a row for CΔ = 1, in diameters.")
     spacingMin: Positive = Field(description="Least spacing in a row, in diameters.")
     wetService: Positive = Field(description="CM of the lateral values in wet service.")
+    steelShare: Positive | None = Field(
+        default=None,
+        description="Steel side plates: Fe = this × Fu of the steel; none: not covered.",
+    )
+    groupGammaSteel: Positive | None = Field(
+        default=None,
+        description="Steel side plates: load/slip modulus γ = this × D^1.5 (lb/in, in.).",
+    )
+    screwFyb: list[tuple[Positive, Positive]] | None = Field(
+        default=None,
+        description="Wood screws: [[root diameter up to (mm), Fyb], ...]; none: screws not "
+        "covered.",
+    )
+    screwRootShare: Share | None = Field(
+        default=None, description="Wood screws: root diameter = this × D when not given."
+    )
+    screwMinPenetration: Positive | None = Field(
+        default=None, description="Wood screws: least penetration p, in diameters D."
+    )
+
+
+class TimberScrews(_Group):
+    """Wood screws and steel side plates under the permissible stress method: the yield limit
+    equations of dowel-type fasteners (``dowels``), the timber's specific gravity from its
+    density, and the screws' spacing in diameters."""
+
+    dowels: TimberDowels
+    units: str = Field(description="Unit of the dowels' stresses, e.g. psi.")
+    toMPa: Positive = Field(description="× this gives MPa.")
+    specificGravityPerDensity: Positive = Field(
+        description="G = this × the species' density [kg/m³]."
+    )
+    groupDensity: dict[str, Positive] = Field(
+        description="Density [kg/m³] by strength group, for a member without a species."
+    )
+    endTension: Positive = Field(description="End distance, member in tension, × D.")
+    endCompression: Positive = Field(description="End distance, member in compression, × D.")
+    spacing: Positive = Field(description="Spacing along the grain × D.")
+    edge: Positive = Field(description="Edge distance × D.")
+    rows: Positive = Field(description="Between rows across the grain × D.")
 
 
 class TimberReference(_Group):
@@ -7771,6 +7819,7 @@ class TimberTable(TableModel):
     nails: TimberNails
     bolts: TimberBolts
     connectors: TimberConnectors
+    screws: TimberScrews | None = None
     clauses: dict[str, str] = Field(default_factory=dict)
     # Alpha 9 C3b: the design method (``referenceDesign``: reference values and adjustment
     # factors, saengine.design.timber.reference) and its data. Alpha 9 C6: ``partialFactors``

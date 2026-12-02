@@ -574,30 +574,9 @@ registerPlannedFeature({
 	],
 });
 
-// B6: timber joints. Nailed, bolted (wooden splice plates), split-ring and disc-dowel joints are
-// checked with the code pack's timber table (saengine.design.timber.connections); wood screws and
-// steel side plates stay planned: the pack gives no design values for them.
-registerPlannedFeature({
-	id: FemPlanned.timberConnections,
-	part: 'fem',
-	title: localize('fem.planned.timberScrews.title', "Timber Screwed Joints and Steel Side Plates"),
-	summary: localize('fem.planned.timberScrews.summary', "Checks wood-screw joints and bolted joints with steel side plates at the ends of timber members. The active code pack gives no design values for them; nailed, bolted (wooden splice plates), split-ring and disc-dowel joints are already checked."),
-	steps: [
-		localize('fem.planned.timberScrews.step1', "Choose wood screws, or bolts through steel side plates, as the joint of the timber member's type."),
-		localize('fem.planned.timberScrews.step2', "Take the end forces of the member under the allowable stress combinations."),
-		localize('fem.planned.timberScrews.step3', "Check the fasteners' permissible loads, the load angle to the grain and the spacing, edge and end distances."),
-	],
-	inputs: [
-		{ label: localize('fem.planned.timberScrews.fastener', "Fastener"), example: localize('fem.planned.timberScrews.screw', "No. 12 wood screws") },
-		{ label: localize('fem.planned.timberScrews.plates', "Side plates"), example: localize('fem.planned.timberScrews.steelPlates', "6 mm steel") },
-	],
-	outputs: [
-		localize('fem.planned.timberScrews.out1', "Joint capacity and utilisation per end"),
-	],
-	references: [
-		localize('fem.planned.timberScrews.ref', "Not covered by the active code pack's timber table: it gives no screw or steel side-plate design values"),
-	],
-});
+// B6: timber joints. Nailed, bolted (wooden or steel side plates), screwed, split-ring and
+// disc-dowel joints are checked with the code pack's timber table
+// (saengine.design.timber.connections and .reference).
 
 // T31 / B34: confined masonry is built (design/confined_masonry.py, Sec 7.11).
 

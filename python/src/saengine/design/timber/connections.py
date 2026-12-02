@@ -10,14 +10,23 @@ P along the grain and the shear V across it.
   more), times the load duration factor K2; nails at least the minimum count, the diameter
   between the limits of the least member thickness, the main and splice thicknesses, and the
   end distance, spacing, edge distance and rows in multiples of the shank diameter.
-- Bolts (wooden splice plates): per bolt P = fcp a λ1 along the grain, R = fcn a λ2 df across
-  it and F = P R / (P sin²θ + R cos²θ) at the angle θ of the end force to the grain, a = t' d;
-  half in single shear; times K2. Counts, member thicknesses, spacing, end and edge distances.
+- Bolts (wooden or steel splice plates): per bolt P = fcp a λ1 along the grain, R = fcn a λ2
+  df across it and F = P R / (P sin²θ + R cos²θ) at the angle θ of the end force to the grain,
+  a = t' d; half in single shear; steel side plates: P and R times the pack's
+  ``steelSideParallel`` and ``steelSidePerpendicular``; times K2. Counts, member thicknesses,
+  spacing, end and edge distances.
+- Wood screws (single shear through a wooden or steel side plate): the pack's ``screws`` group,
+  the yield limit equations of dowel-type fasteners
+  (:func:`saengine.design.timber.reference.yield_limit`) with the dowel bearing strength of the
+  timber from its specific gravity (the species' density, else the strength group's), the
+  root diameter, the threaded penetration as the main member's bearing length, a steel side
+  plate's bearing strength from its Fu; times K2. The penetration, end distance, spacing, edge
+  distance and rows in multiples of the shank diameter.
 - Split-ring connectors: the member thicknesses and the loaded edge and end distances (the code
   gives no connector loads: their capacity is flagged as not covered).
 - Disc-dowels: their size and clearances, and per dowel the lesser of the shear π d²/4 s and
   the bearing d t/2 c of the dowel timber, times K2 (to be confirmed by tests).
-- Wood screws and nails in withdrawal: the code gives no design values (flagged when relevant).
+- Nails and screws in withdrawal: not checked (the joints carry the end forces in shear).
 """
 
 from __future__ import annotations
@@ -101,17 +110,30 @@ def bolt_factors(ratio: float) -> tuple[float | None, float]:
 
 
 def bolt_capacity(
-    fc: float, fcn: float, t: float, d: float, theta: float, single: bool = False
+    fc: float,
+    fcn: float,
+    t: float,
+    d: float,
+    theta: float,
+    single: bool = False,
+    steel: bool = False,
 ) -> float:
     """Permissible load of one bolt [N] at ``theta`` [rad] to the grain (before K2): main member
-    ``t`` thick, bolt ``d`` [mm], double shear (``single``: half)."""
+    ``t`` thick, bolt ``d`` [mm], double shear (``single``: half); ``steel``: steel side plates
+    (P and R times the pack's ``steelSideParallel`` and ``steelSidePerpendicular``)."""
     b = _table().bolts
     lam1, lam2 = bolt_factors(t / d)
     df = b.diameterFactor.get(f"{d:g}")
     if df is None:
         raise TimberDesignError(f"bolt diameter {d:g} mm has no diameter factor in the code")
+    k_par = k_per = 1.0
+    if steel:
+        if b.steelSideParallel is None:
+            raise TimberDesignError("the code pack gives no bolt values with steel side plates")
+        k_par = float(b.steelSideParallel)
+        k_per = float(b.steelSidePerpendicular or 1.0)
     a = t * d
-    r = fcn * a * lam2 * float(df)
+    r = fcn * a * lam2 * float(df) * k_per
     if theta > math.pi / 2 - 1e-9:
         load = r
     else:
@@ -119,7 +141,7 @@ def bolt_capacity(
             raise TimberDesignError(
                 f"t'/d = {t / d:.1f}: the code's bolt table gives no value along the grain"
             )
-        p = fc * a * lam1
+        p = fc * a * lam1 * k_par
         load = p * r / (p * math.sin(theta) ** 2 + r * math.cos(theta) ** 2)
     return load * (float(b.singleShear) if single else 1.0)
 
@@ -163,6 +185,8 @@ def check_joint(
         rows, summary = _nails(joint, section, timber, forces, tension, k2)
     elif kind == "bolts":
         rows, summary = _bolts(joint, section, timber, forces, tension, k2)
+    elif kind == "screws":
+        rows, summary = _screws(joint, section, timber, forces, tension, k2)
     elif kind == "splitRing":
         rows, summary = _rings(joint, section)
     elif kind == "discDowel":
@@ -266,19 +290,32 @@ def _bolts(joint, section, timber, forces, tension, k2):
     d = float(joint.diameter)
     t = float(joint.mainThickness or section.b)
     single = joint.shear == "single"
+    steel = getattr(joint, "sideMaterial", "wood") == "steel"
     rows: list[dict[str, Any]] = []
     summary: dict[str, Any] = {"type": "bolts", "diameter": d, "count": joint.count}
+    if steel:
+        summary["sides"] = "steel"
     title = (
-        f"Joint: {joint.count} bolts M{d:g} per end, {joint.shear} shear ({clause('bolts')}; "
-        f"{clause('fastenerDuration')})"
+        f"Joint: {joint.count} bolts M{d:g} per end, {joint.shear} shear"
+        + (", steel side plates" if steel else "")
+        + f" ({clause('bolts')}; {clause('fastenerDuration')}"
+        + (f"; {clause('steelSidePlates')})" if steel else ")")
     )
     try:
         best = _governing(
             forces,
-            lambda theta: joint.count * bolt_capacity(timber.fc, timber.fcn, t, d, theta, single),
+            lambda theta: (
+                joint.count * bolt_capacity(timber.fc, timber.fcn, t, d, theta, single, steel)
+            ),
             k2,
         )
-        rows.append(_capacity_row(title, best, f"t'/d = {t / d:.2f}"))
+        note = f"t'/d = {t / d:.2f}"
+        if steel:
+            note += (
+                f"; steel side plates: along the grain × {float(b.steelSideParallel):g}, "
+                f"across × {float(b.steelSidePerpendicular or 1.0):g}"
+            )
+        rows.append(_capacity_row(title, best, note))
         governing_theta = best[4]
     except TimberDesignError as error:
         rows.append(_flag(_row(title, 0.0, 1.0, "kN", note=f"not covered: {error}")))
@@ -288,12 +325,15 @@ def _bolts(joint, section, timber, forces, tension, k2):
     rows += [
         _at_least(f"Bolts per end ({rule})", float(minimum), float(joint.count), ""),
         _at_least(f"Main member thickness ({rule})", float(b.minMain), t),
-        _at_least(
-            f"Side member thickness ({rule})",
-            max(float(b.minSide), float(b.sideShare) * t),
-            float(joint.sideThickness),
-        ),
     ]
+    if not steel:  # the steel plates are checked as steel (bearing, net section), not here
+        rows.append(
+            _at_least(
+                f"Side member thickness ({rule})",
+                max(float(b.minSide), float(b.sideShare) * t),
+                float(joint.sideThickness),
+            )
+        )
     sp = b.spacing
     space = clause("boltSpacing")
     across = governing_theta > math.pi / 4
@@ -329,6 +369,124 @@ def _bolts(joint, section, timber, forces, tension, k2):
         else max(float(sp.edgeParallel) * d, float(joint.rowSpacing) / 2)
     )
     rows.append(_at_least(f"Bolt edge distance ({space})", edge, float(joint.edgeDistance)))
+    return rows, summary
+
+
+def screw_specific_gravity(timber: Timber, joint: Any) -> tuple[float, str]:
+    """(G, how) of the member's timber for the screws' dowel bearing strength: the species'
+    density (the joint's species, else the member's), else the strength group's."""
+    from saengine.design.timber.members import find_species
+
+    sc = _table().screws
+    found = find_species(getattr(joint, "species", None) or timber.species)
+    if found is not None and getattr(found[1], "density", None):
+        rho = float(found[1].density)
+        how = f"{found[1].botanical} {rho:g} kg/m³"
+    else:
+        rho = sc.groupDensity.get(timber.group)
+        if rho is None:
+            raise TimberDesignError(
+                f"the code pack gives no density of strength group {timber.group}"
+            )
+        rho = float(rho)
+        how = f"group {timber.group} {rho:g} kg/m³"
+    return float(sc.specificGravityPerDensity) * rho, how
+
+
+def screw_capacity(
+    joint: Any, timber: Timber, theta: float, g: float | None = None
+) -> tuple[float, str]:
+    """(Z [N], mode) of one wood screw in single shear at ``theta`` [rad] to the grain, before
+    K2, by the yield limit equations with the pack's ``screws`` constants."""
+    from saengine.design.timber import reference
+
+    sc = _table().screws
+    if sc is None:
+        raise TimberDesignError("the code pack gives no wood screw design values")
+    w = sc.dowels
+    if g is None:
+        g, _ = screw_specific_gravity(timber, joint)
+    d = reference.screw_root(joint, w)
+    fyb = reference.fastener_fyb(w.screwFyb or w.nailFyb, d)
+    fe = reference.dowel_bearing(g, d, theta, w)
+    if joint.sideMaterial == "steel":
+        if w.steelShare is None:
+            raise TimberDesignError("the code pack gives no steel side plate bearing strength")
+        fes = float(w.steelShare) * float(joint.sidePlateFu) / float(sc.toMPa)
+    else:
+        fes = fe
+    return reference.yield_limit(
+        d, float(joint.penetration), float(joint.sideThickness), fe, fes, fyb, theta, False, w
+    )
+
+
+def _screws(joint, section, timber, forces, tension, k2):
+    sc = _table().screws
+    shank = float(joint.diameter)
+    steel = joint.sideMaterial == "steel"
+    rows: list[dict[str, Any]] = []
+    summary: dict[str, Any] = {"type": "screws", "diameter": shank, "count": joint.count}
+    rule = clause("screws")
+    title = (
+        f"Joint: {joint.count} wood screws {shank:g} mm per end, single shear"
+        + (", steel side plate" if steel else "")
+        + f" ({rule}; {clause('fastenerDuration')})"
+    )
+    if sc is None:
+        rows.append(
+            _flag(
+                _row(
+                    title,
+                    0.0,
+                    1.0,
+                    "kN",
+                    note="not covered: the code pack gives no wood screw design values",
+                )
+            )
+        )
+        return rows, summary
+    g, how = screw_specific_gravity(timber, joint)
+    modes: dict[float, str] = {}
+
+    def one(theta: float) -> float:
+        z, mode = screw_capacity(joint, timber, theta, g)
+        modes[theta] = mode
+        return joint.count * z
+
+    best = _governing(forces, one, k2)
+    rows.append(
+        _capacity_row(
+            title,
+            best,
+            f"yield limit mode {modes.get(best[4], '-')}, G = {g:.2f} ({how}), root diameter "
+            f"{float(joint.rootDiameter or float(sc.dowels.screwRootShare or 1.0) * shank):.2f} mm",
+        )
+    )
+    w = sc.dowels
+    if w.screwMinPenetration is not None:
+        from saengine.design.timber.reference import screw_penetration_row
+
+        rows.append(screw_penetration_row(joint, float(w.screwMinPenetration)))
+    space = clause("screwSpacing")
+    end = float(sc.endTension if tension else sc.endCompression)
+    which = "tension" if tension else "compression"
+    rows += [
+        _at_least(f"Screw end distance, {which} ({space})", end * shank, float(joint.endDistance)),
+        _at_least(
+            f"Screw spacing along the grain ({space})",
+            float(sc.spacing) * shank,
+            float(joint.spacing),
+        ),
+        _at_least(
+            f"Screw edge distance ({space})", float(sc.edge) * shank, float(joint.edgeDistance)
+        ),
+        _at_least(
+            f"Screw rows across the grain ({space})",
+            float(sc.rows) * shank,
+            float(joint.rowSpacing),
+        ),
+    ]
+    summary["G"] = round(g, 3)
     return rows, summary
 
 

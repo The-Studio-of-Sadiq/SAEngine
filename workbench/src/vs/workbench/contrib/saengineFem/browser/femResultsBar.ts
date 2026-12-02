@@ -1956,12 +1956,8 @@ export class FemResultsBar extends Disposable {
 		const steel = steelSection(element);
 		this.renderDetailing(container, steel);
 		this.renderConnectionFe(container, element);
-		// A timber member's section, stresses and end joint, then the joints still planned (screws).
-		const timber = timberSection(element);
-		this.renderDetailing(container, timber);
-		if (timber.length) {
-			this.appendPlanned(container, [FemPlanned.timberConnections]);
-		}
+		// A timber member's section, stresses and end joint.
+		this.renderDetailing(container, timberSection(element));
 		this.renderDetailing(container, detailingSection(report, element, this.model));
 		if (isWall(element)) {
 			const diagram = pierDiagram(element, selection.id);

@@ -614,7 +614,7 @@ checked before the pack is used for an assessment.
 
 - Timber: the NDS species and grades not listed (Southern Pine, the machine stress rated
   grades, the other glulam combinations), split ring and shear plate connectors (NDS Chapter
-  13), wood screws and lag screws, the split ring and disc-dowel joints of SAEngine's timber
+  13), lag screws, the split ring and disc-dowel joints of SAEngine's timber
   members (flagged not covered under this method); round timber poles, I-joists and SCL.
 - Masonry: the masonry rules not listed above (empirical design, seismic detailing, slender
   walls of the strength method): BNBC 2020's, named so.
@@ -1085,3 +1085,13 @@ cover them, the report lists them).
 | CF4 | compositeFire.encasedColumn | ratingsMin [30, 60, 90, 120, 180, 240], minDim [150, 180, 220, 300, 350, 400], minCover [40, 50, 50, 75, 75, 75], minAxis [20, 30, 40, 50, 60, 65] mm | SAEngine practice (after EN 1994-1-2 Table 4.4) | PRACTICE |
 | CF5 | compositeFire.slab (insulation) | method `toppingThickness`: ratingsMin [30, 60, 90, 120, 180], minThickness [50, 64, 83, 102, 133] mm; lightweightFactor 0.90 | IBC 2021 Table 721.1(3) | Check (verify normal-weight topping thicknesses: 2.5 in = 64 mm, 3.25 in = 83 mm, 4.0 in = 102 mm, 5.25 in = 133 mm) |
 | CF6 | compositeFire.slab (load-bearing) | unreinforcedMaxHours 0.5 (R30); with rib bars: deck lower flange lost, bar temperature from `barTempByRating` | SAEngine practice | PRACTICE |
+
+## Timber wood screws and steel side plates (`timber.reference.dowels`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| TS1 | reference.dowels.steelShare | Fes = 1.5 Fu of a steel side plate | NDS 2018 Table 12.3.3B (hot-rolled steel; 1.375 Fu for cold-formed steel under 1/4 in. is not entered) | Check |
+| TS2 | reference.dowels.groupGammaSteel | γ = 270 000 D^1.5 lb/in (wood-to-steel) | NDS 2018 Sec 11.3.6 | Check |
+| TS3 | reference.dowels.screwFyb | root diameter up to 2.6 mm: 100 000 psi; 3.3 mm: 90 000; 4.0 mm: 80 000; above: 70 000 | NDS 2018 Table 12L footnotes (by screw gauge, here by root diameter) | Check |
+| TS4 | reference.dowels.screwRootShare | root diameter 0.72 D when not given | NDS 2018 Appendix L Table L3 (Dr / D of common gauges) | Check |
+| TS5 | reference.dowels.screwMinPenetration | p at least 6 D | NDS 2018 Sec 12.1.5.6 | Check |

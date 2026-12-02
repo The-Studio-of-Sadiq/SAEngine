@@ -1362,7 +1362,7 @@ class TimberNailedJoint(_TimberJointBase):
 
 
 class TimberBoltedJoint(_TimberJointBase):
-    """Bolts through the member and wooden splice plates."""
+    """Bolts through the member and splice plates of wood or steel."""
 
     type: Literal["bolts"] = "bolts"
     diameter: Literal[6, 10, 12, 16, 20, 22, 25] = Field(default=16, description="[mm]")
@@ -1377,6 +1377,46 @@ class TimberBoltedJoint(_TimberJointBase):
     endDistance: Length = Field(default=112, description="[mm]")
     edgeDistance: Length = Field(default=40, description="[mm]")
     hardwood: bool = Field(default=True, description="Hardwood (else softwood): end distance.")
+    sideMaterial: Literal["wood", "steel"] = Field(
+        default="wood",
+        title="Side plates",
+        description="Wooden splice plates, or steel side plates (``sideThickness`` their "
+        "thickness).",
+        json_schema_extra={"enumDescriptions": ["Wood", "Steel"]},
+    )
+    sidePlateFu: float = Field(
+        default=400, gt=0, description="Steel side plates: tensile strength Fu [MPa]."
+    )
+
+
+class TimberScrewedJoint(_TimberJointBase):
+    """Wood screws in single shear through a side plate of wood or steel into the member."""
+
+    type: Literal["screws"] = "screws"
+    diameter: float = Field(default=6, gt=0, le=12, description="Shank diameter D [mm].")
+    rootDiameter: float | None = Field(
+        default=None,
+        gt=0,
+        description="Root diameter of the thread [mm]; none: the code pack's share of D.",
+    )
+    penetration: Length = Field(default=50, description="Threaded length in the member, p [mm].")
+    sideThickness: Length = Field(default=25, description="Side plate [mm].")
+    sideMaterial: Literal["wood", "steel"] = Field(
+        default="wood",
+        title="Side plate",
+        description="Wooden or steel side plate.",
+        json_schema_extra={"enumDescriptions": ["Wood", "Steel"]},
+    )
+    sidePlateFu: float = Field(
+        default=400, gt=0, description="Steel side plate: tensile strength Fu [MPa]."
+    )
+    endDistance: Length = Field(default=100, description="[mm]")
+    spacing: Length = Field(default=60, description="Along the grain [mm].")
+    edgeDistance: Length = Field(default=30, description="[mm]")
+    rowSpacing: Length = Field(default=30, description="Between rows, across the grain [mm].")
+    species: str | None = Field(
+        default=None, description="Species of the member's timber; none: the member's."
+    )
 
 
 class TimberSplitRingJoint(_TimberJointBase):
@@ -1406,7 +1446,11 @@ class TimberDiscDowelJoint(_TimberJointBase):
 
 
 TimberJoint = Annotated[
-    TimberNailedJoint | TimberBoltedJoint | TimberSplitRingJoint | TimberDiscDowelJoint,
+    TimberNailedJoint
+    | TimberBoltedJoint
+    | TimberScrewedJoint
+    | TimberSplitRingJoint
+    | TimberDiscDowelJoint,
     Field(discriminator="type"),
 ]
 

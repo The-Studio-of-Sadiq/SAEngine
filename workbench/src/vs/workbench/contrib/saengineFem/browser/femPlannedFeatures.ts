@@ -26,8 +26,6 @@ export const FemPlanned = {
 	/** T15: automatic tendon layout and time-step long-term losses of PT slabs. */
 	tendonLayout: 'fem.tendonLayout',
 	tendonLongTermLosses: 'fem.tendonLongTermLosses',
-	/** Timber wood-screw joints and steel side plates (nails, bolts, rings and dowels: B6). */
-	timberConnections: 'fem.timberConnections',
 	/** Alpha 9 L7: what stays planned of the special members: membrane cutting patterns. */
 	membranePatterns: 'fem.membranePatterns',
 	/** Alpha 9 L9: what stays planned of the bridges and special structures (the core is built: Project Settings, Bridges and Special Structures). */
