@@ -728,6 +728,15 @@ Built-in National Annexes (alpha 9 C15; each pack's README and `VERIFY.md` are i
 | `eurocodes-my` | MS EN NAs | vb,0 and agR by town, αcc 0.85 / 1.0 |
 | `eurocodes-sg` | SS EN NAs | vb,0 = 20 m/s, the least horizontal load 1.5 % G, αcc 0.85 / 1.0, γM2 1.10, no seismic design |
 
+Batch Y added 17 more National Annex packs with the same shape: `eurocodes-at`, `-be`, `-cy`,
+`-cz`, `-dk`, `-es`, `-fi`, `-fr`, `-gr`, `-ie`, `-it`, `-nl`, `-no`, `-pl`, `-pt`, `-ro` and
+`-se`. Each sets only what differs from the recommended values: the combination set (6.10 or
+6.10a/b with ξ, Sweden's γd) and ψ0, the office imposed load, γc, γs and αcc, γM0 and γM1, the
+geotechnical design approach and the importance factors. **Every value in them is marked Check,
+Uncertain or Not covered in its VERIFY.md**: they were drafted from a research summary, not from
+the annex texts, and must be confirmed against the national documents before use. Switzerland is
+not among them (its SIA codes are not a National Annex).
+
 The generic keys they use, open to any pack (a pack without them behaves as before):
 
 | Key | What it does |

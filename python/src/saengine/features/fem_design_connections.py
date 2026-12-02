@@ -6,10 +6,10 @@ import math
 from typing import Any
 
 from saengine.design import steel_connections
-from saengine.design.timber import connections as timber_conn
 from saengine.drawings import detailing
 from saengine.features import (
     FeatureContext,
+    FeatureInputError,
     checkbox,
     feature,
     number,
@@ -779,41 +779,138 @@ def shear_key(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     "Dowelled Joint",
     part="fem",
     fields=[
-        number("dowelDiaMm", "Dowel/bolt diameter d", 16.0, unit="mm", min=6.0, max=30.0),
-        number("memberThicknessMm", "Timber thickness t1", 90.0, unit="mm", min=25.0),
-        number("timberDensityKgM3", "Characteristic density ρk", 420.0, unit="kg/m³", min=250.0),
+        select(
+            "config",
+            "Joint",
+            [
+                ("timberDouble", "Timber-timber, double shear"),
+                ("timberSingle", "Timber-timber, single shear"),
+                ("steelCentral", "Steel plate in the middle, double shear"),
+                ("steelOuter", "Steel plates outside, double shear"),
+                ("steelSingle", "Steel plate, single shear"),
+            ],
+            "timberDouble",
+        ),
+        select(
+            "fastener",
+            "Fastener",
+            [
+                ("bolt", "Bolt"),
+                ("dowel", "Dowel"),
+                ("nailPredrilled", "Nail, pre-drilled"),
+                ("nail", "Nail, not pre-drilled"),
+            ],
+            "bolt",
+        ),
+        number("dowelDiaMm", "Diameter d", 12.0, unit="mm", min=2.0, max=30.0),
+        number("fuMpa", "Fastener tensile strength fu,k", 400.0, unit="MPa", min=200.0),
+        number("t1Mm", "Side member (or timber) thickness t1", 45.0, unit="mm", min=10.0),
+        number("t2Mm", "Central member thickness t2", 90.0, unit="mm", min=0.0),
+        number("plateMm", "Steel plate thickness", 0.0, unit="mm", min=0.0),
+        number("rhoK1", "Characteristic density ρk (t1)", 350.0, unit="kg/m³", min=200.0),
+        number("rhoK2", "Characteristic density ρk (t2)", 350.0, unit="kg/m³", min=200.0),
+        number("rhoM", "Mean density ρm", 420.0, unit="kg/m³", min=200.0),
+        number("alpha1", "Load to grain angle (t1)", 0.0, unit="°", min=0.0, max=90.0),
+        number("alpha2", "Load to grain angle (t2)", 0.0, unit="°", min=0.0, max=90.0),
+        select(
+            "wood",
+            "Wood",
+            [("softwood", "Softwood"), ("lvl", "LVL"), ("hardwood", "Hardwood")],
+            "softwood",
+        ),
+        select("kind", "Timber", [("solid", "Solid"), ("glulam", "Glued laminated")], "solid"),
+        select("serviceClass", "Service class", [("1", "1"), ("2", "2"), ("3", "3")], "1"),
+        select(
+            "duration",
+            "Load duration",
+            [
+                ("permanent", "Permanent"),
+                ("long", "Long term"),
+                ("medium", "Medium term"),
+                ("short", "Short term"),
+                ("instantaneous", "Instantaneous"),
+            ],
+            "medium",
+        ),
+        number("nRow", "Fasteners in a row along the grain", 1.0, min=1.0),
+        number("rows", "Rows", 1.0, min=1.0),
+        number("a1Mm", "Spacing a1 in the row", 0.0, unit="mm", min=0.0),
+        number("faxKn", "Withdrawal capacity Fax,Rk", 0.0, unit="kN", min=0.0),
+        number("fEdKn", "Design force FEd on the joint", 6.5, unit="kN", min=0.0),
     ],
+    help="Dowel-type timber joints by the yield limit equations of the code pack: embedment, "
+    "yield moment, every failure mode per shear plane, the effective number in a row, the "
+    "design resistance against FEd and the slip moduli for the analysis model.",
     requires_project=False,
 )
 def dowelled_joint(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Compute Johansen yield-theory timber dowel embedment and single-shear capacity."""
-    # Johansen f_h,0,k = 0.082 * (1 - 0.01*d) * rho_k [MPa]
-    d, t, rho = values["dowelDiaMm"], values["memberThicknessMm"], values["timberDensityKgM3"]
-    fhk = 0.082 * (1.0 - 0.01 * d) * rho
-    myk = 0.3 * 500.0 * (d**2.6)
-    rk_kn = min(fhk * t * d, math.sqrt(2.0 * myk * fhk * d)) / 1000.0
-    rows = [
-        {
-            "embedmentMpa": fhk,
-            "yieldMomentNmm": myk,
-            "charShearCapKn": rk_kn,
-            "timberModuleLoaded": hasattr(timber_conn, "__name__"),
-        }
+    """Dowel-type timber joint by the pack's ``timber.limitState.joints``."""
+    from saengine.design.timber import dowel_joints
+
+    try:
+        r = dowel_joints.check(
+            config=values["config"],
+            fastener=values["fastener"],
+            d=values["dowelDiaMm"],
+            fu=values["fuMpa"],
+            t1=values["t1Mm"],
+            t2=values["t2Mm"],
+            rho_k1=values["rhoK1"],
+            rho_k2=values["rhoK2"],
+            rho_m=values["rhoM"],
+            alpha1=values["alpha1"],
+            alpha2=values["alpha2"],
+            wood=values["wood"],
+            kind=values["kind"],
+            service_class=values["serviceClass"],
+            duration=values["duration"],
+            n_row=int(values["nRow"]),
+            rows=int(values["rows"]),
+            a1=values["a1Mm"],
+            fax=values["faxKn"] * 1000.0,
+            plate=values["plateMm"],
+            f_ed=values["fEdKn"] * 1000.0,
+        )
+    except ValueError as error:
+        raise FeatureInputError(str(error)) from error
+    t = dowel_joints.limit_state.table()
+    clause = str(t.clauses.get("joints", "")) if t is not None else ""
+    mode_rows = [
+        {"mode": k, "capacityKn": v / 1000.0, "governs": "yes" if k == r.governing else ""}
+        for k, v in r.modes.items()
     ]
+    u = r.utilisation
     return result(
-        summary={"embedmentStrengthMpa": fhk, "dowelShearCapacityKn": rk_kn},
+        summary={
+            "governingMode": r.governing,
+            "fvRkKn": r.fvrk / 1000.0,
+            "fvRdKn": r.fvrd / 1000.0,
+            "utilisation": u,
+            "status": "" if u is None else ("OK" if u <= 1.0 else "FAIL"),
+            "kserKnPerMm": r.kser / 1000.0,
+        },
         tables=[
             table(
-                "Johansen dowelled timber joint capacity",
+                "Failure modes per shear plane, per fastener",
+                [("mode", "Mode", ""), ("capacityKn", "Fv,Rk", "kN"), ("governs", "Governs", "")],
+                mode_rows,
+            ),
+            table(
+                "Joint",
+                [("item", "Item", ""), ("value", "Value", ""), ("unit", "Unit", "")],
                 [
-                    ("embedmentMpa", "fh,k", "MPa"),
-                    ("yieldMomentNmm", "My,Rk", "N·mm"),
-                    ("charShearCapKn", "Fv,Rk/plane", "kN"),
+                    {"item": "fh,1,k", "value": r.fh1, "unit": "MPa"},
+                    {"item": "fh,2,k", "value": r.fh2, "unit": "MPa"},
+                    {"item": "My,Rk", "value": r.my / 1000.0, "unit": "kN·mm"},
+                    {"item": "nef", "value": r.nef, "unit": ""},
+                    {"item": "Fv,Rd (joint)", "value": r.fvrd / 1000.0, "unit": "kN"},
+                    {"item": "Kser per plane", "value": r.kser / 1000.0, "unit": "kN/mm"},
+                    {"item": "Ku per plane", "value": r.ku / 1000.0, "unit": "kN/mm"},
+                    {"item": "Kser,fin per plane", "value": r.kser_fin / 1000.0, "unit": "kN/mm"},
                 ],
-                rows,
-            )
+            ),
         ],
-        notes=["Evaluated using Johansen European yield equations for timber dowel connections."],
+        notes=[*([f"Clauses: {clause}."] if clause else []), *r.notes],
     )
 
 

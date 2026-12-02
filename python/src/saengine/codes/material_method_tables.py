@@ -32,7 +32,7 @@ Every number is the pack's; the method notes and VERIFY.md of the pack give each
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
@@ -476,7 +476,78 @@ class TimberLimitState(_Group):
     criticalBending: Positive = Field(
         description="σm,crit = this b² E0,05 / (h lef) (rectangular softwood)."
     )
+    joints: TimberDowelJoints | None = Field(
+        default=None,
+        description="Batch Y: dowel-type fasteners (bolts, dowels, nails, screws) by the yield "
+        "limit (Johansen) equations, the effective number in a row and the slip moduli.",
+    )
+    serviceability: TimberServiceability | None = Field(
+        default=None,
+        description="Batch Y: the instantaneous and final deflections with kdef and the "
+        "vibration of residential floors.",
+    )
     clauses: dict[str, str] = Field(default_factory=dict)
+
+
+class TimberDowelJoints(_Group):
+    """Batch Y: joints with dowel-type fasteners, per shear plane. The embedment strength
+    fh,0,k = a (1 - b d) ρk (bolts, dowels, pre-drilled nails) or a ρk d^c (nails without
+    pre-drilling), at an angle α to the grain fh,0,k / (k90 sin²α + cos²α) with k90 = e + f d by
+    wood kind; the yield moment My,Rk = m fu,k d^n; the yield limit modes of timber-to-timber
+    and steel-to-timber joints in single or double shear with the rope effect at most a share
+    of the Johansen part; a row of bolts along the grain counts as nef = min(n, n^p (a1 /
+    (q d))^r); the slip modulus Kser = ρm^1.5 d^s / u (per shear plane), × steelFactor for steel
+    side plates, Ku = ultimateShare Kser."""
+
+    gammaM: Positive = Field(description="γM of connections.")
+    embedment: tuple[Positive, Positive] = Field(
+        description="fh,0,k = a (1 - b d) ρk [MPa, d mm, ρk kg/m³]: [a, b]."
+    )
+    nailEmbedment: tuple[Positive, float] = Field(
+        description="Nails without pre-drilling: fh,k = a ρk d^c: [a, c]."
+    )
+    k90: dict[str, tuple[Positive, Positive]] = Field(
+        description="k90 = e + f d by wood kind (softwood, lvl, hardwood): [e, f]."
+    )
+    yieldMoment: tuple[Positive, Positive] = Field(
+        description="My,Rk = m fu,k d^n [N·mm]: [m, n] (bolts, dowels, round nails)."
+    )
+    modeFactors: tuple[Positive, Positive] = Field(
+        description="The coefficients of the mixed modes (one hinge, two hinges): [1.05, 1.15]."
+    )
+    ropeShare: dict[str, Annotated[float, Field(ge=0, le=1)]] = Field(
+        description="The rope effect at most this share of the Johansen part, by fastener "
+        "(bolt, dowel, nail, screw)."
+    )
+    groupFactor: tuple[Positive, Positive, Positive] = Field(
+        description="nef = min(n, n^p (a1 / (q d))^r) of bolts and dowels in a row along the "
+        "grain: [p, q, r]."
+    )
+    slip: dict[str, tuple[Positive, Positive]] = Field(
+        description="Kser = ρm^1.5 d^s / u [N/mm] by fastener (dowel, bolt, nailPredrilled, "
+        "nail): [s, u]."
+    )
+    thinPlateShare: Positive = Field(
+        description="Thin steel plate in single shear: the embedment mode this fh t1 d."
+    )
+    steelFactor: Positive = Field(description="Kser × this for steel-to-timber joints.")
+    ultimateShare: Share = Field(description="Ku = this Kser (ultimate limit state analysis).")
+
+
+class TimberServiceability(_Group):
+    """Batch Y: deflections and floor vibration of timber members. w_fin = w_inst,G (1 + kdef) +
+    w_inst,Q1 (1 + ψ2 kdef) against L / the limits; residential floors: f1 = π / (2 l²)
+    √((EI)l / m) above ``frequencyMin``, the point load deflection w/F <= a and the unit impulse
+    velocity v = 4 (0.4 + 0.6 n40) / (m b l + 200) <= b^(f1 ζ - 1), n40 = (((40 / f1)² - 1)
+    (b / l)^4 (EI)l / (EI)b)^0.25."""
+
+    instantaneous: Positive = Field(description="w_inst <= L / this (variable action).")
+    netFinal: Positive = Field(description="w_net,fin <= L / this.")
+    final: Positive = Field(description="w_fin <= L / this.")
+    frequencyMin: Positive = Field(description="Floors below this f1 [Hz] need a special study.")
+    pointDeflection: Positive = Field(description="a: w under 1 kN <= this [mm/kN].")
+    impulseBase: Positive = Field(description="b of the impulse velocity limit (paired with a).")
+    damping: Share = Field(description="Modal damping ratio ζ.")
 
 
 # ───────────────────────────── masonry (partial factors) ─────────────────────────────

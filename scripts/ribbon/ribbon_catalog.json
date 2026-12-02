@@ -7787,6 +7787,24 @@
   },
   {
    "tab": "femServiceability",
+   "group": "Timber",
+   "buttons": [
+    {
+     "label": "Timber Deflection",
+     "size": "large",
+     "description": "Instantaneous, final and net final deflections of timber members with creep.",
+     "inspiredBy": ""
+    },
+    {
+     "label": "Timber Floor Vibration",
+     "size": "small",
+     "description": "Frequency, point load deflection and impulse velocity of timber floors.",
+     "inspiredBy": ""
+    }
+   ]
+  },
+  {
+   "tab": "femServiceability",
    "group": "Cracking",
    "buttons": [
     {
@@ -8094,6 +8112,12 @@
      "size": "small",
      "description": "Enables second-order effects in nonlinear runs.",
      "inspiredBy": "SAP2000"
+    },
+    {
+     "label": "Shell Buckling",
+     "size": "small",
+     "description": "Buckling of steel cylinders under membrane stresses by the code pack.",
+     "inspiredBy": ""
     }
    ]
   },

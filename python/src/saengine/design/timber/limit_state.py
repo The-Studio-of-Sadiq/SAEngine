@@ -19,7 +19,9 @@ station of every combination:
   with compression the combined check of the code.
 
 Rectangular sections only (other shapes: an error the run lists). The deflection and the
-joints are not checked by this method (said in the notes).
+joints are not checked in the member run (said in the notes): the pack's joints and
+serviceability groups check them in their own tools (:mod:`saengine.design.timber.dowel_joints`,
+:mod:`saengine.design.timber.serviceability`).
 """
 
 from __future__ import annotations
@@ -302,7 +304,10 @@ def design_member(
             "code": code,
             "basis": _clause("chapter"),
             "notes": [
-                "deflection and joints: not checked by the code pack's limit state method",
+                (
+                    "deflection and joints: not checked in the member run (the Dowelled Joint, Timber "
+                    "Deflection and Timber Floor Vibration tools check them)"
+                ),
             ],
         },
     }
@@ -320,7 +325,7 @@ def method_lines() -> list[str]:
             "bending with km, shear with kcr, tension, compression and their combinations with "
             f"bending ({_clause('combinedCompression')}), columns by kc and beams by kcrit "
             f"({_clause('columns')}); lef the member's length. Rectangular sections; the "
-            "deflection and the joints are not checked by this method."
+            "deflection and the joints are checked by their own tools, not in the member run."
         )
     ]
 

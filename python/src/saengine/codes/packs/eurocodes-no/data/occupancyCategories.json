@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schemas/occupancyCategories.schema.json",
+  "$sources": [
+    "NS-EN 1998-1 National Annex, 4.2.5(5)"
+  ],
+  "categories": {
+    "I": {
+      "seismicImportance": 0.7
+    },
+    "II": {
+      "seismicImportance": 1.0
+    },
+    "III": {
+      "seismicImportance": 1.4
+    },
+    "IV": {
+      "seismicImportance": 2.0
+    }
+  }
+}

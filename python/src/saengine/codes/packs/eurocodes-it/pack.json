@@ -1,0 +1,50 @@
+{
+  "schema": "saengine.codePack/1",
+  "id": "eurocodes-it",
+  "name": "Eurocodes with the National Annexes of Italy",
+  "edition": "UNI EN 1990-1998 with the National Annexes (UNI EN 199x/NA and NTC 2018)",
+  "country": "IT",
+  "version": "0.1.0",
+  "extends": "eurocodes",
+  "covers": [
+    "combinations",
+    "areaLoads",
+    "concreteMethods",
+    "steelLimitState",
+    "geotechnicalMethods"
+  ],
+  "description": "The Eurocodes with the National Annexes of Italy (batch Y): only the Nationally Determined Parameters that differ from the recommended values (the partial and combination factors of EN 1990, the imposed loads of EN 1991-1-1, the concrete and steel partial factors, the geotechnical design approach and the seismic importance factors where the annex changes them); everything else is the base pack Eurocodes. The national snow, wind and seismic maps are not included: enter sk, vb,0 and agR as the site's custom values. No copy of the annexes was available; every value is in VERIFY.md, marked Check or Uncertain until confirmed.",
+  "sources": [
+    {
+      "id": "ITNA",
+      "title": "National Annexes to EN 1990-EN 1998 (UNI EN 199x/NA and NTC 2018)",
+      "edition": "as adopted",
+      "publisher": "UNI"
+    }
+  ],
+  "clauses": {
+    "combinations": [
+      "UNI EN 1990 NA A1.2(B), A1.1"
+    ],
+    "areaLoads": [
+      "UNI EN 1991-1-1 NA Table 6.2"
+    ],
+    "concreteMethods": [
+      "UNI EN 1992-1-1 NA 2.4.2.4, 3.1.6"
+    ],
+    "steelLimitState": [
+      "UNI EN 1993-1-1 NA 6.1"
+    ],
+    "geotechnicalMethods": [
+      "UNI EN 1997-1 NA 2.4.7.3.4"
+    ]
+  },
+  "basis": {
+    "general": "UNI EN 1990, UNI EN 1991 with the National Annexes of Italy",
+    "concrete": "UNI EN 1992-1-1 with its National Annex",
+    "steel": "UNI EN 1993-1-1 with its National Annex"
+  },
+  "author": "SAEngine",
+  "licence": "AGPL-3.0-only",
+  "hooks": null
+}

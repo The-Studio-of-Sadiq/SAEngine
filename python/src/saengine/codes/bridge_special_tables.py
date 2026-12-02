@@ -26,7 +26,7 @@ the pack's; its VERIFY.md gives the clauses.
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
@@ -328,13 +328,63 @@ class CoolingTowerRules(_Group):
     loadFactor: Positive = Field(description="γQ of the wind.")
 
 
+class ShellBucklingComponent(_Group):
+    """One membrane stress component of the buckling check: χ = 1 up to λ0, 1 - β ((λ - λ0) /
+    (λp - λ0))^η up to λp = √(α / (1 - β)), α / λ² beyond."""
+
+    alpha: dict[str, Share] | None = Field(
+        default=None, description="α by fabrication quality class (circumferential, shear)."
+    )
+    beta: Share = Field(description="Plastic range factor β.")
+    eta: Positive = Field(description="Interaction exponent η.")
+    lambda0: Positive = Field(description="Squash limit relative slenderness λ0.")
+
+
+class ShellBucklingRules(_Group):
+    """Batch Y: buckling of unstiffened steel cylinders by the stress design of the membrane
+    stresses (meridional, circumferential, shear). Elastic critical stresses σx,Rcr = 0.605 E Cx
+    t / r, σθ,Rcr = 0.92 E (Cθ / ω) t / r (long: E (t / r)² (0.275 + 2.03 (Cθ r / (ω t))⁴)) and
+    τRcr = 0.75 E Cτ √(1 / ω) t / r of the length parameter ω = l / √(r t); the meridional
+    imperfection αx = a / (1 + b (Δwk / t)^c), Δwk = √(r t) / Q; χ of each component; design
+    resistances χ fy / γM1 (shear fy / √3) and the interaction Σ (σ / σRd)^k - ki (σx / σx,Rd)
+    (σθ / σθ,Rd) <= 1."""
+
+    method: Literal["stressDesign"] = "stressDesign"
+    gammaM1: Positive = Field(description="γM1 of shell buckling.")
+    quality: dict[str, Positive] = Field(
+        min_length=1, description="Fabrication quality parameter Q by class (A, B, C)."
+    )
+    meridionalAlpha: tuple[Positive, Positive, Positive] = Field(
+        description="αx = a / (1 + b (Δwk / t)^c): [a, b, c]."
+    )
+    meridional: ShellBucklingComponent
+    circumferential: ShellBucklingComponent
+    shear: ShellBucklingComponent
+    longMeridional: dict[str, Positive] = Field(
+        description="Cxb of long cylinders by the boundary pair (BC1-BC1, BC1-BC2, BC2-BC2); "
+        "Cx = max(1 + 0.2 / Cxb (1 - 2 ω t / r), the floor)."
+    )
+    longMeridionalFloor: Positive = Field(description="The least Cx of long cylinders.")
+    hoopFactor: dict[str, Annotated[float, Field(ge=0)]] = Field(
+        description="Cθ of medium and long cylinders by the boundary pair."
+    )
+    shortHoop: dict[str, list[tuple[float, float]]] = Field(
+        description="Cθs of short cylinders by the boundary pair: Σ c ω^-p as [[c, p], ...]."
+    )
+    interaction: dict[str, tuple[float, float]] = Field(
+        description="kx, kθ, kτ = a + b χ of the component (x, theta, tau); ki = (χx χθ)^n "
+        "as ki: [n, 0]."
+    )
+
+
 class ShellStructuresTable(TableModel):
     """Silos, chimneys and cooling towers: the loads the code gives for them (the shells are
-    designed by the pack's concrete or steel methods)."""
+    designed by the pack's concrete or steel methods); and the buckling of steel shells."""
 
     silos: SiloRules | None = None
     chimneys: ChimneyRules | None = None
     coolingTowers: CoolingTowerRules | None = None
+    buckling: ShellBucklingRules | None = None
 
 
 # ───────────────────────────────────── offshore ─────────────────────────────────────

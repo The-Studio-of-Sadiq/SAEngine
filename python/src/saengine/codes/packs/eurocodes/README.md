@@ -166,9 +166,15 @@ Added in track C12 (steel half; VERIFY.md rows S1-S36), each a method id the pac
 - `composite.beam.deck`: the EN 1994-1-1 deck limits (hp 85 mm, studs 20 mm and 2d above the
   deck, hc 50 mm).
 
-Not covered (stated in the notes): the shift eN of class 4 sections, class 4 circular tubes
-(EN 1993-1-6), overlapped hollow section joints, timber joints and serviceability, aluminium
-joints and the plate buckling of slender aluminium webs.
+Batch Y: `shellStructures.buckling` (EN 1993-1-6 8.5 and Annex D.1, buckling of unstiffened
+cylinders by stress design: the Shell Buckling tool) and `timber.limitState.joints` and
+`.serviceability` (EN 1995-1-1 8.2-8.5 dowel-type joints with the slip moduli of 7.1, 7.2
+deflections, 7.3.3 residential floor vibration: the Dowelled Joint, Timber Deflection and
+Timber Floor Vibration tools).
+
+Not covered (stated in the notes): the shift eN of class 4 sections, stiffened, conical and
+spherical shells, overlapped hollow section joints, timber joint spacings and block shear,
+aluminium joints and the plate buckling of slender aluminium webs.
 
 ## What falls back (not Eurocode yet)
 
@@ -216,7 +222,7 @@ its towns with their zones and wind speeds in `locations`, and give its own `zon
 A project may override any single value under **Code Values** instead.
 
 Built in (alpha 9 C15): `eurocodes-uk` (UK NAs), `eurocodes-de` (DIN EN NAs), `eurocodes-my`
-(MS EN NAs) and `eurocodes-sg` (SS EN NAs), each with its README and VERIFY.md. The keys an
+(MS EN NAs) and `eurocodes-sg` (SS EN NAs), each with its README and VERIFY.md; batch Y: `eurocodes-at`, `-be`, `-cy`, `-cz`, `-dk`, `-es`, `-fi`, `-fr`, `-gr`, `-ie`, `-it`, `-nl`, `-no`, `-pl`, `-pt`, `-ro`, `-se` (every value still to be checked against the annex). The keys an
 annex may set beyond this pack's own (αcc of shear, a ν1 cap, the altitude factor, qp(z)
 profiles, the least horizontal load, sk by zone and altitude, the zone columns of the seismic
 categories) are listed in `docs/code-packs.md`.

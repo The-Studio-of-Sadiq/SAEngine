@@ -1,0 +1,42 @@
+{
+  "schema": "saengine.codePack/1",
+  "id": "eurocodes-at",
+  "name": "Eurocodes with the National Annexes of Austria",
+  "edition": "ÖNORM EN 1990-1998 with the National Annexes (ÖNORM B 199x-1)",
+  "country": "AT",
+  "version": "0.1.0",
+  "extends": "eurocodes",
+  "covers": [
+    "combinations",
+    "concreteMethods",
+    "geotechnicalMethods"
+  ],
+  "description": "The Eurocodes with the National Annexes of Austria (batch Y): only the Nationally Determined Parameters that differ from the recommended values (the partial and combination factors of EN 1990, the imposed loads of EN 1991-1-1, the concrete and steel partial factors, the geotechnical design approach and the seismic importance factors where the annex changes them); everything else is the base pack Eurocodes. The national snow, wind and seismic maps are not included: enter sk, vb,0 and agR as the site's custom values. No copy of the annexes was available; every value is in VERIFY.md, marked Check or Uncertain until confirmed.",
+  "sources": [
+    {
+      "id": "ATNA",
+      "title": "National Annexes to EN 1990-EN 1998 (ÖNORM B 199x-1)",
+      "edition": "as adopted",
+      "publisher": "Austrian Standards"
+    }
+  ],
+  "clauses": {
+    "combinations": [
+      "ÖNORM EN 1990 NA A1.2(B), A1.1"
+    ],
+    "concreteMethods": [
+      "ÖNORM EN 1992-1-1 NA 2.4.2.4, 3.1.6"
+    ],
+    "geotechnicalMethods": [
+      "ÖNORM EN 1997-1 NA 2.4.7.3.4"
+    ]
+  },
+  "basis": {
+    "general": "ÖNORM EN 1990, ÖNORM EN 1991 with the National Annexes of Austria",
+    "concrete": "ÖNORM EN 1992-1-1 with its National Annex",
+    "steel": "ÖNORM EN 1993-1-1 with its National Annex"
+  },
+  "author": "SAEngine",
+  "licence": "AGPL-3.0-only",
+  "hooks": null
+}
