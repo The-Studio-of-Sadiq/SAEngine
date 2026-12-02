@@ -328,9 +328,14 @@ def wall_geometry(arch: Any, building: Building) -> list[WallGeometry]:
 
 
 def on_story(walls: Iterable[WallGeometry], level: Level) -> list[WallGeometry]:
-    """The walls a plan of ``level`` cuts: those standing on it or rising through it."""
+    """The walls a plan of ``level`` cuts: those standing on it or rising through it (from its
+    floor or below: a wall standing on the floor above, under the cut height, is not on it)."""
     z = level.elevation + CUT
-    return [w for w in walls if w.base == level.id or w.bottom - EPS <= z < w.top - EPS]
+    return [
+        w
+        for w in walls
+        if w.base == level.id or (w.bottom - EPS <= level.elevation and z < w.top - EPS)
+    ]
 
 
 def plan_levels(arch: Any, building: Building) -> list[Level]:
