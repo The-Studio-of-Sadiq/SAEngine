@@ -892,3 +892,9 @@ design clauses and citations are listed by group, each to check against the prin
 |---|---|---|---|---|
 | EC-TP1 | steel.tapered.method | `elasticBucklingRatio`: each piece checked by EN 1993-1-1 6.3.1-6.3.3 with the buckling length giving it the stepped member's Ncr | SAEngine practice after AISC Design Guide 25 Sec 5 (EN 1993-1-1 6.3.4 general method not used) | Practice |
 | EC-TP2 | steel.tapered.taperRatioMax, taperRatioPerSlenderness | γ at most 6.0 and 0.268 L / d0 | SAEngine practice after AISC LRFD 1999 Appendix F3.1 | Practice |
+
+## Timber wood screws and steel side plates (`timber.screws`)
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| EC-TS1 | timber.screws | none: not entered (the limit state timber method checks no joints; EN 1995-1-1 8.2.3 steel-to-timber and 8.7 screws not covered) | EN 1995-1-1 8.2.3, 8.7 | Practice |

@@ -25059,6 +25059,15 @@ export const TEMPLATES: { readonly [defName: string]: object } = {
 		},
 	},
 	BeamWebOpenings: {},
+	TaperedMember: {
+		startDepth: 300,
+		endDepth: 900,
+		pieces: 8,
+	},
+	MemberRun: {
+		offset: 0,
+		length: 6000,
+	},
 	GlassPanel: {},
 	GlassFin: {},
 	AluminiumJoint: {},

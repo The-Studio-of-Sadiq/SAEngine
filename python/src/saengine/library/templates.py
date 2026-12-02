@@ -219,6 +219,8 @@ TEMPLATES: dict[str, dict[str, Any]] = {
     "SteelJoist": {},
     "JoistMember": {"profile": {"shape": "L", "depth": 50, "width": 50, "thickness": 5}},
     "BeamWebOpenings": {},
+    "TaperedMember": {"startDepth": 300, "endDepth": 900, "pieces": 8},
+    "MemberRun": {"offset": 0, "length": 6000},
     "GlassPanel": {},
     "GlassFin": {},
     "AluminiumJoint": {},
