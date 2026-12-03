@@ -1008,9 +1008,7 @@ def snow_drift(ctx: FeatureContext, values: dict) -> dict:
     )
     notes = []
     if getattr(rule, "method", "windParameter") == "shapeCoefficient":
-        out = snow_load.shape_drift(
-            rule, ground, step, values["exposure"], values["thermal"], None
-        )
+        out = snow_load.shape_drift(rule, ground, step, values["exposure"], values["thermal"], None)
         base = out["s1"]
         surcharge = max(out["pd"] - base, 0.0)
         width = out["ls"]

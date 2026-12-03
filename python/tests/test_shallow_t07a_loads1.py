@@ -25,7 +25,7 @@ SAMPLE = REPO / "workbench/resources/saengine/samples/Sample Frame"
 PACKS = ("bnbc2020", "aci318-asce7-22", "eurocodes")
 
 
-def approx(value, rel=1e-3, abs=1e-4):  # noqa: A002 - pytest's name
+def approx(value, rel=1e-3, abs=1e-4):
     """The summaries are rounded to 4 decimals."""
     return pytest.approx(value, rel=rel, abs=abs)
 
