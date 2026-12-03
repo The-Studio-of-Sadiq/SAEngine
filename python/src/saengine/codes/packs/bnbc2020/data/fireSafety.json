@@ -1,0 +1,786 @@
+{
+  "$schema": "../../../schemas/fireSafety.schema.json",
+  "$sources": [
+    "BNBC 2020 Part 3 Chapters 1-2 (pp. 51, 78-94)",
+    "BNBC 2020 Part 4 Chapter 3 (pp. 300-322)"
+  ],
+  "source": "BNBC 2020 Part 3 (classification, construction, access) and Part 4 Chapter 3 (means of escape), Bangladesh Gazette edition of 11 February 2021; p = PDF page. The required ratings of the elements are the fireResistance table's (Part 3 Tables 3.3.1(a)-(b)), the high-rise definition and the systems the fire table's (Part 1, Part 3 Sec 2.4.4, Part 4 Chapter 5).",
+  "name": "Life safety",
+  "regulation": "",
+  "clauses": {
+    "classification": "BNBC 2020 Part 3 Sec 2.1, Table 3.2.6 (p78-81)",
+    "construction": "BNBC 2020 Part 3 Sec 2.4.3.1, Table 3.2.4 (p93-94)",
+    "highRiseConstruction": "BNBC 2020 Part 3 Sec 2.4.4.2 (p94)",
+    "limits": "BNBC 2020 Part 3 Sec 2.4.2 and Part 4 Sec 1.3.1 (p92, p283): the height and area follow the floor area ratio (Part 3 Sec 1.8, checked by Planning) and the construction type; the code gives no height or area table by construction type",
+    "ratings": "BNBC 2020 Part 3 Tables 3.3.1(a)-(b) (p166-172)",
+    "exitRatings": "BNBC 2020 Part 4 Sec 3.13.2 and 3.13.4 (p318): the exit stairs of a high-rise building in a smoke proof enclosure of 4 h walls",
+    "occupantLoad": "BNBC 2020 Part 4 Sec 3.5.1, Table 4.3.1 (p303-304)",
+    "exits": "BNBC 2020 Part 4 Sec 3.14.2 (p319)",
+    "twoStairs": "BNBC 2020 Part 4 Sec 3.14.3 (p319)",
+    "separation": "BNBC 2020 Part 4 Sec 3.14.2 (p319): one-third of the diagonal (Sec 3.14.4 asks one-half between two accessible means of egress)",
+    "travel": "BNBC 2020 Part 4 Sec 3.15.2, Table 4.3.8 (p319-321)",
+    "deadEnd": "BNBC 2020 Part 4 Table 4.3.8 (p320-321)",
+    "widthPerPerson": "BNBC 2020 Part 4 Sec 3.6.1, Table 4.3.2 (p304-305)",
+    "stairMin": "BNBC 2020 Part 4 Sec 3.10.1, Table 4.3.6 (p312)",
+    "doorMin": "BNBC 2020 Part 4 Sec 3.9.3 (p308)",
+    "compartment": "BNBC 2020 sets no largest compartment area (Part 3 Table 3.2.1 rates the separations; Part 4 Chapter 5 uses the largest undivided area for the systems)",
+    "systems": "BNBC 2020 Part 4 Chapter 5 (p346-355)",
+    "access": "BNBC 2020 Part 3 Sec 1.7(b)-(c) (p51)",
+    "hydrant": "BNBC 2020 gives no largest distance from a hydrant to the building"
+  },
+  "occupancies": {
+    "A1": {
+      "label": "A1 Residential: single family dwelling",
+      "loadFactor": 18,
+      "loadArea": "gross",
+      "travel": null,
+      "deadEnd": null,
+      "stairPerPerson": [
+        8,
+        5
+      ],
+      "doorPerPerson": [
+        4,
+        4
+      ],
+      "stairMin": null,
+      "doorMin": null,
+      "constructionGroups": [
+        "nonCombustible",
+        "combustible"
+      ],
+      "sources": {
+        "travel": "BNBC 2020 Part 4 Table 4.3.8 (p320-321): no requirement (N.R.) for A1, A2",
+        "stairMin": "BNBC 2020 Part 4 Table 4.3.6 (p312) refers A1, A2 to itself: not covered",
+        "doorMin": "BNBC 2020 Part 4 Table 4.3.8 (p320-321): no requirement (N.R.) for A1, A2"
+      }
+    },
+    "A2": {
+      "label": "A2 Residential: two family dwelling",
+      "loadFactor": 18,
+      "loadArea": "gross",
+      "travel": null,
+      "deadEnd": null,
+      "stairPerPerson": [
+        8,
+        5
+      ],
+      "doorPerPerson": [
+        4,
+        4
+      ],
+      "stairMin": null,
+      "doorMin": null,
+      "constructionGroups": [
+        "nonCombustible",
+        "combustible"
+      ],
+      "sources": {
+        "travel": "BNBC 2020 Part 4 Table 4.3.8 (p320-321): no requirement (N.R.) for A1, A2",
+        "stairMin": "BNBC 2020 Part 4 Table 4.3.6 (p312) refers A1, A2 to itself: not covered",
+        "doorMin": "BNBC 2020 Part 4 Table 4.3.8 (p320-321): no requirement (N.R.) for A1, A2"
+      }
+    },
+    "A": {
+      "label": "A3-A5 Residential: flats, mess, hotels",
+      "loadFactor": 18,
+      "loadArea": "gross",
+      "travel": [
+        45,
+        60
+      ],
+      "deadEnd": [
+        12.19,
+        12.19
+      ],
+      "stairPerPerson": [
+        8,
+        5
+      ],
+      "doorPerPerson": [
+        4,
+        4
+      ],
+      "stairMin": [
+        {
+          "width": 1120
+        }
+      ],
+      "doorMin": 1000,
+      "constructionGroups": [
+        "nonCombustible",
+        "combustible"
+      ]
+    },
+    "B": {
+      "label": "B Educational",
+      "loadFactor": 2,
+      "loadArea": "net",
+      "travel": [
+        45,
+        60
+      ],
+      "deadEnd": [
+        12.19,
+        12.19
+      ],
+      "stairPerPerson": [
+        8,
+        5
+      ],
+      "doorPerPerson": [
+        4,
+        4
+      ],
+      "stairMin": [
+        {
+          "maxLoad": 130,
+          "width": 1120
+        },
+        {
+          "width": 2235
+        }
+      ],
+      "doorMin": 1000,
+      "constructionGroups": [
+        "nonCombustible",
+        "combustible"
+      ],
+      "sources": {
+        "stairMin": "BNBC 2020 Part 4 Table 4.3.6 (p312): 1120 mm up to 130 occupants, 2235 mm from 130 to 250 (taken above 250 too, SAEngine)",
+        "loadFactor": "BNBC 2020 Part 4 Table 4.3.1 (p303): class room 2 m² net"
+      }
+    },
+    "B3": {
+      "label": "B3 Educational: preschool",
+      "loadFactor": 3.5,
+      "loadArea": "net",
+      "travel": [
+        45,
+        60
+      ],
+      "deadEnd": [
+        12.19,
+        12.19
+      ],
+      "stairPerPerson": [
+        8,
+        5
+      ],
+      "doorPerPerson": [
+        4,
+        4
+      ],
+      "stairMin": [
+        {
+          "maxLoad": 130,
+          "width": 1120
+        },
+        {
+          "width": 2235
+        }
+      ],
+      "doorMin": 1000,
+      "constructionGroups": [
+        "nonCombustible",
+        "combustible"
+      ],
+      "sources": {
+        "stairMin": "BNBC 2020 Part 4 Table 4.3.6 (p312): 1120 mm up to 130 occupants, 2235 mm from 130 to 250 (taken above 250 too, SAEngine)"
+      }
+    },
+    "C1": {
+      "label": "C1 Institutional: child care",
+      "loadFactor": 12,
+      "loadArea": "gross",
+      "travel": [
+        38,
+        53
+      ],
+      "deadEnd": [
+        12.19,
+        12.19
+      ],
+      "stairPerPerson": [
+        8,
+        5
+      ],
+      "doorPerPerson": [
+        4,
+        4
+      ],
+      "stairMin": [
+        {
+          "width": 1120
+        }
+      ],
+      "doorMin": 1000,
+      "constructionGroups": [
+        "nonCombustible",
+        "combustible"
+      ],
+      "sources": {
+        "stairMin": "SAEngine practice, not BNBC: Table 4.3.6 (p312) gives this occupancy no least stair width ('as per provisions of this Code'); 1120 mm, the least width it gives any occupancy, is taken"
+      }
+    },
+    "C2": {
+      "label": "C2 Institutional: custodial, capable",
+      "loadFactor": 12,
+      "loadArea": "gross",
+      "travel": [
+        38,
+        53
+      ],
+      "deadEnd": [
+        12.19,
+        12.19
+      ],
+      "stairPerPerson": [
+        8,
+        5
+      ],
+      "doorPerPerson": [
+        4,
+        4
+      ],
+      "stairMin": [
+        {
+          "width": 1120
+        }
+      ],
+      "doorMin": 1000,
+      "constructionGroups": [
+        "nonCombustible",
+        "combustible"
+      ],
+      "sources": {
+        "stairMin": "SAEngine practice, not BNBC: Table 4.3.6 (p312) gives this occupancy no least stair width ('as per provisions of this Code'); 1120 mm, the least width it gives any occupancy, is taken"
+      }
+    },
+    "C": {
+      "label": "C3-C5 Institutional: custodial, penal",
+      "loadFactor": 12,
+      "loadArea": "gross",
+      "travel": [
+        38,
+        53
+      ],
+      "deadEnd": [
+        9.15,
+        9.15
+      ],
+      "stairPerPerson": [
+        10,
+        8
+      ],
+      "doorPerPerson": [
+        4,
+        4
+      ],
+      "stairMin": [
+        {
+          "width": 1120
+        }
+      ],
+      "doorMin": 1000,
+      "constructionGroups": [
+        "nonCombustible",
+        "combustible"
+      ],
+      "sources": {
+        "stairMin": "SAEngine practice, not BNBC: Table 4.3.6 (p312) gives this occupancy no least stair width ('as per provisions of this Code'); 1120 mm, the least width it gives any occupancy, is taken"
+      }
+    },
+    "D": {
+      "label": "D1 Health care: hospital (in-patient areas)",
+      "loadFactor": 15,
+      "loadArea": "gross",
+      "travel": [
+        38,
+        53
+      ],
+      "deadEnd": [
+        9.15,
+        9.15
+      ],
+      "stairPerPerson": [
+        25,
+        15
+      ],
+      "doorPerPerson": [
+        10,
+        10
+      ],
+      "stairMin": [
+        {
+          "width": 2235
+        }
+      ],
+      "doorMin": 1000,
+      "constructionGroups": [
+        "nonCombustible",
+        "combustible"
+      ],
+      "sources": {
+        "stairMin": "BNBC 2020 Part 4 Table 4.3.6 (p312): hospital patient area (staff areas 1120 mm)"
+      }
+    },
+    "D2": {
+      "label": "D2 Health care: out-patient, emergency",
+      "loadFactor": 10,
+      "loadArea": "gross",
+      "travel": [
+        38,
+        53
+      ],
+      "deadEnd": [
+        9.15,
+        9.15
+      ],
+      "stairPerPerson": [
+        25,
+        15
+      ],
+      "doorPerPerson": [
+        10,
+        10
+      ],
+      "stairMin": [
+        {
+          "width": 2235
+        }
+      ],
+      "doorMin": 1000,
+      "constructionGroups": [
+        "nonCombustible",
+        "combustible"
+      ],
+      "sources": {
+        "stairMin": "BNBC 2020 Part 4 Table 4.3.6 (p312): hospital patient area (staff areas 1120 mm)",
+        "loadFactor": "BNBC 2020 Part 4 Table 4.3.1 (p303): out-patient areas 10 m² gross"
+      }
+    },
+    "E": {
+      "label": "E Business",
+      "loadFactor": 3,
+      "loadArea": "gross",
+      "travel": [
+        60,
+        90
+      ],
+      "deadEnd": [
+        15.24,
+        15.24
+      ],
+      "stairPerPerson": [
+        8,
+        5
+      ],
+      "doorPerPerson": [
+        4,
+        4
+      ],
+      "stairMin": [
+        {
+          "width": 1120
+        }
+      ],
+      "doorMin": 1000,
+      "constructionGroups": [
+        "nonCombustible",
+        "combustible"
+      ],
+      "sources": {
+        "stairMin": "SAEngine practice, not BNBC: Table 4.3.6 (p312) gives this occupancy no least stair width ('as per provisions of this Code'); 1120 mm, the least width it gives any occupancy, is taken",
+        "loadFactor": "BNBC 2020 Part 4 Table 4.3.1 (p303): office space 3 m² gross"
+      }
+    },
+    "F": {
+      "label": "F1-F2 Mercantile",
+      "loadFactor": 2.3,
+      "loadArea": "net",
+      "travel": [
+        45,
+        60
+      ],
+      "deadEnd": [
+        15.24,
+        15.24
+      ],
+      "stairPerPerson": [
+        8,
+        5
+      ],
+      "doorPerPerson": [
+        4,
+        4
+      ],
+      "stairMin": [
+        {
+          "width": 1120
+        }
+      ],
+      "doorMin": 1000,
+      "constructionGroups": [
+        "nonCombustible",
+        "combustible"
+      ],
+      "loadFactorUpper": 4.6,
+      "sources": {
+        "stairMin": "SAEngine practice, not BNBC: Table 4.3.6 (p312) gives this occupancy no least stair width ('as per provisions of this Code'); 1120 mm, the least width it gives any occupancy, is taken",
+        "loadFactor": "BNBC 2020 Part 4 Table 4.3.1 (p304): retail sales area 2.3 m² net on the ground floor and in basements, 4.6 m² net on the other floors"
+      }
+    },
+    "F3": {
+      "label": "F3 Mercantile: refuelling",
+      "loadFactor": 2.3,
+      "loadArea": "net",
+      "travel": [
+        45,
+        60
+      ],
+      "deadEnd": [
+        15.24,
+        15.24
+      ],
+      "stairPerPerson": [
+        10,
+        7
+      ],
+      "doorPerPerson": [
+        5,
+        5
+      ],
+      "stairMin": [
+        {
+          "width": 1120
+        }
+      ],
+      "doorMin": 1000,
+      "constructionGroups": [
+        "nonCombustible",
+        "combustible"
+      ],
+      "loadFactorUpper": 4.6,
+      "sources": {
+        "stairMin": "SAEngine practice, not BNBC: Table 4.3.6 (p312) gives this occupancy no least stair width ('as per provisions of this Code'); 1120 mm, the least width it gives any occupancy, is taken"
+      }
+    },
+    "G": {
+      "label": "G Industrial",
+      "loadFactor": 10,
+      "loadArea": "gross",
+      "travel": [
+        60,
+        120
+      ],
+      "deadEnd": [
+        15.24,
+        15.24
+      ],
+      "stairPerPerson": [
+        8,
+        5
+      ],
+      "doorPerPerson": [
+        4,
+        4
+      ],
+      "stairMin": [
+        {
+          "width": 1120
+        }
+      ],
+      "doorMin": 1000,
+      "constructionGroups": [
+        "nonCombustible"
+      ],
+      "sources": {
+        "stairMin": "SAEngine practice, not BNBC: Table 4.3.6 (p312) gives this occupancy no least stair width ('as per provisions of this Code'); 1120 mm, the least width it gives any occupancy, is taken"
+      }
+    },
+    "H1": {
+      "label": "H1 Storage: low hazard",
+      "loadFactor": 20,
+      "loadArea": "net",
+      "travel": [
+        30,
+        53
+      ],
+      "deadEnd": [
+        15.24,
+        15.24
+      ],
+      "stairPerPerson": [
+        8,
+        5
+      ],
+      "doorPerPerson": [
+        4,
+        4
+      ],
+      "stairMin": [
+        {
+          "width": 1120
+        }
+      ],
+      "doorMin": 1000,
+      "constructionGroups": [
+        "nonCombustible"
+      ],
+      "sources": {
+        "stairMin": "SAEngine practice, not BNBC: Table 4.3.6 (p312) gives this occupancy no least stair width ('as per provisions of this Code'); 1120 mm, the least width it gives any occupancy, is taken"
+      }
+    },
+    "H": {
+      "label": "H2 Storage: moderate hazard",
+      "loadFactor": 20,
+      "loadArea": "net",
+      "travel": [
+        38,
+        45
+      ],
+      "deadEnd": [
+        15.24,
+        15.24
+      ],
+      "stairPerPerson": [
+        8,
+        5
+      ],
+      "doorPerPerson": [
+        4,
+        4
+      ],
+      "stairMin": [
+        {
+          "width": 1120
+        }
+      ],
+      "doorMin": 1000,
+      "constructionGroups": [
+        "nonCombustible"
+      ],
+      "sources": {
+        "stairMin": "SAEngine practice, not BNBC: Table 4.3.6 (p312) gives this occupancy no least stair width ('as per provisions of this Code'); 1120 mm, the least width it gives any occupancy, is taken"
+      }
+    },
+    "I": {
+      "label": "I Assembly",
+      "loadFactor": 0.93,
+      "loadArea": "net",
+      "travel": [
+        45,
+        60
+      ],
+      "deadEnd": [
+        9.15,
+        9.15
+      ],
+      "stairPerPerson": [
+        10,
+        7
+      ],
+      "doorPerPerson": [
+        5,
+        5
+      ],
+      "stairMin": [
+        {
+          "width": 1120
+        }
+      ],
+      "doorMin": 1000,
+      "constructionGroups": [
+        "nonCombustible",
+        "combustible"
+      ],
+      "sources": {
+        "stairMin": "BNBC 2020 Part 4 Table 4.3.6 (p312) leaves assembly to the other provisions: 1120 mm taken (SAEngine practice)",
+        "loadFactor": "BNBC 2020 Part 4 Table 4.3.1 (p303): assembly with movable seats 0.93 m² net (fixed seats: the seats; standing space 0.37 m²; enter the occupants where another row governs)"
+      }
+    },
+    "J": {
+      "label": "J Hazardous",
+      "loadFactor": null,
+      "loadArea": "gross",
+      "travel": [
+        15,
+        45
+      ],
+      "deadEnd": [
+        0,
+        0
+      ],
+      "stairPerPerson": [
+        8,
+        8
+      ],
+      "doorPerPerson": [
+        4,
+        4
+      ],
+      "stairMin": [
+        {
+          "width": 1120
+        }
+      ],
+      "doorMin": 1000,
+      "constructionGroups": [
+        "nonCombustible"
+      ],
+      "sources": {
+        "stairMin": "SAEngine practice, not BNBC: Table 4.3.6 (p312) gives this occupancy no least stair width ('as per provisions of this Code'); 1120 mm, the least width it gives any occupancy, is taken",
+        "loadFactor": "BNBC 2020 Part 4 Table 4.3.1 (p303-304) lists no hazardous occupancy: the actual occupant load",
+        "travel": "BNBC 2020 Part 4 Table 4.3.8 (p320-321) note 1: performance based, at most 15.24 m",
+        "deadEnd": "BNBC 2020 Part 4 Table 4.3.8 (p320-321): dead ends not permitted (N.P.)"
+      }
+    },
+    "K": {
+      "label": "K Garages and parking",
+      "loadFactor": 23,
+      "loadArea": "net",
+      "travel": null,
+      "deadEnd": null,
+      "stairPerPerson": [
+        8,
+        5
+      ],
+      "doorPerPerson": [
+        4,
+        4
+      ],
+      "stairMin": [
+        {
+          "width": 1120
+        }
+      ],
+      "doorMin": 1000,
+      "constructionGroups": [
+        "nonCombustible",
+        "combustible"
+      ],
+      "sources": {
+        "stairMin": "SAEngine practice, not BNBC: Table 4.3.6 (p312) gives this occupancy no least stair width ('as per provisions of this Code'); 1120 mm, the least width it gives any occupancy, is taken",
+        "travel": "BNBC 2020 Part 4 Table 4.3.8 (p320-321) lists no garages: not covered",
+        "deadEnd": "BNBC 2020 Part 4 Table 4.3.8 (p320-321) lists no garages: not covered"
+      }
+    },
+    "L": {
+      "label": "L Utility",
+      "loadFactor": null,
+      "loadArea": "gross",
+      "travel": null,
+      "deadEnd": null,
+      "stairPerPerson": [
+        8,
+        5
+      ],
+      "doorPerPerson": [
+        4,
+        4
+      ],
+      "stairMin": [
+        {
+          "width": 1120
+        }
+      ],
+      "doorMin": 1000,
+      "constructionGroups": [
+        "nonCombustible",
+        "combustible"
+      ],
+      "sources": {
+        "stairMin": "SAEngine practice, not BNBC: Table 4.3.6 (p312) gives this occupancy no least stair width ('as per provisions of this Code'); 1120 mm, the least width it gives any occupancy, is taken",
+        "loadFactor": "BNBC 2020 Part 4 Table 4.3.1 (p304): the actual occupant load",
+        "travel": "BNBC 2020 Part 4 Table 4.3.8 (p320-321) lists no utilities: not covered",
+        "deadEnd": "BNBC 2020 Part 4 Table 4.3.8 (p320-321) lists no utilities: not covered"
+      }
+    },
+    "M": {
+      "label": "M Miscellaneous",
+      "loadFactor": null,
+      "loadArea": "gross",
+      "travel": null,
+      "deadEnd": null,
+      "stairPerPerson": [
+        8,
+        5
+      ],
+      "doorPerPerson": [
+        4,
+        4
+      ],
+      "stairMin": [
+        {
+          "width": 1120
+        }
+      ],
+      "doorMin": 1000,
+      "constructionGroups": [
+        "nonCombustible",
+        "combustible"
+      ],
+      "sources": {
+        "stairMin": "SAEngine practice, not BNBC: Table 4.3.6 (p312) gives this occupancy no least stair width ('as per provisions of this Code'); 1120 mm, the least width it gives any occupancy, is taken",
+        "loadFactor": "BNBC 2020 Part 4 Table 4.3.1 (p304): the actual occupant load",
+        "travel": "BNBC 2020 Part 4 Table 4.3.8 (p320-321) lists no miscellaneous buildings: not covered",
+        "deadEnd": "BNBC 2020 Part 4 Table 4.3.8 (p320-321) lists no miscellaneous buildings: not covered"
+      }
+    }
+  },
+  "highRise": null,
+  "constructionTypes": null,
+  "highRiseTypes": [
+    "I-A",
+    "I-B"
+  ],
+  "limits": null,
+  "ratings": {
+    "byType": null,
+    "byHeight": null,
+    "exitEnclosures": null,
+    "shafts": null,
+    "exitEnclosureHighRise": 4
+  },
+  "exits": [
+    {
+      "maxLoad": 49,
+      "exits": 1
+    },
+    {
+      "maxLoad": 500,
+      "exits": 2
+    },
+    {
+      "maxLoad": 1000,
+      "exits": 3
+    },
+    {
+      "maxLoad": null,
+      "exits": 4
+    }
+  ],
+  "twoStairs": {
+    "groups": [
+      "B",
+      "C",
+      "I",
+      "G",
+      "H",
+      "J"
+    ],
+    "minArea": 500
+  },
+  "separation": [
+    0.333333,
+    0.333333
+  ],
+  "systems": null,
+  "access": {
+    "roadWidth": 4.8,
+    "clearance": 5.0,
+    "deadEndRoad": 30,
+    "hydrantDistance": null
+  }
+}

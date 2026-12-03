@@ -114,6 +114,10 @@ TABLE_HELP: dict[str, str] = {
     "constants, the least factors, the uses not reduced and the live load element factors KLL.",
     "fireResistance": "Construction types and the fire resistance ratings of their elements; "
     "least sizes of concrete (by aggregate type) and masonry members by rating; advisory covers.",
+    "fireSafety": "Life safety of the fire chapter: occupancy classification, occupant load "
+    "factors, travel and dead-end limits, stair and door widths, exits by occupant load, exit "
+    "separation, construction limits, required ratings, compartments, active system rules and "
+    "fire-fighting access (a value left out: not covered).",
     "siteInvestigation": "Site investigation and soil chemistry: the number, spacing and depth "
     "of the borings, the bands that identify organic, expansive, collapsible, dispersive and "
     "soft soils, the corrosivity scores and ratings, the corrosive-site limits, and the "

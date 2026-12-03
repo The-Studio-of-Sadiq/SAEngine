@@ -119,3 +119,59 @@ def test_not_covered_without_the_group():
 def test_ribbon_feature_says_not_covered_on_the_default_pack():
     out = run("femDesignConnections.dowelledJoint", None, {})
     assert out.get("problems")
+
+
+def test_bolt_spacings_and_end_edge_distances(eurocodes):
+    """EN 1995-1-1 Table 8.4, an M12 bolt with the force along the grain (α = 0):
+
+    - a1 = (4 + |cos 0|) 12 = 60 mm; a2 = 4 x 12 = 48 mm;
+    - loaded end a3,t = max(7 x 12, 80) = 84 mm; unloaded end a3,c = max((1 + 6 sin 0) 12,
+      4 x 12) = 48 mm;
+    - loaded edge a4,t = max((2 + 2 sin 0) 12, 3 x 12) = 36 mm; unloaded edge a4,c = 3 x 12.
+
+    At α = 90°: a1 = 4 x 12 = 48 mm, a4,t = (2 + 2) 12 = 48 mm."""
+    least = dowel_joints.least_spacing
+    assert least("a1", "bolt", 12.0, 0.0) == pytest.approx(60.0)
+    assert least("a2", "bolt", 12.0, 0.0) == pytest.approx(48.0)
+    assert least("a3t", "bolt", 12.0, 0.0) == pytest.approx(84.0)
+    assert least("a3c", "bolt", 12.0, 0.0) == pytest.approx(48.0)
+    assert least("a4t", "bolt", 12.0, 0.0) == pytest.approx(36.0)
+    assert least("a4c", "bolt", 12.0, 0.0) == pytest.approx(36.0)
+    assert least("a1", "bolt", 12.0, 90.0) == pytest.approx(48.0)
+    assert least("a4t", "bolt", 12.0, 90.0) == pytest.approx(48.0)
+    # Dowels (Table 8.5): a3,c = max(|sin α| max(7d, 80), 3d): at 90° with d = 8, 80 mm.
+    assert least("a3c", "dowel", 8.0, 90.0) == pytest.approx(80.0)
+    # Nails, not pre-drilled (Table 8.2): a1 = (5 + 7) 5 = 60 mm from d = 5, (5 + 5) 4 below.
+    assert least("a1", "nail", 5.0, 0.0) == pytest.approx(60.0)
+    assert least("a1", "nail", 4.0, 0.0) == pytest.approx(40.0)
+    r = dowel_joints.check(
+        config="timberDouble",
+        fastener="bolt",
+        d=12.0,
+        fu=400.0,
+        t1=45.0,
+        t2=90.0,
+        rho_k1=350.0,
+        rho_k2=350.0,
+        rho_m=420.0,
+        n_row=2,
+        rows=2,
+        a1=60.0,
+        a2=48.0,
+        a3=70.0,
+        a4=40.0,
+        f_ed=6500.0,
+    )
+    by = {c["rule"]: c for c in r.spacing}
+    assert by["a1"]["ok"] and by["a2"]["ok"] and by["a4c"]["ok"]
+    assert not by["a3t"]["ok"] and by["a3t"]["required"] == pytest.approx(84.0)
+    assert not any("not covered" in n for n in r.notes)
+    # a1 = 50 < 60 mm fails; the end distance 90 >= 84 mm passes.
+    fails = [
+        c["rule"]
+        for c in dowel_joints.spacing_checks(
+            "bolt", 12.0, 0.0, {"a1": 50.0, "a3": 90.0}, end_loaded=True, edge_loaded=False
+        )
+        if not c["ok"]
+    ]
+    assert fails == ["a1"]

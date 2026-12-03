@@ -1045,3 +1045,37 @@ design clauses and citations are listed by group, each to check against the prin
 | EC-MC1 | membranes.cutting.compensationWarp, compensationFill | 1 % warp, 1.5 % fill | SAEngine practice (typical PVC-coated polyester; the fabric's biaxial test governs) | Practice |
 | EC-MC2 | membranes.cutting.distortionLimit | 1 % | SAEngine practice after the TensiNet guide Ch 6 | Check |
 | EC-MC3 | membranes.cutting.seamWidth | 50 mm | SAEngine practice (welded seam width of the usual fabrics) | Practice |
+
+## Life safety (`fireSafety`; not covered by the Eurocodes: SAEngine practice)
+
+EN 1991-1-2 Sec 2.1 leaves the required fire resistance and every life-safety requirement to the
+national regulations. The table is marked `practice` (the report says so); its values are SAEngine
+practice after UK Approved Document B (2019, amended 2022), from the author's knowledge, all Check,
+to be replaced by the regulation in force (a National Annex pack may give its own table).
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EC-FS1 | occupancies.*.loadFactor [m²/person] | assembly 1; school 2; shop 2; hotel and institutional 8; office 6; industrial 5; storage and car park 30; dwellings: the residents | ADB Table D1 | Check |
+| EC-FS2 | occupancies.*.travel | 45 m (escape in more than one direction); flats' common corridors 30 m; hotel 35 m | ADB Table 2.1, Volume 1 Table 3.1 | Check |
+| EC-FS3 | exits | 1 up to 60 people, 2 up to 600, 3 above | ADB Table 2.1 | Check |
+| EC-FS4 | stairPerPerson, doorPerPerson, stairMin, doorMin | 5 mm a person; stairs 1000 mm; doors 750 mm | ADB Sec 2.20, Table 2.3 | Check |
+| EC-FS5 | occupancies.F.compartment | shops 2000 m², 4000 m² with sprinklers | ADB Table 8.1 | Check |
+| EC-FS6 | ratings.byHeight | 30 min up to 5 m, 60 min to 18 m, 90 min to 30 m, 120 min above | ADB Table B4 | Check |
+| EC-FS7 | ratings.exitEnclosures, shafts | 30 min | ADB | Check |
+| EC-FS8 | highRise | top storey above 18 m | ADB (fire-fighting shafts) | Check |
+| EC-FS9 | systems | sprinklers: residential above 11 m, every building above 30 m; fire mains above 18 m; a fire alarm in every building other than a dwelling; detection where people sleep | ADB Vol 1 Sec 7.4, Vol 2 Sec 1, 16.2, Table B4 note | Check |
+| EC-FS10 | access | road 3.7 m, headroom 3.7 m, turning beyond 20 m; hydrant within 90 m | ADB Table 13.1, Sec 15.8 | Check |
+| EC-FS11 | separation, deadEnd, limits, constructionTypes | not covered (ADB separates exits by the 45 degree rule, not the diagonal) | – | Not covered |
+
+## Timber joint spacings (`timber.limitState.joints.spacing`; EN 1995-1-1 8.3.1.2, 8.5.1.1, 8.6)
+
+Least spacings and end/edge distances at the force-to-grain angle α as
+max((A + B |cos α| + C |sin α|) d, sinMm |sin α|, minD d, minMm); a3 and a4 by loaded (t) or
+unloaded (c) end and edge. Entered from knowledge of the code, without a copy at hand.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EC-TS1 | spacing.bolt | a1 (4 + \|cos α\|) d; a2 4d; a3,t max(7d, 80 mm); a3,c max((1 + 6 \|sin α\|) d, 4d); a4,t max((2 + 2 sin α) d, 3d); a4,c 3d | EN 1995-1-1 Table 8.4 | Sure |
+| EC-TS2 | spacing.dowel | a1 (3 + 2 \|cos α\|) d; a2 3d; a3,t max(7d, 80 mm); a3,c max(a3,t \|sin α\|, 3d); a4,t max((2 + 2 sin α) d, 3d); a4,c 3d | EN 1995-1-1 Table 8.5 | Sure |
+| EC-TS3 | spacing.nailPredrilled | a1 (4 + \|cos α\|) d; a2 (3 + \|sin α\|) d; a3,t (7 + 5 cos α) d; a3,c 7d; a4,t (3 + 2 sin α) d below d = 5 mm, (3 + 4 sin α) d from 5 mm; a4,c 3d | EN 1995-1-1 Table 8.2 | Check |
+| EC-TS4 | spacing.nail | not pre-drilled, ρk ≤ 420 kg/m³: a1 (5 + 5 \|cos α\|) d below d = 5 mm, (5 + 7 \|cos α\|) d from 5 mm; a2 5d; a3,t (10 + 5 cos α) d; a3,c 10d; a4,t (5 + 2 sin α) d below 5 mm, (5 + 5 sin α) d from 5 mm; a4,c 5d (420-500 kg/m³ values not given) | EN 1995-1-1 Table 8.2 | Check |

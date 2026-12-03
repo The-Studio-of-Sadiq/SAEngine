@@ -526,6 +526,33 @@ class TimberLimitState(_Group):
     clauses: dict[str, str] = Field(default_factory=dict)
 
 
+class SpacingRule(_Group):
+    """A least spacing or end/edge distance of a fastener [mm], at the angle α between the
+    force and the grain: max((A + B |cos α| + C |sin α|) d, sinMm |sin α|, minD d, minMm)."""
+
+    terms: tuple[float, float, float] = Field(
+        description="[A, B, C] of (A + B |cos α| + C |sin α|) d."
+    )
+    sinMm: float = Field(default=0.0, ge=0, description="A distance [mm] × |sin α| (or 0).")
+    minD: float = Field(default=0.0, ge=0, description="At least this × d.")
+    minMm: float = Field(default=0.0, ge=0, description="At least this [mm].")
+
+
+class FastenerSpacing(_Group):
+    """The least spacings and distances of one fastener kind: a1 (along the grain), a2 (across
+    it), a3t / a3c (loaded / unloaded end), a4t / a4c (loaded / unloaded edge); ``large``
+    replaces rules from ``largeFrom`` [mm] diameter up."""
+
+    a1: SpacingRule
+    a2: SpacingRule
+    a3t: SpacingRule
+    a3c: SpacingRule
+    a4t: SpacingRule
+    a4c: SpacingRule
+    largeFrom: Positive | None = Field(default=None, description="[mm]")
+    large: dict[str, SpacingRule] = Field(default_factory=dict)
+
+
 class TimberDowelJoints(_Group):
     """Batch Y: joints with dowel-type fasteners, per shear plane. The embedment strength
     fh,0,k = a (1 - b d) ρk (bolts, dowels, pre-drilled nails) or a ρk d^c (nails without
@@ -569,6 +596,11 @@ class TimberDowelJoints(_Group):
     )
     steelFactor: Positive = Field(description="Kser × this for steel-to-timber joints.")
     ultimateShare: Share = Field(description="Ku = this Kser (ultimate limit state analysis).")
+    spacing: dict[str, FastenerSpacing] | None = Field(
+        default=None,
+        description="Least spacings and end/edge distances by fastener (bolt, dowel, "
+        "nailPredrilled, nail); None: not covered (not checked).",
+    )
 
 
 class TimberServiceability(_Group):

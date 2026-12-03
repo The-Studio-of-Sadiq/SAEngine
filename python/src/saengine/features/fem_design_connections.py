@@ -682,12 +682,18 @@ link("femDesignConnections.shearKey", "Shear Key", part="fem", to="objWalls.shea
         number("nRow", "Fasteners in a row along the grain", 1.0, min=1.0),
         number("rows", "Rows", 1.0, min=1.0),
         number("a1Mm", "Spacing a1 in the row", 0.0, unit="mm", min=0.0),
+        number("a2Mm", "Spacing a2 between rows", 0.0, unit="mm", min=0.0),
+        number("a3Mm", "End distance a3", 0.0, unit="mm", min=0.0),
+        number("a4Mm", "Edge distance a4", 0.0, unit="mm", min=0.0),
+        checkbox("endLoaded", "Loaded end (force towards the end)", True),
+        checkbox("edgeLoaded", "Loaded edge (force towards the edge)", False),
         number("faxKn", "Withdrawal capacity Fax,Rk", 0.0, unit="kN", min=0.0),
         number("fEdKn", "Design force FEd on the joint", 6.5, unit="kN", min=0.0),
     ],
     help="Dowel-type timber joints by the yield limit equations of the code pack: embedment, "
     "yield moment, every failure mode per shear plane, the effective number in a row, the "
-    "design resistance against FEd and the slip moduli for the analysis model.",
+    "design resistance against FEd, the slip moduli for the analysis model and the least "
+    "spacings and end and edge distances (0: not given, not checked).",
     requires_project=False,
 )
 def dowelled_joint(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
@@ -717,6 +723,11 @@ def dowelled_joint(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
             fax=values["faxKn"] * 1000.0,
             plate=values["plateMm"],
             f_ed=values["fEdKn"] * 1000.0,
+            a2=values.get("a2Mm", 0.0),
+            a3=values.get("a3Mm", 0.0),
+            a4=values.get("a4Mm", 0.0),
+            end_loaded=bool(values.get("endLoaded", True)),
+            edge_loaded=bool(values.get("edgeLoaded", False)),
         )
     except ValueError as error:
         raise FeatureInputError(str(error)) from error
@@ -727,14 +738,20 @@ def dowelled_joint(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
         for k, v in r.modes.items()
     ]
     u = r.utilisation
+    spacing_ok = all(c["ok"] for c in r.spacing)
+    status = "" if u is None else ("OK" if u <= 1.0 else "FAIL")
+    if not spacing_ok:
+        status = "FAIL"
     return result(
         summary={
             "governingMode": r.governing,
             "fvRkKn": r.fvrk / 1000.0,
             "fvRdKn": r.fvrd / 1000.0,
             "utilisation": u,
-            "status": "" if u is None else ("OK" if u <= 1.0 else "FAIL"),
+            "status": status,
             "kserKnPerMm": r.kser / 1000.0,
+            "spacingChecks": len(r.spacing),
+            "spacingFails": sum(1 for c in r.spacing if not c["ok"]),
         },
         tables=[
             table(
@@ -754,6 +771,24 @@ def dowelled_joint(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
                     {"item": "Kser per plane", "value": r.kser / 1000.0, "unit": "kN/mm"},
                     {"item": "Ku per plane", "value": r.ku / 1000.0, "unit": "kN/mm"},
                     {"item": "Kser,fin per plane", "value": r.kser_fin / 1000.0, "unit": "kN/mm"},
+                ],
+            ),
+            table(
+                "Spacings and end and edge distances",
+                [
+                    ("check", "Check", ""),
+                    ("required", "Least", "mm"),
+                    ("provided", "Given", "mm"),
+                    ("status", "Status", ""),
+                ],
+                [
+                    {
+                        "check": c["name"],
+                        "required": c["required"],
+                        "provided": c["provided"],
+                        "status": "OK" if c["ok"] else "FAIL",
+                    }
+                    for c in r.spacing
                 ],
             ),
         ],

@@ -14,6 +14,7 @@ import { defaultCodeName } from '../../../services/saengineProject/common/active
 import {
 	CEILINGS, CONSTRUCTIONS, CORRIDORS, ensureFire, FIRE_HAZARDS, FIRE_PUMP_DUTIES, FIRE_RISER_SYSTEMS, fireChoiceLabel, fireOf, firePumpLabel, firePumpLetters, fireRiserLabel, fireRiserLetters,
 	fireStatusLabel, fireStoryRow, FireRiserSystem, hazardLabel, HOSES, IFirePump, IFireReport, IFireRiser, PIPE_MATERIALS, PUMP_TYPES, STANDBYS, STORAGES,
+	ensureLifeSafety, FIRE_RATED_ELEMENTS, IFireEgress,
 } from './fireDocument.js';
 
 /*
@@ -168,6 +169,114 @@ export function renderFireData(view: HTMLElement, host: IMepFormHost, occupancie
 	renderRiserTable(host, actions);
 	renderPumpTable(host, actions);
 	renderTankTable(host, actions);
+	renderLifeSafety(host);
+}
+
+const UNIT_M = localize('fireView.unit.m', "m");
+const UNIT_H = localize('fireView.unit.h', "h");
+
+const LS = {
+	occupants: { key: 'occupants', label: localize('fireView.ls.occupants', "Occupants"), kind: 'integer', min: 0, width: 72, title: localize('fireView.ls.occupantsTitle', "Empty: the floor area by the code pack's occupant load factor (the larger of the two is used)") },
+	exits: { key: 'exits', label: localize('fireView.ls.exits', "Exits"), kind: 'integer', min: 0, width: 56, title: localize('fireView.ls.exitsTitle', "Empty: the building model's stairs serving the storey (the ground floor: give its exit doors)") },
+	travel: { key: 'travel', label: localize('fireView.ls.travel', "Travel"), unit: UNIT_M, kind: 'number', min: 0, width: 64, title: localize('fireView.ls.travelTitle', "Longest travel distance to an exit") },
+	deadEnd: { key: 'deadEnd', label: localize('fireView.ls.deadEnd', "Dead end"), unit: UNIT_M, kind: 'number', min: 0, width: 64, title: localize('fireView.ls.deadEndTitle', "Longest dead-end corridor") },
+	separation: { key: 'separation', label: localize('fireView.ls.separation', "Exits apart"), unit: UNIT_M, kind: 'number', min: 0, width: 64, title: localize('fireView.ls.separationTitle', "Distance between the two exits farthest apart") },
+	diagonal: { key: 'diagonal', label: localize('fireView.ls.diagonal', "Diagonal"), unit: UNIT_M, kind: 'number', min: 0.001, width: 64, title: localize('fireView.ls.diagonalTitle', "The floor's largest diagonal; empty: of its slabs") },
+	stairWidths: { key: 'stairWidths', label: localize('fireView.ls.stairWidths', "Stair widths"), unit: UNIT_MM, kind: 'text', width: 110, title: localize('fireView.ls.stairWidthsTitle', "Clear widths of the exit stairs, comma separated; empty: the stairs' flight widths") },
+	exitDoors: { key: 'exitDoors', label: localize('fireView.ls.exitDoors', "Exit doors"), kind: 'text', width: 110, title: localize('fireView.ls.exitDoorsTitle', "Ids of the exit doors in the floor plan, comma separated (their door type's width is used)") },
+	doorWidths: { key: 'doorWidths', label: localize('fireView.ls.doorWidths', "Door widths"), unit: UNIT_MM, kind: 'text', width: 110, title: localize('fireView.ls.doorWidthsTitle', "Clear widths of exit doors not in the floor plan, comma separated") },
+	roadWidth: { key: 'roadWidth', label: localize('fireView.ls.roadWidth', "Access road width"), unit: UNIT_M, kind: 'number', min: 0.001 },
+	clearance: { key: 'clearance', label: localize('fireView.ls.clearance', "Headroom over the road"), unit: UNIT_M, kind: 'number', min: 0.001 },
+	deadEndRoad: { key: 'deadEndRoad', label: localize('fireView.ls.deadEndRoad', "Dead-end road length"), unit: UNIT_M, kind: 'number', min: 0.001, title: localize('fireView.ls.deadEndRoadTitle', "Empty: the access road is not a dead end") },
+	hydrantDistance: { key: 'hydrantDistance', label: localize('fireView.ls.hydrantDistance', "From the hydrant"), unit: UNIT_M, kind: 'number', min: 0, title: localize('fireView.ls.hydrantDistanceTitle', "Distance from the nearest fire hydrant to the building") },
+} satisfies { [key: string]: IFieldSpec };
+
+const LIST_KEYS = new Set(['stairWidths', 'exitDoors', 'doorWidths']);
+
+/** A list field as typed ("1200, 1200"): numbers for widths, ids for the doors; undefined when empty. */
+function parseList(key: string, value: number | string | undefined): (number | string)[] | undefined {
+	const parts = String(value ?? '').split(',').map(v => v.trim()).filter(v => v !== '');
+	if (!parts.length) {
+		return undefined;
+	}
+	if (key === 'exitDoors') {
+		return parts;
+	}
+	const numbers = parts.map(Number).filter(v => Number.isFinite(v) && v > 0);
+	return numbers.length ? numbers : undefined;
+}
+
+/** The life-safety inputs (checks FP-01 to FP-12): each storey's means of escape, the access and the ratings provided. */
+function renderLifeSafety(host: IMepFormHost): void {
+	const document = host.document;
+	const life = fireOf(document)?.lifeSafety;
+	const l = () => ensureLifeSafety(ensureFire(document));
+	const egress = life?.egress ?? [];
+	const section = host.section(localize('fireView.lifeSafety', "Life safety: means of escape"), egress.length);
+	const table = append(append(section, $('.mep-table-scroll')), $('table.mep-table'));
+	const fields = [LS.occupants, LS.exits, LS.travel, LS.deadEnd, LS.separation, LS.diagonal, LS.stairWidths, LS.exitDoors, LS.doorWidths];
+	host.tableHead(table, [
+		{ label: localize('fireView.f.story', "Storey"), width: 110 },
+		...fields.map(f => ({ label: f.label, unit: (f as IFieldSpec).unit, numeric: !LIST_KEYS.has(f.key), width: f.width })),
+		{ label: '', width: 28 },
+	]);
+	const body = append(table, $('tbody'));
+	const rowOf = (storyId: string): IFireEgress => {
+		const rows = l().egress;
+		let row = rows.find(r => r.story === storyId);
+		if (!row) {
+			row = { story: storyId };
+			rows.push(row);
+		}
+		return row;
+	};
+	for (const storyId of storyRowIds(host.context, egress)) {
+		const index = egress.findIndex(r => r.story === storyId);
+		const row = egress[index];
+		const tr = append(body, $(`tr.mep-row${row ? '' : '.plb-empty-row'}`));
+		const path = (field: string) => index >= 0 ? `fire.lifeSafety.egress.${index}.${field}` : `fire.lifeSafety.new.${storyId}.${field}`;
+		append(tr, $('td', undefined, host.storyName(storyId)));
+		for (const field of fields) {
+			if (LIST_KEYS.has(field.key)) {
+				const current = Array.isArray(row?.[field.key]) ? (row[field.key] as unknown[]).join(', ') : '';
+				append(append(tr, $('td')), host.textInput(field, current, v => {
+					const target = rowOf(storyId) as { [key: string]: unknown };
+					const list = parseList(field.key, v);
+					if (list === undefined) {
+						delete target[field.key];
+					} else {
+						target[field.key] = list;
+					}
+					host.changed(false);
+				}, path(field.key)));
+			} else {
+				append(append(tr, $('td')), host.textInput(field, row?.[field.key], v => host.setField(rowOf(storyId), field.key, v), path(field.key)));
+			}
+		}
+		if (row) {
+			host.removeButton(tr, () => {
+				l().egress.splice(index, 1);
+				host.changed(true);
+			});
+		} else {
+			append(tr, $('td'));
+		}
+	}
+	append(section, $('p.mep-note', undefined, localize('fireView.lifeSafetyNote', "The occupant load, the exits, travel distances and widths the code pack in force asks for are checked in the fire chapter (Fire Chapter panel and the report). A check without its input is not checked; the stairs and exit doors come from the building model and the floor plan when not given here.")));
+
+	const access = host.section(localize('fireView.access', "Life safety: access and fire resistance provided"), undefined);
+	const setting = settingsGrid(access);
+	for (const field of [LS.roadWidth, LS.clearance, LS.deadEndRoad, LS.hydrantDistance]) {
+		setting(field.label, host.textInput(field, life?.access[field.key], v => host.setField(l().access, field.key, v), `fire.lifeSafety.access.${field.key}`), field.unit, (field as IFieldSpec).title);
+	}
+	setting(localize('fireView.ls.turning', "Turning area at the dead end"), host.yesNo(life?.access.turningArea === true, v => {
+		l().access.turningArea = v;
+		host.changed(true);
+	}, 'fire.lifeSafety.access.turningArea', localize('fireView.ls.turning', "Turning area at the dead end")));
+	for (const [key, label] of FIRE_RATED_ELEMENTS) {
+		const field: IFieldSpec = { key, label, unit: UNIT_H, kind: 'number', min: 0, title: localize('fireView.ls.providedTitle', "Fire resistance provided; empty: from the members' least sizes where the code pack gives them") };
+		setting(label, host.textInput(field, life?.provided[key], v => host.setField(l().provided, key, v), `fire.lifeSafety.provided.${key}`), UNIT_H, field.title);
+	}
 }
 
 function renderRiserTable(host: IMepFormHost, actions: IFireActions): void {

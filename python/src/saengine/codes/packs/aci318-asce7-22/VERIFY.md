@@ -1205,3 +1205,26 @@ cover them, the report lists them).
 | MC1 | membranes.cutting.compensationWarp, compensationFill | 1 % warp, 1.5 % fill | SAEngine practice (typical PVC-coated polyester; the fabric's biaxial test governs) | Practice |
 | MC2 | membranes.cutting.distortionLimit | 1 % | SAEngine practice after the TensiNet guide Ch 6 | Check |
 | MC3 | membranes.cutting.seamWidth | 50 mm | SAEngine practice (welded seam width of the usual fabrics) | Practice |
+
+## Life safety (`fireSafety`; IBC 2021, IFC 2021)
+
+No copy of the IBC or IFC was at hand: the values are from the author's knowledge, converted to SI
+exactly (1 ft = 0.3048 m, 1 in = 25.4 mm, 1 ft² = 0.092903 m²). All are Check.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| US-FS1 | occupancies.*.loadFactor | R 200 ft² gross; E classrooms 20 ft² net; I-1/I-3 120 gross; I-2 240 gross, outpatient 100 gross; B 150 gross; M 60 gross; F-1 100 gross; S-1 500 gross; A-3 7 net (chairs, not fixed); S-2 parking 200 gross; U 300 gross; H actual | IBC 2021 Table 1004.5 | Check |
+| US-FS2 | occupancies.*.stairPerPerson / doorPerPerson | 0.3 in (7.62 mm) stairs, 0.2 in (5.08 mm) other components (the lower values with sprinklers and an emergency voice/alarm system not taken) | IBC 2021 Sec 1005.3.1-1005.3.2 | Check |
+| US-FS3 | occupancies.*.stairMin, doorMin | 44 in (1118 mm), 36 in (914 mm) below 50 occupants; doors 32 in (813 mm), I-2 41.5 in (1054 mm) | IBC 2021 Sec 1011.2, 1010.1.1 | Check |
+| US-FS4 | occupancies.*.travel [ft, unsprinklered / sprinklered] | R, E, M, F-1, S-1, A-3 200/250; B 200/300; I not permitted/200; H not permitted/75; S-2, U 300/400 | IBC 2021 Table 1017.2 | Check |
+| US-FS5 | occupancies.*.deadEnd | 20 ft; 50 ft for B, E, F, M, R, S, U with sprinklers | IBC 2021 Sec 1020.5 | Check |
+| US-FS6 | exits | 2 up to 500, 3 up to 1000, 4 above (single exits of Table 1006.3.4 not taken) | IBC 2021 Sec 1006.3.3 | Check |
+| US-FS7 | separation | 1/2 of the diagonal, 1/3 with sprinklers | IBC 2021 Sec 1007.1.1 | Check |
+| US-FS8 | highRise | an occupied floor more than 75 ft (22.86 m) above fire department access | IBC 2021 Sec 202 | Check |
+| US-FS9 | limits.height, storeys, area | Tables 504.3, 504.4, 506.2 for A-3, B, E, F-1, M, R, S-1 by type I-A to V-B; sprinklered area 4 x for one storey, 3 x for more; frontage increase not taken | IBC 2021 Tables 504.3, 504.4, 506.2 | Check |
+| US-FS10 | ratings.byType | Table 601 frame, bearing walls, floor and roof by type (IV-HT: heavy timber sizes, 0 h here) | IBC 2021 Table 601 | Check |
+| US-FS11 | ratings.exitEnclosures, shafts | 1 h; 2 h connecting four storeys or more | IBC 2021 Sec 1023.2, 713.4 | Check |
+| US-FS12 | systems | sprinklers Sec 903.2.1.3, 903.2.3-903.2.11.3 and 403.3; standpipes above 30 ft Sec 905.3.1; alarms Sec 907.2 (as listed in the table) | IBC 2021 Sec 903.2, 905.3.1, 907.2 | Check |
+| US-FS13 | access | road 20 ft (6.096 m), headroom 13 ft 6 in (4.115 m), turnaround beyond 150 ft (45.72 m) | IFC 2021 Sec 503.2.1, 503.2.5 | Check |
+| US-FS14 | access.hydrantDistance | 400 ft (121.92 m), 600 ft (182.88 m) with sprinklers | IFC 2021 Sec 507.5.1 | Check |
+| US-FS15 | occupancies.*.compartment | not covered (the storey area is limited by Table 506.2) | IBC 2021 | Not covered |
