@@ -1,0 +1,463 @@
+{
+  "$defs": {
+    "DiaphragmRules": {
+      "additionalProperties": false,
+      "description": "The classification of a floor or roof diaphragm as rigid, semi-rigid or flexible.",
+      "properties": {
+        "flexibleRatio": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Flexible when δMDD / ΔADVE exceeds this.",
+          "title": "Flexibleratio"
+        },
+        "rigidRatio": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Rigid when δMDD / ΔADVE is at most this (else semi-rigid).",
+          "title": "Rigidratio"
+        },
+        "rigidAspect": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Prescriptively rigid up to this span-to-depth ratio L/D.",
+          "title": "Rigidaspect"
+        },
+        "rigidTypes": {
+          "description": "Constructions the prescriptive rigid rule covers.",
+          "items": {
+            "enum": [
+              "concreteSlab",
+              "filledDeck",
+              "untoppedDeck",
+              "woodPanel",
+              "horizontalBracing"
+            ],
+            "type": "string"
+          },
+          "title": "Rigidtypes",
+          "type": "array"
+        },
+        "flexibleTypes": {
+          "description": "Constructions prescriptively flexible.",
+          "items": {
+            "enum": [
+              "concreteSlab",
+              "filledDeck",
+              "untoppedDeck",
+              "woodPanel",
+              "horizontalBracing"
+            ],
+            "type": "string"
+          },
+          "title": "Flexibletypes",
+          "type": "array"
+        },
+        "displacementIncrease": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Rigid when (u_flexible - u_rigid) / u_rigid is at most this everywhere.",
+          "title": "Displacementincrease"
+        }
+      },
+      "title": "DiaphragmRules",
+      "type": "object"
+    },
+    "PatternRules": {
+      "additionalProperties": false,
+      "description": "The dead load of a live load arrangement.",
+      "properties": {
+        "unloadedDead": {
+          "anyOf": [
+            {
+              "const": "combination",
+              "type": "string"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            }
+          ],
+          "description": "Factor on the dead load of the spans without live load: 'combination' (the combination's own dead load factor on all spans) or a factor.",
+          "title": "Unloadeddead"
+        }
+      },
+      "required": [
+        "unloadedDead"
+      ],
+      "title": "PatternRules",
+      "type": "object"
+    },
+    "PondingRules": {
+      "additionalProperties": false,
+      "description": "Simplified ponding stability of roof framing (primary and secondary members).",
+      "properties": {
+        "primaryCoefficient": {
+          "description": "Cp = this × Ls × Lp⁴ / Ip (Ls, Lp in m, Ip in mm⁴); Cs likewise.",
+          "exclusiveMinimum": 0,
+          "title": "Primarycoefficient",
+          "type": "number"
+        },
+        "secondaryShare": {
+          "description": "Cp + this × Cs ...",
+          "exclusiveMinimum": 0,
+          "title": "Secondaryshare",
+          "type": "number"
+        },
+        "limit": {
+          "description": "... at most this.",
+          "exclusiveMinimum": 0,
+          "title": "Limit",
+          "type": "number"
+        },
+        "deckCoefficient": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Id at least this × S⁴ (Id in mm⁴/m, S in m).",
+          "title": "Deckcoefficient"
+        },
+        "joistInertiaShare": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Is of trusses and steel joists taken as this share.",
+          "title": "Joistinertiashare"
+        }
+      },
+      "required": [
+        "primaryCoefficient",
+        "secondaryShare",
+        "limit"
+      ],
+      "title": "PondingRules",
+      "type": "object"
+    },
+    "ProjectionRules": {
+      "additionalProperties": false,
+      "description": "The area each load kind is given on; None: the pack does not say (not covered).",
+      "properties": {
+        "dead": {
+          "anyOf": [
+            {
+              "enum": [
+                "surface",
+                "horizontal",
+                "normal"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dead"
+        },
+        "roofLive": {
+          "anyOf": [
+            {
+              "enum": [
+                "surface",
+                "horizontal",
+                "normal"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rooflive"
+        },
+        "snow": {
+          "anyOf": [
+            {
+              "enum": [
+                "surface",
+                "horizontal",
+                "normal"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snow"
+        },
+        "wind": {
+          "anyOf": [
+            {
+              "enum": [
+                "surface",
+                "horizontal",
+                "normal"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wind"
+        }
+      },
+      "title": "ProjectionRules",
+      "type": "object"
+    },
+    "RainRules": {
+      "additionalProperties": false,
+      "description": "The rain load on a roof with the primary drains blocked.",
+      "properties": {
+        "pondingHead": {
+          "description": "Whether the ponding head dp (water from the roof's deflection) is part of the rain load R = γw (ds + dh [+ dp]).",
+          "title": "Pondinghead",
+          "type": "boolean"
+        },
+        "weirCoefficient": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Open scupper: Q = this × b × dh^1.5 (m, m³/s); None: dh is entered.",
+          "title": "Weircoefficient"
+        }
+      },
+      "required": [
+        "pondingHead"
+      ],
+      "title": "RainRules",
+      "type": "object"
+    },
+    "UnitWeights": {
+      "additionalProperties": false,
+      "description": "Nominal unit weights of structural materials [kN/m³]; None: not given by the pack.",
+      "properties": {
+        "concretePlain": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Plain normal concrete.",
+          "title": "Concreteplain"
+        },
+        "concreteReinforced": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Reinforced normal concrete; None: concretePlain + reinforcementPerPercent per 1 % of reinforcement by volume.",
+          "title": "Concretereinforced"
+        },
+        "reinforcementPerPercent": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Added per 1 % of reinforcement by volume [kN/m³ per %].",
+          "title": "Reinforcementperpercent"
+        },
+        "steel": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Structural steel.",
+          "title": "Steel"
+        },
+        "aluminium": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Aluminium alloys.",
+          "title": "Aluminium"
+        }
+      },
+      "title": "UnitWeights",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Values of the load checks (unit weights, diaphragms, ponding, rain, live load\narrangements and projections); a group left out is not covered by the pack.",
+  "properties": {
+    "source": {
+      "default": "",
+      "description": "Clause (and page) the table comes from.",
+      "title": "Source",
+      "type": "string"
+    },
+    "sources": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Clause references of single entries: {key: clause}.",
+      "title": "Sources",
+      "type": "object"
+    },
+    "clauses": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Short clause references the results cite, by key, without the code's name (e.g. 'Part 6 Sec 2.5.7.3'); read by saengine.codes.context.cite. A key the pack does not give is not cited.",
+      "title": "Clauses",
+      "type": "object"
+    },
+    "unitWeights": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/UnitWeights"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "diaphragm": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DiaphragmRules"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "ponding": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PondingRules"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "rain": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RainRules"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "pattern": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PatternRules"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "projection": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProjectionRules"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "title": "LoadChecksTable",
+  "type": "object",
+  "$id": "saengine.codePack.loadChecks/1"
+}

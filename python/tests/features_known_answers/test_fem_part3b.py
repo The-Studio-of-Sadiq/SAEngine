@@ -285,17 +285,29 @@ def test_fem_loads_line_loads() -> None:
 
 
 def test_fem_loads_live_load_reduction() -> None:
-    # KLL * AT = 4 * 50 = 200.0 m2 -> R = 0.25 + 4.57 / sqrt(200) = 0.25 + 0.32315 = 0.57315 >= 0.40
-    # L = 5.0 * 0.57315 = 2.8657 kPa
+    # Default pack BNBC 2020 Sec 2.3.13: L0 = 5.0 kPa is over 4.8 kPa, so the influence-area
+    # rule does not apply: members of two or more floors take 20 % off (R = 0.80, L = 4.0),
+    # members of one floor are not reduced. KLL = 4 (interior column): KLL AT = 200 m².
     res = features.run(
         "femLoads.liveLoadReduction",
         None,
-        {"unreducedLiveKpa": 5.0, "tributaryAreaM2": 50.0, "kll": 4.0, "isFloorBeam": False},
+        {
+            "unreducedLiveKpa": 5.0,
+            "tributaryAreaM2": 50.0,
+            "memberKind": "interiorColumn",
+            "floors": 3,
+        },
     )
     assert res["problems"] == []
     assert res["summary"]["influenceAreaM2"] == pytest.approx(200.0, rel=0.01)
-    assert res["summary"]["reductionFactor"] == pytest.approx(0.57315, rel=0.01)
-    assert res["summary"]["reducedLiveKpa"] == pytest.approx(2.8657, rel=0.01)
+    assert res["summary"]["reductionFactor"] == pytest.approx(0.80, rel=0.01)
+    assert res["summary"]["reducedLiveKpa"] == pytest.approx(4.0, rel=0.01)
+    one = features.run(
+        "femLoads.liveLoadReduction",
+        None,
+        {"unreducedLiveKpa": 5.0, "tributaryAreaM2": 50.0, "floors": 1},
+    )
+    assert one["summary"]["reductionFactor"] == pytest.approx(1.0)
 
 
 def test_fem_loads_moving_loads() -> None:
@@ -372,14 +384,10 @@ def test_fem_loads_seismic_static_loads() -> None:
 
 
 def test_fem_loads_self_weight() -> None:
-    # Standalone fallback: 0.3 * 0.5 m2 * 25 kN/m3 * 1.2 = 4.5 kN/m; * 6.0 m = 27.0 kN
-    res = features.run(
-        "femLoads.selfWeight",
-        None,
-        {"deadMultiplier": 1.2, "concreteDensityKnM3": 25.0, "steelDensityKnM3": 78.5},
-    )
-    assert res["problems"] == []
-    assert res["summary"]["estimatedSelfWeightKn"] == pytest.approx(27.0, rel=0.01)
+    # The self-weight is worked out from the project's building model: without a project the
+    # feature reports a problem instead of a made-up typical member.
+    res = features.run("femLoads.selfWeight", None, {"deadMultiplier": 1.2})
+    assert res["problems"]
 
 
 def test_fem_loads_snow_load_case() -> None:
@@ -782,22 +790,27 @@ def test_fem_pushover_mechanism_yield_line_check() -> None:
 
 
 def test_analyze_diaphragm_flexibility() -> None:
-    # aspect = 24 / 10 = 2.4 (<= 3.0); deflRatio = 15 / 10 = 1.5 (0.5 < 1.5 <= 2.0) -> "Semi-rigid"
+    # Default pack BNBC 2020 Part 6 Sec 2.1: flexible when δMDD > 2 ΔADVE; rigid at or below 0.5
+    # (SAEngine practice). L = 24 m between two lines with tops 10 and 10 mm and drifts 10 mm;
+    # the diaphragm's largest displacement 25 mm at 12 m: δMDD = 25 - 10 = 15, η = 1.5.
     res = features.run(
         "analyze.diaphragmFlexibility",
         None,
         {
             "spanM": 24.0,
             "depthM": 10.0,
-            "slabThicknessMm": 160.0,
-            "maxDriftMm": 10.0,
-            "diaphragmDeflMm": 15.0,
+            "u1Mm": 10.0,
+            "u2Mm": 10.0,
+            "drift1Mm": 10.0,
+            "drift2Mm": 10.0,
+            "uMaxMm": 25.0,
+            "xMaxM": 12.0,
         },
     )
     assert res["problems"] == []
     assert res["summary"]["aspectRatio"] == pytest.approx(2.4, rel=0.01)
     assert res["summary"]["deflectionRatio"] == pytest.approx(1.5, rel=0.01)
-    assert res["summary"]["classification"] == "Semi-rigid"
+    assert res["summary"]["classification"] == "SEMI-RIGID"
 
 
 def test_analyze_eigen_modal_solver() -> None:

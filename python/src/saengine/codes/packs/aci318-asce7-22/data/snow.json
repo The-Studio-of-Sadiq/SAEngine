@@ -44,7 +44,8 @@
     "windwardShare": 0.75,
     "widthFactor": 4.0,
     "widthMax": 8.0,
-    "minLength": 6.1
+    "minLength": 6.1,
+    "clearRatio": 0.2
   },
   "seismicShare": 0.2,
   "seismicThreshold": 1.44,
@@ -56,7 +57,7 @@
     "minimum": "ASCE 7-22 Sec 7.3.3: low-slope roofs (below 15 degrees), pm = pg up to 20 psf (0.96 kN/m²), 20 psf above",
     "loadCase": "ASCE 7-22 Sec 2.3.1: S is its own load (1.2D + 1.6(Lr or S or R) ..., 0.2S with E); SAEngine applies it to the roof slabs as case S",
     "density": "ASCE 7-22 Sec 7.7.1, Eq 7.7-1: gamma = 0.426 pg + 2.2 <= 4.7 kN/m³",
-    "drift": "ASCE 7-22 Sec 7.8, Eq 7.8-1 (leeward drift with the winter wind parameter W2), windward drift 3/4 of it with the lower roof's length, w = 4 hd, hd <= hc with w = 4 hd²/hc <= 8 hc; lu at least 20 ft",
+    "drift": "ASCE 7-22 Sec 7.8, Eq 7.8-1 (leeward drift with the winter wind parameter W2), windward drift 3/4 of it with the lower roof's length, w = 4 hd, hd <= hc with w = 4 hd²/hc <= 8 hc; lu at least 20 ft; Sec 7.7.1: drift loads not required where hc/hb < 0.2",
     "seismicShare": "ASCE 7-22 Sec 12.7.2(4): 20 % of the uniform design snow load where the flat roof snow load exceeds 30 psf (1.44 kN/m²)"
   },
   "clauses": {

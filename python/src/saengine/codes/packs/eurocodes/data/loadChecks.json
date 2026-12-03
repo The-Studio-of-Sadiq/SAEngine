@@ -1,0 +1,66 @@
+{
+  "$schema": "../../../schemas/loadChecks.schema.json",
+  "$replace": true,
+  "$sources": [
+    "EN 1991-1-1 Annex A Tables A.1, A.4, Sec 6.3.4; EN 1991-1-3 Sec 5.2; EN 1991-1-4 Sec 5.2; EN 1992-1-1 Sec 5.1.3; EN 1998-1 Sec 4.3.1(4)"
+  ],
+  "source": "Eurocodes EN 1991-1-1, -1-3, -1-4, EN 1992-1-1 and EN 1998-1 (recommended values) with SAEngine practice where they give no rule (see VERIFY.md, EC-LC1 to EC-LC11)",
+  "unitWeights": {
+    "concretePlain": 24.0,
+    "concreteReinforced": 25.0,
+    "reinforcementPerPercent": null,
+    "steel": 77.0,
+    "aluminium": 27.0
+  },
+  "diaphragm": {
+    "flexibleRatio": null,
+    "rigidRatio": null,
+    "rigidAspect": null,
+    "rigidTypes": [],
+    "flexibleTypes": [],
+    "displacementIncrease": 0.1
+  },
+  "ponding": {
+    "primaryCoefficient": 504,
+    "secondaryShare": 0.9,
+    "limit": 0.25,
+    "deckCoefficient": 3940,
+    "joistInertiaShare": 0.85
+  },
+  "rain": {
+    "pondingHead": true,
+    "weirCoefficient": 1.84
+  },
+  "pattern": {
+    "unloadedDead": "combination"
+  },
+  "projection": {
+    "dead": "surface",
+    "roofLive": "horizontal",
+    "snow": "horizontal",
+    "wind": "normal"
+  },
+  "sources": {
+    "unitWeights": "EN 1991-1-1 Annex A, Table A.1: normal weight concrete 24.0 kN/m³, +1 kN/m³ for the normal percentage of reinforcement (25.0); Table A.4: steel 77.0-78.5 (the lower value), aluminium 27.0",
+    "diaphragm.flexibleRatio": "Not covered: EN 1998-1 classifies by the displacement comparison of Sec 4.3.1(4)",
+    "diaphragm.rigidRatio": "Not covered: EN 1998-1 classifies by the displacement comparison of Sec 4.3.1(4)",
+    "diaphragm.rigidAspect": "Not covered: EN 1998-1 has no prescriptive rigid diaphragm rule",
+    "diaphragm.displacementIncrease": "EN 1998-1 Sec 4.3.1(4) Note: the diaphragm may be taken as rigid if, modelled with its actual in-plane flexibility, its horizontal displacements nowhere exceed those of the rigid diaphragm assumption by more than 10 % of the corresponding absolute horizontal displacements in the seismic design situation",
+    "ponding": "SAEngine practice: the Eurocodes give no ponding stability rule; the AISC 360-22 Appendix 2 simplified check (Cp + 0.9 Cs <= 0.25, Id >= 3940 S^4) is taken",
+    "rain.pondingHead": "SAEngine practice: the Eurocodes give no rain load on blocked roofs; the ASCE 7-22 Eq 8.2-1 form with the ponding head is taken (the water's unit weight is the flood table's)",
+    "rain.weirCoefficient": "SAEngine practice: the head over an open scupper by the sharp-crested weir formula Q = 1.84 b dh^1.5 (SI)",
+    "pattern.unloadedDead": "EN 1992-1-1 Sec 5.1.3(1)P Note (recommended arrangements): spans without the variable load carry γG Gk, the same γG as the loaded spans",
+    "projection.dead": "SAEngine practice: self-weight per actual (sloping) area (EN 1991-1-1 Sec 5.2.1: nominal dimensions and densities)",
+    "projection.roofLive": "EN 1991-1-1 Sec 6.3.4.2, Table 6.10: imposed loads on roofs of category H per horizontal projection",
+    "projection.snow": "EN 1991-1-3 Sec 5.2(3): the snow load acts vertically and refers to a horizontal projection of the roof area",
+    "projection.wind": "EN 1991-1-4 Sec 5.2(1): wind pressures act normal to the surface"
+  },
+  "clauses": {
+    "unitWeights": "EN 1991-1-1 Table A.1, A.4",
+    "diaphragm": "EN 1998-1 4.3.1(4)",
+    "rain": "SAEngine practice",
+    "ponding": "SAEngine practice (AISC 360-22 Appendix 2)",
+    "pattern": "EN 1992-1-1 5.1.3(1)P",
+    "projection": "EN 1991-1-1 6.3.4.2, EN 1991-1-3 5.2(3)"
+  }
+}

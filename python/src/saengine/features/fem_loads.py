@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from saengine.features import (
@@ -19,6 +20,7 @@ from saengine.features.fem_common import (
     building_plan_dims_m,
     combination_pairs,
     load_bim,
+    load_materials,
     load_objects,
     load_settings,
     optional_osmodel,
@@ -141,6 +143,19 @@ def load_patterns(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]
     )
 
 
+def _polygon_area_mm2(points: Any) -> float:
+    pts = [(float(p[0]), float(p[1])) for p in points]
+    return (
+        abs(
+            sum(
+                pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1]
+                for i in range(len(pts))
+            )
+        )
+        / 2
+    )
+
+
 @feature(
     "femLoads.selfWeight",
     "Self Weight",
@@ -148,65 +163,159 @@ def load_patterns(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]
     fields=[
         number("deadMultiplier", "Dead case self-weight multiplier", 1.0, min=0.0, max=2.0),
         number(
-            "concreteDensityKnM3", "Concrete unit weight", 24.0, unit="kN/m³", min=15.0, max=30.0
+            "reinforcementPercent",
+            "Main reinforcement (for the code's RC unit weight)",
+            1.0,
+            unit="%",
+            min=0.0,
+            max=8.0,
         ),
-        number("steelDensityKnM3", "Steel unit weight", 77.0, unit="kN/m³", min=70.0, max=82.0),
+        checkbox("deductOverlap", "Deduct the beam-slab overlap", True),
     ],
-    requires_project=False,
+    requires_project=True,
 )
 def self_weight(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Compute member self-weight line/area intensities from project BIM and object sections."""
+    """Self-weight of the building model's columns, beams, walls and slabs: each element's
+    volume times its material's unit weight (density × g, what the analysis applies), beside
+    the code pack's nominal unit weight for the material; the beam-slab overlap deducted on
+    request; patterns that add the self-weight a second time flagged."""
+    from saengine.design.slab_systems import weight_thickness
+    from saengine.fem import load_checks as lc
+    from saengine.fem.derive import G
+    from saengine.library.sections import section_properties
+
     bim = load_bim(ctx)
+    if bim is None or not getattr(bim, "elements", None):
+        raise FeatureInputError("Generate the building model (06 BIM) first.")
     _, objs = load_objects(ctx)
+    _, materials = load_materials(ctx)
     mult = values["deadMultiplier"]
-    rows = []
-    total_kn = 0.0
-    if bim and getattr(bim, "elements", None):
-        for el in bim.elements[:40]:
-            otype = objs.get(getattr(el, "type", ""))
-            prof = getattr(otype, "profile", None) if otype else None
-            area_m2 = 0.15
-            if prof and getattr(prof, "xDim", None) and getattr(prof, "yDim", None):
-                area_m2 = float(prof.xDim) * float(prof.yDim) / 1e6
-            w_kn_m = area_m2 * values["concreteDensityKnM3"] * mult
-            length_m = 3.2
-            wt = w_kn_m * length_m
-            total_kn += wt
-            rows.append(
-                {
-                    "id": str(getattr(el, "id", "")),
-                    "kind": str(getattr(el, "kind", "")),
-                    "wKnPerM": w_kn_m,
-                    "totalKn": wt,
-                }
-            )
-    else:
-        w_kn_m = 0.3 * 0.5 * values["concreteDensityKnM3"] * mult
+    gamma_rc, rc_why = lc.concrete_weight(values["reinforcementPercent"])
+    pack_gamma = {
+        "concrete": gamma_rc,
+        "steel": lc.steel_weight(),
+        "aluminium": lc.aluminium_weight(),
+    }
+    slab_t: dict[int, float] = {}
+    for el in bim.elements:
+        if el.kind == "slab" and el.type in objs:
+            t = weight_thickness(objs[el.type])
+            level = round(float(el.elevation))
+            slab_t[level] = min(slab_t.get(level, t), t)
+    rows, totals, problems, notes = [], {}, [], []
+    total = model_total = 0.0
+    for el in bim.elements:
+        if el.kind not in ("column", "beam", "wall", "slab"):
+            continue
+        otype = objs.get(el.type)
+        material = materials.get(getattr(otype, "material", "")) if otype else None
+        if otype is None or material is None:
+            problems.append(f"{el.id}: no object type or material; not counted")
+            continue
+        category = getattr(material.category, "value", str(material.category))
+        density = material.mechanical.density if material.mechanical else None
+        gamma_model = float(density) * G / 1000 if density else None
+        gamma_pack = pack_gamma.get(category)
+        gamma = gamma_model if gamma_model is not None else gamma_pack
+        if gamma is None:
+            problems.append(f"{el.id}: {material.id} has no density and the pack no unit weight")
+            continue
+        overlap = 0.0
+        try:
+            if el.kind in ("column", "beam"):
+                area = section_properties(otype.profile).area / 1e6
+                if el.kind == "column":
+                    length = (float(el.top) - float(el.bottom)) / 1000
+                else:
+                    length = math.dist(el.start, el.end) / 1000
+                    t = slab_t.get(round(float(el.elevation)))
+                    if values["deductOverlap"] and t:
+                        width = float(otype.profile.xDim) / 1000
+                        overlap = width * t / 1000 * length
+                volume = area * length
+            elif el.kind == "wall":
+                volume = (
+                    float(otype.thickness)
+                    / 1000
+                    * math.dist(el.start, el.end)
+                    / 1000
+                    * (float(el.top) - float(el.bottom))
+                    / 1000
+                )
+            else:
+                volume = weight_thickness(otype) / 1000 * _polygon_area_mm2(el.boundary) / 1e6
+        except (AttributeError, TypeError, ValueError):
+            problems.append(f"{el.id}: its section has no dimensions; not counted")
+            continue
+        net = max(volume - overlap, 0.0)
+        weight = gamma * net * mult
+        total += weight
+        model_total += gamma * volume * mult
+        totals[el.kind] = totals.get(el.kind, 0.0) + weight
         rows.append(
-            {"id": "Typical 300x500", "kind": "beam", "wKnPerM": w_kn_m, "totalKn": w_kn_m * 6.0}
+            {
+                "id": el.id,
+                "kind": el.kind,
+                "material": material.id,
+                "gammaModel": gamma_model,
+                "gammaPack": gamma_pack,
+                "volumeM3": net,
+                "weightKn": weight,
+            }
         )
-        total_kn = w_kn_m * 6.0
+        if gamma_model is not None and gamma_pack and abs(gamma_model / gamma_pack - 1) > 0.05:
+            notes.append(
+                f"{material.id}: density × g = {gamma_model:.2f} kN/m³ differs from the code "
+                f"pack's {gamma_pack:.2f} kN/m³ by more than 5 %"
+            )
+    if not rows:
+        raise FeatureInputError("No column, beam, wall or slab with a section and a material.")
+    settings = load_settings(ctx)
+    doubled = [
+        p.id
+        for p in getattr(settings, "loadPatterns", [])
+        if p.selfWeight and p.type in ("Dead", "SuperDead")
+    ]
+    if doubled:
+        problems.append(
+            "Self-weight counted twice: pattern(s) "
+            + ", ".join(doubled)
+            + " carry a self-weight multiplier and combine with D, which already has it"
+        )
+    notes.append(f"Code pack unit weight of reinforced concrete: {rc_why}")
+    if values["deductOverlap"]:
+        notes.append(
+            "Overlap: the beams' width × the slab's thickness at their level is deducted here; "
+            f"without it the sections weigh {model_total:.1f} kN."
+        )
     return result(
         summary={
-            "multiplier": mult,
-            "elementsSampled": len(rows),
-            "estimatedSelfWeightKn": total_kn,
+            "estimatedSelfWeightKn": total,
+            "modelSelfWeightKn": model_total,
+            "elements": len(rows),
+            "columnsKn": totals.get("column", 0.0),
+            "beamsKn": totals.get("beam", 0.0),
+            "wallsKn": totals.get("wall", 0.0),
+            "slabsKn": totals.get("slab", 0.0),
+            "packConcreteKnM3": gamma_rc,
         },
         tables=[
             table(
-                "Self-weight summary",
+                "Self-weight by element",
                 [
                     ("id", "Element"),
                     ("kind", "Kind"),
-                    ("wKnPerM", "Unit Weight", "kN/m"),
-                    ("totalKn", "Weight", "kN"),
+                    ("material", "Material"),
+                    ("gammaModel", "γ model (ρ g)", "kN/m³"),
+                    ("gammaPack", "γ code pack", "kN/m³"),
+                    ("volumeM3", "Volume", "m³"),
+                    ("weightKn", "Weight", "kN"),
                 ],
-                rows,
+                rows[:500],
             )
         ],
-        notes=[
-            "Multiplies section cross-sectional area by material unit weight and case multiplier."
-        ],
+        notes=sorted(set(notes), key=notes.index),
+        problems=problems,
     )
 
 
@@ -842,39 +951,100 @@ def snow_load_case(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
     )
 
 
+_KLL_KINDS = [
+    ("interiorColumn", "Interior column"),
+    ("exteriorColumn", "Exterior column (no cantilever slab)"),
+    ("edgeColumnCantilever", "Edge column with cantilever slab"),
+    ("cornerColumnCantilever", "Corner column with cantilever slab"),
+    ("interiorBeam", "Interior beam"),
+    ("edgeBeam", "Edge beam (no cantilever slab)"),
+    ("other", "Other (cantilever beam, two-way slab)"),
+]
+
+
 @feature(
     "femLoads.liveLoadReduction",
     "Live Load Reduction",
     part="fem",
     fields=[
-        number("unreducedLiveKpa", "Unreduced live load L0", 4.0, unit="kPa", min=0.1),
-        number("tributaryAreaM2", "Tributary area AT", 45.0, unit="m²", min=1.0),
-        number("kll", "Live load element factor KLL", 4.0, min=1.0, max=4.0),
-        checkbox("isFloorBeam", "Member is a beam (KLL=2)", False),
+        select("memberKind", "Member kind (KLL)", _KLL_KINDS, "interiorColumn"),
+        number("tributaryAreaM2", "Tributary area AT", 36.0, unit="m²", min=0.1),
+        number("floors", "Floors supported", 3, min=1, max=200),
+        text("use", "Occupancy (area load use)", "office"),
+        number("unreducedLiveKpa", "Unreduced live load L0 (0: the use's)", 0.0, unit="kPa", min=0),
     ],
     requires_project=False,
 )
 def live_load_reduction(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Reduce floor live load by tributary influence area KLL·AT per code pack rules."""
-    kll = 2.0 if values["isFloorBeam"] else values["kll"]
-    influence = kll * values["tributaryAreaM2"]
-    factor = (
-        1.0 if influence < 37.2 else max(0.5 if kll <= 2.0 else 0.4, 0.25 + 4.57 / (influence**0.5))
+    """The reduced live load of one member by the code pack's rule (influence area KLL AT with
+    its floor minimums, the area and storey factors αA / αn, the lesser of the two, or the
+    floor-count shares), with the exclusions for assembly, heavy and parking uses. The design
+    applies the same per-member factor to the live load cases after the analysis; the
+    analysis model carries the unreduced load, so it is never reduced twice."""
+    from saengine.codes import context as code_context
+    from saengine.design import live_reduction as lr
+
+    pack = code_context.current()
+    if not pack.has("liveReduction"):
+        raise FeatureInputError(f"Live load reduction is not covered by {pack.name}.")
+    table_ = pack.table("liveReduction")
+    uses = pack.table("areaLoads").uses if pack.has("areaLoads") else {}
+    use = values["use"].strip()
+    row = uses.get(use)
+    if row is None and values["unreducedLiveKpa"] <= 0:
+        raise FeatureInputError(
+            f"'{use}' is not a use of the code pack's area loads: enter L0 or one of "
+            + ", ".join(sorted(uses)[:12])
+            + " ..."
+        )
+    live = values["unreducedLiveKpa"] or float(row.live)
+    not_reduced = set(getattr(table_, "notReduced", []) or [])
+    assembly_max = getattr(table_, "assemblyMax", None)
+    scope = lr.LiveScope(
+        live=live,
+        assembly=(use in not_reduced and (assembly_max is None or live <= assembly_max + 1e-9))
+        or (row is not None and not row.reducible),
+        heavy=getattr(table_, "heavyLive", None) is not None and live > table_.heavyLive + 1e-9,
+        garage=use in (getattr(table_, "twoFloorsOnly", []) or []),
+        categories={str(row.category)}
+        if row is not None and getattr(row, "category", None)
+        else set(),
     )
-    reduced = values["unreducedLiveKpa"] * factor
+    kll = lr.element_factor(values["memberKind"])
+    floors = int(values["floors"])
+    factor, why = lr.reduction(kll, values["tributaryAreaM2"], floors, scope)
+    reduced = live * factor
     rows = [
-        {"item": "Influence area KLL·AT [m²]", "value": influence},
-        {"item": "Reduction factor", "value": factor},
-        {"item": "Reduced live load L [kPa]", "value": reduced},
+        {"item": "L0", "value": live, "unit": "kPa"},
+        {"item": "KLL", "value": kll, "unit": ""},
+        {"item": "KLL AT", "value": kll * values["tributaryAreaM2"], "unit": "m²"},
+        {"item": "L / L0", "value": factor, "unit": ""},
+        {"item": "L", "value": reduced, "unit": "kPa"},
     ]
     return result(
         summary={
-            "influenceAreaM2": influence,
+            "influenceAreaM2": kll * values["tributaryAreaM2"],
+            "kll": kll,
             "reductionFactor": factor,
             "reducedLiveKpa": reduced,
+            "unreducedLiveKpa": live,
+            "floors": floors,
         },
-        tables=[table("Live load reduction", [("item", "Item"), ("value", "Value")], rows)],
-        notes=["Applies classical influence-area reduction L = L0 (0.25 + 4.57 / √(KLL AT))."],
+        tables=[
+            table(
+                "Live load reduction",
+                [("item", "Item"), ("value", "Value"), ("unit", "Unit")],
+                rows,
+            )
+        ],
+        notes=[
+            why,
+            (
+                "The factor is for this member's design forces (the design applies it to the live "
+                "load cases after the analysis); the analysis model keeps the full live load, so "
+                "the reduction is never applied twice."
+            ),
+        ],
     )
 
 
@@ -1086,36 +1256,66 @@ def applied_load_audit(ctx: FeatureContext, values: dict[str, Any]) -> dict[str,
     requires_project=True,
 )
 def load_direction_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Flag gravity or lateral loads acting opposite to their intended global coordinate axis."""
+    """Audit the direction of every load in the analysis model, in global axes: nodal forces as
+    they are, member loads turned from the member's local axes. Gravity cases (dead, live, roof
+    live, rain, snow and the user patterns of those types) must point down (−Z); wind and
+    earthquake cases along their own axis (+X or +Y); the net force of each pattern is shown."""
+    from saengine.fem import load_checks as lc
+
     _, model = optional_osmodel(ctx)
     if model is None:
         raise FeatureInputError("Derive 08 FEM/model.osmodel first to inspect load directions.")
-    rows = []
-    flagged = 0
-    for p in model.get("load_patterns", []):
-        pname = str(p.get("name", ""))
-        upward_gravity = 0
-        if pname.startswith(("D", "SD", "L")):
-            for nl in p.get("nodal_loads") or []:
-                if float(nl.get("fz", 0.0)) > 1e-3:
-                    upward_gravity += 1
-        if upward_gravity:
-            flagged += 1
-        rows.append(
-            {
-                "pattern": pname,
-                "anomalyCount": upward_gravity,
-                "status": "FLAG" if upward_gravity else "OK",
-            }
-        )
+    gravity = {"D", "SD", "L", "Lr", "S", "R"}
+    lateral: dict[str, int] = {}
+    for pattern in model.get("load_patterns", []):
+        name = str(pattern.get("name", ""))
+        if (name.startswith("LP") and name[2:].isdigit()) or name.startswith("D, stage"):
+            gravity.add(name)
+        elif name.startswith(("WX", "EX", "FaX")):
+            lateral[name] = 0
+        elif name.startswith(("WY", "EY", "FaY")):
+            lateral[name] = 1
+    for p in getattr(load_settings(ctx), "loadPatterns", []):
+        if p.type in ("Dead", "SuperDead", "Live", "RoofLive"):
+            gravity.add(p.id)
+    rows = lc.audit_directions(model, gravity, lateral)
+    failed = [r for r in rows if r["status"] == "FAIL"]
+    warned = [r for r in rows if r["status"] == "WARN"]
     return result(
-        summary={"patternsChecked": len(rows), "anomalies": flagged},
+        summary={
+            "patternsChecked": len(rows),
+            "anomalies": sum(r["flagged"] for r in rows),
+            "failedPatterns": len(failed),
+            "warnedPatterns": len(warned),
+            "status": "FAIL" if failed else ("WARN" if warned else "PASS"),
+        },
         tables=[
             table(
-                "Load direction verification",
-                [("pattern", "Pattern"), ("anomalyCount", "Anomalies"), ("status", "Status")],
+                "Load direction audit (global axes)",
+                [
+                    ("pattern", "Pattern"),
+                    ("kind", "Kind"),
+                    ("entries", "Loads"),
+                    ("netX", "Net Fx", "N"),
+                    ("netY", "Net Fy", "N"),
+                    ("netZ", "Net Fz", "N"),
+                    ("worstOffAxis", "Largest off-axis share"),
+                    ("flagged", "Flagged"),
+                    ("first", "First flagged"),
+                    ("status", "Status"),
+                ],
                 rows,
             )
         ],
-        notes=["Checks that gravity patterns (D, SD, L) act downward (-Z) in global coordinates."],
+        notes=[
+            (
+                "Member loads are distributed loads per metre: their net is the sum of the "
+                "intensities, a direction check, not the total force."
+            ),
+            (
+                f"Tolerances (SAEngine practice): an off-axis share above {lc.LEAKAGE_WARN:g} warns, "
+                f"above {lc.LEAKAGE_FAIL:g} fails; a gravity load pointing up fails. Patterns of "
+                "other kinds (temperature, user Other) are listed, not judged."
+            ),
+        ],
     )

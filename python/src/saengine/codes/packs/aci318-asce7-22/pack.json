@@ -31,6 +31,7 @@
   ],
   "covers": [
     "fireSafety",
+    "loadChecks",
     "cranes",
     "deadLoads",
     "designLimits",
@@ -185,6 +186,9 @@
     }
   ],
   "clauses": {
+    "loadChecks": [
+      "ASCE 7-22 Sec 4.8.1, 7.3, 8.2, 12.3.1, Commentary Table C3.1-2; AISC 360-22 Appendix 2; ACI 318-19 6.4.2: unit weights, diaphragm flexibility, roof projection, rain, pattern live load and ponding"
+    ],
     "fireSafety": [
       "IBC 2021 Chapters 3, 5, 6, 9, 10 and IFC 2021 Sec 503, 507: classification, allowable height and area, Table 601, fire protection systems, means of egress, fire apparatus access"
     ],

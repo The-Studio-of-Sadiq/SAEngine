@@ -1228,3 +1228,27 @@ exactly (1 ft = 0.3048 m, 1 in = 25.4 mm, 1 ft² = 0.092903 m²). All are Check.
 | US-FS13 | access | road 20 ft (6.096 m), headroom 13 ft 6 in (4.115 m), turnaround beyond 150 ft (45.72 m) | IFC 2021 Sec 503.2.1, 503.2.5 | Check |
 | US-FS14 | access.hydrantDistance | 400 ft (121.92 m), 600 ft (182.88 m) with sprinklers | IFC 2021 Sec 507.5.1 | Check |
 | US-FS15 | occupancies.*.compartment | not covered (the storey area is limited by Table 506.2) | IBC 2021 | Not covered |
+
+## Load checks (`loadChecks`; ASCE 7-22, AISC 360-22 Appendix 2, ACI 318-19)
+
+No copy of ASCE 7-22 or AISC 360-22 was at hand: the values are from the author's knowledge, all
+Check unless marked Practice. The rain formula is SI (R = 0.0098 (ds + dh + dp) kN/m², depths in mm).
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| US-LC1 | unitWeights.concretePlain, concreteReinforced | 22.6 (144 pcf), 23.6 (150 pcf) kN/m³, stone aggregate | Commentary Table C3.1-2 | Check |
+| US-LC2 | unitWeights.steel, aluminium | 77.0 (490 pcf), 26.7 (170 pcf) kN/m³ | Commentary Table C3.1-2 | Check |
+| US-LC3 | diaphragm.flexibleRatio | 2.0 (dMDD > 2 dADVE) | Sec 12.3.1.3 | Check |
+| US-LC4 | diaphragm.rigidRatio | 0.5 (rigid at or below, semi-rigid between) | NIST GCR 11-917-10 | Practice |
+| US-LC5 | diaphragm.rigidAspect, rigidTypes | span/depth <= 3, concrete slab or filled deck, no horizontal irregularity | Sec 12.3.1.2 | Check |
+| US-LC6 | diaphragm.flexibleTypes | untopped steel deck, wood structural panels (further conditions are the engineer's) | Sec 12.3.1.1 | Check |
+| US-LC7 | ponding.primaryCoefficient, secondaryShare, limit | Cp = 504 Ls Lp^4/Ip; Cp + 0.9 Cs <= 0.25 | AISC 360-22 App 2, Eq A-2-1 | Check |
+| US-LC8 | ponding.deckCoefficient | Id >= 3940 S^4 (SI form) | AISC 360-22 App 2, Eq A-2-2 | Check |
+| US-LC9 | ponding.joistInertiaShare | 0.85 | AISC 360-22 App 2 Sec 2.1 | Check |
+| US-LC10 | rain.pondingHead | true: R = 0.0098 (ds + dh + dp) | Sec 8.2, Eq 8.2-1 | Check |
+| US-LC11 | rain.weirCoefficient | 1.84 (Q = 1.84 b dh^1.5, SI) | sharp-crested weir | Practice |
+| US-LC12 | pattern.unloadedDead | combination: ACI 318 is silent on the unloaded spans' dead load | ACI 318-19 6.4.2-6.4.3 | Practice |
+| US-LC13 | projection.dead | surface | Sec 3.1 | Practice |
+| US-LC14 | projection.roofLive, snow | horizontal projection | Sec 4.8.1, 7.3 | Check |
+| US-LC15 | projection.wind | normal to the surface | Chapters 27-30 | Check |
+| US-LC16 | snow.drift.clearRatio | 0.2: drift loads not required where hc/hb < 0.2 | Sec 7.7.1 | Check |
