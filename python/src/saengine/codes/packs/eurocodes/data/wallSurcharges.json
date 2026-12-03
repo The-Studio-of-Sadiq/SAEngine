@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../schemas/wallSurcharges.schema.json",
+  "$sources": [
+    "EN 1991-2:2003 6.3.2 (Load Model 71: four 250 kN axles at 1.6 m and qvk 80 kN/m, α = 1.0 recommended) and 6.3.6.4 (earthworks and earth pressure: LM71 spread uniformly over 3.00 m at 0.70 m below the running surface of the track); see VERIFY.md",
+    "EN 1991-2:2003 4.9.1: the traffic load models on the backfill of abutments and walls are left to the National Annex or the project (not covered)",
+    "SAEngine practice where the code gives no method: compaction plant as a line load by Ingold (1979), the residual pressure √(2Pγ/π) from the critical depth Ka√(2P/(πγ)) down to √(2P/(πγ))/Ka; see VERIFY.md"
+  ],
+  "source": "EN 1991-2 6.3.6.4: LM71 rail traffic on earthworks spread over 3.00 m at 0.70 m below the running surface; road traffic on backfill (4.9.1) left to the National Annex (not covered); compaction plant by SAEngine practice (Ingold 1979)",
+  "traffic": null,
+  "railway": {
+    "method": "stripLoad",
+    "label": "Load Model 71",
+    "axleLoad": 250.0,
+    "axles": 4,
+    "axleSpacing": 1.6,
+    "lineLoad": 80.0,
+    "width": 3.0,
+    "depth": 0.7,
+    "factor": 1.0
+  },
+  "compaction": {
+    "method": "ingold"
+  },
+  "clauses": {
+    "traffic": "4.9.1: the models for backfill are given by the National Annex or the project (not covered)",
+    "railway": "6.3.2 (LM71, α), 6.3.6.4 (spread over 3.00 m at 0.70 m)",
+    "compaction": "SAEngine practice where the code gives no method: compaction plant as a line load by Ingold (1979), the residual pressure √(2Pγ/π) from the critical depth Ka√(2P/(πγ)) down to √(2P/(πγ))/Ka"
+  }
+}

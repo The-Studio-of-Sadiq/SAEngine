@@ -13061,6 +13061,7 @@ from saengine.codes.steel_remainder_tables import (
     CompositeFireRules,
     SteelFireTable,
 )  # C12
+from saengine.codes.wall_surcharge_tables import WallSurchargesTable  # surcharges on walls
 
 for _model in (  # alpha 9 C6: the groups above are defined after the tables that hold them
     StabilityNotional,
@@ -13140,6 +13141,8 @@ TABLE_MODELS: dict[str, type[TableModel]] = {
     "windComfort": WindComfortTable,
     "nonBuilding": NonBuildingTable,
     "embeddedWalls": EmbeddedWallsTable,
+    # Live-load surcharges behind retaining walls (road, rail, compaction plant).
+    "wallSurcharges": WallSurchargesTable,
     # Alpha 9 C14: the bar bending schedule's standard.
     "barSchedule": BarScheduleTable,
     # Alpha 9 P1: staged excavations, their walls and supports.

@@ -642,18 +642,6 @@ def test_settings_foundation_piles_capacity_table() -> None:
     assert res["summary"]["maxAllowableKn"] == pytest.approx(500.0 * math.pi, rel=0.01)
 
 
-def test_settings_foundation_piles_driven_pile() -> None:
-    # 500 mm square pile, fc = 30 MPa -> perimeter = 2.0 m; capacity = 0.33*30*250000/1000 = 2475.0 kN.
-    res = features.run(
-        "settingsFoundationPiles.drivenPile",
-        None,
-        {"widthMm": 500.0, "lengthM": 16.0, "fcMpa": 30.0},
-    )
-    assert res["problems"] == []
-    assert res["summary"]["perimeterM"] == pytest.approx(2.0, rel=0.01)
-    assert res["summary"]["structuralCapacityKn"] == pytest.approx(2475.0, rel=0.01)
-
-
 def test_settings_foundation_piles_group_efficiency() -> None:
     # Converse-Labarre 2x2 group, D = 500 mm, s = 1500 mm -> theta = atan(1/3) = 18.435 deg.
     # eff = 1 - (18.435/90) * ((1*2 + 1*2)/4) = 1 - 0.20483 = 0.79517 -> effective = 4*0.79517 = 3.1807.
@@ -746,18 +734,6 @@ def test_settings_foundation_piles_pile_reinforcement() -> None:
         math.pi * 605.0 / 10.0 - 25.0, rel=0.01
     )
     assert res["summary"]["adequateSpacing"] is True
-
-
-def test_settings_foundation_piles_pile_spacing() -> None:
-    # D = 500 mm, factor = 3.5 -> center = 1750 mm, clear gap = 1250 mm.
-    res = features.run(
-        "settingsFoundationPiles.pileSpacing",
-        None,
-        {"diameterMm": 500.0, "factor": 3.5},
-    )
-    assert res["problems"] == []
-    assert res["summary"]["centerSpacingMm"] == pytest.approx(1750.0, rel=0.01)
-    assert res["summary"]["clearGapMm"] == pytest.approx(1250.0, rel=0.01)
 
 
 def test_settings_foundation_piles_rock_joint_factor() -> None:

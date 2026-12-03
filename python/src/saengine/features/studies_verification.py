@@ -14,6 +14,7 @@ from saengine.features import (
     FeatureInputError,
     checkbox,
     feature,
+    link,
     number,
     result,
     table,
@@ -462,62 +463,12 @@ def solver_validity(ctx: FeatureContext, values: dict) -> dict:
     )
 
 
-@feature(
+link(
     "studiesVerification.meshConvergence",
     "Mesh Convergence",
     part="fem",
-    fields=[
-        text(
-            "refinements",
-            "Mesh response sequence",
-            '[{"elements":20,"response":10.2},{"elements":80,"response":10.05},{"elements":320,"response":10.01}]',
-        ),
-        number("tolerancePercent", "Last-pair change limit", 2, unit="%", min=0),
-    ],
+    to="femMesh.meshConvergence",
 )
-def mesh_convergence(ctx: FeatureContext, values: dict) -> dict:
-    """Compute successive response changes and decide whether the last mesh pair meets a tolerance."""
-    samples = records(values["refinements"], "mesh refinements")
-    try:
-        vals = [(int(row["elements"]), float(row["response"])) for row in samples]
-    except (KeyError, TypeError, ValueError) as error:
-        raise FeatureInputError(
-            "Each mesh refinement needs element count and numeric response."
-        ) from error
-    if len(vals) < 2 or any(vals[i + 1][0] <= vals[i][0] for i in range(len(vals) - 1)):
-        raise FeatureInputError("Provide at least two meshes in strictly increasing element count.")
-    changes = [
-        {
-            "fromElements": vals[i][0],
-            "toElements": vals[i + 1][0],
-            "responseChangePercent": 100
-            * (vals[i + 1][1] - vals[i][1])
-            / max(abs(vals[i + 1][1]), 1e-12),
-        }
-        for i in range(len(vals) - 1)
-    ]
-    last = abs(changes[-1]["responseChangePercent"])
-    return result(
-        summary={
-            "lastChangePercent": last,
-            "meetsTolerance": last <= values["tolerancePercent"],
-            "meshCount": len(vals),
-        },
-        tables=[
-            table(
-                "Mesh refinement changes",
-                [
-                    ("fromElements", "From elements"),
-                    ("toElements", "To elements"),
-                    ("responseChangePercent", "Response change", "%"),
-                ],
-                changes,
-            )
-        ],
-        notes=[
-            "Successive relative changes are measured against the finer mesh response; convergence is assessed for only the supplied quantity."
-        ],
-    )
 
 
 @feature(

@@ -36,6 +36,7 @@
     "deadLoads",
     "designLimits",
     "embeddedWalls",
+    "wallSurcharges",
     "mepOpenings",
     "siteInvestigation",
     "slabCoefficients",
@@ -349,6 +350,7 @@
     "method": "Strength design (LRFD); timber NDS 2018 and masonry TMS 402-22 by allowable stresses (ASD) unless chosen otherwise"
   },
   "tableCodes": {
+    "wallSurcharges.traffic": "AASHTO LRFD",
     "fireSafety": "IBC 2021",
     "citations.soilSprings": "ASCE 7-22",
     "citations.thermal": "ASCE 7-22",

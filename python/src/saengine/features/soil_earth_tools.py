@@ -5,10 +5,12 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from saengine.features import number, result, table
+from saengine.features import number, result, select, table
 from saengine.features.soil_feature_utils import (
     FeatureInputError,
+    borehole,
     common_fields,
+    profile,
     register_tab,
     require_report,
     result_rows,
@@ -20,7 +22,7 @@ GAMMA_W = 9.81
 
 def _fields(fid: str) -> list[Any]:
     fields = common_fields(fid)
-    if fid in {"soilEarth.slopeSurcharge", "soilEarth.bracedExcavationPressure"}:
+    if fid == "soilEarth.slopeSurcharge":
         fields.append(
             number("slopeAngleDeg", "Backfill or slope angle [°]", 10.0, unit="°", min=0, max=40)
         )
@@ -42,7 +44,97 @@ def _fields(fid: str) -> list[Any]:
         fields.append(
             number("decayDepthM", "Compaction influence depth [m]", 0.75, unit="m", min=0.05)
         )
+    if fid in _SURCHARGE_IDS | {"soilEarth.bracedExcavationPressure"}:
+        # The pack's load model replaces the typed pressure; the rail strip needs no φ'.
+        drop = {"pressureKpa"} | ({"phiDeg"} if fid == "soilEarth.railwaySurcharge" else set())
+        fields = [f for f in fields if f.key not in drop]
+    if fid == "soilEarth.bracedExcavationPressure":
+        fields.append(
+            number(
+                "surchargeKpa",
+                "Surcharge behind the excavation [kPa]",
+                0.0,
+                unit="kPa",
+                min=0,
+                help="At least the code pack's least surcharge for excavation walls.",
+            )
+        )
+    if fid in _SURCHARGE_IDS | {"soilEarth.bracedExcavationPressure"}:
+        fields.append(
+            number(
+                "unitWeightKnM3",
+                "Soil unit weight γ (without a borehole) [kN/m³]",
+                18.0,
+                unit="kN/m³",
+                min=5,
+                max=25,
+                help="Used when the project has no Soil Report borehole; otherwise the "
+                "borehole's average unit weight over the wall height is used.",
+            )
+        )
+    if fid == "soilEarth.trafficSurcharge":
+        fields.extend(
+            [
+                select(
+                    "trafficCase",
+                    "Wall and traffic",
+                    [
+                        ("abutment", "Abutment perpendicular to the traffic"),
+                        ("wallAtTraffic", "Wall parallel to the traffic, traffic at the wall"),
+                        ("wallOffset", "Wall parallel to the traffic, traffic set back"),
+                    ],
+                    "abutment",
+                ),
+                _RESTRAINT,
+                _OWN_SURCHARGE,
+            ]
+        )
+    if fid == "soilEarth.railwaySurcharge":
+        fields.extend(
+            [
+                number(
+                    "trackOffsetM",
+                    "Track centreline from the back of the wall [m]",
+                    3.0,
+                    unit="m",
+                    min=0,
+                ),
+                _RESTRAINT,
+                _OWN_SURCHARGE,
+            ]
+        )
+    if fid == "soilEarth.compactionLoads":
+        fields.append(
+            number(
+                "rollerLineLoadKnPerM",
+                "Compaction plant line load P (weight + vibrator force per roll width) [kN/m]",
+                30.0,
+                unit="kN/m",
+                min=0.1,
+            )
+        )
     return fields
+
+
+_SURCHARGE_IDS = {
+    "soilEarth.trafficSurcharge",
+    "soilEarth.railwaySurcharge",
+    "soilEarth.compactionLoads",
+}
+_RESTRAINT = select(
+    "wallRestraint",
+    "Wall movement",
+    [("yielding", "Yielding (active, free to move)"), ("restrained", "Restrained (at rest)")],
+    "yielding",
+)
+_OWN_SURCHARGE = number(
+    "ownSurchargeKpa",
+    "Engineer's surcharge where the code pack has no load model [kPa]",
+    0.0,
+    unit="kPa",
+    min=0,
+    help="0: none. Used only when the active code pack does not cover this load.",
+)
 
 
 def _needs_project(fid: str) -> bool:
@@ -109,6 +201,151 @@ def _profile(
         for i in range(20)
     )
     return rows, force, moment / force if force else 0.0
+
+
+def _unit_weight(ctx: Any, values: dict[str, Any], height: float) -> tuple[float, str]:
+    """γ over the wall height: the borehole's average (total stress / depth), else the input."""
+    report = ctx.soil()
+    if report is not None and report.boreholes:
+        bh = borehole(report, values.get("boreholeId") or None)
+        return profile(report, bh).sigma_v(height) / height, f"average of borehole {bh.id}"
+    return float(values.get("unitWeightKnM3", 18.0)), "entered"
+
+
+def _least_surcharge() -> float:
+    """The pack's least surcharge behind an excavation wall (embeddedWalls), 0 without one."""
+    from saengine.codes import context as code_context
+
+    pack = code_context.current()
+    return pack.table("embeddedWalls").minimumSurcharge if pack.has("embeddedWalls") else 0.0
+
+
+def _surcharge(fid: str, ctx: Any, values: dict[str, Any], phi: float) -> dict[str, Any]:
+    """Road traffic, rail traffic and compaction plant behind a wall, by the pack's models."""
+    from saengine.codes import context as code_context
+    from saengine.soil import wall_surcharge as ws
+    from saengine.soil.earth_pressure import rankine_active
+
+    h = values.get("heightM", 4.0)
+    gamma, gamma_from = _unit_weight(ctx, values, h)
+    restrained = values.get("wallRestraint") == "restrained"
+    k = 1 - math.sin(math.radians(phi)) if restrained else rankine_active(phi)
+    k_name = "K0 = 1 − sin φ'" if restrained else "Ka (Rankine)"
+    pack = code_context.current()
+    tbl = pack.table("wallSurcharges") if pack.has("wallSurcharges") else None
+    key = {
+        "soilEarth.trafficSurcharge": "traffic",
+        "soilEarth.railwaySurcharge": "railway",
+        "soilEarth.compactionLoads": "compaction",
+    }[fid]
+    model = getattr(tbl, key, None) if tbl is not None else None
+    cite = code_context.cite("wallSurcharges", key) or code_context.code_name(pack)
+    columns = [("depthM", "Depth", "m"), ("pressureKpa", "Lateral pressure", "kPa")]
+    if model is None:
+        own = values.get("ownSurchargeKpa", 0.0)
+        what = {"traffic": "road traffic", "railway": "rail traffic", "compaction": "compaction"}
+        if own <= 0:
+            raise FeatureInputError(
+                f"Not covered: the active code pack has no {what[key]} surcharge model for "
+                f"walls ({cite}). Enter the engineer's surcharge, or choose a pack that covers it."
+            )
+        prof = ws.traffic(h, 1.0, k, own)
+        return result(
+            summary={
+                "covered": False,
+                "surchargeKpa": own,
+                "lateralCoefficient": k,
+                "lateralPressureKpa": k * own,
+                "resultantKnPerM": prof.resultant,
+                "actsAboveBaseM": prof.arm,
+            },
+            tables=[table("Lateral pressure from the engineer's surcharge", columns, prof.rows)],
+            notes=[
+                (
+                    f"Not covered by the code pack ({cite}): the engineer's uniform surcharge "
+                    f"{own:g} kPa × {k_name} over the wall height."
+                )
+            ],
+        )
+    if key == "traffic":
+        case = model.cases.get(values.get("trafficCase", "")) or model.cases[model.default]
+        heq = ws.equivalent_height([tuple(r) for r in case.heights], h)
+        prof = ws.traffic(h, gamma, k, heq)
+        return result(
+            summary={
+                "covered": True,
+                "case": case.label,
+                "equivalentHeightM": heq,
+                "unitWeightKnM3": gamma,
+                "lateralCoefficient": k,
+                "lateralPressureKpa": k * gamma * heq,
+                "resultantKnPerM": prof.resultant,
+                "actsAboveBaseM": prof.arm,
+            },
+            tables=[table("Traffic surcharge pressure", columns, prof.rows)],
+            notes=[
+                (
+                    f"Δp = K γ heq: heq {heq:.2f} m for a {h:g} m wall ({case.label}; {cite}), "
+                    f"γ {gamma:.1f} kN/m³ ({gamma_from}), {k_name} {k:.3f}; uniform over the wall."
+                )
+            ],
+        )
+    if key == "railway":
+        q = ws.railway_pressure(
+            model.axleLoad,
+            model.axles,
+            model.axleSpacing,
+            model.lineLoad,
+            model.width,
+            model.factor,
+        )
+        offset = values.get("trackOffsetM", 3.0)
+        prof = ws.railway(h, q, model.width, model.depth, offset, restrained)
+        return result(
+            summary={
+                "covered": True,
+                "loadModel": model.label,
+                "stripPressureKpa": q,
+                "stripWidthM": model.width,
+                "stripDepthM": model.depth,
+                "peakPressureKpa": prof.peak,
+                "resultantKnPerM": prof.resultant,
+                "actsAboveBaseM": prof.arm,
+            },
+            tables=[table("Railway surcharge pressure (strip load)", columns, prof.rows)],
+            notes=[
+                f"{model.label} ({cite}): {model.axles} × {model.axleLoad:g} kN at "
+                f"{model.axleSpacing:g} m or {model.lineLoad:g} kN/m, × {model.factor:g}, spread "
+                f"over {model.width:g} m at {model.depth:g} m below the running surface: "
+                f"q = {q:.1f} kPa; on the wall by the elastic strip load (Boussinesq)"
+                + (", × 2 for a restrained wall." if restrained else " for a yielding wall.")
+            ],
+        )
+    p_line = values.get("rollerLineLoadKnPerM", 30.0)
+    ka = rankine_active(phi)
+    comp = ws.ingold(h, gamma, ka, p_line)
+    return result(
+        summary={
+            "covered": True,
+            "lineLoadKnPerM": p_line,
+            "unitWeightKnM3": gamma,
+            "criticalDepthM": comp.critical_depth,
+            "residualPressureKpa": comp.residual,
+            "residualToDepthM": comp.lower_depth,
+            "resultantKnPerM": comp.profile.resultant,
+            "actsAboveBaseM": comp.profile.arm,
+        },
+        tables=[
+            table("Compaction-induced lateral pressure (envelope)", columns, comp.profile.rows)
+        ],
+        notes=[
+            (
+                f"Ingold envelope ({cite}): P {p_line:g} kN/m, γ {gamma:.1f} kN/m³ ({gamma_from}), "
+                f"Ka {ka:.3f}: zc {comp.critical_depth:.2f} m, σ'hm {comp.residual:.1f} kPa down to "
+                f"{comp.lower_depth:.2f} m, then Ka γ z."
+            )
+        ],
+    )
 
 
 def _handle(fid: str, ctx: Any, values: dict[str, Any]) -> dict[str, Any]:
@@ -210,13 +447,21 @@ def _handle(fid: str, ctx: Any, values: dict[str, Any]) -> dict[str, Any]:
         if fid == "soilEarth.bracedExcavationPressure":
             # An apparent envelope for braced sand; the soil pressure level is uniform over height.
             h = values.get("heightM", 4.0)
-            gamma = 18.0
-            p = 0.65 * rankine_active(phi) * gamma * h
+            gamma, gamma_from = _unit_weight(ctx, values, h)
+            ka = rankine_active(phi)
+            q_min = _least_surcharge()
+            q = max(values.get("surchargeKpa", 0.0), q_min)
+            soil = 0.65 * ka * gamma * h
+            p = soil + ka * q
             rows = [{"depthM": h * i / 10, "lateralKpa": p} for i in range(11)]
             force = p * h
             return result(
                 summary={
                     "apparentPressureKpa": p,
+                    "soilApparentPressureKpa": soil,
+                    "surchargeKpa": q,
+                    "surchargePressureKpa": ka * q,
+                    "unitWeightKnM3": gamma,
                     "resultantKnPerM": force,
                     "actsAboveBaseM": h / 2,
                 },
@@ -228,9 +473,16 @@ def _handle(fid: str, ctx: Any, values: dict[str, Any]) -> dict[str, Any]:
                     )
                 ],
                 notes=[
-                    "Uniform apparent-pressure envelope for a drained granular backfill: 0.65 Ka γ H. Confirm soil type, groundwater, excavation sequence and support spacing before design."
+                    (
+                        "Uniform apparent-pressure envelope for a drained granular backfill: "
+                        f"0.65 Ka γ H + Ka q, γ = {gamma:.1f} kN/m³ ({gamma_from}), q = {q:g} kPa "
+                        f"(least {q_min:g} kPa by the code pack). Confirm soil "
+                        "type, groundwater, excavation sequence and support spacing before design."
+                    )
                 ],
             )
+        if fid in _SURCHARGE_IDS:
+            return _surcharge(fid, ctx, values, phi)
         if fid == "soilEarth.anchoredWallPressure":
             rows, force, arm = _profile(values, k)
             anchor = values.get("pressureKpa", 10.0)

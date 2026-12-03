@@ -11,6 +11,7 @@ from saengine.features import (
     FeatureContext,
     FeatureInputError,
     feature,
+    link,
     number,
     result,
     select,
@@ -289,30 +290,12 @@ def penetration_list(ctx: FeatureContext, v: dict) -> dict:
     )
 
 
-@feature(
+link(
     "mepCoordinationPenetrations.conflictCheck",
     "Conflict Check",
     part="mep",
-    fields=[
-        number("openingXM", "Opening X", 0, unit="m"),
-        number("openingYM", "Opening Y", 0, unit="m"),
-        number("openingRadiusM", "Opening radius", 0.1, unit="m", min=0.001),
-        number("embedXM", "Embedded item X", 0.15, unit="m"),
-        number("embedYM", "Embedded item Y", 0, unit="m"),
-        number("embedRadiusM", "Embedded item radius", 0.05, unit="m", min=0),
-    ],
-    requires_project=False,
+    to="bimAdditionsOpenings.conflictCheck",
 )
-def conflict_check(ctx: FeatureContext, v: dict) -> dict:
-    """Check plan overlap between a proposed opening and an embedded item."""
-    separation = math.hypot(v["openingXM"] - v["embedXM"], v["openingYM"] - v["embedYM"])
-    clearance = separation - v["openingRadiusM"] - v["embedRadiusM"]
-    return result(
-        {"centerSeparationM": separation, "edgeClearanceM": clearance, "conflict": clearance < 0},
-        notes=[
-            "2D circular clearance test; slab thickness, reinforcement zones and tolerances must also be assessed."
-        ],
-    )
 
 
 @feature(

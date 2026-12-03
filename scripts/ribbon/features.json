@@ -2913,23 +2913,35 @@
   "id": "architectureEnvironment.thermalComfort",
   "title": "Thermal Comfort",
   "part": "floorPlan",
-  "help": "Calculate operative temperature and humidity comfort indicator.",
-  "requiresProject": true,
+  "help": "Compute Fanger predicted mean vote and percentage dissatisfied for one indoor condition.",
+  "requiresProject": false,
   "fields": [
    {
     "key": "airTemperature",
     "label": "Air temperature [°C]",
     "type": "number",
-    "default": 24
+    "default": 24,
+    "min": -30,
+    "max": 60
    },
    {
-    "key": "radiantTemperature",
+    "key": "meanRadiantTemperature",
     "label": "Mean radiant temperature [°C]",
     "type": "number",
-    "default": 24
+    "default": 25,
+    "min": -30,
+    "max": 60
    },
    {
-    "key": "humidity",
+    "key": "airSpeed",
+    "label": "Air speed [m/s]",
+    "type": "number",
+    "default": 0.1,
+    "min": 0,
+    "max": 5
+   },
+   {
+    "key": "relativeHumidity",
     "label": "Relative humidity [%]",
     "type": "number",
     "default": 50,
@@ -2937,11 +2949,20 @@
     "max": 100
    },
    {
-    "key": "airSpeed",
-    "label": "Air speed [m/s]",
+    "key": "metabolicRate",
+    "label": "Metabolic rate [met]",
     "type": "number",
-    "default": 0.1,
-    "min": 0
+    "default": 1.2,
+    "min": 0.1,
+    "max": 5
+   },
+   {
+    "key": "clothing",
+    "label": "Clothing insulation [clo]",
+    "type": "number",
+    "default": 0.6,
+    "min": 0,
+    "max": 3
    }
   ]
  },
@@ -3044,30 +3065,16 @@
   "id": "architectureEnvironment.windExposure",
   "title": "Wind Exposure",
   "part": "settings",
-  "help": "Calculate mean wind speed at height using a power-law profile.",
-  "requiresProject": true,
+  "help": "Evaluate active wind exposure categories and roughness parameters at height z.",
+  "requiresProject": false,
   "fields": [
    {
-    "key": "referenceSpeed",
-    "label": "Reference wind speed [m/s]",
+    "key": "heightM",
+    "label": "Reference height z [m]",
     "type": "number",
-    "default": 8,
-    "min": 0
-   },
-   {
-    "key": "height",
-    "label": "Evaluation height [m]",
-    "type": "number",
-    "default": 10,
-    "min": 0.1
-   },
-   {
-    "key": "exponent",
-    "label": "Terrain exponent",
-    "type": "number",
-    "default": 0.22,
-    "min": 0,
-    "max": 1
+    "default": 15.0,
+    "min": 1.0,
+    "max": 400.0
    }
   ]
  },
@@ -8577,22 +8584,29 @@
   "id": "bimAdditionsConnections.edgeDistance",
   "title": "Edge Distance",
   "part": "bim",
-  "help": "Checks edge distance against a supplied minimum.",
-  "requiresProject": true,
+  "help": "Verify bolt edge and end distances against code minimum and maximum limits.",
+  "requiresProject": false,
   "fields": [
    {
-    "key": "provided",
-    "label": "Provided edge distance [mm]",
+    "key": "boltDiameterMm",
+    "label": "Bolt diameter d [mm]",
     "type": "number",
-    "default": 40,
-    "min": 0
+    "default": 20.0,
+    "min": 10.0
    },
    {
-    "key": "minimum",
-    "label": "Minimum edge distance [mm]",
+    "key": "plateThicknessMm",
+    "label": "Thinner connected plate t [mm]",
     "type": "number",
-    "default": 30,
-    "min": 0
+    "default": 10.0,
+    "min": 4.0
+   },
+   {
+    "key": "providedEdgeMm",
+    "label": "Provided edge distance e [mm]",
+    "type": "number",
+    "default": 35.0,
+    "min": 10.0
    }
   ]
  },
@@ -8600,43 +8614,29 @@
   "id": "bimAdditionsConnections.embedPlate",
   "title": "Embed Plate",
   "part": "bim",
-  "help": "Check cast-in steel embed plate minimum thickness ratio and headed stud shear capacity.",
-  "requiresProject": true,
+  "help": "Evaluate headed-stud shear capacity of concrete-embedded steel plates.",
+  "requiresProject": false,
   "fields": [
    {
-    "key": "length",
-    "label": "Plate length [mm]",
+    "key": "shearKn",
+    "label": "In-plane shear Vu [kN]",
     "type": "number",
-    "default": 300.0,
-    "min": 60.0
+    "default": 90.0,
+    "min": 0.0
    },
    {
-    "key": "width",
-    "label": "Plate width [mm]",
-    "type": "number",
-    "default": 300.0,
-    "min": 60.0
-   },
-   {
-    "key": "thickness",
-    "label": "Plate thickness [mm]",
-    "type": "number",
-    "default": 16.0,
-    "min": 6.0
-   },
-   {
-    "key": "studCount",
-    "label": "Headed shear studs welded",
+    "key": "studs",
+    "label": "Headed shear studs",
     "type": "number",
     "default": 4,
     "min": 2,
-    "max": 24
+    "max": 16
    },
    {
     "key": "studDiameterMm",
-    "label": "Headed stud diameter [mm]",
+    "label": "Stud diameter [mm]",
     "type": "number",
-    "default": 19.0,
+    "default": 16.0,
     "min": 10.0
    }
   ]
@@ -12166,36 +12166,50 @@
   "id": "bimFabrication.couplers",
   "title": "Couplers",
   "part": "bim",
-  "help": "Compute Type-1/Type-2 mechanical bar coupler tensile demand and splice schedule.",
-  "requiresProject": true,
+  "help": "Evaluate mechanical coupler strength requirement vs tension lap splice steel weight savings.",
+  "requiresProject": false,
   "fields": [
    {
-    "key": "diameter",
-    "label": "Deformed bar diameter [mm]",
+    "key": "barDiaMm",
+    "label": "Bar diameter [mm]",
     "type": "number",
-    "default": 20.0,
-    "min": 10.0
+    "default": 32.0,
+    "min": 12.0
    },
    {
-    "key": "count",
-    "label": "Scheduled coupler count [ea]",
+    "key": "barCount",
+    "label": "Number of bars spliced",
     "type": "number",
-    "default": 10,
-    "min": 1
-   },
-   {
-    "key": "gripLength",
-    "label": "Sleeve thread engagement length [mm]",
-    "type": "number",
-    "default": 120.0,
-    "min": 30.0
+    "default": 12.0,
+    "min": 1.0
    },
    {
     "key": "fyMpa",
-    "label": "Bar yield strength fy [MPa]",
+    "label": "Specified yield fy [MPa]",
     "type": "number",
-    "default": 500.0,
+    "default": 420.0,
     "min": 250.0
+   },
+   {
+    "key": "fuMpa",
+    "label": "Specified tensile fu [MPa]",
+    "type": "number",
+    "default": 550.0,
+    "min": 350.0
+   },
+   {
+    "key": "couplerCostEach",
+    "label": "Coupler unit cost",
+    "type": "number",
+    "default": 450.0,
+    "min": 0.0
+   },
+   {
+    "key": "rebarCostPerKg",
+    "label": "Rebar supply & fix cost per kg",
+    "type": "number",
+    "default": 105.0,
+    "min": 0.0
    }
   ]
  },
@@ -13368,9 +13382,16 @@
   "id": "bimQa.hardClashCheck",
   "title": "Hard Clash Check",
   "part": "bim",
-  "help": "Report recorded physical intersections between model elements.",
+  "help": "Run only hard-intersection tests and isolate clashes that exceed their overlap tolerance.",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "testId",
+    "label": "Hard clash test id (blank = all hard tests)",
+    "type": "text",
+    "default": ""
+   }
+  ]
  },
  {
   "id": "bimQa.issuePriority",
@@ -13502,15 +13523,14 @@
   "id": "bimQa.softClashCheck",
   "title": "Soft Clash Check",
   "part": "bim",
-  "help": "Check recorded clearance violations against the required zone.",
+  "help": "Run one clearance rule and list near misses that fall within its required gap.",
   "requiresProject": true,
   "fields": [
    {
-    "key": "clearanceMm",
-    "label": "Required clearance [mm]",
-    "type": "number",
-    "default": 500.0,
-    "min": 0
+    "key": "testId",
+    "label": "Clearance test id",
+    "type": "text",
+    "default": "C1"
    }
   ]
  },
@@ -13621,9 +13641,16 @@
   "id": "bimQuantities.materialTakeoff",
   "title": "Material Takeoff",
   "part": "bim",
-  "help": "Extract object-type quantities from the coordinated BIM model.",
+  "help": "Calculate floor-plan member counts and slab areas by member type from the active project model.",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "groupByType",
+    "label": "Group members by type",
+    "type": "checkbox",
+    "default": true
+   }
+  ]
  },
  {
   "id": "bimQuantities.missingQuantities",
@@ -13711,17 +13738,9 @@
   "id": "bimQuantities.rebarWeight",
   "title": "Rebar Weight",
   "part": "bim",
-  "help": "Sum reinforcement weight only from recorded rebar quantities.",
+  "help": "Total project reinforcement tonnage grouped by bar diameter from BBS.",
   "requiresProject": true,
-  "fields": [
-   {
-    "key": "densityKgPerM3",
-    "label": "Rebar density [kg/m³]",
-    "type": "number",
-    "default": 7850.0,
-    "min": 1
-   }
-  ]
+  "fields": []
  },
  {
   "id": "bimQuantities.roomDataSheet",
@@ -14792,9 +14811,32 @@
   "id": "bimSummaryCarbonCost.costTotals",
   "title": "Cost Totals",
   "part": "bim",
-  "help": "Roll up recorded element costs by category.",
+  "help": "Calculate preliminary member cost totals using explicit category rates and measured quantities.",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "rates",
+    "label": "Rates as category,value per m or m²",
+    "type": "text",
+    "default": "beam,25;slab,40"
+   },
+   {
+    "key": "quantity",
+    "label": "Quantity measure",
+    "type": "select",
+    "default": "lengthM",
+    "options": [
+     {
+      "value": "lengthM",
+      "label": "Length for beam/wall"
+     },
+     {
+      "value": "areaM2",
+      "label": "Area for slab"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "bimSummaryCarbonCost.costVariance",
@@ -15086,15 +15128,40 @@
   "id": "bimSummaryCompliance.daylightFactor",
   "title": "Daylight Factor",
   "part": "bim",
-  "help": "Calculate daylight availability from recorded room daylight factors.",
+  "help": "Run the engine room daylight calculation where project massing is available.",
   "requiresProject": true,
   "fields": [
    {
-    "key": "requiredFactorPercent",
-    "label": "Minimum daylight factor [%]",
+    "key": "transmittance",
+    "label": "Glazing transmittance",
     "type": "number",
-    "default": 2.0,
-    "min": 0
+    "default": 0.7,
+    "min": 0,
+    "max": 1
+   },
+   {
+    "key": "maintenance",
+    "label": "Maintenance factor",
+    "type": "number",
+    "default": 0.9,
+    "min": 0,
+    "max": 1
+   },
+   {
+    "key": "reflectance",
+    "label": "Area-weighted reflectance",
+    "type": "number",
+    "default": 0.5,
+    "min": 0,
+    "max": 0.99
+   },
+   {
+    "key": "frameShare",
+    "label": "Frame area share",
+    "type": "number",
+    "default": 0.2,
+    "min": 0,
+    "max": 1
    }
   ]
  },
@@ -15149,9 +15216,17 @@
   "id": "bimSummaryCompliance.fireCompartment",
   "title": "Fire Compartment",
   "part": "bim",
-  "help": "Audit recorded continuous fire containment boundaries.",
+  "help": "Screen compartment boundaries for missing walls and large openings.",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "maximumUnratedOpening",
+    "label": "Maximum unrated opening area [m²]",
+    "type": "number",
+    "default": 0.01,
+    "min": 0
+   }
+  ]
  },
  {
   "id": "bimSummaryCompliance.fireRatingAudit",
@@ -46020,29 +46095,70 @@
   "id": "femDesignConnections.anchorBolt",
   "title": "Anchor Bolt",
   "part": "fem",
-  "help": "Check cast-in anchor bolt steel tension and concrete breakout cone capacity.",
+  "help": "Check a 4-bolt cast-in machine anchor group for tension, shear breakout, pullout, and interaction.",
   "requiresProject": false,
   "fields": [
    {
-    "key": "tensionDemandKn",
-    "label": "Factored anchor tension Nu [kN]",
+    "key": "tensionKn",
+    "label": "Factored group tension Tu [kN]",
     "type": "number",
-    "default": 65.0,
+    "default": 80.0,
     "min": 0.0
+   },
+   {
+    "key": "shearKn",
+    "label": "Factored group shear Vu [kN]",
+    "type": "number",
+    "default": 45.0,
+    "min": 0.0
+   },
+   {
+    "key": "boltDiaMm",
+    "label": "Anchor bolt diameter [mm]",
+    "type": "number",
+    "default": 24.0,
+    "min": 10.0
    },
    {
     "key": "embedmentMm",
     "label": "Effective embedment hef [mm]",
     "type": "number",
+    "default": 300.0,
+    "min": 75.0
+   },
+   {
+    "key": "spacingMm",
+    "label": "Bolt spacing (2×2 group) [mm]",
+    "type": "number",
+    "default": 250.0,
+    "min": 80.0
+   },
+   {
+    "key": "edgeDistMm",
+    "label": "Minimum concrete edge distance [mm]",
+    "type": "number",
     "default": 200.0,
     "min": 50.0
    },
    {
-    "key": "boltDiameterMm",
-    "label": "Anchor diameter da [mm]",
+    "key": "fcMpa",
+    "label": "Concrete f'c [MPa]",
     "type": "number",
-    "default": 20.0,
-    "min": 10.0
+    "default": 30.0,
+    "min": 15.0
+   },
+   {
+    "key": "fuMpa",
+    "label": "Bolt tensile strength fu [MPa]",
+    "type": "number",
+    "default": 580.0,
+    "min": 300.0
+   },
+   {
+    "key": "cracked",
+    "label": "Assume cracked concrete",
+    "type": "checkbox",
+    "default": true
    }
   ]
  },
@@ -46679,36 +46795,63 @@
   "id": "femDesignConnections.momentConnection",
   "title": "Moment Connection",
   "part": "fem",
-  "help": "Compute flange-plate moment couple force and check gross/net plate tension yielding.",
-  "requiresProject": false,
+  "help": "Check beam-column end-plate moment connection bolt tension, flange couple, and welds.",
+  "requiresProject": true,
   "fields": [
    {
+    "key": "memberA",
+    "label": "Beam member ID",
+    "type": "text",
+    "default": "B1"
+   },
+   {
+    "key": "memberB",
+    "label": "Column member ID",
+    "type": "text",
+    "default": "C1"
+   },
+   {
+    "key": "joint",
+    "label": "Joint type",
+    "type": "select",
+    "default": "full",
+    "options": [
+     {
+      "value": "full",
+      "label": "Full moment"
+     },
+     {
+      "value": "partial",
+      "label": "Partial moment"
+     }
+    ]
+   },
+   {
     "key": "momentKnm",
-    "label": "Factored beam moment Mu [kN·m]",
+    "label": "Factored end moment M_u [kN·m]",
     "type": "number",
-    "default": 180.0,
+    "default": 120.0,
     "min": 1.0
    },
    {
     "key": "beamDepthMm",
-    "label": "Beam depth d [mm]",
+    "label": "Beam overall depth d [mm]",
     "type": "number",
     "default": 400.0,
-    "min": 100.0
+    "min": 150.0
    },
    {
-    "key": "plateThicknessMm",
-    "label": "Flange plate thickness tp [mm]",
-    "type": "number",
-    "default": 16.0,
-    "min": 6.0
+    "key": "boltGrade",
+    "label": "Bolt grade",
+    "type": "text",
+    "default": "8.8"
    },
    {
-    "key": "plateWidthMm",
-    "label": "Flange plate width bp [mm]",
+    "key": "boltDiameterMm",
+    "label": "Bolt diameter [mm]",
     "type": "number",
-    "default": 200.0,
-    "min": 60.0
+    "default": 20.0,
+    "min": 12.0
    }
   ]
  },
@@ -46828,30 +46971,57 @@
   "id": "femDesignConnections.shearKey",
   "title": "Shear Key",
   "part": "fem",
-  "help": "Design precast concrete panel joint shear key bearing and shear-friction resistance.",
+  "help": "Compute shear-friction and bearing key shear capacity across wall construction joints.",
   "requiresProject": false,
   "fields": [
    {
-    "key": "shearKn",
-    "label": "Joint shear Vu [kN]",
+    "key": "wallLengthMm",
+    "label": "Wall joint length [mm]",
     "type": "number",
-    "default": 120.0,
-    "min": 0.0
+    "default": 3000.0,
+    "min": 400.0
    },
    {
-    "key": "keyAreaMm2",
-    "label": "Shear key root area [mm²]",
+    "key": "keyWidthMm",
+    "label": "Shear key width [mm]",
     "type": "number",
-    "default": 30000.0,
-    "min": 1000.0
+    "default": 100.0,
+    "min": 40.0
    },
    {
-    "key": "muFriction",
-    "label": "Interface friction μ",
+    "key": "keyDepthMm",
+    "label": "Shear key depth [mm]",
     "type": "number",
-    "default": 0.6,
-    "min": 0.2,
-    "max": 1.4
+    "default": 40.0,
+    "min": 15.0
+   },
+   {
+    "key": "keyCount",
+    "label": "Number of keys along joint",
+    "type": "number",
+    "default": 4.0,
+    "min": 1.0
+   },
+   {
+    "key": "dowelAreaMm2",
+    "label": "Vertical dowel steel area Avf [mm2]",
+    "type": "number",
+    "default": 1600.0,
+    "min": 100.0
+   },
+   {
+    "key": "fcMpa",
+    "label": "Concrete f'c [MPa]",
+    "type": "number",
+    "default": 28.0,
+    "min": 15.0
+   },
+   {
+    "key": "fyMpa",
+    "label": "Dowel yield fy [MPa]",
+    "type": "number",
+    "default": 420.0,
+    "min": 250.0
    }
   ]
  },
@@ -46859,34 +47029,42 @@
   "id": "femDesignConnections.spliceConnection",
   "title": "Splice Connection",
   "part": "fem",
-  "help": "Check flange cover-plate axial + moment force transfer at a column or beam splice.",
-  "requiresProject": false,
+  "help": "Check steel column/beam bolted flange splice bolts & plate yield across real model height.",
+  "requiresProject": true,
   "fields": [
    {
-    "key": "axialKn",
-    "label": "Splice axial force Pu [kN]",
-    "type": "number",
-    "default": 600.0
+    "key": "member",
+    "label": "Column / Beam ID",
+    "type": "text",
+    "default": "C1"
    },
    {
-    "key": "momentKnm",
-    "label": "Splice moment Mu [kN·m]",
+    "key": "axial",
+    "label": "Factored axial force N_u [kN]",
     "type": "number",
-    "default": 80.0
+    "default": 300.0,
+    "min": 1.0
    },
    {
-    "key": "sectionDepthMm",
-    "label": "Member depth d [mm]",
+    "key": "height",
+    "label": "Splice elevation above base [mm]",
     "type": "number",
-    "default": 350.0,
-    "min": 100.0
+    "default": 3200.0,
+    "min": 1.0
    },
    {
-    "key": "flangePlateAreaMm2",
-    "label": "Single flange splice plate area [mm²]",
+    "key": "plateWidthMm",
+    "label": "Flange splice plate width [mm]",
     "type": "number",
-    "default": 2400.0,
-    "min": 100.0
+    "default": 220.0,
+    "min": 80.0
+   },
+   {
+    "key": "plateThickMm",
+    "label": "Flange splice plate thickness [mm]",
+    "type": "number",
+    "default": 12.0,
+    "min": 6.0
    }
   ]
  },
@@ -47975,23 +48153,35 @@
   "id": "femDesignOptimisation.slendernessLimit",
   "title": "Slenderness Limit",
   "part": "fem",
-  "help": "Solve minimum radius of gyration r_min = KL / λ_max for compression member sizing.",
-  "requiresProject": false,
+  "help": "Compute brace KL/r and compare with the engineer-entered slenderness limit.",
+  "requiresProject": true,
   "fields": [
    {
-    "key": "effectiveLengthMm",
-    "label": "Effective length KL [mm]",
-    "type": "number",
-    "default": 3600.0,
-    "min": 500.0
+    "key": "braceIds",
+    "label": "Brace member ids",
+    "type": "text",
+    "default": "BR1,BR2"
    },
    {
-    "key": "maxSlenderness",
-    "label": "Max KL/r limit",
+    "key": "effectiveLengthFactor",
+    "label": "Effective length factor",
     "type": "number",
-    "default": 120.0,
-    "min": 20.0,
-    "max": 300.0
+    "default": 1,
+    "min": 0.1
+   },
+   {
+    "key": "radiusOfGyrationMm",
+    "label": "Radius of gyration [mm]",
+    "type": "number",
+    "default": 40,
+    "min": 0.1
+   },
+   {
+    "key": "maximumSlenderness",
+    "label": "Maximum permitted slenderness",
+    "type": "number",
+    "default": 200,
+    "min": 1
    }
   ]
  },
@@ -48348,36 +48538,50 @@
   "id": "femDesignSeismicDetailing.couplingBeam",
   "title": "Coupling Beam",
   "part": "fem",
-  "help": "Check coupling beam aspect ratio ln/h and size diagonal strut reinforcement.",
+  "help": "Classify coupling beam aspect ratio ln/h and size diagonal bar groups for shear resistance.",
   "requiresProject": false,
   "fields": [
    {
-    "key": "clearSpanMm",
-    "label": "Coupling beam clear span ln [mm]",
+    "key": "spanMm",
+    "label": "Clear span ln [mm]",
     "type": "number",
     "default": 1500.0,
-    "min": 400.0
+    "min": 300.0
    },
    {
     "key": "depthMm",
     "label": "Beam depth h [mm]",
     "type": "number",
-    "default": 750.0,
-    "min": 250.0
+    "default": 700.0,
+    "min": 200.0
    },
    {
     "key": "widthMm",
     "label": "Beam width bw [mm]",
     "type": "number",
-    "default": 300.0,
+    "default": 250.0,
     "min": 150.0
    },
    {
-    "key": "shearVuKn",
+    "key": "vuKn",
     "label": "Factored shear Vu [kN]",
     "type": "number",
-    "default": 650.0,
-    "min": 10.0
+    "default": 450.0,
+    "min": 0.0
+   },
+   {
+    "key": "fcMpa",
+    "label": "Concrete f'c [MPa]",
+    "type": "number",
+    "default": 30.0,
+    "min": 15.0
+   },
+   {
+    "key": "fyMpa",
+    "label": "Diagonal rebar fy [MPa]",
+    "type": "number",
+    "default": 420.0,
+    "min": 250.0
    }
   ]
  },
@@ -52776,29 +52980,28 @@
   "id": "femModelDiaphragms.partialFixity",
   "title": "Partial Fixity",
   "part": "fem",
-  "help": "Classify joint rotational stiffness Sj relative to beam EI/L (pinned, semi-rigid, rigid).",
-  "requiresProject": false,
+  "help": "Calculate a dimensionless end-restraint ratio for each selected member.",
+  "requiresProject": true,
   "fields": [
    {
-    "key": "beamEI",
-    "label": "Beam EI [kN·m²]",
-    "type": "number",
-    "default": 30000.0,
-    "min": 10.0
+    "key": "memberIds",
+    "label": "Member ids",
+    "type": "text",
+    "default": "B1"
    },
    {
-    "key": "beamSpanM",
-    "label": "Beam span L [m]",
+    "key": "rotationalStiffnessKnMPerRad",
+    "label": "Rotational stiffness [kN·m/rad]",
     "type": "number",
-    "default": 6.0,
-    "min": 0.5
+    "default": 10000,
+    "min": 0
    },
    {
-    "key": "jointStiffnessKnmRad",
-    "label": "Connection stiffness Sj [kN·m/rad]",
+    "key": "referenceStiffnessKnMPerRad",
+    "label": "Reference member stiffness [kN·m/rad]",
     "type": "number",
-    "default": 45000.0,
-    "min": 1.0
+    "default": 20000,
+    "min": 0.001
    }
   ]
  },
@@ -79261,15 +79464,57 @@
   "id": "mepBrowser.pressureDrops",
   "title": "Pressure Drops",
   "part": "mep",
-  "help": "Pressure Drops: Data.",
-  "requiresProject": true,
+  "help": "",
+  "requiresProject": false,
   "fields": [
    {
-    "key": "pressure",
-    "label": "Design pressure [kPa]",
+    "key": "flow",
+    "label": "Flow [l/min]",
     "type": "number",
-    "default": 100,
+    "default": 30,
     "min": 0
+   },
+   {
+    "key": "diameter",
+    "label": "Bore [mm]",
+    "type": "number",
+    "default": 40,
+    "min": 1
+   },
+   {
+    "key": "length",
+    "label": "Pipe length [m]",
+    "type": "number",
+    "default": 20,
+    "min": 0
+   },
+   {
+    "key": "material",
+    "label": "Material",
+    "type": "select",
+    "default": "uPVC",
+    "options": [
+     {
+      "value": "uPVC",
+      "label": "uPVC"
+     },
+     {
+      "value": "PPR",
+      "label": "PPR"
+     },
+     {
+      "value": "HDPE",
+      "label": "HDPE"
+     },
+     {
+      "value": "GI",
+      "label": "GI"
+     },
+     {
+      "value": "CI",
+      "label": "CI"
+     }
+    ]
    }
   ]
  },
@@ -79513,14 +79758,30 @@
   "id": "mepClash.clashReport",
   "title": "Clash Report",
   "part": "mep",
-  "help": "",
+  "help": "Run interference scan against 06 BIM / 07 MEP and export filtered clash report.",
   "requiresProject": true,
   "fields": [
    {
-    "key": "name",
-    "label": "Report name",
-    "type": "text",
-    "default": "clash-report"
+    "key": "format",
+    "label": "Report format",
+    "type": "select",
+    "default": "json",
+    "options": [
+     {
+      "value": "json",
+      "label": "JSON"
+     },
+     {
+      "value": "csv",
+      "label": "CSV"
+     }
+    ]
+   },
+   {
+    "key": "includeResolved",
+    "label": "Include resolved clashes",
+    "type": "checkbox",
+    "default": false
    }
   ]
  },
@@ -82024,46 +82285,15 @@
   "id": "mepCoordinationPenetrations.conflictCheck",
   "title": "Conflict Check",
   "part": "mep",
-  "help": "Check plan overlap between a proposed opening and an embedded item.",
-  "requiresProject": false,
+  "help": "Detect geometric overlap or insufficient spacing between real BIM and MEP openings.",
+  "requiresProject": true,
   "fields": [
    {
-    "key": "openingXM",
-    "label": "Opening X [m]",
+    "key": "tolerance",
+    "label": "Minimum clear separation gap between openings [mm]",
     "type": "number",
-    "default": 0
-   },
-   {
-    "key": "openingYM",
-    "label": "Opening Y [m]",
-    "type": "number",
-    "default": 0
-   },
-   {
-    "key": "openingRadiusM",
-    "label": "Opening radius [m]",
-    "type": "number",
-    "default": 0.1,
-    "min": 0.001
-   },
-   {
-    "key": "embedXM",
-    "label": "Embedded item X [m]",
-    "type": "number",
-    "default": 0.15
-   },
-   {
-    "key": "embedYM",
-    "label": "Embedded item Y [m]",
-    "type": "number",
-    "default": 0
-   },
-   {
-    "key": "embedRadiusM",
-    "label": "Embedded item radius [m]",
-    "type": "number",
-    "default": 0.05,
-    "min": 0
+    "default": 150.0,
+    "min": 0.0
    }
   ]
  },
@@ -82625,16 +82855,9 @@
   "id": "mepCoordinationSequencing.crewAllocation",
   "title": "Crew Allocation",
   "part": "mep",
-  "help": "Crew Allocation: Resource Loading.",
+  "help": "Tabulate crew allocations and crew-days required per trade productivity rule.",
   "requiresProject": true,
-  "fields": [
-   {
-    "key": "reference",
-    "label": "Reference",
-    "type": "text",
-    "default": "MEP-001"
-   }
-  ]
+  "fields": []
  },
  {
   "id": "mepCoordinationSequencing.duration",
@@ -87578,21 +87801,14 @@
   "id": "mepFire.fireCompartments",
   "title": "Fire Compartments",
   "part": "mep",
-  "help": "",
-  "requiresProject": false,
+  "help": "Screen compartment boundaries for missing walls and large openings.",
+  "requiresProject": true,
   "fields": [
    {
-    "key": "area",
-    "label": "Compartment area [m²]",
+    "key": "maximumUnratedOpening",
+    "label": "Maximum unrated opening area [m²]",
     "type": "number",
-    "default": 1000,
-    "min": 0.1
-   },
-   {
-    "key": "perimeter",
-    "label": "Perimeter [m]",
-    "type": "number",
-    "default": 150,
+    "default": 0.01,
     "min": 0
    }
   ]
@@ -94235,22 +94451,40 @@
   "id": "mepLighting.daylightFactor",
   "title": "Daylight Factor",
   "part": "mep",
-  "help": "Calculate daylight factor from simultaneous indoor and exterior illuminance.",
-  "requiresProject": false,
+  "help": "Run the engine room daylight calculation where project massing is available.",
+  "requiresProject": true,
   "fields": [
    {
-    "key": "indoorLux",
-    "label": "Indoor illuminance [lx]",
+    "key": "transmittance",
+    "label": "Glazing transmittance",
     "type": "number",
-    "default": 150,
-    "min": 0
+    "default": 0.7,
+    "min": 0,
+    "max": 1
    },
    {
-    "key": "exteriorLux",
-    "label": "Unobstructed exterior illuminance [lx]",
+    "key": "maintenance",
+    "label": "Maintenance factor",
     "type": "number",
-    "default": 10000,
-    "min": 1
+    "default": 0.9,
+    "min": 0,
+    "max": 1
+   },
+   {
+    "key": "reflectance",
+    "label": "Area-weighted reflectance",
+    "type": "number",
+    "default": 0.5,
+    "min": 0,
+    "max": 0.99
+   },
+   {
+    "key": "frameShare",
+    "label": "Frame area share",
+    "type": "number",
+    "default": 0.2,
+    "min": 0,
+    "max": 1
    }
   ]
  },
@@ -97297,14 +97531,37 @@
   "id": "mepPlumbingQuality.boosterSet",
   "title": "Booster Set",
   "part": "mep",
-  "help": "Booster Set: Pressure.",
-  "requiresProject": true,
+  "help": "Calculate per-pump flow and motor input for a parallel booster set.",
+  "requiresProject": false,
   "fields": [
    {
-    "key": "reference",
-    "label": "Reference",
-    "type": "text",
-    "default": "MEP-001"
+    "key": "peakFlowLps",
+    "label": "Peak demand [L/s]",
+    "type": "number",
+    "default": 3.0,
+    "min": 0.01
+   },
+   {
+    "key": "requiredHeadM",
+    "label": "Required head [m]",
+    "type": "number",
+    "default": 35,
+    "min": 0.1
+   },
+   {
+    "key": "pumpCount",
+    "label": "Duty pumps",
+    "type": "number",
+    "default": 2,
+    "min": 1
+   },
+   {
+    "key": "motorEfficiency",
+    "label": "Motor efficiency",
+    "type": "number",
+    "default": 0.9,
+    "min": 0.1,
+    "max": 1
    }
   ]
  },
@@ -98791,29 +99048,22 @@
   "id": "mepSmoke.egressWidthCheck",
   "title": "Egress Width Check",
   "part": "mep",
-  "help": "Check clear smoke-protected egress width against occupant capacity and minimum width.",
-  "requiresProject": false,
+  "help": "Estimate minimum egress width from room occupant and occupant-per-width inputs.",
+  "requiresProject": true,
   "fields": [
    {
-    "key": "occupantLoad",
-    "label": "Floor or stairwell design occupant load",
+    "key": "occupantsPerExit",
+    "label": "Occupants per exit [person/m]",
     "type": "number",
-    "default": 180,
+    "default": 20,
+    "min": 0.1
+   },
+   {
+    "key": "exitWidth",
+    "label": "Exit door clear width [mm]",
+    "type": "number",
+    "default": 900,
     "min": 1
-   },
-   {
-    "key": "widthPerPersonMm",
-    "label": "Stair width factor per occupant [mm/person]",
-    "type": "number",
-    "default": 7.6,
-    "min": 4.0
-   },
-   {
-    "key": "providedClearMm",
-    "label": "Provided clear exit stair / door width [mm]",
-    "type": "number",
-    "default": 1500.0,
-    "min": 600.0
    }
   ]
  },
@@ -100478,15 +100728,57 @@
   "id": "mepSystemsBalancing.pressureDrop",
   "title": "Pressure Drop",
   "part": "mep",
-  "help": "Pressure Drop: Analyse.",
-  "requiresProject": true,
+  "help": "",
+  "requiresProject": false,
   "fields": [
    {
-    "key": "pressure",
-    "label": "Design pressure [kPa]",
+    "key": "flow",
+    "label": "Flow [l/min]",
     "type": "number",
-    "default": 100,
+    "default": 30,
     "min": 0
+   },
+   {
+    "key": "diameter",
+    "label": "Bore [mm]",
+    "type": "number",
+    "default": 40,
+    "min": 1
+   },
+   {
+    "key": "length",
+    "label": "Pipe length [m]",
+    "type": "number",
+    "default": 20,
+    "min": 0
+   },
+   {
+    "key": "material",
+    "label": "Material",
+    "type": "select",
+    "default": "uPVC",
+    "options": [
+     {
+      "value": "uPVC",
+      "label": "uPVC"
+     },
+     {
+      "value": "PPR",
+      "label": "PPR"
+     },
+     {
+      "value": "HDPE",
+      "label": "HDPE"
+     },
+     {
+      "value": "GI",
+      "label": "GI"
+     },
+     {
+      "value": "CI",
+      "label": "CI"
+     }
+    ]
    }
   ]
  },
@@ -101246,21 +101538,24 @@
   "id": "mepSystemsZoning.areaSchedule",
   "title": "Area Schedule",
   "part": "mep",
-  "help": "Area Schedule: Areas.",
+  "help": "Compute room gross/net areas, building efficiency, and publish the area schedule.",
   "requiresProject": true,
   "fields": [
    {
-    "key": "area",
-    "label": "Area [m?]",
-    "type": "number",
-    "default": 100,
-    "min": 0
-   },
-   {
-    "key": "name",
-    "label": "Output name",
-    "type": "text",
-    "default": "MEP schedule"
+    "key": "format",
+    "label": "Format",
+    "type": "select",
+    "default": "csv",
+    "options": [
+     {
+      "value": "csv",
+      "label": "CSV"
+     },
+     {
+      "value": "json",
+      "label": "JSON"
+     }
+    ]
    }
   ]
  },
@@ -120302,24 +120597,53 @@
   "id": "settingsCodeLibraries.weldTypes",
   "title": "Weld Types",
   "part": "settings",
-  "help": "Compute fillet weld effective throat and design shear strength per mm of weld.",
+  "help": "Compare effective throat, weld metal area, and design resistance by weld type.",
   "requiresProject": false,
   "fields": [
    {
-    "key": "electrodeFexxMpa",
-    "label": "Weld electrode classification FEXX [MPa]",
-    "type": "number",
-    "default": 480.0,
-    "min": 350.0,
-    "max": 600.0
+    "key": "weldKind",
+    "label": "Weld type",
+    "type": "select",
+    "default": "fillet",
+    "options": [
+     {
+      "value": "fillet",
+      "label": "Fillet weld"
+     },
+     {
+      "value": "cjp",
+      "label": "Complete Joint Penetration (CJP) butt"
+     },
+     {
+      "value": "pjp",
+      "label": "Partial Joint Penetration (PJP) groove"
+     },
+     {
+      "value": "plug",
+      "label": "Plug / slot weld"
+     }
+    ]
    },
    {
-    "key": "legSizeMm",
-    "label": "Fillet weld leg size w [mm]",
+    "key": "legOrThroatMm",
+    "label": "Leg size w (fillet) or effective throat a (groove) [mm]",
     "type": "number",
-    "default": 6.0,
-    "min": 3.0,
-    "max": 25.0
+    "default": 8.0,
+    "min": 3.0
+   },
+   {
+    "key": "lengthMm",
+    "label": "Weld length [mm]",
+    "type": "number",
+    "default": 250.0,
+    "min": 20.0
+   },
+   {
+    "key": "fexxMpa",
+    "label": "Electrode tensile strength FEXX [MPa]",
+    "type": "number",
+    "default": 480.0,
+    "min": 400.0
    }
   ]
  },
@@ -121114,16 +121438,35 @@
   "id": "settingsCodeValuesAnchorage.hookExtension",
   "title": "Hook Extension",
   "part": "settings",
-  "help": "Tabulate straight tail extensions beyond bend for 90°, 135°, and 180° hooks.",
+  "help": "Compute required straight hook extension beyond the bend tangent for standard and seismic hooks.",
   "requiresProject": false,
   "fields": [
    {
-    "key": "barMm",
-    "label": "Bar diameter db [mm]",
+    "key": "diaMm",
+    "label": "Bar diameter d [mm]",
     "type": "number",
-    "default": 16.0,
-    "min": 8.0,
-    "max": 40.0
+    "default": 12.0,
+    "min": 6.0
+   },
+   {
+    "key": "hookAngle",
+    "label": "Hook angle",
+    "type": "select",
+    "default": "135",
+    "options": [
+     {
+      "value": "90",
+      "label": "90 degree"
+     },
+     {
+      "value": "135",
+      "label": "135 degree seismic"
+     },
+     {
+      "value": "180",
+      "label": "180 degree"
+     }
+    ]
    }
   ]
  },
@@ -121168,31 +121511,44 @@
   "id": "settingsCodeValuesAnchorage.lapLength",
   "title": "Lap Length",
   "part": "settings",
-  "help": "Compute tension lap splice length from development length and splice class.",
+  "help": "Compute tension and compression lap splice lengths and splice class from the active code pack.",
   "requiresProject": false,
   "fields": [
    {
-    "key": "ldMm",
-    "label": "Tension development length ld [mm]",
+    "key": "diaMm",
+    "label": "Bar diameter db [mm]",
     "type": "number",
-    "default": 750.0,
+    "default": 20.0,
+    "min": 8.0
+   },
+   {
+    "key": "fcMpa",
+    "label": "Concrete f'c [MPa]",
+    "type": "number",
+    "default": 28.0,
+    "min": 12.0
+   },
+   {
+    "key": "fyMpa",
+    "label": "Rebar yield fy [MPa]",
+    "type": "number",
+    "default": 420.0,
     "min": 200.0
    },
    {
-    "key": "lapClass",
-    "label": "Splice class",
-    "type": "select",
-    "default": "classB",
-    "options": [
-     {
-      "value": "classA",
-      "label": "Class A (1.0 ld - staggered <= 50%)"
-     },
-     {
-      "value": "classB",
-      "label": "Class B (1.3 ld - all bars spliced)"
-     }
-    ]
+    "key": "ratioProvidedReq",
+    "label": "As,prov / As,req at splice",
+    "type": "number",
+    "default": 1.2,
+    "min": 1.0
+   },
+   {
+    "key": "splicedShare",
+    "label": "Fraction of bars spliced here",
+    "type": "number",
+    "default": 1.0,
+    "min": 0.1,
+    "max": 1.0
    }
   ]
  },
@@ -125927,29 +126283,71 @@
   "id": "settingsFoundationPiles.drivenPile",
   "title": "Driven Pile",
   "part": "settings",
-  "help": "Define a driven precast concrete pile and check slenderness and driving stress limit.",
+  "help": "Analyze a driven precast pile for geotechnical capacity, handling moments, and concrete grade.",
   "requiresProject": false,
   "fields": [
    {
-    "key": "widthMm",
-    "label": "Precast square pile width B [mm]",
+    "key": "shape",
+    "label": "Section shape",
+    "type": "select",
+    "default": "square",
+    "options": [
+     {
+      "value": "square",
+      "label": "Square precast"
+     },
+     {
+      "value": "round",
+      "label": "Circular"
+     }
+    ]
+   },
+   {
+    "key": "sideMm",
+    "label": "Side / diameter [mm]",
     "type": "number",
     "default": 400.0,
     "min": 200.0
    },
    {
     "key": "lengthM",
-    "label": "Driven pile length L [m]",
+    "label": "Driven length L [m]",
     "type": "number",
-    "default": 18.0,
-    "min": 3.0
+    "default": 16.0,
+    "min": 2.0
+   },
+   {
+    "key": "headDepthM",
+    "label": "Cut-off depth below ground [m]",
+    "type": "number",
+    "default": 1.0,
+    "min": 0.0
    },
    {
     "key": "fcMpa",
-    "label": "Precast concrete f'c [MPa]",
+    "label": "Concrete f'c [MPa]",
     "type": "number",
     "default": 40.0,
-    "min": 25.0
+    "min": 20.0
+   },
+   {
+    "key": "fyMpa",
+    "label": "Rebar fy [MPa]",
+    "type": "number",
+    "default": 420.0,
+    "min": 250.0
+   },
+   {
+    "key": "hardDriving",
+    "label": "Hard driving conditions",
+    "type": "checkbox",
+    "default": false
+   },
+   {
+    "key": "borehole",
+    "label": "Borehole ID (blank = first)",
+    "type": "text",
+    "default": ""
    }
   ]
  },
@@ -126165,7 +126563,7 @@
   "id": "settingsFoundationPiles.pileSpacing",
   "title": "Pile Spacing",
   "part": "settings",
-  "help": "Compute minimum center-to-center pile spacing and clear soil gap between shafts.",
+  "help": "Check minimum centre-to-centre pile spacing and edge clearance against code-pack rules.",
   "requiresProject": false,
   "fields": [
    {
@@ -126173,15 +126571,27 @@
     "label": "Pile diameter D [mm]",
     "type": "number",
     "default": 600.0,
-    "min": 250.0
+    "min": 150.0
    },
    {
-    "key": "factor",
-    "label": "Spacing multiplier (× D)",
+    "key": "spacingMm",
+    "label": "Provided centre-to-centre spacing [mm]",
     "type": "number",
-    "default": 3.0,
-    "min": 2.0,
-    "max": 6.0
+    "default": 1500.0,
+    "min": 200.0
+   },
+   {
+    "key": "edgeDistMm",
+    "label": "Centre-to-cap-edge distance [mm]",
+    "type": "number",
+    "default": 500.0,
+    "min": 100.0
+   },
+   {
+    "key": "frictionPile",
+    "label": "Primarily skin-friction pile (requires ≥ 3.0 D)",
+    "type": "checkbox",
+    "default": false
    }
   ]
  },
@@ -129884,30 +130294,35 @@
   "id": "settingsLoadsLiveTables.equipmentLoad",
   "title": "Equipment Load",
   "part": "settings",
-  "help": "Convert mechanical equipment operating weight into equivalent static & dynamic area pressure.",
-  "requiresProject": false,
+  "help": "Convert equipment and maintenance weights into footprint pressure on a slab.",
+  "requiresProject": true,
   "fields": [
    {
-    "key": "operatingWeightKn",
-    "label": "Equipment operating weight [kN]",
-    "type": "number",
-    "default": 45.0,
-    "min": 1.0
+    "key": "slabId",
+    "label": "Slab id",
+    "type": "text",
+    "default": "S1"
    },
    {
-    "key": "skidAreaM2",
-    "label": "Equipment plinth footprint area [m²]",
+    "key": "equipmentKn",
+    "label": "Equipment weight [kN]",
     "type": "number",
-    "default": 6.0,
-    "min": 0.5
+    "default": 20,
+    "min": 0
    },
    {
-    "key": "vibrationFactor",
-    "label": "Rotating equipment dynamic factor",
+    "key": "footprintM2",
+    "label": "Footprint area [m²]",
     "type": "number",
-    "default": 1.25,
-    "min": 1.0,
-    "max": 2.0
+    "default": 1,
+    "min": 0.01
+   },
+   {
+    "key": "maintenanceKn",
+    "label": "Maintenance load [kN]",
+    "type": "number",
+    "default": 0,
+    "min": 0
    }
   ]
  },
@@ -134678,13 +135093,6 @@
     "default": ""
    },
    {
-    "key": "pressureKpa",
-    "label": "Applied pressure [kPa] [kPa]",
-    "type": "number",
-    "default": 100.0,
-    "min": 0
-   },
-   {
     "key": "heightM",
     "label": "Height [m] [m]",
     "type": "number",
@@ -134700,12 +135108,21 @@
     "max": 50
    },
    {
-    "key": "slopeAngleDeg",
-    "label": "Backfill or slope angle [°] [°]",
+    "key": "surchargeKpa",
+    "label": "Surcharge behind the excavation [kPa] [kPa]",
     "type": "number",
-    "default": 10.0,
+    "default": 0.0,
     "min": 0,
-    "max": 40
+    "help": "At least the code pack's least surcharge for excavation walls."
+   },
+   {
+    "key": "unitWeightKnM3",
+    "label": "Soil unit weight γ (without a borehole) [kN/m³] [kN/m³]",
+    "type": "number",
+    "default": 18.0,
+    "min": 5,
+    "max": 25,
+    "help": "Used when the project has no Soil Report borehole; otherwise the borehole's average unit weight over the wall height is used."
    }
   ]
  },
@@ -134833,13 +135250,6 @@
     "default": ""
    },
    {
-    "key": "pressureKpa",
-    "label": "Applied pressure [kPa] [kPa]",
-    "type": "number",
-    "default": 100.0,
-    "min": 0
-   },
-   {
     "key": "heightM",
     "label": "Height [m] [m]",
     "type": "number",
@@ -134853,6 +135263,22 @@
     "default": 30.0,
     "min": 0,
     "max": 50
+   },
+   {
+    "key": "unitWeightKnM3",
+    "label": "Soil unit weight γ (without a borehole) [kN/m³] [kN/m³]",
+    "type": "number",
+    "default": 18.0,
+    "min": 5,
+    "max": 25,
+    "help": "Used when the project has no Soil Report borehole; otherwise the borehole's average unit weight over the wall height is used."
+   },
+   {
+    "key": "rollerLineLoadKnPerM",
+    "label": "Compaction plant line load P (weight + vibrator force per roll width) [kN/m] [kN/m]",
+    "type": "number",
+    "default": 30.0,
+    "min": 0.1
    }
   ]
  },
@@ -135025,13 +135451,6 @@
     "default": ""
    },
    {
-    "key": "pressureKpa",
-    "label": "Applied pressure [kPa] [kPa]",
-    "type": "number",
-    "default": 100.0,
-    "min": 0
-   },
-   {
     "key": "heightM",
     "label": "Height [m] [m]",
     "type": "number",
@@ -135039,12 +135458,44 @@
     "min": 0.1
    },
    {
-    "key": "phiDeg",
-    "label": "Effective friction angle [°] [°]",
+    "key": "unitWeightKnM3",
+    "label": "Soil unit weight γ (without a borehole) [kN/m³] [kN/m³]",
     "type": "number",
-    "default": 30.0,
+    "default": 18.0,
+    "min": 5,
+    "max": 25,
+    "help": "Used when the project has no Soil Report borehole; otherwise the borehole's average unit weight over the wall height is used."
+   },
+   {
+    "key": "trackOffsetM",
+    "label": "Track centreline from the back of the wall [m] [m]",
+    "type": "number",
+    "default": 3.0,
+    "min": 0
+   },
+   {
+    "key": "wallRestraint",
+    "label": "Wall movement",
+    "type": "select",
+    "default": "yielding",
+    "options": [
+     {
+      "value": "yielding",
+      "label": "Yielding (active, free to move)"
+     },
+     {
+      "value": "restrained",
+      "label": "Restrained (at rest)"
+     }
+    ]
+   },
+   {
+    "key": "ownSurchargeKpa",
+    "label": "Engineer's surcharge where the code pack has no load model [kPa] [kPa]",
+    "type": "number",
+    "default": 0.0,
     "min": 0,
-    "max": 50
+    "help": "0: none. Used only when the active code pack does not cover this load."
    }
   ]
  },
@@ -135275,13 +135726,6 @@
     "default": ""
    },
    {
-    "key": "pressureKpa",
-    "label": "Applied pressure [kPa] [kPa]",
-    "type": "number",
-    "default": 100.0,
-    "min": 0
-   },
-   {
     "key": "heightM",
     "label": "Height [m] [m]",
     "type": "number",
@@ -135295,6 +135739,59 @@
     "default": 30.0,
     "min": 0,
     "max": 50
+   },
+   {
+    "key": "unitWeightKnM3",
+    "label": "Soil unit weight γ (without a borehole) [kN/m³] [kN/m³]",
+    "type": "number",
+    "default": 18.0,
+    "min": 5,
+    "max": 25,
+    "help": "Used when the project has no Soil Report borehole; otherwise the borehole's average unit weight over the wall height is used."
+   },
+   {
+    "key": "trafficCase",
+    "label": "Wall and traffic",
+    "type": "select",
+    "default": "abutment",
+    "options": [
+     {
+      "value": "abutment",
+      "label": "Abutment perpendicular to the traffic"
+     },
+     {
+      "value": "wallAtTraffic",
+      "label": "Wall parallel to the traffic, traffic at the wall"
+     },
+     {
+      "value": "wallOffset",
+      "label": "Wall parallel to the traffic, traffic set back"
+     }
+    ]
+   },
+   {
+    "key": "wallRestraint",
+    "label": "Wall movement",
+    "type": "select",
+    "default": "yielding",
+    "options": [
+     {
+      "value": "yielding",
+      "label": "Yielding (active, free to move)"
+     },
+     {
+      "value": "restrained",
+      "label": "Restrained (at rest)"
+     }
+    ]
+   },
+   {
+    "key": "ownSurchargeKpa",
+    "label": "Engineer's surcharge where the code pack has no load model [kPa] [kPa]",
+    "type": "number",
+    "default": 0.0,
+    "min": 0,
+    "help": "0: none. Used only when the active code pack does not cover this load."
    }
   ]
  },
@@ -142294,24 +142791,29 @@
   "id": "studiesSite.slopeMap",
   "title": "Slope Map",
   "part": "soil",
-  "help": "Classify TIN triangle slopes into low, moderate and high map bands.",
+  "help": "Colours the site by slope steepness for planning.",
   "requiresProject": true,
   "fields": [
    {
-    "key": "low",
-    "label": "Low slope threshold [°]",
-    "type": "number",
-    "default": 5,
-    "min": 0,
-    "max": 90
+    "key": "boreholeId",
+    "label": "Borehole ID",
+    "type": "text",
+    "default": ""
    },
    {
-    "key": "high",
-    "label": "High slope threshold [°]",
+    "key": "heightM",
+    "label": "Height [m] [m]",
     "type": "number",
-    "default": 15,
+    "default": 4.0,
+    "min": 0.1
+   },
+   {
+    "key": "phiDeg",
+    "label": "Effective friction angle [°] [°]",
+    "type": "number",
+    "default": 30.0,
     "min": 0,
-    "max": 90
+    "max": 50
    }
   ]
  },
@@ -142763,21 +143265,24 @@
   "id": "studiesVerification.meshConvergence",
   "title": "Mesh Convergence",
   "part": "fem",
-  "help": "Compute successive response changes and decide whether the last mesh pair meets a tolerance.",
+  "help": "Check whether beam gravity moments are converged with the current slab shell mesh.",
   "requiresProject": true,
   "fields": [
    {
-    "key": "refinements",
-    "label": "Mesh response sequence",
-    "type": "text",
-    "default": "[{\"elements\":20,\"response\":10.2},{\"elements\":80,\"response\":10.05},{\"elements\":320,\"response\":10.01}]"
+    "key": "thresholdPct",
+    "label": "Convergence threshold [%]",
+    "type": "number",
+    "default": 5.0,
+    "min": 0.5,
+    "max": 25.0
    },
    {
-    "key": "tolerancePercent",
-    "label": "Last-pair change limit [%]",
+    "key": "coarseFactor",
+    "label": "Coarse mesh multiplier",
     "type": "number",
-    "default": 2,
-    "min": 0
+    "default": 2.0,
+    "min": 1.2,
+    "max": 4.0
    }
   ]
  },

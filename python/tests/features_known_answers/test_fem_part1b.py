@@ -307,17 +307,6 @@ def test_fem_design_optimisation_minimise_weight() -> None:
     assert res["summary"]["steelRatio"] == pytest.approx(0.0125, rel=0.01)
 
 
-def test_fem_design_optimisation_slenderness_limit() -> None:
-    # r_min = 4500 / 150 = 30.0 mm
-    res = features.run(
-        "femDesignOptimisation.slendernessLimit",
-        None,
-        {"effectiveLengthMm": 4500.0, "maxSlenderness": 150.0},
-    )
-    assert res["problems"] == []
-    assert res["summary"]["minRadiusGyrationMm"] == pytest.approx(30.0, rel=0.01)
-
-
 def test_fem_design_optimisation_spacing_limits() -> None:
     # s_min = max(40, 1.5*25, 4/3*25) = 40.0 mm
     # max_per_row = int((400 - 80 + 40) // (25 + 40)) = 360 // 65 = 5

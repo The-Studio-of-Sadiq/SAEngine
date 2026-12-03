@@ -9,6 +9,7 @@ from saengine.design import bars, cost_optimisation, proposal
 from saengine.features import (
     FeatureContext,
     feature,
+    link,
     number,
     result,
     table,
@@ -538,41 +539,12 @@ def frequency_bound(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, An
     )
 
 
-@feature(
+link(
     "femDesignOptimisation.slendernessLimit",
     "Slenderness Limit",
     part="fem",
-    fields=[
-        number("effectiveLengthMm", "Effective length KL", 3600.0, unit="mm", min=500.0),
-        number("maxSlenderness", "Max KL/r limit", 120.0, min=20.0, max=300.0),
-    ],
-    requires_project=False,
+    to="planMembersBracing.slendernessLimit",
 )
-def slenderness_limit(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Solve minimum radius of gyration r_min = KL / λ_max for compression member sizing."""
-    r_min = values["effectiveLengthMm"] / values["maxSlenderness"]
-    rows = [
-        {
-            "klMm": values["effectiveLengthMm"],
-            "maxLambda": values["maxSlenderness"],
-            "minRadiusGyrationMm": r_min,
-        }
-    ]
-    return result(
-        summary={"minRadiusGyrationMm": r_min},
-        tables=[
-            table(
-                "Slenderness constraint sizing",
-                [
-                    ("klMm", "KL", "mm"),
-                    ("maxLambda", "Max KL/r"),
-                    ("minRadiusGyrationMm", "Min r", "mm"),
-                ],
-                rows,
-            )
-        ],
-        notes=["Filters candidate catalog profiles below minimum radius of gyration r_min."],
-    )
 
 
 @feature(

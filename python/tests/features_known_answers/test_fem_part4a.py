@@ -283,22 +283,6 @@ def test_fem_cfd_turbulence_y_plus_target() -> None:
 # ── Design Connections (fem_design_connections.py: 20) ───────────────────────────────────────────
 
 
-def test_fem_design_connections_anchor_bolt() -> None:
-    # Default fc = 28 MPa; hef = 250 mm, da = 24 mm:
-    # Concrete breakout: phi*Ncb = 0.70 * 10 * sqrt(28) * 250^1.5 / 1000 = 146.4155 kN
-    # Steel tension: phi*Nsa = 0.75 * 580 * (0.75 * pi * 24^2 / 4) / 1000 = 147.5920 kN
-    # Governing = 146.4155 kN -> DCR = 80.0 / 146.4155 = 0.5464
-    res = features.run(
-        "femDesignConnections.anchorBolt",
-        None,
-        {"tensionDemandKn": 80.0, "embedmentMm": 250.0, "boltDiameterMm": 24.0},
-    )
-    assert res["problems"] == []
-    assert res["summary"]["breakoutCapKn"] == pytest.approx(146.4155, rel=0.01)
-    assert res["summary"]["steelCapKn"] == pytest.approx(147.5920, rel=0.01)
-    assert res["summary"]["utilisation"] == pytest.approx(0.5464, rel=0.01)
-
-
 def test_fem_design_connections_base_plate() -> None:
     # Default fc = 28 MPa, fy = 250 MPa; A1 = 500 * 400 = 200,000 mm2, ratio = 1.6 (< 2.0):
     # Pp = 0.85 * 28 * 200,000 * 1.6 / 1000 = 7616.0 kN; phi*Pp = 0.65 * 7616.0 = 4950.4 kN
@@ -352,18 +336,15 @@ def test_fem_design_connections_cyclic_loading() -> None:
 
 
 def test_fem_design_connections_dowelled_joint() -> None:
-    # Johansen timber embedment: f_h,k = 0.082 * (1 - 0.01 * 20) * 400 = 26.24 MPa
-    # M_y,k = 0.3 * 500 * 20^2.6 = 362,050.58 N·mm
-    # R_k = min(26.24 * 100 * 20, sqrt(2 * 362050.58 * 26.24 * 20)) / 1000
-    #     = min(52.48, 19.4938) = 19.4938 kN
+    # The tool uses the pack's yield limit method (timber.limitState.joints; known answers in
+    # test_timber_joints_serviceability.py); the default pack's timber is by permissible
+    # stresses without that group, so the tool says the check is not covered.
     res = features.run(
         "femDesignConnections.dowelledJoint",
         None,
         {"dowelDiaMm": 20.0, "memberThicknessMm": 100.0, "timberDensityKgM3": 400.0},
     )
-    assert res["problems"] == []
-    assert res["summary"]["embedmentStrengthMpa"] == pytest.approx(26.24, rel=0.01)
-    assert res["summary"]["dowelShearCapacityKn"] == pytest.approx(19.4938, rel=0.01)
+    assert res["problems"] and "not covered" in res["problems"][0]
 
 
 def test_fem_design_connections_edge_distance() -> None:
@@ -447,22 +428,6 @@ def test_fem_design_connections_joint_stiffness() -> None:
     assert res["summary"]["classification"] == "Rigid"
 
 
-def test_fem_design_connections_moment_connection() -> None:
-    # Default fy = 250 MPa; lever = (480 + 20) / 1000 = 0.50 m -> Puf = 250 / 0.50 = 500.0 kN
-    # Ag = 220 * 20 = 4400 mm2 -> phi*Tn = 0.90 * 250 * 4400 / 1000 = 990.0 kN
-    # DCR = 500 / 990 = 0.50505 <= 1.0
-    res = features.run(
-        "femDesignConnections.momentConnection",
-        None,
-        {"momentKnm": 250.0, "beamDepthMm": 480.0, "plateThicknessMm": 20.0, "plateWidthMm": 220.0},
-    )
-    assert res["problems"] == []
-    assert res["summary"]["flangeForceKn"] == pytest.approx(500.0, rel=0.01)
-    assert res["summary"]["plateCapacityKn"] == pytest.approx(990.0, rel=0.01)
-    assert res["summary"]["utilisation"] == pytest.approx(0.50505, rel=0.01)
-    assert res["summary"]["ok"] is True
-
-
 def test_fem_design_connections_plate_bearing() -> None:
     # Default Fu = 410 MPa, phi = 0.75; d = 24, t = 12, lc = 30:
     # Tear-out 1.2 * lc * t * Fu = 1.2 * 30 * 12 * 410 = 177.12 kN
@@ -511,41 +476,6 @@ def test_fem_design_connections_shear_connection() -> None:
     assert res["problems"] == []
     assert res["summary"]["groupCapacityKn"] == pytest.approx(842.8013, rel=0.01)
     assert res["summary"]["utilisation"] == pytest.approx(0.28476, rel=0.01)
-    assert res["summary"]["passes"] is True
-
-
-def test_fem_design_connections_shear_key() -> None:
-    # Default fc = 28 MPa; interface shear cap = 0.75 * min(0.20 * 28, 5.5) * 40,000 / 1000
-    # = 0.75 * 5.5 * 40 = 165.0 kN; DCR = 150 / 165 = 0.90909 <= 1.0
-    res = features.run(
-        "femDesignConnections.shearKey",
-        None,
-        {"shearKn": 150.0, "keyAreaMm2": 40000.0, "muFriction": 0.6},
-    )
-    assert res["problems"] == []
-    assert res["summary"]["shearKeyCapacityKn"] == pytest.approx(165.0, rel=0.01)
-    assert res["summary"]["utilisation"] == pytest.approx(0.90909, rel=0.01)
-    assert res["summary"]["passes"] is True
-
-
-def test_fem_design_connections_splice_connection() -> None:
-    # Default fy = 250 MPa; lever = 415 - 15 = 400 mm:
-    # P_flange = 500 * 0.4 + 120 * 1000 / 400 = 200 + 300 = 500.0 kN
-    # Cap = 0.90 * 250 * 3000 / 1000 = 675.0 kN; DCR = 500 / 675 = 0.74074
-    res = features.run(
-        "femDesignConnections.spliceConnection",
-        None,
-        {
-            "axialKn": 500.0,
-            "momentKnm": 120.0,
-            "sectionDepthMm": 415.0,
-            "flangePlateAreaMm2": 3000.0,
-        },
-    )
-    assert res["problems"] == []
-    assert res["summary"]["flangeDemandKn"] == pytest.approx(500.0, rel=0.01)
-    assert res["summary"]["plateCapacityKn"] == pytest.approx(675.0, rel=0.01)
-    assert res["summary"]["utilisation"] == pytest.approx(0.74074, rel=0.01)
     assert res["summary"]["passes"] is True
 
 

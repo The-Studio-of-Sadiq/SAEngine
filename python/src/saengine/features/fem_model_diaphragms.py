@@ -10,6 +10,7 @@ from saengine.features import (
     FeatureInputError,
     checkbox,
     feature,
+    link,
     number,
     result,
     select,
@@ -233,40 +234,12 @@ def member_releases(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, An
     )
 
 
-@feature(
+link(
     "femModelDiaphragms.partialFixity",
     "Partial Fixity",
     part="fem",
-    fields=[
-        number("beamEI", "Beam EI", 30000.0, unit="kN·m²", min=10.0),
-        number("beamSpanM", "Beam span L", 6.0, unit="m", min=0.5),
-        number(
-            "jointStiffnessKnmRad", "Connection stiffness Sj", 45000.0, unit="kN·m/rad", min=1.0
-        ),
-    ],
-    requires_project=False,
+    to="planMembersReleases.partialFixity",
 )
-def partial_fixity(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Classify joint rotational stiffness Sj relative to beam EI/L (pinned, semi-rigid, rigid)."""
-    k_beam = values["beamEI"] / values["beamSpanM"]
-    norm = values["jointStiffnessKnmRad"] / k_beam
-    cls = "Rigid" if norm >= 25.0 else ("Pinned" if norm <= 0.5 else "Semi-rigid")
-    rows = [
-        {"metric": "Beam flexural parameter EI/L [kN·m]", "value": k_beam},
-        {"metric": "Normalized stiffness Sj / (EI/L)", "value": norm},
-        {"metric": "Classification", "value": cls},
-    ]
-    return result(
-        summary={"normalizedStiffness": norm, "classification": cls},
-        tables=[
-            table(
-                "Semi-rigid joint classification", [("metric", "Metric"), ("value", "Value")], rows
-            )
-        ],
-        notes=[
-            "Standard stiffness boundaries: Sj <= 0.5 EI/L (pinned), Sj >= 25 EI/L (rigid, unbraced)."
-        ],
-    )
 
 
 @feature(

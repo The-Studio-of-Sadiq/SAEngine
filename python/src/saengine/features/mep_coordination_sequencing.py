@@ -8,6 +8,7 @@ from saengine.features import (
     FeatureContext,
     FeatureInputError,
     feature,
+    link,
     number,
     result,
     table,
@@ -201,29 +202,12 @@ def craneReachZone(ctx: FeatureContext, values: dict) -> dict:
     )
 
 
-@feature(
+link(
     "mepCoordinationSequencing.crewAllocation",
     "Crew Allocation",
     part="mep",
-    fields=[text("reference", "Reference", "MEP-001")],
-    requires_project=True,
+    to="boqSchedule.crewAllocation",
 )
-def crewAllocation(ctx: FeatureContext, values: dict) -> dict:
-    """Crew Allocation: Resource Loading."""
-    raw = ctx.raw("mep") or {}
-    reference = values.get("reference", values.get("systemId", values.get("zoneId", "MEP-001")))
-    record_count = sum(len(v) for v in raw.values() if isinstance(v, list))
-    return result(
-        summary={"reference": reference, "mepRecords": record_count},
-        tables=[
-            table(
-                "Crew Allocation",
-                [("reference", "Reference"), ("state", "State")],
-                [{"reference": reference, "state": "Configured"}],
-            )
-        ],
-        notes=["Project view or configuration state is based on the current MEP model data."],
-    )
 
 
 @feature(

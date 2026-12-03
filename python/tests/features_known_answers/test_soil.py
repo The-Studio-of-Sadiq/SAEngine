@@ -479,17 +479,28 @@ def test_soil_earth_basement_wall_pressure() -> None:
 
 
 def test_soil_earth_braced_excavation_pressure() -> None:
-    # Terzaghi-Peck sand envelope: p = 0.65 * Ka * 18 * H = 0.65 * (1/3) * 18 * 6 = 23.4 kPa
-    # Resultant P = 23.4 * 6 = 140.4 kN/m at H/2 = 3.0 m
+    # Terzaghi-Peck sand envelope with the entered γ = 20 and the default pack's least
+    # surcharge 10 kPa (embeddedWalls.minimumSurcharge): p = 0.65 * (1/3) * 20 * 6 + 10/3
+    # = 26.0 + 3.333 = 29.333 kPa; resultant 29.333 * 6 = 176.0 kN/m at H/2 = 3.0 m.
     res = features.run(
         "soilEarth.bracedExcavationPressure",
         None,
-        {"heightM": 6.0, "phiDeg": 30.0, "pressureKpa": 0.0, "slopeAngleDeg": 0.0},
+        {"heightM": 6.0, "phiDeg": 30.0, "unitWeightKnM3": 20.0, "surchargeKpa": 0.0},
     )
     assert res["problems"] == []
-    assert res["summary"]["apparentPressureKpa"] == pytest.approx(23.4, rel=0.01)
-    assert res["summary"]["resultantKnPerM"] == pytest.approx(140.4, rel=0.01)
+    assert res["summary"]["unitWeightKnM3"] == pytest.approx(20.0)
+    assert res["summary"]["surchargeKpa"] == pytest.approx(10.0)
+    assert res["summary"]["soilApparentPressureKpa"] == pytest.approx(26.0, rel=0.01)
+    assert res["summary"]["apparentPressureKpa"] == pytest.approx(29.333, rel=0.01)
+    assert res["summary"]["resultantKnPerM"] == pytest.approx(176.0, rel=0.01)
     assert res["summary"]["actsAboveBaseM"] == pytest.approx(3.0, rel=0.01)
+    # A larger surcharge than the pack's least one is used as entered.
+    more = features.run(
+        "soilEarth.bracedExcavationPressure",
+        None,
+        {"heightM": 6.0, "phiDeg": 30.0, "unitWeightKnM3": 20.0, "surchargeKpa": 30.0},
+    )
+    assert more["summary"]["apparentPressureKpa"] == pytest.approx(36.0, rel=0.01)
 
 
 def test_soil_earth_compaction_induced_pressure() -> None:
@@ -504,37 +515,112 @@ def test_soil_earth_compaction_induced_pressure() -> None:
     assert res["summary"]["resultantKnPerM"] == pytest.approx(19.865, rel=0.01)
 
 
-@pytest.mark.parametrize(
-    ("feature_id", "pressure", "height", "phi", "expected_p", "expected_arm"),
-    [
-        # compactionLoads: Ka=1/3, gamma=18, q=25, H=4 -> P = (25*4 + 0.5*18*16)/3 = 81.333 kN/m
-        # arm = (100/3*2 + 48*4/3)/81.333 = 1.6066 m
-        ("soilEarth.compactionLoads", 25.0, 4.0, 30.0, 81.333, 1.6066),
-        # railwaySurcharge: Ka=1/3, gamma=18, q=40, H=6 -> P = (240 + 324)/3 = 188.0 kN/m
-        # arm = (80*3 + 108*2)/188 = 2.4255 m
-        ("soilEarth.railwaySurcharge", 40.0, 6.0, 30.0, 188.0, 2.4255),
-        # trafficSurcharge: Ka=1/3, gamma=18, q=15, H=5 -> P = (75 + 225)/3 = 100.0 kN/m
-        # arm = (25*2.5 + 75*5/3)/100 = 1.875 m
-        ("soilEarth.trafficSurcharge", 15.0, 5.0, 30.0, 100.0, 1.875),
-    ],
-)
-def test_soil_earth_active_surcharge_variants(
-    feature_id: str,
-    pressure: float,
-    height: float,
-    phi: float,
-    expected_p: float,
-    expected_arm: float,
-) -> None:
+def _run_in_pack(feature_id: str, pack_id: str, values: dict) -> dict:
+    from saengine.codes import context as code_context
+    from saengine.codes.registry import load
+
+    feature = features.REGISTRY.get(feature_id) or features._load_one(feature_id)
+    merged = {f.key: f.default for f in feature.fields} | values
+    with code_context.using(load(pack_id)):
+        return feature.run(features.FeatureContext(None), merged)
+
+
+def test_soil_earth_traffic_surcharge_not_covered_by_the_default_pack() -> None:
+    res = features.run("soilEarth.trafficSurcharge", None, {"heightM": 5.0})
+    assert res["problems"] and "Not covered" in res["problems"][0]
+    # The engineer's surcharge is used instead, and said so: Ka * 15 = 5 kPa over 5 m.
+    own = features.run(
+        "soilEarth.trafficSurcharge", None, {"heightM": 5.0, "ownSurchargeKpa": 15.0}
+    )
+    assert own["problems"] == []
+    assert own["summary"]["covered"] is False
+    assert own["summary"]["lateralPressureKpa"] == pytest.approx(5.0, rel=0.01)
+    assert own["summary"]["resultantKnPerM"] == pytest.approx(25.0, rel=0.01)
+
+
+def test_soil_earth_traffic_surcharge_by_equivalent_height() -> None:
+    # Abutment, H = 4.5 m: heq between 0.9 (3.0 m) and 0.6 (6.0 m) = 0.75 m;
+    # Δp = Ka γ heq = (1/3) * 18 * 0.75 = 4.5 kPa; resultant 4.5 * 4.5 = 20.25 kN/m at H/2.
+    res = _run_in_pack(
+        "soilEarth.trafficSurcharge",
+        "aci318-asce7-22",
+        {"heightM": 4.5, "phiDeg": 30.0, "unitWeightKnM3": 18.0, "trafficCase": "abutment"},
+    )
+    assert res["summary"]["equivalentHeightM"] == pytest.approx(0.75, rel=0.01)
+    assert res["summary"]["lateralPressureKpa"] == pytest.approx(4.5, rel=0.01)
+    assert res["summary"]["resultantKnPerM"] == pytest.approx(20.25, rel=0.01)
+    assert res["summary"]["actsAboveBaseM"] == pytest.approx(2.25, rel=0.01)
+    # At rest (restrained), a wall next to the traffic, H = 1.0 m: heq 1.5 m (the first row),
+    # K0 = 0.5 -> Δp = 0.5 * 18 * 1.5 = 13.5 kPa.
+    res = _run_in_pack(
+        "soilEarth.trafficSurcharge",
+        "aci318-asce7-22",
+        {
+            "heightM": 1.0,
+            "phiDeg": 30.0,
+            "unitWeightKnM3": 18.0,
+            "trafficCase": "wallAtTraffic",
+            "wallRestraint": "restrained",
+        },
+    )
+    assert res["summary"]["lateralPressureKpa"] == pytest.approx(13.5, rel=0.01)
+    # One height for every wall: 1.2 m of fill.
+    res = _run_in_pack(
+        "soilEarth.trafficSurcharge",
+        "is-codes",
+        {"heightM": 4.0, "phiDeg": 30.0, "unitWeightKnM3": 20.0},
+    )
+    assert res["summary"]["lateralPressureKpa"] == pytest.approx(8.0, rel=0.01)
+
+
+def test_soil_earth_railway_surcharge_strip_load() -> None:
+    from saengine.soil import wall_surcharge as ws
+
+    # LM71: 4 * 250 / (6.4 * 3.0) = 52.083 kPa > 80 / 3.0 = 26.7 kPa.
+    assert ws.railway_pressure(250.0, 4, 1.6, 80.0, 3.0, 1.0) == pytest.approx(52.083, rel=1e-3)
+    # Boussinesq strip at x = 0 to b under its edge, deep: σh -> q/π (β - sin β cos 2α); at
+    # z = b, β = 45°, α = 22.5°: (π/4 - sin45° cos45°) / π = (0.7854 - 0.5) / π = 0.09085 q.
+    assert ws.strip_lateral(1.0, 0.0, 2.0, 2.0) == pytest.approx(0.09085, rel=1e-3)
+    res = _run_in_pack(
+        "soilEarth.railwaySurcharge",
+        "eurocodes",
+        {"heightM": 6.0, "trackOffsetM": 3.0},
+    )
+    assert res["summary"]["stripPressureKpa"] == pytest.approx(52.083, rel=1e-3)
+    assert res["summary"]["stripDepthM"] == pytest.approx(0.7)
+    assert 0 < res["summary"]["peakPressureKpa"] < 52.083
+    rigid = _run_in_pack(
+        "soilEarth.railwaySurcharge",
+        "eurocodes",
+        {"heightM": 6.0, "trackOffsetM": 3.0, "wallRestraint": "restrained"},
+    )
+    assert rigid["summary"]["resultantKnPerM"] == pytest.approx(
+        2 * res["summary"]["resultantKnPerM"], rel=1e-6
+    )
+    not_covered = features.run("soilEarth.railwaySurcharge", None, {})
+    assert not_covered["problems"] and "Not covered" in not_covered["problems"][0]
+
+
+def test_soil_earth_compaction_loads_ingold() -> None:
+    # P = 30 kN/m, γ = 18, Ka = 1/3: √(2P/(πγ)) = √(60/56.549) = 1.03007 m;
+    # zc = Ka * 1.03007 = 0.34336 m, hc = 3.0902 m, σ'hm = √(2 * 30 * 18 / π) = 18.541 kPa.
     res = features.run(
-        feature_id,
+        "soilEarth.compactionLoads",
         None,
-        {"pressureKpa": pressure, "heightM": height, "phiDeg": phi},
+        {"heightM": 4.0, "phiDeg": 30.0, "unitWeightKnM3": 18.0, "rollerLineLoadKnPerM": 30.0},
     )
     assert res["problems"] == []
-    assert res["summary"]["lateralCoefficient"] == pytest.approx(1 / 3, rel=0.01)
-    assert res["summary"]["resultantKnPerM"] == pytest.approx(expected_p, rel=0.01)
-    assert res["summary"]["actsAboveBaseM"] == pytest.approx(expected_arm, rel=0.01)
+    s = res["summary"]
+    assert s["criticalDepthM"] == pytest.approx(0.34336, rel=1e-3)
+    assert s["residualToDepthM"] == pytest.approx(3.0902, rel=1e-3)
+    assert s["residualPressureKpa"] == pytest.approx(18.541, rel=1e-3)
+    # The envelope is continuous: γ zc / Ka = σ'hm = Ka γ hc.
+    assert 18 * s["criticalDepthM"] * 3 == pytest.approx(s["residualPressureKpa"], rel=1e-3)
+    assert 18 * s["residualToDepthM"] / 3 == pytest.approx(s["residualPressureKpa"], rel=1e-3)
+    # Resultant: triangle to zc, rectangle to hc, trapezoid 18.541 -> 24 kPa to H = 4 m:
+    # 0.5 * 0.34336 * 18.541 + 18.541 * (3.0902 - 0.34336) + 0.5 * (18.541 + 24) * 0.9098
+    expected = 0.5 * 0.34336 * 18.541 + 18.541 * (3.0902 - 0.34336) + 0.5 * 42.541 * 0.9098
+    assert s["resultantKnPerM"] == pytest.approx(expected, rel=0.01)
 
 
 def test_soil_earth_silo_pressure() -> None:

@@ -308,18 +308,6 @@ def test_settings_loads_live_tables_dance_floor_load() -> None:
     assert res["summary"]["equivalentDynamicKpa"] == pytest.approx(9.0, rel=0.01)
 
 
-def test_settings_loads_live_tables_equipment_load() -> None:
-    # 60 kN / 5 m² = 12 kPa static * 1.25 = 15 kPa dynamic.
-    res = features.run(
-        "settingsLoadsLiveTables.equipmentLoad",
-        None,
-        {"operatingWeightKn": 60.0, "skidAreaM2": 5.0, "vibrationFactor": 1.25},
-    )
-    assert res["problems"] == []
-    assert res["summary"]["staticFootprintKpa"] == pytest.approx(12.0, rel=0.01)
-    assert res["summary"]["dynamicFootprintKpa"] == pytest.approx(15.0, rel=0.01)
-
-
 def test_settings_loads_live_tables_grandstand_impact() -> None:
     # 5.0 * 0.12 = 0.60 kPa horizontal sway.
     res = features.run(

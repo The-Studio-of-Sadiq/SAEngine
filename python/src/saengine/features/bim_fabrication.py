@@ -10,6 +10,7 @@ from saengine.features import (
     FeatureInputError,
     checkbox,
     feature,
+    link,
     number,
     result,
     select,
@@ -156,59 +157,7 @@ def bar_bending(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-@feature(
-    "bimFabrication.couplers",
-    "Couplers",
-    part="bim",
-    fields=[
-        number("diameter", "Deformed bar diameter", 20.0, unit="mm", min=10.0),
-        number("count", "Scheduled coupler count", 10, unit="ea", min=1),
-        number("gripLength", "Sleeve thread engagement length", 120.0, unit="mm", min=30.0),
-        number("fyMpa", "Bar yield strength fy", 500.0, unit="MPa", min=250.0),
-    ],
-)
-def couplers(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Compute Type-1/Type-2 mechanical bar coupler tensile demand and splice schedule."""
-    require_bim(ctx)
-    d = float(values["diameter"])
-    count = int(values["count"])
-    a_bar = math.pi * (d / 2.0) ** 2
-    type1_kn = 1.25 * float(values["fyMpa"]) * a_bar / 1000.0
-    lap_saved_m = max(0.0, (45.0 * d - float(values["gripLength"])) / 1000.0)
-    steel_saved_kg = count * lap_saved_m * (a_bar * 7850e-6)
-    rows = [
-        {
-            "number": i,
-            "diameterMm": d,
-            "gripMm": values["gripLength"],
-            "minCapKn": round(type1_kn, 1),
-        }
-        for i in range(1, count + 1)
-    ]
-    path = write_bim_csv(ctx, "couplers.csv", ["number", "diameterMm", "gripMm", "minCapKn"], rows)
-    return result(
-        summary={
-            "couplerCount": count,
-            "requiredStrengthKn": round(type1_kn, 1),
-            "steelCongestionSavedKg": round(steel_saved_kg, 1),
-            "exportPath": path,
-        },
-        tables=[
-            table(
-                "Mechanical Bar Couplers",
-                [
-                    ("number", "Item"),
-                    ("diameterMm", "Dia", "mm"),
-                    ("gripMm", "Grip", "mm"),
-                    ("minCapKn", "1.25fy·As", "kN"),
-                ],
-                rows,
-            )
-        ],
-        notes=[
-            f"Type-1 proof load >= 1.25 fy As ({type1_kn:.1f} kN); avoids ~{steel_saved_kg:.1f} kg lap congestion -> {path}."
-        ],
-    )
+link("bimFabrication.couplers", "Couplers", part="bim", to="objRebar.couplers")
 
 
 @feature(

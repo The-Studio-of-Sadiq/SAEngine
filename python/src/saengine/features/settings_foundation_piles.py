@@ -8,6 +8,7 @@ from typing import Any
 from saengine.features import (
     FeatureContext,
     feature,
+    link,
     number,
     result,
     select,
@@ -57,44 +58,12 @@ def bored_pile(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-@feature(
+link(
     "settingsFoundationPiles.drivenPile",
     "Driven Pile",
     part="settings",
-    fields=[
-        number("widthMm", "Precast square pile width B", 400.0, unit="mm", min=200.0),
-        number("lengthM", "Driven pile length L", 18.0, unit="m", min=3.0),
-        number("fcMpa", "Precast concrete f'c", 40.0, unit="MPa", min=25.0),
-    ],
-    requires_project=False,
+    to="foundationsPiles.drivenPile",
 )
-def driven_pile(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Define a driven precast concrete pile and check slenderness and driving stress limit."""
-    b_m = values["widthMm"] / 1000.0
-    area_mm2 = values["widthMm"] ** 2
-    perim_m = 4.0 * b_m
-    struct_cap_kn = 0.33 * values["fcMpa"] * area_mm2 / 1000.0
-    return result(
-        summary={
-            "widthMm": values["widthMm"],
-            "perimeterM": perim_m,
-            "structuralCapacityKn": struct_cap_kn,
-        },
-        tables=[
-            table(
-                "Driven precast pile",
-                [("metric", "Metric"), ("value", "Value")],
-                [
-                    {"metric": "Shaft perimeter [m]", "value": perim_m},
-                    {"metric": "Section area [mm²]", "value": area_mm2},
-                    {"metric": "Allowable structural load [kN]", "value": struct_cap_kn},
-                ],
-            )
-        ],
-        notes=[
-            "High-strength precast concrete (>= 40 MPa) resists handling and driving tensile waves."
-        ],
-    )
 
 
 @feature(
@@ -648,34 +617,12 @@ def group_efficiency(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
     )
 
 
-@feature(
+link(
     "settingsFoundationPiles.pileSpacing",
     "Pile Spacing",
     part="settings",
-    fields=[
-        number("diameterMm", "Pile diameter D", 600.0, unit="mm", min=250.0),
-        number("factor", "Spacing multiplier (× D)", 3.0, min=2.0, max=6.0),
-    ],
-    requires_project=False,
+    to="foundationsPiles.pileSpacing",
 )
-def pile_spacing(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Compute minimum center-to-center pile spacing and clear soil gap between shafts."""
-    c2c = values["diameterMm"] * values["factor"]
-    clear = c2c - values["diameterMm"]
-    return result(
-        summary={"centerSpacingMm": c2c, "clearGapMm": clear},
-        tables=[
-            table(
-                "Pile spacing check",
-                [("item", "Item"), ("mm", "Distance", "mm")],
-                [
-                    {"item": "Center-to-center spacing", "mm": c2c},
-                    {"item": "Clear shaft gap", "mm": clear},
-                ],
-            )
-        ],
-        notes=["3.0 D spacing minimizes stress bulb overlap and installation heave."],
-    )
 
 
 @feature(
