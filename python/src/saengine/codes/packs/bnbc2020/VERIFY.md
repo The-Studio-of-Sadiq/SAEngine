@@ -446,3 +446,29 @@ rows are SAEngine's where a value is needed and BNBC gives none.
 | FS18 | systems (None) | the fire table's requirements (Part 4 Chapter 5) | Part 4 Sec 5.3-5.9 | Code |
 | FS19 | access.roadWidth, clearance, deadEndRoad | 4.8 m, 5 m headroom, a turning area beyond 30 m | Part 3 Sec 1.7(b)-(c) (p51) | Code |
 | FS20 | access.hydrantDistance | not covered (no largest distance from a hydrant) | Part 3 Sec 1.7 | Not covered |
+
+## Load checks (`loadChecks`; BNBC Part 6 Chapters 2, 6 and 10)
+
+Read against the BNBC 2020 full text (page numbers as printed). Rows marked Practice are SAEngine's
+where BNBC gives no rule.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| LC1 | unitWeights.concretePlain | 22.8 kN/m³ (stone aggregate, unreinforced) | Part 6 Sec 2.2.4, Table 6.2.1 (p529) | Code |
+| LC2 | unitWeights.reinforcementPerPercent | +0.63 kN/m³ per 1 % main reinforcement by volume (reinforced concrete is not one value: 23.4 at 1 %) | Part 6 Table 6.2.1 footnote (p530) | Code |
+| LC3 | unitWeights.concreteReinforced | null (derived from LC1 + LC2) | Part 6 Table 6.2.1 | Code |
+| LC4 | unitWeights.steel, aluminium | 77.0, 27.0 kN/m³ | Part 6 Table 6.2.1 (p530) | Code |
+| LC5 | diaphragm.flexibleRatio | 2.0 (max diaphragm deformation > 2 x average storey drift) | Part 6 Sec 2.1, FLEXIBLE DIAPHRAGM (p516) | Code |
+| LC6 | diaphragm.rigidRatio | 0.5 (rigid at or below, semi-rigid between) | NIST GCR 11-917-10 | Practice |
+| LC7 | diaphragm.rigidAspect, rigidTypes, flexibleTypes | none: no prescriptive rule | Part 6 Sec 2.1 | Not covered |
+| LC8 | diaphragm.displacementIncrease | not covered | - | Not covered |
+| LC9 | ponding.primaryCoefficient, secondaryShare, limit | Cp = 504 Ls Lp^4/Ip; Cp + 0.9 Cs <= 0.25 | Part 6 Sec 10.16.1, Eq 6.10.272 (p1394) | Code |
+| LC10 | ponding.deckCoefficient | Id >= 3940 S^4 (mm^4/m) | Part 6 Sec 10.16.1, Eq 6.10.273 (p1394) | Code |
+| LC11 | ponding.joistInertiaShare | 0.85 (Is of trusses and steel joists decreased 15 %) | Part 6 Sec 10.16.1 (p1394) | Code |
+| LC12 | rain.pondingHead | false: water to the secondary drainage (ds + dh), ponding checked by Sec 10.16 | Part 6 Sec 2.6.2.1-2.6.2.2 (p667) | Code |
+| LC13 | rain.weirCoefficient | 1.84 (Q = 1.84 b dh^1.5, SI) | sharp-crested weir | Practice |
+| LC14 | pattern.unloadedDead | combination (factored dead load on all spans) | Part 6 Sec 6.1.12.2 (p894) | Code |
+| LC15 | projection.dead | surface (actual sloping area) | Part 6 Sec 2.2.4 | Practice |
+| LC16 | projection.roofLive | horizontal projection | Part 6 Sec 2.3.14.1, Eq 6.2.2 (p544) | Code |
+| LC17 | projection.snow | not covered (no snow loads) | - | Not covered |
+| LC18 | projection.wind | normal to the surface | Part 6 Sec 2.4.1 (p545) | Code |

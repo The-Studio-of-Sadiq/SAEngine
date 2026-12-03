@@ -783,56 +783,237 @@ def mass_participation_check(ctx: FeatureContext, values: dict[str, Any]) -> dic
     )
 
 
+_DIAPHRAGM_TYPES = [
+    ("concreteSlab", "Concrete slab"),
+    ("filledDeck", "Concrete-filled metal deck"),
+    ("untoppedDeck", "Untopped steel deck"),
+    ("woodPanel", "Wood structural panels"),
+    ("horizontalBracing", "Horizontal bracing"),
+]
+
+
+def _diaphragm_from_results(
+    ctx: FeatureContext, case: str, along: int
+) -> tuple[dict[str, Any] | None, list[str]]:
+    """δMDD and ΔADVE of the storey with the largest ratio, from the analysis displacements of
+    ``case`` (load along axis ``along``): the vertical members' tops grouped into lines across
+    the load, every floor point measured from the chord between its two bounding lines."""
+    from saengine.fem import load_checks as lc
+    from saengine.fem import result_tables as rt
+
+    notes: list[str] = []
+    if load_settings(ctx).analysis.diaphragm == "rigid":
+        notes.append(
+            "The analysis model has rigid floor diaphragms: their in-plane deflection is zero by "
+            "construction, so the entered values are used. Analyse with flexible (shell) floors "
+            "to measure it."
+        )
+        return None, notes
+    out_dir, model_path = require_results(ctx)
+    index = rt.table_index(out_dir, model_path)
+    key = next(
+        (
+            r["key"]
+            for r in index["results"]
+            if r["group"] == "case" and r["label"].split(":")[0].strip() == case
+        ),
+        None,
+    )
+    if key is None:
+        notes.append(f"The results have no case {case}: the entered values are used.")
+        return None, notes
+    _, parts = rt._parts(out_dir, model_path, key)
+    model = rt._model(model_path)
+    ids = list(model.coords)
+    disp = rt._summed(parts, "node_disp", ids, 6)
+    across = 1 - along
+    columns: dict[float, list[tuple[float, float, float]]] = {}
+    for _name, chain, _axes in model.members:
+        first, last = chain[0], chain[-1]
+        bottom = first[0].j if first[1] else first[0].i
+        top = last[0].i if last[1] else last[0].j
+        a, b = model.coords[bottom], model.coords[top]
+        if b[2] - a[2] < 0.5 or math.hypot(*(b[:2] - a[:2])) > 0.05 * (b[2] - a[2]):
+            continue
+        u_top = float(disp[top][along]) * 1000
+        drift = u_top - float(disp[bottom][along]) * 1000
+        columns.setdefault(round(float(b[2]), 2), []).append((float(b[across]), u_top, drift))
+    best = None
+    for level, tops in columns.items():
+        lines: dict[float, list[tuple[float, float]]] = {}
+        for pos, u, d in tops:
+            lines.setdefault(round(pos, 1), []).append((u, d))
+        line_rows = [
+            (pos, sum(u for u, _ in v) / len(v), sum(d for _, d in v) / len(v))
+            for pos, v in lines.items()
+        ]
+        points = [
+            (float(c[across]), float(disp[n][along]) * 1000)
+            for n, c in model.coords.items()
+            if abs(float(c[2]) - level) < 0.01
+        ]
+        found = lc.diaphragm_deflection(line_rows, points)
+        if found["drift"]:
+            ratio = abs(found["deflection"]) / abs(found["drift"])
+            if best is None or ratio > best["ratio"]:
+                best = {**found, "ratio": ratio, "level": level, "lines": len(line_rows)}
+    if best is None:
+        notes.append("No storey with two lines of vertical members: the entered values are used.")
+    return best, notes
+
+
 @feature(
     "analyze.diaphragmFlexibility",
     "Diaphragm Flexibility",
     part="fem",
     fields=[
-        number("spanM", "Diaphragm span between lateral lines", 18.0, unit="m", min=1.0),
-        number("depthM", "Diaphragm depth parallel to load", 12.0, unit="m", min=1.0),
-        number("slabThicknessMm", "Slab thickness", 150.0, unit="mm", min=50.0),
-        number("maxDriftMm", "Frame inter-storey drift Δframe", 12.0, unit="mm", min=0.1),
-        number("diaphragmDeflMm", "In-plane diaphragm deflection δMDD", 4.0, unit="mm", min=0.0),
+        select("construction", "Diaphragm construction", _DIAPHRAGM_TYPES, "concreteSlab"),
+        checkbox("horizontalIrregularity", "Structure has a horizontal irregularity", False),
+        number("spanM", "Diaphragm span between lateral lines L", 36.0, unit="m", min=0.1),
+        number("depthM", "Diaphragm depth D (parallel to the load)", 10.0, unit="m", min=0.1),
+        select(
+            "source",
+            "Displacements from",
+            [("entered", "Entered values"), ("analysis", "Analysis results")],
+            "entered",
+        ),
+        select("case", "Load case (analysis results)", [("EX", "EX"), ("EY", "EY")], "EX"),
+        number("u1Mm", "Line 1 top displacement", 6.2, unit="mm"),
+        number("u2Mm", "Line 2 top displacement", 5.8, unit="mm"),
+        number("drift1Mm", "Line 1 storey drift", 6.0, unit="mm", min=0.0),
+        number("drift2Mm", "Line 2 storey drift", 6.0, unit="mm", min=0.0),
+        number("uMaxMm", "Largest diaphragm displacement", 14.4, unit="mm"),
+        number("xMaxM", "Its distance from line 1", 18.0, unit="m", min=0.0),
+        text(
+            "comparePairs",
+            "Flexible vs rigid displacements u_flex,u_rigid; ... (mm)",
+            "",
+        ),
     ],
     requires_project=False,
 )
 def diaphragm_flexibility(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Classify diaphragm in-plane rigidity via span-to-depth aspect ratio and deflection ratio."""
-    aspect = values["spanM"] / values["depthM"]
-    ratio = values["diaphragmDeflMm"] / values["maxDriftMm"]
-    classification = (
-        "Flexible"
-        if (ratio > 2.0 or aspect > 3.0)
-        else ("Rigid" if ratio <= 0.5 and aspect <= 2.0 else "Semi-rigid")
+    """Classify the floor diaphragm by the code pack: the prescriptive construction rules, the
+    deflection ratio δMDD / ΔADVE (the diaphragm's own deflection from the chord between its
+    lines against their mean storey drift) and, where the pack uses it, the displacement
+    comparison of a flexible and a rigid model at every point. Reads the analysis
+    displacements when asked and present; never changes the model."""
+    from saengine.fem import load_checks as lc
+
+    span, depth = values["spanM"], values["depthM"]
+    aspect = span / depth
+    notes: list[str] = []
+    found = None
+    if values["source"] == "analysis":
+        if ctx.root is None:
+            raise FeatureInputError("Open a project with analysis results, or use entered values.")
+        found, more = _diaphragm_from_results(
+            ctx, values["case"], 0 if values["case"] == "EX" else 1
+        )
+        notes += more
+    if found is None:
+        if values["xMaxM"] > span:
+            raise FeatureInputError("The largest displacement must lie between the two lines.")
+        found = lc.diaphragm_from_entries(
+            span,
+            values["u1Mm"],
+            values["u2Mm"],
+            values["drift1Mm"],
+            values["drift2Mm"],
+            values["uMaxMm"],
+            values["xMaxM"],
+        )
+        basis = "entered"
+    else:
+        basis = f"analysis, {values['case']}, level {found['level']:g} m"
+    if not found["drift"]:
+        raise FeatureInputError("The storey drifts must be greater than zero.")
+    out = lc.classify_diaphragm(
+        found["deflection"],
+        found["drift"],
+        values["construction"],
+        aspect,
+        values["horizontalIrregularity"],
     )
+    notes += out["notes"]
+    if out["basis"]:
+        notes.append(out["basis"])
+    rule = lc.rules()
+    flexible = None if rule is None or rule.diaphragm is None else rule.diaphragm.flexibleRatio
     rows = [
+        {"item": "Span / depth L / D", "value": aspect, "criterion": "prescriptive rule"},
+        {"item": "δMDD (from the chord)", "value": found["deflection"], "criterion": "mm"},
+        {"item": "ΔADVE (mean storey drift)", "value": found["drift"], "criterion": "mm"},
         {
-            "metric": "Plan aspect ratio L/B",
-            "value": round(aspect, 3),
-            "threshold": "<= 3.0 for rigid",
-        },
-        {
-            "metric": "Deflection ratio δMDD / Δframe",
-            "value": round(ratio, 3),
-            "threshold": "<= 2.0 for non-flexible",
-        },
-        {
-            "metric": "Slab thickness [mm]",
-            "value": values["slabThicknessMm"],
-            "threshold": ">= 50 mm",
+            "item": "η = δMDD / ΔADVE",
+            "value": out["ratio"],
+            "criterion": f"flexible above {flexible:g}" if flexible else "not covered",
         },
     ]
+    compare = None
+    if values["comparePairs"].strip():
+        try:
+            pairs = [
+                (float(a), float(b))
+                for a, b in (
+                    p.split(",")[:2] for p in values["comparePairs"].split(";") if p.strip()
+                )
+            ]
+        except ValueError as exc:
+            raise FeatureInputError("Enter u_flex,u_rigid pairs separated by semicolons.") from exc
+        compare = lc.displacement_increase(pairs)
+        if compare["limit"] is None:
+            notes.append(lc.not_covered("the displacement comparison"))
+        elif compare["worst"] is not None:
+            rows.append(
+                {
+                    "item": "max (u_flex − u_rigid) / u_rigid",
+                    "value": compare["worst"],
+                    "criterion": f"<= {compare['limit']:g} for rigid "
+                    f"({lc.cite('diaphragm.displacementIncrease')})",
+                }
+            )
+            if out["class"] is None:
+                out["class"] = "RIGID" if compare["pass"] else "NOT RIGID"
+    elif rule is not None and rule.diaphragm is not None and rule.diaphragm.displacementIncrease:
+        notes.append(
+            "The pack classifies by comparing a flexible and a rigid model at every point: enter "
+            "the displacement pairs."
+        )
     return result(
-        summary={"aspectRatio": aspect, "deflectionRatio": ratio, "classification": classification},
+        summary={
+            "classification": out["class"]
+            or (
+                "enter u_flex,u_rigid pairs"
+                if rule is not None
+                and rule.diaphragm is not None
+                and rule.diaphragm.displacementIncrease
+                else "not covered"
+            ),
+            "deflectionRatio": out["ratio"],
+            "aspectRatio": aspect,
+            "deflectionMm": found["deflection"],
+            "averageDriftMm": found["drift"],
+            "flexibilityUtilisation": out["ratio"] / flexible
+            if flexible and out["ratio"]
+            else None,
+            "prescriptive": out.get("prescriptive") or "none",
+            "displacementIncrease": compare["worst"] if compare else None,
+            "basis": basis,
+        },
         tables=[
             table(
-                "Diaphragm flexibility classification",
-                [("metric", "Metric"), ("value", "Value"), ("threshold", "Criterion")],
+                "Diaphragm flexibility",
+                [("item", "Item"), ("value", "Value"), ("criterion", "Criterion")],
                 rows,
             )
         ],
         notes=[
-            "A diaphragm is flexible when mid-span in-plane deflection exceeds twice the average storey drift."
+            *notes,
+            (
+                "A check of the model's assumption: the model is never changed. Rigid floors in the "
+                "analysis have no in-plane deflection to measure."
+            ),
         ],
     )
 

@@ -245,6 +245,20 @@
           ],
           "default": null,
           "title": "Windparameter"
+        },
+        "clearRatio": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "T07a: no drift load where the clear height above the balanced snow hc is less than this × the balanced snow depth hb; None: always a drift.",
+          "title": "Clearratio"
         }
       },
       "required": [

@@ -62,43 +62,133 @@
   "id": "analyze.diaphragmFlexibility",
   "title": "Diaphragm Flexibility",
   "part": "fem",
-  "help": "Classify diaphragm in-plane rigidity via span-to-depth aspect ratio and deflection ratio.",
+  "help": "Classify the floor diaphragm by the code pack: the prescriptive construction rules, the",
   "requiresProject": false,
   "fields": [
    {
+    "key": "construction",
+    "label": "Diaphragm construction",
+    "type": "select",
+    "default": "concreteSlab",
+    "options": [
+     {
+      "value": "concreteSlab",
+      "label": "Concrete slab"
+     },
+     {
+      "value": "filledDeck",
+      "label": "Concrete-filled metal deck"
+     },
+     {
+      "value": "untoppedDeck",
+      "label": "Untopped steel deck"
+     },
+     {
+      "value": "woodPanel",
+      "label": "Wood structural panels"
+     },
+     {
+      "value": "horizontalBracing",
+      "label": "Horizontal bracing"
+     }
+    ]
+   },
+   {
+    "key": "horizontalIrregularity",
+    "label": "Structure has a horizontal irregularity",
+    "type": "checkbox",
+    "default": false
+   },
+   {
     "key": "spanM",
-    "label": "Diaphragm span between lateral lines [m]",
+    "label": "Diaphragm span between lateral lines L [m]",
     "type": "number",
-    "default": 18.0,
-    "min": 1.0
-   },
-   {
-    "key": "depthM",
-    "label": "Diaphragm depth parallel to load [m]",
-    "type": "number",
-    "default": 12.0,
-    "min": 1.0
-   },
-   {
-    "key": "slabThicknessMm",
-    "label": "Slab thickness [mm]",
-    "type": "number",
-    "default": 150.0,
-    "min": 50.0
-   },
-   {
-    "key": "maxDriftMm",
-    "label": "Frame inter-storey drift Δframe [mm]",
-    "type": "number",
-    "default": 12.0,
+    "default": 36.0,
     "min": 0.1
    },
    {
-    "key": "diaphragmDeflMm",
-    "label": "In-plane diaphragm deflection δMDD [mm]",
+    "key": "depthM",
+    "label": "Diaphragm depth D (parallel to the load) [m]",
     "type": "number",
-    "default": 4.0,
+    "default": 10.0,
+    "min": 0.1
+   },
+   {
+    "key": "source",
+    "label": "Displacements from",
+    "type": "select",
+    "default": "entered",
+    "options": [
+     {
+      "value": "entered",
+      "label": "Entered values"
+     },
+     {
+      "value": "analysis",
+      "label": "Analysis results"
+     }
+    ]
+   },
+   {
+    "key": "case",
+    "label": "Load case (analysis results)",
+    "type": "select",
+    "default": "EX",
+    "options": [
+     {
+      "value": "EX",
+      "label": "EX"
+     },
+     {
+      "value": "EY",
+      "label": "EY"
+     }
+    ]
+   },
+   {
+    "key": "u1Mm",
+    "label": "Line 1 top displacement [mm]",
+    "type": "number",
+    "default": 6.2
+   },
+   {
+    "key": "u2Mm",
+    "label": "Line 2 top displacement [mm]",
+    "type": "number",
+    "default": 5.8
+   },
+   {
+    "key": "drift1Mm",
+    "label": "Line 1 storey drift [mm]",
+    "type": "number",
+    "default": 6.0,
     "min": 0.0
+   },
+   {
+    "key": "drift2Mm",
+    "label": "Line 2 storey drift [mm]",
+    "type": "number",
+    "default": 6.0,
+    "min": 0.0
+   },
+   {
+    "key": "uMaxMm",
+    "label": "Largest diaphragm displacement [mm]",
+    "type": "number",
+    "default": 14.4
+   },
+   {
+    "key": "xMaxM",
+    "label": "Its distance from line 1 [m]",
+    "type": "number",
+    "default": 18.0,
+    "min": 0.0
+   },
+   {
+    "key": "comparePairs",
+    "label": "Flexible vs rigid displacements u_flex,u_rigid; ... (mm)",
+    "type": "text",
+    "default": ""
    }
   ]
  },
@@ -50466,36 +50556,72 @@
   "id": "femLoads.liveLoadReduction",
   "title": "Live Load Reduction",
   "part": "fem",
-  "help": "Reduce floor live load by tributary influence area KLL·AT per code pack rules.",
+  "help": "The reduced live load of one member by the code pack's rule (influence area KLL AT with",
   "requiresProject": false,
   "fields": [
    {
-    "key": "unreducedLiveKpa",
-    "label": "Unreduced live load L0 [kPa]",
-    "type": "number",
-    "default": 4.0,
-    "min": 0.1
+    "key": "memberKind",
+    "label": "Member kind (KLL)",
+    "type": "select",
+    "default": "interiorColumn",
+    "options": [
+     {
+      "value": "interiorColumn",
+      "label": "Interior column"
+     },
+     {
+      "value": "exteriorColumn",
+      "label": "Exterior column (no cantilever slab)"
+     },
+     {
+      "value": "edgeColumnCantilever",
+      "label": "Edge column with cantilever slab"
+     },
+     {
+      "value": "cornerColumnCantilever",
+      "label": "Corner column with cantilever slab"
+     },
+     {
+      "value": "interiorBeam",
+      "label": "Interior beam"
+     },
+     {
+      "value": "edgeBeam",
+      "label": "Edge beam (no cantilever slab)"
+     },
+     {
+      "value": "other",
+      "label": "Other (cantilever beam, two-way slab)"
+     }
+    ]
    },
    {
     "key": "tributaryAreaM2",
     "label": "Tributary area AT [m²]",
     "type": "number",
-    "default": 45.0,
-    "min": 1.0
+    "default": 36.0,
+    "min": 0.1
    },
    {
-    "key": "kll",
-    "label": "Live load element factor KLL",
+    "key": "floors",
+    "label": "Floors supported",
     "type": "number",
-    "default": 4.0,
-    "min": 1.0,
-    "max": 4.0
+    "default": 3,
+    "min": 1,
+    "max": 200
    },
    {
-    "key": "isFloorBeam",
-    "label": "Member is a beam (KLL=2)",
-    "type": "checkbox",
-    "default": false
+    "key": "use",
+    "label": "Occupancy (area load use)",
+    "type": "text",
+    "default": "office"
+   },
+   {
+    "key": "unreducedLiveKpa",
+    "label": "Unreduced live load L0 (0: the use's) [kPa]",
+    "type": "number",
+    "default": 0.0,
+    "min": 0
    }
   ]
  },
@@ -50534,7 +50660,7 @@
   "id": "femLoads.loadDirectionCheck",
   "title": "Load Direction Check",
   "part": "fem",
-  "help": "Flag gravity or lateral loads acting opposite to their intended global coordinate axis.",
+  "help": "Audit the direction of every load in the analysis model, in global axes: nodal forces as",
   "requiresProject": true,
   "fields": []
  },
@@ -50688,8 +50814,8 @@
   "id": "femLoads.selfWeight",
   "title": "Self Weight",
   "part": "fem",
-  "help": "Compute member self-weight line/area intensities from project BIM and object sections.",
-  "requiresProject": false,
+  "help": "Self-weight of the building model's columns, beams, walls and slabs: each element's",
+  "requiresProject": true,
   "fields": [
    {
     "key": "deadMultiplier",
@@ -50700,20 +50826,18 @@
     "max": 2.0
    },
    {
-    "key": "concreteDensityKnM3",
-    "label": "Concrete unit weight [kN/m³]",
+    "key": "reinforcementPercent",
+    "label": "Main reinforcement (for the code's RC unit weight) [%]",
     "type": "number",
-    "default": 24.0,
-    "min": 15.0,
-    "max": 30.0
+    "default": 1.0,
+    "min": 0.0,
+    "max": 8.0
    },
    {
-    "key": "steelDensityKnM3",
-    "label": "Steel unit weight [kN/m³]",
-    "type": "number",
-    "default": 77.0,
-    "min": 70.0,
-    "max": 82.0
+    "key": "deductOverlap",
+    "label": "Deduct the beam-slab overlap",
+    "type": "checkbox",
+    "default": true
    }
   ]
  },
@@ -111913,45 +112037,54 @@
   "id": "planLoads.livePattern",
   "title": "Live Pattern",
   "part": "floorPlan",
-  "help": "Select spans for the requested live-load pattern along a continuous beam line.",
-  "requiresProject": true,
+  "help": "The live load arrangements of a continuous line of spans by the code pack: the full load,",
+  "requiresProject": false,
   "fields": [
    {
     "key": "spanIds",
-    "label": "Ordered span ids",
+    "label": "Beam ids in order along the line (blank: the lengths below)",
     "type": "text",
-    "default": "B1,B2,B3,B4"
+    "default": ""
    },
    {
-    "key": "pattern",
-    "label": "Pattern",
+    "key": "spanLengthsM",
+    "label": "Span lengths (m, comma-separated)",
+    "type": "text",
+    "default": "6,6,6,6"
+   },
+   {
+    "key": "deadKnM",
+    "label": "Dead load (service) [kN/m]",
+    "type": "number",
+    "default": 20.0,
+    "min": 0
+   },
+   {
+    "key": "liveKnM",
+    "label": "Live load (service) [kN/m]",
+    "type": "number",
+    "default": 12.0,
+    "min": 0
+   },
+   {
+    "key": "system",
+    "label": "System",
     "type": "select",
-    "default": "alternate",
+    "default": "beam",
     "options": [
      {
-      "value": "alternate",
-      "label": "Alternate spans"
+      "value": "beam",
+      "label": "Continuous beam"
      },
      {
-      "value": "odd",
-      "label": "Odd spans"
+      "value": "oneWay",
+      "label": "One-way slab strip"
      },
      {
-      "value": "even",
-      "label": "Even spans"
-     },
-     {
-      "value": "all",
-      "label": "All spans"
+      "value": "flat",
+      "label": "Two-way slab (equivalent frame)"
      }
     ]
-   },
-   {
-    "key": "startIndex",
-    "label": "First span number",
-    "type": "number",
-    "default": 1,
-    "min": 1
    }
   ]
  },
@@ -112019,14 +112152,20 @@
   "id": "planLoads.loadEnvelopeView",
   "title": "Load Envelope View",
   "part": "floorPlan",
-  "help": "Extract minimum and maximum from explicitly supplied case resultants.",
+  "help": "The envelope of a member's forces over the load combinations: per force, the largest and",
   "requiresProject": false,
   "fields": [
    {
-    "key": "caseValues",
-    "label": "Case resultants (case:value kN, comma-separated)",
+    "key": "memberId",
+    "label": "Member (analysis results; blank: the values below)",
     "type": "text",
-    "default": "D:10,SD:4,L:8,Lr:2"
+    "default": ""
+   },
+   {
+    "key": "caseValues",
+    "label": "Case forces (case: P=..., M3=...; ...)",
+    "type": "text",
+    "default": "D: P=-200, M3=80; L: P=-100, M3=60; WX: P=40, M3=150"
    }
   ]
  },
@@ -112243,23 +112382,53 @@
   "id": "planLoads.projectedLoad",
   "title": "Projected Load",
   "part": "floorPlan",
-  "help": "Convert load per actual sloping area to the equivalent load per horizontal projected area.",
-  "requiresProject": true,
+  "help": "A roof load on a slope in every form the model needs: per horizontal projection, per",
+  "requiresProject": false,
   "fields": [
    {
-    "key": "surfaceIntensityKpa",
-    "label": "Load on actual surface [kPa]",
+    "key": "loadKind",
+    "label": "Load",
+    "type": "select",
+    "default": "roofLive",
+    "options": [
+     {
+      "value": "dead",
+      "label": "Dead load"
+     },
+     {
+      "value": "roofLive",
+      "label": "Roof live load"
+     },
+     {
+      "value": "snow",
+      "label": "Snow"
+     },
+     {
+      "value": "wind",
+      "label": "Wind"
+     }
+    ]
+   },
+   {
+    "key": "value",
+    "label": "Load as the code gives it [kPa]",
     "type": "number",
-    "default": 2,
-    "min": 0
+    "default": 1.2
    },
    {
     "key": "slopeDeg",
-    "label": "Surface slope from horizontal [°]",
+    "label": "Roof slope from horizontal [°]",
     "type": "number",
-    "default": 15,
+    "default": 30,
     "min": 0,
     "max": 89.9
+   },
+   {
+    "key": "planAreaM2",
+    "label": "Horizontal projected area [m²]",
+    "type": "number",
+    "default": 20,
+    "min": 0
    }
   ]
  },
@@ -112267,28 +112436,109 @@
   "id": "planLoads.rainPondingLoad",
   "title": "Rain Ponding Load",
   "part": "floorPlan",
-  "help": "Calculate hydrostatic rain-water pressure and total load over a ponded roof patch.",
-  "requiresProject": true,
+  "help": "The rain load on a roof whose primary drains are blocked, R = γw (ds + dh [+ dp]): the",
+  "requiresProject": false,
   "fields": [
    {
-    "key": "waterDepthMm",
-    "label": "Ponded water depth [mm]",
+    "key": "staticHeadMm",
+    "label": "Static head ds (to the secondary drain inlet) [mm]",
     "type": "number",
     "default": 50,
     "min": 0
    },
    {
-    "key": "waterUnitWeight",
-    "label": "Water unit weight [kN/m³]",
+    "key": "hydraulicHeadMm",
+    "label": "Hydraulic head dh (0: from the scupper) [mm]",
     "type": "number",
-    "default": 9.81,
+    "default": 0,
     "min": 0
    },
    {
-    "key": "pondedAreaM2",
-    "label": "Ponded roof area [m²]",
+    "key": "pondingHeadMm",
+    "label": "Ponding head dp [mm]",
     "type": "number",
-    "default": 20,
+    "default": 0,
+    "min": 0
+   },
+   {
+    "key": "rainfallMmH",
+    "label": "Design rainfall intensity [mm/h]",
+    "type": "number",
+    "default": 100,
+    "min": 0
+   },
+   {
+    "key": "catchmentM2",
+    "label": "Roof area draining to the scupper [m²]",
+    "type": "number",
+    "default": 200,
+    "min": 0
+   },
+   {
+    "key": "scupperWidthM",
+    "label": "Scupper (open channel) width [m]",
+    "type": "number",
+    "default": 0.3,
+    "min": 0
+   },
+   {
+    "key": "controlledDrainage",
+    "label": "Controlled drainage roof",
+    "type": "checkbox",
+    "default": false
+   },
+   {
+    "key": "checkPonding",
+    "label": "Check ponding stability",
+    "type": "checkbox",
+    "default": false
+   },
+   {
+    "key": "primarySpanM",
+    "label": "Primary member span Lp [m]",
+    "type": "number",
+    "default": 10,
+    "min": 0.1
+   },
+   {
+    "key": "primaryInertiaMm4",
+    "label": "Primary member Ip [mm⁴]",
+    "type": "number",
+    "default": 600000000.0,
+    "min": 1
+   },
+   {
+    "key": "secondarySpanM",
+    "label": "Secondary member span Ls [m]",
+    "type": "number",
+    "default": 12,
+    "min": 0.1
+   },
+   {
+    "key": "secondarySpacingM",
+    "label": "Secondary member spacing S [m]",
+    "type": "number",
+    "default": 2,
+    "min": 0.1
+   },
+   {
+    "key": "secondaryInertiaMm4",
+    "label": "Secondary member Is [mm⁴]",
+    "type": "number",
+    "default": 150000000.0,
+    "min": 1
+   },
+   {
+    "key": "joists",
+    "label": "Secondary members are trusses or steel joists",
+    "type": "checkbox",
+    "default": false
+   },
+   {
+    "key": "deckInertiaMm4",
+    "label": "Deck Id per metre (0: not checked) [mm⁴/m]",
+    "type": "number",
+    "default": 0,
     "min": 0
    }
   ]
@@ -112343,36 +112593,65 @@
   "id": "planLoads.snowDrift",
   "title": "Snow Drift",
   "part": "floorPlan",
-  "help": "Integrate a linear triangular drift above a uniform roof snow load.",
-  "requiresProject": true,
+  "help": "The snow drift on a lower roof at a roof step by the code pack's drift rule: the leeward",
+  "requiresProject": false,
   "fields": [
    {
-    "key": "uniformRoofKpa",
-    "label": "Uniform roof snow load [kPa]",
+    "key": "groundSnowKpa",
+    "label": "Ground snow load [kPa]",
     "type": "number",
-    "default": 1,
-    "min": 0
-   },
-   {
-    "key": "driftPeakKpa",
-    "label": "Drift peak intensity [kPa]",
-    "type": "number",
-    "default": 2,
-    "min": 0
-   },
-   {
-    "key": "driftWidthM",
-    "label": "Drift width [m]",
-    "type": "number",
-    "default": 2,
+    "default": 2.0,
     "min": 0.01
    },
    {
-    "key": "parapetHeightM",
-    "label": "Upwind parapet height [m]",
+    "key": "balancedKpa",
+    "label": "Balanced (flat roof) snow on the lower roof [kPa]",
     "type": "number",
-    "default": 1,
+    "default": 1.4,
     "min": 0
+   },
+   {
+    "key": "stepHeightM",
+    "label": "Roof step height (upper roof to lower roof) [m]",
+    "type": "number",
+    "default": 2.5,
+    "min": 0.01
+   },
+   {
+    "key": "upperLengthM",
+    "label": "Upper roof length upwind of the step [m]",
+    "type": "number",
+    "default": 30,
+    "min": 0.1
+   },
+   {
+    "key": "lowerLengthM",
+    "label": "Lower roof length [m]",
+    "type": "number",
+    "default": 20,
+    "min": 0.1
+   },
+   {
+    "key": "windParameter",
+    "label": "Winter wind parameter W2 (where the code uses it)",
+    "type": "number",
+    "default": 0.45,
+    "min": 0,
+    "max": 1
+   },
+   {
+    "key": "exposure",
+    "label": "Exposure coefficient Ce (shape method)",
+    "type": "number",
+    "default": 1.0,
+    "min": 0.1
+   },
+   {
+    "key": "thermal",
+    "label": "Thermal coefficient Ct (shape method)",
+    "type": "number",
+    "default": 1.0,
+    "min": 0.1
    }
   ]
  },
@@ -112380,29 +112659,38 @@
   "id": "planLoads.stairLoad",
   "title": "Stair Load",
   "part": "floorPlan",
-  "help": "Calculate flight slope length and combined flight-plus-landing gravity load.",
-  "requiresProject": true,
+  "help": "The gravity loads of a straight flight and its landing per plan area: the waist γ t / cos θ",
+  "requiresProject": false,
   "fields": [
    {
-    "key": "riseM",
-    "label": "Total rise [m]",
+    "key": "riserMm",
+    "label": "Riser R [mm]",
     "type": "number",
-    "default": 3,
-    "min": 0.1
+    "default": 150,
+    "min": 50,
+    "max": 300
+   },
+   {
+    "key": "goingMm",
+    "label": "Going (tread) G [mm]",
+    "type": "number",
+    "default": 250,
+    "min": 100,
+    "max": 500
+   },
+   {
+    "key": "waistMm",
+    "label": "Waist thickness t [mm]",
+    "type": "number",
+    "default": 150,
+    "min": 50
    },
    {
     "key": "runM",
-    "label": "Horizontal run [m]",
+    "label": "Flight going on plan [m]",
     "type": "number",
-    "default": 4,
+    "default": 3.0,
     "min": 0.1
-   },
-   {
-    "key": "flightLoadKpa",
-    "label": "Flight load [kPa]",
-    "type": "number",
-    "default": 3,
-    "min": 0
    },
    {
     "key": "widthM",
@@ -112415,15 +112703,35 @@
     "key": "landingAreaM2",
     "label": "Landing area [m²]",
     "type": "number",
-    "default": 2,
+    "default": 2.4,
     "min": 0
    },
    {
-    "key": "landingLoadKpa",
-    "label": "Landing load [kPa]",
+    "key": "landingThicknessMm",
+    "label": "Landing thickness [mm]",
     "type": "number",
-    "default": 3,
+    "default": 150,
     "min": 0
+   },
+   {
+    "key": "finishKpa",
+    "label": "Floor finish [kPa]",
+    "type": "number",
+    "default": 1.0,
+    "min": 0
+   },
+   {
+    "key": "reinforcementPercent",
+    "label": "Main reinforcement (RC unit weight) [%]",
+    "type": "number",
+    "default": 1.0,
+    "min": 0
+   },
+   {
+    "key": "dwelling",
+    "label": "One- or two-family dwelling stair",
+    "type": "checkbox",
+    "default": false
    }
   ]
  },
@@ -117337,14 +117645,36 @@
   "id": "planPlanZones.compareZones",
   "title": "Compare Zones",
   "part": "floorPlan",
-  "help": "Compare entered zone areas, pressures and resultant live loads.",
-  "requiresProject": true,
+  "help": "Compare load zones: each zone's live load against the code pack's minimum for its use,",
+  "requiresProject": false,
   "fields": [
    {
-    "key": "zonesJson",
-    "label": "Zone records JSON",
+    "key": "source",
+    "label": "Zones from",
+    "type": "select",
+    "default": "entered",
+    "options": [
+     {
+      "value": "project",
+      "label": "The project's slabs by area load"
+     },
+     {
+      "value": "entered",
+      "label": "Entered records"
+     }
+    ]
+   },
+   {
+    "key": "storey",
+    "label": "Storey id (project; blank: all)",
     "type": "text",
-    "default": "[{\"name\":\"A\",\"areaM2\":100,\"liveKpa\":3},{\"name\":\"B\",\"areaM2\":80,\"liveKpa\":4}]"
+    "default": ""
+   },
+   {
+    "key": "zonesJson",
+    "label": "Zone records JSON (entered)",
+    "type": "text",
+    "default": "[{\"name\":\"A\",\"areaM2\":90,\"liveKpa\":2.4,\"use\":\"office\"},{\"name\":\"B\",\"areaM2\":60,\"liveKpa\":3.83}]"
    }
   ]
  },
@@ -117352,7 +117682,7 @@
   "id": "planPlanZones.createZone",
   "title": "Create Zone",
   "part": "floorPlan",
-  "help": "Calculate polygon area and validate a proposed plan load-zone boundary.",
+  "help": "Check a load zone before it is drawn: a simple polygon (no self-intersection, repeated or",
   "requiresProject": true,
   "fields": [
    {
@@ -117372,6 +117702,19 @@
     "label": "Boundary x,y mm",
     "type": "text",
     "default": "0,0;6000,0;6000,5000;0,5000"
+   },
+   {
+    "key": "use",
+    "label": "Occupancy (area load use; blank: none)",
+    "type": "text",
+    "default": "office"
+   },
+   {
+    "key": "pressureKpa",
+    "label": "Custom live load (0: the occupancy's) [kPa]",
+    "type": "number",
+    "default": 0,
+    "min": 0
    }
   ]
  },

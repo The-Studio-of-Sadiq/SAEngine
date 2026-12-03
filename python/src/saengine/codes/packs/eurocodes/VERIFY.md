@@ -1068,3 +1068,22 @@ unloaded (c) end and edge. Entered from knowledge of the code, without a copy at
 | EC-TS2 | spacing.dowel | a1 (3 + 2 \|cos α\|) d; a2 3d; a3,t max(7d, 80 mm); a3,c max(a3,t \|sin α\|, 3d); a4,t max((2 + 2 sin α) d, 3d); a4,c 3d | EN 1995-1-1 Table 8.5 | Sure |
 | EC-TS3 | spacing.nailPredrilled | a1 (4 + \|cos α\|) d; a2 (3 + \|sin α\|) d; a3,t (7 + 5 cos α) d; a3,c 7d; a4,t (3 + 2 sin α) d below d = 5 mm, (3 + 4 sin α) d from 5 mm; a4,c 3d | EN 1995-1-1 Table 8.2 | Check |
 | EC-TS4 | spacing.nail | not pre-drilled, ρk ≤ 420 kg/m³: a1 (5 + 5 \|cos α\|) d below d = 5 mm, (5 + 7 \|cos α\|) d from 5 mm; a2 5d; a3,t (10 + 5 cos α) d; a3,c 10d; a4,t (5 + 2 sin α) d below 5 mm, (5 + 5 sin α) d from 5 mm; a4,c 5d (420-500 kg/m³ values not given) | EN 1995-1-1 Table 8.2 | Check |
+
+## Load checks (`loadChecks`; EN 1991-1-1, -1-3, -1-4, EN 1992-1-1, EN 1998-1)
+
+Recommended values, from the author's knowledge, all Check unless marked Practice. The Eurocodes have
+no ponding or blocked-roof rain rule: those rows are SAEngine practice after AISC 360-22 and ASCE 7-22.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EC-LC1 | unitWeights.concretePlain, concreteReinforced | 24.0, 25.0 kN/m³ | EN 1991-1-1 Table A.1 | Check |
+| EC-LC2 | unitWeights.steel, aluminium | 77.0, 27.0 kN/m³ | EN 1991-1-1 Table A.4 | Check |
+| EC-LC3 | diaphragm.displacementIncrease | 0.10: rigid if the flexible displacements nowhere exceed the rigid ones by more than 10 % | EN 1998-1 4.3.1(4) | Check |
+| EC-LC4 | diaphragm.flexibleRatio, rigidRatio, rigidAspect | not covered | EN 1998-1 4.3.1 | Not covered |
+| EC-LC5 | ponding.* | 504, 0.9, 0.25, 3940, 0.85 (AISC 360-22 App 2) | - | Practice |
+| EC-LC6 | rain.pondingHead, weirCoefficient | true, 1.84 (ASCE 7-22 Eq 8.2-1 form) | - | Practice |
+| EC-LC7 | pattern.unloadedDead | combination (gG Gk on the unloaded spans) | EN 1992-1-1 5.1.3(1)P | Check |
+| EC-LC8 | projection.dead | surface | EN 1991-1-1 5.2.1 | Practice |
+| EC-LC9 | projection.roofLive | horizontal projection | EN 1991-1-1 6.3.4.2 | Check |
+| EC-LC10 | projection.snow | horizontal projection | EN 1991-1-3 5.2(3) | Check |
+| EC-LC11 | projection.wind | normal to the surface | EN 1991-1-4 5.2(1) | Check |
