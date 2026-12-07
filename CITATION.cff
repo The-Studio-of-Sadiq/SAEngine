@@ -9,11 +9,14 @@ abstract: >-
   supplied as code packs (BNBC 2020 by default; ACI/ASCE, Eurocodes, Indian Standards and
   others).
 authors:
+  - family-names: "Prince"
+    given-names: "Golam Kuadir Khan"
+    affiliation: "Hajee Mohammad Danesh Science and Technology University; The Studio of Sadiq"
   - name: "The Studio of Sadiq"
     email: publicrelations@thestudioofsadiq.tech
     website: "https://thestudioofsadiq.tech"
-version: "0.0.48"
-date-released: 2026-11-11
+version: "0.0.53"
+date-released: 2026-11-30
 license: AGPL-3.0-only
 repository-code: "https://github.com/The-Studio-of-Sadiq/SAEngine"
 url: "https://thestudioofsadiq.tech/SAEngine/"
@@ -27,3 +30,17 @@ keywords:
   - building codes
   - BNBC 2020
   - BIM
+preferred-citation:
+  type: article
+  status: preprint
+  title: "SAEngine: an open source engineering integrated development platform for structural analysis and design"
+  authors:
+    - family-names: "Prince"
+      given-names: "Golam Kuadir Khan"
+      affiliation: "Hajee Mohammad Danesh Science and Technology University; The Studio of Sadiq"
+  year: 2026
+  month: 12
+  doi: "10.5281/zenodo.24914698"
+  url: "https://doi.org/10.5281/zenodo.24914698"
+  publisher:
+    name: "Zenodo"
