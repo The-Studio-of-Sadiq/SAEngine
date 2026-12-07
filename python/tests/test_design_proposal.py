@@ -720,7 +720,16 @@ def test_sample_byType_proposal_makes_the_design_pass(tmp_path: Path) -> None:
     by_type = {t["type"]: t for t in proposal["types"]}
     # The steel brace BR-SHS (A572-50) gets a lighter SHS of its family; it is left out here so
     # the bars are checked on the analysed sections (a new section would need a new analysis).
-    assert set(by_type) == {"B300x500", "C400x600", "S150", "W250", "ST1200", "BR-SHS"}
+    assert set(by_type) == {
+        "B300x500",
+        "B350x600",
+        "C400x600",
+        "S160",
+        "S190",
+        "W250",
+        "ST1200",
+        "BR-SHS",
+    }
     # None too small: W250 keeps its coupling beams' diagonal bars and hoops (sample W250
     # boundary elements and spandrel hoops, owner 2026-11-03).
     assert all(t["status"] in ("ok", "unchanged") for t in by_type.values())
