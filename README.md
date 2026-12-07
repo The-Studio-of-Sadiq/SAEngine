@@ -27,6 +27,10 @@ wherever they exist.
 - **Engineering decisions:** [docs/engineering-decisions.md](docs/engineering-decisions.md), the
   choices behind SAEngine's results where a code is silent, misprinted or open to more than one
   reading.
+- **Research paper:** *SAEngine: an open source engineering integrated development platform for
+  structural analysis and design* (preprint, December 2026),
+  doi:[10.5281/zenodo.24914698](https://doi.org/10.5281/zenodo.24914698); also in the repository as
+  [docs/paper/SAEngine-paper.docx](docs/paper/SAEngine-paper.docx).
 - **Help and reports:** [SUPPORT.md](SUPPORT.md); confidential reports and security:
   [SECURITY.md](SECURITY.md).
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
