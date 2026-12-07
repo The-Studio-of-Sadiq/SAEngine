@@ -32,6 +32,14 @@ from saengine.verification.cases.common import Case, Outcome, Quantity, Referenc
 EXACT = 0.005
 DATA = Path(__file__).resolve().parents[1] / "data"
 BSI_SAMPLE = DATA / "bsi-building-architecture-ifc2x3.ifc"
+#: SAEngine's own Revit 2027 export (issue #299; revit-addin/SAEngine.IfcSample).
+REVIT_SAMPLES = {
+    "IFC2X3": DATA / "saengine-revit-sample-ifc2x3.ifc",
+    "IFC4": DATA / "saengine-revit-sample-ifc4.ifc",
+}
+#: The sample's rooms by hand: Office (6000 - 100 - 50) x (6000 - 200), Store (4000 - 50 - 100) x
+#: 5800 mm, between the faces of the 200 mm walls and the 100 mm partition [m²].
+REVIT_ROOMS = {"Office": 5.850 * 5.800, "Store": 3.850 * 5.800}
 
 XS = {"A": 0.0, "B": 6000.0, "C": 12000.0}
 YS = {"1": 0.0, "2": 5000.0}
@@ -316,6 +324,48 @@ def _schema_errors(file: Any) -> list[str]:
     ]
 
 
+def _revit_sample(schema: str) -> dict[str, Any]:
+    """The Revit sample of ``schema`` read as an architect's IFC: its own quantities (the wall
+    Qto, or Revit's IFC2X3 BaseQuantities) and what the import adopted."""
+    import ifcopenshell
+    import ifcopenshell.util.element as element_util
+
+    from saengine.library.architecture import Architecture, room_boundary
+    from saengine.library.architecture_ifc import import_architecture
+
+    path = REVIT_SAMPLES[schema]
+    file = ifcopenshell.open(str(path))
+    walls = file.by_type("IfcWall")
+
+    def qto(element: Any) -> dict[str, Any]:
+        sets = element_util.get_psets(element, qtos_only=True)
+        return next(iter(sets.values()), {}) if sets else {}
+
+    own_length = sum(float(qto(w).get("Length") or qto(w).get("NominalLength")) for w in walls)
+    own_widths = sorted(float(qto(w).get("Width") or qto(w).get("NominalWidth")) for w in walls)
+    arch, summary = import_architecture(str(path), Architecture(), {"GF": 0.0})
+    types = {t.id: sum(layer.thickness for layer in t.layers) for t in arch.wallTypes}
+    areas = {}
+    for room in arch.rooms:
+        found = room_boundary(arch, room, {"GF": 0.0})
+        areas[room.name] = found[1].area / 1e6 if found is not None else 0.0
+    return {
+        "errors": _schema_errors(file),
+        "walls": len(walls),
+        "rooms": len(file.by_type("IfcSpace")),
+        "adopted": summary["adopted"],
+        "own_length": own_length,
+        "own_widths": own_widths,
+        "length": sum(
+            sum(math.dist(a, b) for a, b in zip(w.path, w.path[1:], strict=False))
+            for w in arch.walls
+        ),
+        "widths": sorted(types[w.type] for w in arch.walls),
+        "areas": areas,
+        "notes": [n for n in summary.get("notes", []) if "enclosed" in n],
+    }
+
+
 def ifc_case(_: Path) -> Outcome:
     import ifcopenshell
     import ifcopenshell.util.element as element_util
@@ -348,11 +398,37 @@ def ifc_case(_: Path) -> Outcome:
     )
     adopted_thickness = sorted(types[w.type] for w in arch.walls)
     elements = 6 + 7 + 2 + 1  # columns, beams, slabs, the stair
+    revit = {schema: _revit_sample(schema) for schema in REVIT_SAMPLES}
     notes = (
         [f"{schema}: {e}" for schema, es in errors.items() for e in es]
         + [f"sample: {e}" for e in sample_errors]
         + summary.get("notes", [])
+        + [f"Revit {schema}: {e}" for schema, r in revit.items() for e in r["errors"] + r["notes"]]
     )
+    revit_quantities = []
+    for schema, r in revit.items():
+        revit_quantities += [
+            Quantity(f"Revit {schema} schema errors", "", 0, len(r["errors"]), EXACT),
+            Quantity(f"Revit {schema} walls adopted", "", r["walls"], r["adopted"]["walls"], EXACT),
+            Quantity(f"Revit {schema} rooms adopted", "", r["rooms"], r["adopted"]["rooms"], EXACT),
+            Quantity(
+                f"Revit {schema} adopted wall length", "mm", r["own_length"], r["length"], EXACT
+            ),
+            *(
+                Quantity(f"Revit {schema} adopted wall thickness {i + 1}", "mm", t, a, EXACT)
+                for i, (t, a) in enumerate(zip(r["own_widths"], r["widths"], strict=False))
+            ),
+            *(
+                Quantity(
+                    f"Revit {schema} room {name} net area",
+                    "m²",
+                    area,
+                    r["areas"].get(name, 0.0),
+                    EXACT,
+                )
+                for name, area in REVIT_ROOMS.items()
+            ),
+        ]
     return Outcome(
         Reference(
             "IfcOpenShell's schema validation (ifcopenshell.validate, with the EXPRESS rules); "
@@ -365,6 +441,10 @@ def ifc_case(_: Path) -> Outcome:
                     "IFC4 and IFC2X3"
                 ),
                 f"sample: {len(walls)} IfcWall, {len(sample.by_type('IfcSpace'))} IfcSpace",
+                (
+                    "Revit 2027 sample (SAEngine's own, IFC2X3 CV2.0 and IFC4 RV): 5 walls with "
+                    "Revit's quantities, rooms Office 5.85 x 5.80 m and Store 3.85 x 5.80 m by hand"
+                ),
                 (
                     f"Qto lengths {' + '.join(f'{float(q["Length"]):g}' for q in qto)} = {length:g} mm; "
                     f"widths {', '.join(f'{t:g}' for t in thickness)} mm"
@@ -389,12 +469,13 @@ def ifc_case(_: Path) -> Outcome:
                 Quantity(f"Adopted wall thickness {i + 1}", "mm", t, a, EXACT)
                 for i, (t, a) in enumerate(zip(thickness, adopted_thickness, strict=False))
             ),
+            *revit_quantities,
         ],
         [
             *notes,
             (
-                "The sample is a SketchUp export: no openly licensed Revit- or ArchiCAD-exported "
-                "IFC could be confirmed (see verification/data/README.md)."
+                "The third-party sample is a SketchUp export; the Revit samples are SAEngine's own "
+                "Revit 2027 exports (see verification/data/README.md)."
             ),
         ],
     )

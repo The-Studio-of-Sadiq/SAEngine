@@ -174,16 +174,17 @@ scope by decision. The gaps and the first verifications to do are tracked on the
 | Beam-column interaction | ✓ | ✓ | ✓ | – | ✓ | Verified (DT4) | python/src/saengine/verification/cases/steel.py | 8 | Same |
 | Steel seismic systems (moment and braced frames) | ✓ | ✓ | ? | – | ? | Built, untested | python/src/saengine/design/steel/seismic.py, python/src/saengine/design/steel/seismic_braced.py | 8 | AISC seismic design manual-style example |
 | Simple shear and bracing connections | ✓ | ? | add-on | – | ✓ | Verified (block shear by hand, Whitmore) | python/tests/test_design_steel_connections.py; python/src/saengine/design/steel_connections.py | 8 | AISC manual-style example |
-| Moment end-plate connections | ? | ? | add-on | – | ✓ | Missing (planned as `fem.endPlateMoment`) | workbench/src/vs/workbench/contrib/saengineFem/browser/femPlannedFeatures.ts | 8 | AISC DG4-style |
-| Base plates | ? | ? | add-on | – | ✓ | Partial. Anchors and concrete bearing are built; plate thickness is planned | python/src/saengine/design/steel_connections.py (check_base_plate), python/src/saengine/design/anchors.py | 8 | AISC DG1-style |
+| Tapered and haunched members | ? | ? | ✓ | – | ? | Built, untested (hand-calculation tests: stepped buckling load, piece checks) | python/src/saengine/design/steel/tapered.py, python/src/saengine/library/tapered.py, python/src/saengine/fem/derive.py; python/tests/test_tapered_members.py | 8 | Design-guide tapered portal frame example |
+| Moment end-plate connections | ? | ? | add-on | – | ✓ | Built (tested against hand calculations) | python/src/saengine/design/steel_connections.py (check_end_plate_moment); python/tests/test_end_plate_moment.py | 8 | AISC DG4-style |
+| Base plates | ? | ? | add-on | – | ✓ | Built (tested against hand calculations). Concrete bearing, plate thickness (cantilever method), rod tension and concrete anchorage | python/src/saengine/design/steel_connections.py (check_base_plate), python/src/saengine/design/anchors.py; python/tests/test_base_plate_thickness.py | 8 | AISC DG1-style |
 | Connection FE check (CBFEM) | add-on | add-on | add-on | – | add-on | Built, untested | python/src/saengine/design/connection_fe.py | 8 | Component-method comparison |
-| Composite beams | ✓ | ? | ? | – | ✓ | Built, untested (code equations only) | python/src/saengine/design/steel/composite.py; python/tests/test_design_composite.py | 8 | Design-guide composite beam |
-| Composite columns | ✓ | – | – | – | ? | Built, untested | python/src/saengine/design/steel/composite.py | 8 | Same |
-| Composite deck slabs | ✓ | – | – | – | ? | Built, untested | python/src/saengine/design/composite_slab.py; python/tests/test_design_composite_p8.py | 8 | Deck manufacturer / SDI-style example |
-| Cold-formed steel | ✓ | ✓ | ✓ | – | ✓ | Partial. Lipped C/Z effective section only; purlins and girts planned | python/src/saengine/design/steel/cold_formed.py | 8 | AISI-style example |
+| Composite beams | ✓ | ? | ? | – | ✓ | Built, tested (ambient and fire) | python/src/saengine/design/steel/composite.py, fire.py; python/tests/test_design_composite.py, test_composite_fire.py | 8 | Design-guide composite beam |
+| Composite columns | ✓ | – | – | – | ? | Built, tested (ambient and fire) | python/src/saengine/design/steel/composite.py, fire.py; python/tests/test_composite_fire.py | 8 | Same |
+| Composite deck slabs | ✓ | – | – | – | ? | Built, tested (ambient and fire) | python/src/saengine/design/composite_slab.py, fire.py; python/tests/test_design_composite_p8.py, test_composite_fire.py | 8 | Deck manufacturer / SDI-style example |
+| Cold-formed steel | ✓ | ✓ | ✓ | – | ✓ | Built, tested. Lipped C/Z members plus purlin and girt systems (sheeting restraint, laps, web crippling, uplift, deflection, schedule) | python/src/saengine/design/steel/cold_formed.py; python/tests/test_cold_formed_purlins.py | 8 | AISI-style example |
 | Steel joists | ✓ | – | – | – | – | Built, untested | python/src/saengine/design/steel_joists.py | 8 | SJI-style example |
-| Aluminium | ✓ | ✓ | ✓ | – | ✓ | Partial. EN 1999 only; Aluminum Design Manual (US) planned | python/src/saengine/design/aluminium.py | 8 | Design-manual example |
-| Post-tensioned slabs | ✓ | ? | – | ✓ | ? | Partial. Losses, load balancing and hyperstatic moments built; automatic tendon layout and time-step losses planned | python/src/saengine/design/prestress.py; python/tests/test_design_prestress.py | 8 | PTI-style slab example |
+| Aluminium | ✓ | ✓ | ✓ | – | ✓ | Built, tested. EN 1999 and Aluminum Design Manual (US, LRFD) | python/src/saengine/design/aluminium.py; python/tests/test_aluminium_adm.py | 8 | Design-manual example |
+| Post-tensioned slabs | ✓ | ? | – | ✓ | ? | Built (losses including time-step AAEM, load balancing, hyperstatic moments, automatic tendon layout) | python/src/saengine/design/prestress.py; python/tests/test_design_prestress.py, test_prestress_time_step_and_layout.py | 8 | PTI-style slab example |
 | Masonry | – | – | ? | – | ? | Verified (DY1, DY2) | python/src/saengine/verification/cases/masonry.py | 8 | Textbook |
 | Timber | – | ? | ✓ | – | ✓ | Built, untested (only table values are tested) | python/src/saengine/design/timber/; python/tests/test_design_timber.py | 8 | Textbook |
 | Precast | – | – | – | – | ? | Built, untested | python/src/saengine/design/precast.py; python/tests/test_precast.py | 8 | PCI handbook-style example |
@@ -275,21 +276,20 @@ scope by decision. The gaps and the first verifications to do are tracked on the
 
 ### Summary
 
-**Counts (190 rows).**
+**Counts (191 rows).**
 
 | Status | Rows |
 |---|---|
 | Verified | 76 |
-| Built, untested | 93 |
-| Partial | 14 |
-| Missing | 7 |
+| Built, untested | 96 |
+| Partial | 13 |
+| Missing | 6 |
 
-The 7 Missing rows are:
+The 6 Missing rows are:
 - non-orthogonal grids
 - user point springs
 - Ritz vectors
 - cracked nonlinear slab analysis
-- moment end-plate connections
 - SAFE .f2k exchange
 - Robot exchange
 
@@ -444,7 +444,7 @@ Verification case IDs (such as DM1) are in the `Case(...)` entries of the files 
 | IFC4 export of the structure (openings, stairs, inclined members) | ✓ | add-on | – | Verified (round trip) | python/src/saengine/library/ifc.py; python/tests/test_ifc.py | 6 | ifcopenshell validate, then open in an independent viewer |
 | IFC4 export of the architecture (IfcWall, IfcDoor, IfcWindow, IfcSpace, IfcCovering) | ✓ | – | – | Verified (round trip) | python/src/saengine/library/architecture_ifc.py; python/tests/test_architecture.py::test_ifc_round_trip | 6 | – |
 | IFC export of MEP (IfcTank, IfcPipeSegment, IfcDuctSegment, IfcCableCarrierSegment) | ✓ | – | ✓ | Built, untested | python/src/saengine/library/ifc.py (around lines 496–729); used in python/tests/test_mep_clash.py and python/tests/test_services_integration.py | 7 | – |
-| IFC import of an architect's model (adopted into architecture.json) | ✓ | – | – | Verified (third-party sample) | python/tests/test_architecture.py::test_import_of_an_architects_ifc; python/src/saengine/verification/cases/bim_mep.py DI1: buildingSMART's Building-Architecture.ifc (IFC2X3, SketchUp, CC BY 4.0) adopted with its Qto wall lengths and widths | 5 | A public Revit- or ArchiCAD-exported IFC sample (none openly licensed found, #299) |
+| IFC import of an architect's model (adopted into architecture.json) | ✓ | – | – | Verified (third-party sample) | python/tests/test_architecture.py::test_import_of_an_architects_ifc; python/src/saengine/verification/cases/bim_mep.py DI1: buildingSMART's Building-Architecture.ifc (IFC2X3, SketchUp, CC BY 4.0) and SAEngine's own Revit 2027 export (IFC2X3 and IFC4) adopted with their wall quantities and room areas | 5 | An ArchiCAD-exported IFC sample (none openly licensed found) |
 | Import of MEP consultants' IFC models (discipline detected) | ✓ | – | ✓ | Built, untested | python/src/saengine/mep/ifc_import.py; python/tests/test_mep_clash.py::test_import_ifc_guesses_the_discipline | 7 | – |
 | IFC structural analysis view | ✓ | – | – | Built, untested | python/src/saengine/library/ifc_structural.py (IfcStructuralAnalysisModel, curve/surface members, point supports with IfcBoundaryNodeCondition, load groups/actions, IfcRelAssignsToProduct); python/tests/test_ifc_r9.py::test_structural_analysis_view_two_bay_frame | 11 | Round-trip in structural viewer |
 | IFC2x3 export | ✓ | – | – | Verified (schema) | python/src/saengine/library/ifc.py (`schema="IFC2X3"` with entity/PredefinedType mappings, ProjectSettings.ifc, export.ifc, CLI `--schema`); python/tests/test_ifc_r9.py::test_ifc2x3_two_bay_frame_counts_and_validates; python/src/saengine/verification/cases/bim_mep.py DI1 with the EXPRESS rules (IfcStair.ShapeType fixed in #299) | 6 | Third-party IFC2x3 reader |

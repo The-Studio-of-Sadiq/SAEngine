@@ -2220,3 +2220,103 @@
 .saengine-soil-editor .soil-result-table tr.soil-row-fail td {
 	color: var(--vscode-errorForeground);
 }
+
+/* 1D site response (soilSiteResponse.ts) */
+.saengine-soil-editor .soil-sr-inputs {
+	display: grid;
+	gap: var(--sa-space-1);
+	max-width: 560px;
+	margin-bottom: var(--sa-space-2);
+}
+
+.saengine-soil-editor .soil-sr-check.fail > .value {
+	color: var(--vscode-errorForeground);
+}
+
+.saengine-soil-editor .soil-sr-check.warn > .value {
+	color: var(--vscode-editorWarning-foreground);
+}
+
+.saengine-soil-editor .soil-sr-chart,
+.saengine-soil-editor .soil-sr-profile {
+	margin-top: var(--sa-space-3);
+}
+
+.saengine-soil-editor .soil-sr-chart-title {
+	font-weight: 600;
+	margin-bottom: var(--sa-space-1);
+}
+
+.saengine-soil-editor .soil-sr-profiles {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--sa-space-2);
+}
+
+.saengine-soil-editor .soil-sr-grid {
+	stroke: var(--vscode-editorWidget-border);
+	stroke-width: 0.5;
+}
+
+.saengine-soil-editor .soil-sr-tick {
+	fill: var(--vscode-descriptionForeground);
+	font-size: 10px;
+}
+
+.saengine-soil-editor .soil-sr-line {
+	fill: none;
+	stroke-width: 1.5;
+}
+
+.saengine-soil-editor .soil-sr-line.surface {
+	stroke: var(--vscode-charts-blue);
+}
+
+.saengine-soil-editor .soil-sr-line.input {
+	stroke: var(--vscode-charts-green);
+}
+
+.saengine-soil-editor .soil-sr-line.code {
+	stroke: var(--vscode-charts-red);
+	stroke-dasharray: 4 3;
+}
+
+.saengine-soil-editor .soil-sr-legend {
+	display: flex;
+	gap: var(--sa-space-3);
+	font-size: 11px;
+}
+
+.saengine-soil-editor .soil-sr-key::before {
+	content: '';
+	display: inline-block;
+	width: 14px;
+	height: 2px;
+	margin-right: 4px;
+	vertical-align: middle;
+}
+
+.saengine-soil-editor .soil-sr-key.surface::before {
+	background: var(--vscode-charts-blue);
+}
+
+.saengine-soil-editor .soil-sr-key.input::before {
+	background: var(--vscode-charts-green);
+}
+
+.saengine-soil-editor .soil-sr-key.code::before {
+	background: var(--vscode-charts-red);
+}
+
+.saengine-soil-editor .soil-sr-table {
+	margin-top: var(--sa-space-3);
+	border-collapse: collapse;
+	font-size: 11px;
+}
+
+.saengine-soil-editor .soil-sr-table th,
+.saengine-soil-editor .soil-sr-table td {
+	padding: 2px 6px;
+	text-align: right;
+	border-bottom: 1px solid var(--vscode-editorWidget-border);
+}

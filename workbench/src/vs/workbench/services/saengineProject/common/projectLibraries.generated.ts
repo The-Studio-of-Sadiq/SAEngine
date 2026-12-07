@@ -99,9 +99,24 @@ export const MATERIALS_SCHEMA: IJSONSchema = {
 				},
 				welded: {
 					default: false,
-					description: 'The member is welded: the heat-affected zone\'s reduced strengths apply (over the whole section, on the safe side).',
+					description: 'The member is welded: the heat-affected zone\'s reduced strengths apply (over the whole section unless the HAZ area share is given).',
 					title: 'Welded',
 					type: 'boolean',
+				},
+				hazAreaShare: {
+					anyOf: [
+						{
+							maximum: 1,
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Share of the cross-section area in the heat-affected zone, Awz / A (longitudinal welds; 1 or empty: the whole section, as for transverse welds). Used by the weighted average of unwelded and welded strengths.',
+					title: 'Haz area share',
 				},
 			},
 			required: ['alloy'],
@@ -1597,6 +1612,9 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 									$ref: '#/$defs/FlangePlateConnection',
 								},
 								{
+									$ref: '#/$defs/EndPlateMomentConnection',
+								},
+								{
 									$ref: '#/$defs/HssJointConnection',
 								},
 								{
@@ -1609,7 +1627,7 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 						},
 					],
 					default: null,
-					description: 'Steel beams: the connection at both ends (fin plate or shear end plate: simple, the ends pinned in the analysis; flange plates or a welded HSS moment connection: the ends kept rigid); none: not checked.',
+					description: 'Steel beams: the connection at both ends (fin plate or shear end plate: simple, the ends pinned in the analysis; flange plates, bolted end-plate moment connection, or a welded HSS moment connection: the ends kept rigid); none: not checked.',
 					title: 'Connection',
 				},
 				splice: {
@@ -1647,6 +1665,9 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 								},
 								{
 									$ref: '#/$defs/TimberBoltedJoint',
+								},
+								{
+									$ref: '#/$defs/TimberScrewedJoint',
 								},
 								{
 									$ref: '#/$defs/TimberSplitRingJoint',
@@ -1741,6 +1762,19 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 					default: null,
 					description: 'Steel beams: an open-web steel joist or joist girder (chords and webs); none: a rolled or built-up beam.',
 					title: 'Steel joist',
+				},
+				taper: {
+					anyOf: [
+						{
+							$ref: '#/$defs/TaperedMember',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Steel I-members: a web-tapered or haunched member (the depth varies along it); none: prismatic.',
+					title: 'Tapered or haunched',
 				},
 				webOpenings: {
 					anyOf: [
@@ -2021,6 +2055,9 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 									$ref: '#/$defs/FlangePlateConnection',
 								},
 								{
+									$ref: '#/$defs/EndPlateMomentConnection',
+								},
+								{
 									$ref: '#/$defs/HssJointConnection',
 								},
 								{
@@ -2103,6 +2140,9 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 								},
 								{
 									$ref: '#/$defs/TimberBoltedJoint',
+								},
+								{
+									$ref: '#/$defs/TimberScrewedJoint',
 								},
 								{
 									$ref: '#/$defs/TimberSplitRingJoint',
@@ -2881,6 +2921,19 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 					description: 'Steel I-columns: a bolted cover-plate splice; none: no splice.',
 					title: 'Splice',
 				},
+				taper: {
+					anyOf: [
+						{
+							$ref: '#/$defs/TaperedMember',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Steel I-members: a web-tapered or haunched member (the depth varies along it); none: prismatic.',
+					title: 'Tapered or haunched',
+				},
 				basePlate: {
 					anyOf: [
 						{
@@ -2942,6 +2995,9 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 								},
 								{
 									$ref: '#/$defs/TimberBoltedJoint',
+								},
+								{
+									$ref: '#/$defs/TimberScrewedJoint',
 								},
 								{
 									$ref: '#/$defs/TimberSplitRingJoint',
@@ -3070,7 +3126,7 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 		},
 		ColumnBasePlate: {
 			additionalProperties: false,
-			description: 'Base plate of a steel column on concrete, with anchor rods. Checked for the column\'s\nforces at a support: bearing on the concrete (with the base moment), the anchor rods\'\ntension from uplift and moment, their steel and their anchorage in the concrete, and the\nwelds.',
+			description: 'Base plate of a steel column on concrete, with anchor rods. Checked for the column\'s\nforces at a support: bearing on the concrete (with the base moment), plate bending\n(thickness) by the cantilever method, the anchor rods\' tension from uplift and moment,\ntheir steel and their anchorage in the concrete, and the welds.',
 			properties: {
 				type: {
 					const: 'basePlate',
@@ -4588,6 +4644,280 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 				},
 			},
 			title: 'EndPlateConnection',
+			type: 'object',
+		},
+		EndPlateMomentConnection: {
+			additionalProperties: false,
+			description: 'Bolted end-plate moment connection of an I-beam to a column flange (flush 2-bolt,\nextended 4-bolt unstiffened or stiffened, extended 8-bolt stiffened): end plate and column\nflange checked by the code pack\'s method (yield lines with thick-plate design, or the\nT-stub component method with the joint\'s stiffness and classification), the tension bolts,\ncompression bolts for shear, and the beam-to-plate welds. The beam end is kept rigid in the\nanalysis.',
+			properties: {
+				type: {
+					const: 'endPlateMoment',
+					default: 'endPlateMoment',
+					title: 'Type',
+					type: 'string',
+				},
+				configuration: {
+					default: 'extended4',
+					description: 'End-plate layout: flush (2 tension bolts inside the flange), extended (4 tension bolts: 2 outside and 2 inside the flange), the same with a stiffener on the extension, or extended 8-bolt stiffened (two rows outside and two inside).',
+					enum: ['flush2', 'extended4', 'extended4Stiffened', 'extended8Stiffened'],
+					enumDescriptions: ['Flush (2-bolt)', 'Extended (4-bolt unstiffened)', 'Extended (4-bolt stiffened)', 'Extended (8-bolt stiffened)'],
+					title: 'Configuration',
+					type: 'string',
+				},
+				boltPitch: {
+					default: 90,
+					description: '8-bolt stiffened plate: distance between the two bolt rows on each side of a beam flange, pb [mm].',
+					exclusiveMinimum: 0,
+					title: 'Bolt pitch pb',
+					type: 'number',
+				},
+				plateStiffenerThickness: {
+					default: 0,
+					description: 'Stiffened plates: thickness of the stiffener on the extension ts [mm]; 0: the beam web\'s.',
+					minimum: 0,
+					title: 'Extension stiffener thickness',
+					type: 'number',
+				},
+				seismic: {
+					default: false,
+					description: 'Design for the probable moment at the column face Mf = Mpr + Vu Sh of a plastic hinge in the beam, within the prequalification limits of the code pack.',
+					title: 'Seismic (prequalified) design',
+					type: 'boolean',
+				},
+				hingeSpan: {
+					default: 0,
+					description: 'Seismic design: distance between the beam\'s plastic hinges Lh [mm]; 0: the member length.',
+					minimum: 0,
+					title: 'Hinge span Lh',
+					type: 'number',
+				},
+				gravityShear: {
+					default: 0,
+					description: 'Seismic design: beam shear from the gravity loads of the seismic combination at the hinge [kN].',
+					minimum: 0,
+					title: 'Gravity shear',
+					type: 'number',
+				},
+				frameBraced: {
+					default: false,
+					description: 'The frame is braced (for the rigid / semi-rigid / pinned classification of the joint\'s stiffness).',
+					title: 'Braced frame',
+					type: 'boolean',
+				},
+				boltGrade: {
+					default: 'A490N',
+					description: 'Bolt grade.',
+					enum: ['A307', 'A325N', 'A325X', 'A490N', 'A490X', '4.6', '8.8', '10.9'],
+					title: 'Bolt grade',
+					type: 'string',
+				},
+				boltDiameter: {
+					default: 24,
+					description: 'Bolt diameter [mm].',
+					enum: [16, 20, 22, 24, 27, 30, 36],
+					title: 'Bolt diameter',
+					type: 'integer',
+				},
+				plateThickness: {
+					default: 25,
+					description: 'End plate thickness tp [mm].',
+					exclusiveMinimum: 0,
+					title: 'Plate thickness',
+					type: 'number',
+				},
+				plateWidth: {
+					default: 220,
+					description: 'End plate width bp [mm].',
+					exclusiveMinimum: 0,
+					title: 'Plate width',
+					type: 'number',
+				},
+				plateMaterial: {
+					anyOf: [
+						{
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: '03 Materials id; none: the beam\'s material.',
+					title: 'Plate material',
+				},
+				gauge: {
+					default: 100,
+					description: 'Horizontal bolt gauge g [mm].',
+					exclusiveMinimum: 0,
+					title: 'Gauge',
+					type: 'number',
+				},
+				pfi: {
+					default: 45,
+					description: 'Distance from inside face of beam flange to inner bolt row, pfi [mm].',
+					exclusiveMinimum: 0,
+					title: 'Pfi',
+					type: 'number',
+				},
+				pfo: {
+					default: 45,
+					description: 'Extended plate: distance from outside face of beam flange to outer bolt row, pfo [mm].',
+					exclusiveMinimum: 0,
+					title: 'Pfo',
+					type: 'number',
+				},
+				endDistance: {
+					default: 40,
+					description: 'Extended plate: distance from outer bolt row to top/bottom plate edge, de [mm].',
+					exclusiveMinimum: 0,
+					title: 'End distance',
+					type: 'number',
+				},
+				flangeWeld: {
+					default: 'fillet',
+					description: 'Beam flanges to end plate: fillet welds all around or CJP groove welds.',
+					enum: ['fillet', 'cjp'],
+					title: 'Flange weld',
+					type: 'string',
+				},
+				flangeWeldSize: {
+					default: 10,
+					description: 'Beam flange-to-plate fillet weld leg [mm].',
+					exclusiveMinimum: 0,
+					title: 'Flange weld size',
+					type: 'number',
+				},
+				webWeldSize: {
+					default: 8,
+					description: 'Beam web-to-plate fillet weld leg [mm].',
+					exclusiveMinimum: 0,
+					title: 'Web weld size',
+					type: 'number',
+				},
+				electrode: {
+					default: 480,
+					description: 'Weld filler FEXX [MPa].',
+					exclusiveMinimum: 0,
+					title: 'Electrode',
+					type: 'number',
+				},
+				shearedEdges: {
+					default: false,
+					description: 'Sheared plate edges (else rolled or thermally cut).',
+					title: 'Sheared edges',
+					type: 'boolean',
+				},
+				slipCritical: {
+					default: 'none',
+					description: 'Bearing-type (none), or pretensioned bolts designed against slip.',
+					enum: ['none', 'serviceability', 'strength'],
+					enumDescriptions: ['Bearing-type', 'Slip: serviceability', 'Slip: strength'],
+					title: 'Slip-critical',
+					type: 'string',
+				},
+				surfaceClass: {
+					default: 'A',
+					description: 'Slip-critical: class A or B faying surface.',
+					enum: ['A', 'B'],
+					title: 'Faying surface',
+					type: 'string',
+				},
+				holeType: {
+					default: 'standard',
+					description: 'Hole type of the slip-critical plies (bearing-type connections use standard holes).',
+					enum: ['standard', 'oversized', 'shortSlot', 'longSlot'],
+					title: 'Holes',
+					type: 'string',
+				},
+				columnSection: {
+					anyOf: [
+						{
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Supporting column section (steel sections table), for column flange yield lines, web and panel zone checks; none: column side not checked.',
+					title: 'Column section',
+				},
+				columnMaterial: {
+					anyOf: [
+						{
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: '03 Materials id of the column; none: the beam\'s material.',
+					title: 'Column material',
+				},
+				columnStiffeners: {
+					default: false,
+					description: 'A pair of transverse stiffeners (continuity plates) opposite each beam flange.',
+					title: 'Column stiffeners',
+					type: 'boolean',
+				},
+				stiffenerWidth: {
+					default: 0,
+					description: 'Width of each stiffener [mm]; 0: the beam flange\'s reach.',
+					minimum: 0,
+					title: 'Stiffener width',
+					type: 'number',
+				},
+				stiffenerThickness: {
+					default: 0,
+					description: 'Stiffener thickness [mm]; 0: the beam flange\'s.',
+					minimum: 0,
+					title: 'Stiffener thickness',
+					type: 'number',
+				},
+				doublerThickness: {
+					default: 0,
+					description: 'Web doubler plate on the panel zone [mm]; 0: none.',
+					minimum: 0,
+					title: 'Doubler thickness',
+					type: 'number',
+				},
+				doubleSided: {
+					default: false,
+					description: 'Beams on both column flanges at this level.',
+					title: 'Double sided',
+					type: 'boolean',
+				},
+				columnEndDistance: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Column end (top) to the beam flange [mm]; none: far from the end.',
+					title: 'Column end distance',
+				},
+				columnAxialRatio: {
+					default: 0,
+					description: 'Column axial force Pr / Py at the joint.',
+					maximum: 1,
+					minimum: 0,
+					title: 'Column axial ratio',
+					type: 'number',
+				},
+				panelZoneInAnalysis: {
+					default: false,
+					description: 'The analysis includes plastic panel-zone deformation.',
+					title: 'Panel zone in analysis',
+					type: 'boolean',
+				},
+			},
+			title: 'EndPlateMomentConnection',
 			type: 'object',
 		},
 		FerrocementBars: {
@@ -9022,9 +9352,52 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 			title: 'TShapeProfile',
 			type: 'object',
 		},
+		TaperedMember: {
+			additionalProperties: false,
+			description: 'Steel I-members (welded plate girders): a web depth that varies along the member, a\nweb-tapered column or rafter, or haunches at its ends. The flanges and the web thickness\nare the profile\'s; the overall depth varies. Without haunch lengths the depth runs linearly\nfrom ``startDepth`` to ``endDepth``; with them the profile\'s depth holds between the\nhaunches and each haunch runs from its end\'s depth to the profile\'s (an end without a\nhaunch has the profile\'s depth). The analysis takes the member as ``pieces`` prismatic\npieces with the depth at their middles; the design checks every piece.',
+			properties: {
+				startDepth: {
+					description: 'Overall depth at the member\'s start [mm].',
+					exclusiveMinimum: 0,
+					title: 'Start depth',
+					type: 'number',
+				},
+				endDepth: {
+					description: 'Overall depth at the member\'s end [mm].',
+					exclusiveMinimum: 0,
+					title: 'End depth',
+					type: 'number',
+				},
+				haunchStart: {
+					default: 0,
+					description: '[mm]; 0: no haunch (a linear taper when neither end has one).',
+					minimum: 0,
+					title: 'Haunch at the start',
+					type: 'number',
+				},
+				haunchEnd: {
+					default: 0,
+					description: '[mm]; 0: no haunch.',
+					minimum: 0,
+					title: 'Haunch at the end',
+					type: 'number',
+				},
+				pieces: {
+					default: 8,
+					description: 'Prismatic analysis pieces along the member (the tapered part).',
+					maximum: 40,
+					minimum: 2,
+					title: 'Pieces',
+					type: 'integer',
+				},
+			},
+			required: ['startDepth', 'endDepth'],
+			title: 'TaperedMember',
+			type: 'object',
+		},
 		TimberBoltedJoint: {
 			additionalProperties: false,
-			description: 'Bolts through the member and wooden splice plates.',
+			description: 'Bolts through the member and splice plates of wood or steel.',
 			properties: {
 				joint: {
 					default: 'node',
@@ -9123,6 +9496,21 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 					description: 'Hardwood (else softwood): end distance.',
 					title: 'Hardwood',
 					type: 'boolean',
+				},
+				sideMaterial: {
+					default: 'wood',
+					description: 'Wooden splice plates, or steel side plates (``sideThickness`` their thickness).',
+					enum: ['wood', 'steel'],
+					enumDescriptions: ['Wood', 'Steel'],
+					title: 'Side plates',
+					type: 'string',
+				},
+				sidePlateFu: {
+					default: 400,
+					description: 'Steel side plates: tensile strength Fu [MPa].',
+					exclusiveMinimum: 0,
+					title: 'Side plate fu',
+					type: 'number',
 				},
 			},
 			title: 'TimberBoltedJoint',
@@ -9408,6 +9796,163 @@ export const OBJECTS_SCHEMA: IJSONSchema = {
 			},
 			required: ['depth', 'length'],
 			title: 'TimberNotch',
+			type: 'object',
+		},
+		TimberScrewedJoint: {
+			additionalProperties: false,
+			description: 'Wood screws in single shear through a side plate of wood or steel into the member.',
+			properties: {
+				joint: {
+					default: 'node',
+					description: 'Node (members meeting) or lengthening (splice) joint at each end.',
+					enum: ['node', 'lengthening'],
+					enumDescriptions: ['Node joint', 'Lengthening joint'],
+					title: 'Joint',
+					type: 'string',
+				},
+				count: {
+					default: 4,
+					description: 'Fasteners at each end.',
+					maximum: 200,
+					minimum: 1,
+					title: 'Number of bars',
+					type: 'integer',
+				},
+				type: {
+					const: 'screws',
+					default: 'screws',
+					title: 'Type',
+					type: 'string',
+				},
+				diameter: {
+					default: 6,
+					description: 'Shank diameter D [mm].',
+					exclusiveMinimum: 0,
+					maximum: 12,
+					title: 'Diameter',
+					type: 'number',
+				},
+				rootDiameter: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Root diameter of the thread [mm]; none: the code pack\'s share of D.',
+					title: 'Root diameter',
+				},
+				penetration: {
+					default: 50,
+					description: 'Threaded length in the member, p [mm].',
+					exclusiveMinimum: 0,
+					title: 'Penetration',
+					type: 'number',
+				},
+				sideThickness: {
+					default: 25,
+					description: 'Side plate [mm].',
+					exclusiveMinimum: 0,
+					title: 'Side thickness',
+					type: 'number',
+				},
+				sideMaterial: {
+					default: 'wood',
+					description: 'Wooden or steel side plate.',
+					enum: ['wood', 'steel'],
+					enumDescriptions: ['Wood', 'Steel'],
+					title: 'Side plate',
+					type: 'string',
+				},
+				sidePlateFu: {
+					default: 400,
+					description: 'Steel side plate: tensile strength Fu [MPa].',
+					exclusiveMinimum: 0,
+					title: 'Side plate fu',
+					type: 'number',
+				},
+				endDistance: {
+					default: 100,
+					description: '[mm]',
+					exclusiveMinimum: 0,
+					title: 'End distance',
+					type: 'number',
+				},
+				spacing: {
+					default: 60,
+					description: 'Along the grain [mm].',
+					exclusiveMinimum: 0,
+					title: 'Spacing',
+					type: 'number',
+				},
+				edgeDistance: {
+					default: 30,
+					description: '[mm]',
+					exclusiveMinimum: 0,
+					title: 'Edge distance',
+					type: 'number',
+				},
+				rowSpacing: {
+					default: 30,
+					description: 'Between rows, across the grain [mm].',
+					exclusiveMinimum: 0,
+					title: 'Row spacing',
+					type: 'number',
+				},
+				species: {
+					anyOf: [
+						{
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Species of the member\'s timber; none: the member\'s.',
+					title: 'Species',
+				},
+				rowCount: {
+					default: 1,
+					description: 'Rows of screws along the grain; the count is shared between them (limit state method: the effective number per row).',
+					maximum: 20,
+					minimum: 1,
+					title: 'Rows',
+					type: 'integer',
+				},
+				predrilled: {
+					default: false,
+					description: 'Pre-drilled holes (limit state method: embedment, spacing).',
+					title: 'Predrilled',
+					type: 'boolean',
+				},
+				screwFu: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Characteristic tensile strength of the screw wire [MPa] (limit state method: the yield moment); none: the code pack\'s value.',
+					title: 'Screw fu,k',
+				},
+				withdrawal: {
+					default: 0,
+					description: 'Design tension along the screws at each end [kN] (forces pulling the side plate off; limit state method: withdrawal and combined checks).',
+					minimum: 0,
+					title: 'Axial force on the screws',
+					type: 'number',
+				},
+			},
+			title: 'TimberScrewedJoint',
 			type: 'object',
 		},
 		TimberSpaced: {
@@ -10935,9 +11480,9 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 				},
 				timeHistoryMatching: {
 					default: 'pack',
-					description: 'The spectral matching method: the code pack\'s, or matching in the frequency domain (the Fourier amplitudes adjusted by the ratio of the target to the record\'s spectrum, with a baseline correction).',
-					enum: ['pack', 'frequencyDomain'],
-					enumDescriptions: ['By the code pack', 'Frequency domain'],
+					description: 'The spectral matching method: the code pack\'s, matching in the frequency domain (the Fourier amplitudes adjusted by the ratio of the target to the record\'s spectrum, with a baseline correction), or in the time domain (wavelets added where the oscillators peak; the code pack\'s wavelets).',
+					enum: ['pack', 'frequencyDomain', 'timeDomainWavelets'],
+					enumDescriptions: ['By the code pack', 'Frequency domain', 'Time-domain wavelets'],
 					title: 'Time history: matching method',
 					type: 'string',
 				},
@@ -11081,6 +11626,11 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 				timeDependent: {
 					$ref: '#/$defs/TimeDependent',
 					title: 'Creep, shrinkage and column shortening',
+				},
+				prestress: {
+					$ref: '#/$defs/PrestressOptions',
+					description: 'Long-term loss method (lump sum or time-step AAEM) and time-dependent inputs for post-tensioned slabs.',
+					title: 'Post-tensioned slabs',
 				},
 				fireResistance: {
 					$ref: '#/$defs/FireResistance',
@@ -11368,6 +11918,33 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 					description: 'Rate this existing bridge (load rating).',
 					title: 'Rating',
 				},
+				stages: {
+					anyOf: [
+						{
+							$ref: '#/$defs/BridgeStages',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Precast girders made composite with a cast-in-place deck; empty: the composite section carries every load.',
+					title: 'Staged construction',
+				},
+				fatigueLambda: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'When the code pack checks fatigue by a damage equivalent stress range: the bars\' λs for the span, traffic and design life (the engineer\'s); empty: that check is not made.',
+					title: 'Fatigue damage equivalent factor λs',
+				},
 			},
 			required: ['id', 'spans', 'carriageway', 'girder'],
 			title: 'Bridge',
@@ -11424,6 +12001,66 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 				},
 			},
 			title: 'BridgeRating',
+			type: 'object',
+		},
+		BridgeStages: {
+			additionalProperties: false,
+			description: 'Staged construction (batch Y): precast girders carry their own weight and the wet deck\nslab alone; the deck, barriers, surfacing and traffic act on the composite section. A\ncontinuous bridge made continuous after the deck is cast has its earlier loads redistributed\nby creep.',
+			properties: {
+				slabAge: {
+					default: 28,
+					description: '[days].',
+					exclusiveMinimum: 0,
+					title: 'Girder age at deck casting',
+					type: 'number',
+				},
+				continuityAge: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Continuous bridges: when the girders are made continuous [days]; empty: continuous from the start (no redistribution).',
+					title: 'Girder age at continuity',
+				},
+				humidity: {
+					default: 70,
+					description: 'Relative humidity [%].',
+					exclusiveMinimum: 0,
+					maximum: 100,
+					title: 'Ambient humidity',
+					type: 'number',
+				},
+				finalAge: {
+					default: 36500,
+					description: 'The creep after continuity runs to this girder age [days].',
+					exclusiveMinimum: 0,
+					title: 'Age at the end of the design life',
+					type: 'number',
+				},
+				deckConcrete: {
+					anyOf: [
+						{
+							maxLength: 64,
+							minLength: 1,
+							pattern: '^[A-Za-z0-9._-]+$',
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Cast-in-place deck concrete (03 Materials); empty: the girder\'s.',
+					title: 'Deck concrete',
+				},
+			},
+			title: 'BridgeStages',
 			type: 'object',
 		},
 		CastDay: {
@@ -13932,6 +14569,27 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 					title: 'Base elevation',
 					type: 'number',
 				},
+				iceThickness: {
+					default: 0,
+					description: 'Radial ice at the site from the ice map [mm]; 0: no ice.',
+					minimum: 0,
+					title: 'Nominal ice thickness',
+					type: 'number',
+				},
+				iceWindSpeed: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'The concurrent wind speed with the ice [m/s]; empty: the ice is checked without wind.',
+					title: 'Wind speed with ice',
+				},
 			},
 			required: ['id', 'height', 'baseWidth', 'topWidth', 'legType', 'bracingType'],
 			title: 'LatticeTower',
@@ -14270,7 +14928,7 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 			properties: {
 				fibreWalls: {
 					default: true,
-					description: 'Reinforced concrete walls without openings become fibre wall elements (as in the pushover); off: walls stay elastic shells.',
+					description: 'Reinforced concrete walls become fibre wall elements, walls with openings fibre piers and coupling beams (as in the pushover); off: walls stay elastic shells.',
 					title: 'Fibre walls',
 					type: 'boolean',
 				},
@@ -14879,6 +15537,45 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 			title: 'PipingSystem',
 			type: 'object',
 		},
+		PrestressOptions: {
+			additionalProperties: false,
+			description: 'Post-tensioned slab long-term loss method and time-dependent inputs.',
+			properties: {
+				lossMethod: {
+					default: 'lump',
+					description: 'How long-term prestress losses are computed when a tendon group leaves longTermLoss empty: lump sum from the code pack or step-by-step age-adjusted effective modulus (AAEM).',
+					enum: ['lump', 'timeStep'],
+					enumDescriptions: ['Lump sum (code pack)', 'Time-step (AAEM)'],
+					title: 'Long-term loss method',
+					type: 'string',
+				},
+				relativeHumidity: {
+					default: 75.0,
+					description: 'Ambient relative humidity [%] for time-step creep and shrinkage losses.',
+					maximum: 100.0,
+					minimum: 20.0,
+					title: 'Relative humidity',
+					type: 'number',
+				},
+				volumeSurfaceRatio: {
+					default: 100.0,
+					description: 'Volume-to-surface ratio V/S [mm] of the slab for time-step creep and shrinkage losses.',
+					exclusiveMinimum: 0.0,
+					title: 'Volume / surface ratio',
+					type: 'number',
+				},
+				relaxationClass: {
+					default: 'low',
+					description: 'Prestressing strand relaxation class for time-step losses.',
+					enum: ['low', 'normal'],
+					enumDescriptions: ['Low relaxation', 'Normal relaxation'],
+					title: 'Strand relaxation class',
+					type: 'string',
+				},
+			},
+			title: 'PrestressOptions',
+			type: 'object',
+		},
 		ProjectInfo: {
 			additionalProperties: false,
 			properties: {
@@ -14972,7 +15669,7 @@ export const SETTINGS_SCHEMA: IJSONSchema = {
 				},
 				fibreWalls: {
 					default: true,
-					description: 'Reinforced concrete walls without openings become fibre wall elements that crack and yield (one per storey, tied to the floors by rigid arms); off: walls stay elastic shells.',
+					description: 'Reinforced concrete walls become fibre wall elements that crack and yield (one per storey, tied to the floors by rigid arms); walls with openings become fibre piers between the openings and fibre coupling beams over them; off: walls stay elastic shells.',
 					title: 'Fibre walls',
 					type: 'boolean',
 				},
@@ -17402,6 +18099,12 @@ export const DEFAULT_SETTINGS: object = {
 			wallSteelRatio: 0.005,
 			castDays: [],
 			forcesCase: false,
+		},
+		prestress: {
+			lossMethod: 'lump',
+			relativeHumidity: 75.0,
+			volumeSurfaceRatio: 100.0,
+			relaxationClass: 'low',
 		},
 		fireResistance: {
 			columns: 0,
@@ -21694,9 +22397,49 @@ export const STRUCTURE_SCHEMA: IJSONSchema = {
 					title: 'Rotation',
 					type: 'number',
 				},
+				run: {
+					anyOf: [
+						{
+							$ref: '#/$defs/MemberRun',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'A stretch of a longer member (generated shapes); none: a member of its own.',
+					title: 'Run',
+				},
 			},
 			required: ['id', 'type', 'start', 'end'],
 			title: 'Member',
+			type: 'object',
+		},
+		MemberRun: {
+			additionalProperties: false,
+			description: 'A member that is a stretch of a longer member (a portal frame\'s column or rafter split\nat its girts and purlins): a tapered or haunched type\'s depth follows that whole member.',
+			properties: {
+				offset: {
+					description: 'Distance of this member\'s start along the whole member [mm].',
+					minimum: 0,
+					title: 'Offset',
+					type: 'number',
+				},
+				length: {
+					description: 'Length of the whole member [mm].',
+					exclusiveMinimum: 0,
+					title: 'Length',
+					type: 'number',
+				},
+				reversed: {
+					default: false,
+					description: 'This member points back towards the whole member\'s start.',
+					title: 'Reversed',
+					type: 'boolean',
+				},
+			},
+			required: ['offset', 'length'],
+			title: 'MemberRun',
 			type: 'object',
 		},
 		Opening: {
@@ -23220,6 +23963,19 @@ export const BIM_SCHEMA: IJSONSchema = {
 					title: 'Rotation',
 					type: 'number',
 				},
+				run: {
+					anyOf: [
+						{
+							$ref: '#/$defs/MemberRun',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'A stretch of a longer member (a tapered type\'s depth).',
+					title: 'Run',
+				},
 			},
 			required: ['id', 'type', 'start', 'end'],
 			title: 'MemberElement',
@@ -23315,6 +24071,33 @@ export const BIM_SCHEMA: IJSONSchema = {
 				},
 			},
 			title: 'MemberEndRelease',
+			type: 'object',
+		},
+		MemberRun: {
+			additionalProperties: false,
+			description: 'A member that is a stretch of a longer member (a portal frame\'s column or rafter split\nat its girts and purlins): a tapered or haunched type\'s depth follows that whole member.',
+			properties: {
+				offset: {
+					description: 'Distance of this member\'s start along the whole member [mm].',
+					minimum: 0,
+					title: 'Offset',
+					type: 'number',
+				},
+				length: {
+					description: 'Length of the whole member [mm].',
+					exclusiveMinimum: 0,
+					title: 'Length',
+					type: 'number',
+				},
+				reversed: {
+					default: false,
+					description: 'This member points back towards the whole member\'s start.',
+					title: 'Reversed',
+					type: 'boolean',
+				},
+			},
+			required: ['offset', 'length'],
+			title: 'MemberRun',
 			type: 'object',
 		},
 		MomentMagnifiers: {
@@ -23897,6 +24680,14 @@ export const BIM_SCHEMA: IJSONSchema = {
 					title: 'Profile',
 					type: 'array',
 				},
+				stressingStages: {
+					description: 'Optional staged stressing (force share and concrete age [days], summing to 1); empty: single stage at transferAge.',
+					items: {
+						$ref: '#/$defs/StressingStage',
+					},
+					title: 'Stressing stages',
+					type: 'array',
+				},
 			},
 			required: ['id', 'host', 'x1', 'y1', 'x2', 'y2', 'width', 'profile'],
 			title: 'SlabTendon',
@@ -24032,6 +24823,28 @@ export const BIM_SCHEMA: IJSONSchema = {
 			},
 			required: ['id', 'name', 'elevation'],
 			title: 'Story',
+			type: 'object',
+		},
+		StressingStage: {
+			additionalProperties: false,
+			description: 'One stressing stage of a post-tensioning tendon group.',
+			properties: {
+				share: {
+					description: 'Share of the prestressing force applied in this stage.',
+					exclusiveMinimum: 0,
+					maximum: 1,
+					title: 'Share',
+					type: 'number',
+				},
+				age: {
+					description: 'Concrete age at stressing for this stage [days].',
+					exclusiveMinimum: 0,
+					title: 'Age',
+					type: 'number',
+				},
+			},
+			required: ['share', 'age'],
+			title: 'StressingStage',
 			type: 'object',
 		},
 		TendonPoint: {
@@ -24524,6 +25337,15 @@ export const TEMPLATES: { readonly [defName: string]: object } = {
 		},
 	},
 	BeamWebOpenings: {},
+	TaperedMember: {
+		startDepth: 300,
+		endDepth: 900,
+		pieces: 8,
+	},
+	MemberRun: {
+		offset: 0,
+		length: 6000,
+	},
 	GlassPanel: {},
 	GlassFin: {},
 	AluminiumJoint: {},
@@ -24587,6 +25409,9 @@ export const TEMPLATES: { readonly [defName: string]: object } = {
 	},
 	FlangePlateConnection: {
 		type: 'flangePlate',
+	},
+	EndPlateMomentConnection: {
+		type: 'endPlateMoment',
 	},
 	HssJointConnection: {
 		type: 'hssJoint',
@@ -24683,6 +25508,11 @@ export const TEMPLATES: { readonly [defName: string]: object } = {
 		type: 'bolts',
 		diameter: 16,
 		count: 4,
+	},
+	TimberScrewedJoint: {
+		type: 'screws',
+		diameter: 6,
+		count: 8,
 	},
 	TimberSplitRingJoint: {
 		type: 'splitRing',
@@ -25266,6 +26096,12 @@ export const TEMPLATES: { readonly [defName: string]: object } = {
 			finalDays: null,
 			forcesCase: false,
 		},
+		prestress: {
+			lossMethod: 'lump',
+			relativeHumidity: 75.0,
+			volumeSurfaceRatio: 100.0,
+			relaxationClass: 'low',
+		},
 		fireResistance: {
 			columns: 0,
 			beams: 0,
@@ -25821,6 +26657,10 @@ export const TEMPLATES: { readonly [defName: string]: object } = {
 	BridgeRating: {
 		condition: 1.0,
 		system: 1.0,
+	},
+	BridgeStages: {
+		slabAge: 28,
+		humidity: 70,
 	},
 	LatticeTower: {
 		id: 'TW1',
@@ -26602,7 +27442,7 @@ export const SHAPE_SCHEMA: IJSONSchema = {
 		},
 		PortalFrame: {
 			additionalProperties: false,
-			description: 'A steel shed of portal frames (a pre-engineered building, PEB): columns and rafters in\nframes across x, repeated along y, tied by purlins on the roof, girts on the walls and\neave struts, with X-bracing in the braced bays of the roof and the side walls.\n\nThe shape\'s origin is the base of the first frame\'s left column; x runs across the\n``width`` (the frames\' plane), y along the ``length``, z up. A gable roof rises from both\neaves to a ridge at mid-width, a mono-slope roof from x = 0 to x = width. ``spans`` > 1\nputs interior columns at equal spacing (a multi-span frame under one roof). Rafters and\ncolumns are split where purlins, girts and braces meet them, so every member joins the\nframes at a node. Bracing uses the bracing type (a tension-only brace type for rods and\nslender angles, Part 4). Frame members are prismatic: tapered and haunched members are a\nplanned feature (``structure.taperedMembers``).',
+			description: 'A steel shed of portal frames (a pre-engineered building, PEB): columns and rafters in\nframes across x, repeated along y, tied by purlins on the roof, girts on the walls and\neave struts, with X-bracing in the braced bays of the roof and the side walls.\n\nThe shape\'s origin is the base of the first frame\'s left column; x runs across the\n``width`` (the frames\' plane), y along the ``length``, z up. A gable roof rises from both\neaves to a ridge at mid-width, a mono-slope roof from x = 0 to x = width. ``spans`` > 1\nputs interior columns at equal spacing (a multi-span frame under one roof). Rafters and\ncolumns are split where purlins, girts and braces meet them, so every member joins the\nframes at a node. Bracing uses the bracing type (a tension-only brace type for rods and\nslender angles, Part 4). A column or rafter type with a taper (a web-tapered or haunched\nI-member) tapers along the whole column (base to roof) and the whole rafter (eave or\ninterior column to the ridge or the next column), though they are split at the girts and\npurlins: each stretch carries its place along the whole member (``run``).',
 			properties: {
 				kind: {
 					const: 'portalFrame',
@@ -28413,6 +29253,21 @@ export const SOIL_SCHEMA: IJSONSchema = {
 					default: null,
 					description: 'Of the soil [MPa].',
 					title: 'Young\'s modulus E',
+				},
+				vs: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							maximum: 5000,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Measured shear wave velocity of the layer [m/s].',
+					title: 'Shear wave velocity Vs',
 				},
 				finesContent: {
 					anyOf: [
@@ -37159,8 +38014,83 @@ export const MEP_SCHEMA: IJSONSchema = {
 					title: 'Alarm devices',
 					type: 'array',
 				},
+				lifeSafety: {
+					$ref: '#/$defs/FireLifeSafety',
+					description: 'Means of escape, fire-fighting access and the fire resistance provided (the life-safety checks of the fire chapter).',
+					title: 'Life safety',
+				},
 			},
 			title: 'Fire',
+			type: 'object',
+		},
+		FireAccess: {
+			additionalProperties: false,
+			description: 'Fire-fighting access to the building.',
+			properties: {
+				roadWidth: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Clear width [m].',
+					title: 'Access road width',
+				},
+				clearance: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Clear height over the road [m].',
+					title: 'Headroom',
+				},
+				deadEndRoad: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Length of a dead-end access road [m]; empty or 0: none.',
+					title: 'Dead-end road',
+				},
+				turningArea: {
+					default: false,
+					description: 'The dead end has a turning area.',
+					title: 'Turning area',
+					type: 'boolean',
+				},
+				hydrantDistance: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Distance from the nearest hydrant to the building [m].',
+					title: 'Hydrant distance',
+				},
+			},
+			title: 'FireAccess',
 			type: 'object',
 		},
 		FireAlarmDevice: {
@@ -37394,6 +38324,161 @@ export const MEP_SCHEMA: IJSONSchema = {
 				},
 			},
 			title: 'FireBuilding',
+			type: 'object',
+		},
+		FireEgress: {
+			additionalProperties: false,
+			description: 'A storey\'s means of escape as built, for the life-safety checks of the fire chapter.',
+			properties: {
+				story: {
+					description: 'Building-model story.',
+					maxLength: 64,
+					minLength: 1,
+					pattern: '^[A-Za-z0-9._-]+$',
+					title: 'Story',
+					type: 'string',
+				},
+				occupants: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'integer',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Actual occupant load of the storey; the larger of it and the floor area by the code pack\'s factor governs. Empty: by the factor.',
+					title: 'Occupants',
+				},
+				exits: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'integer',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Exits from the storey (exit stairs, exit doors to the outside); empty: the stairs of the building model that serve it.',
+					title: 'Exits',
+				},
+				travel: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Longest travel distance to an exit [m]; empty: not checked.',
+					title: 'Travel',
+				},
+				deadEnd: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Longest dead-end corridor [m].',
+					title: 'Dead end',
+				},
+				separation: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Distance between the two most remote exits [m].',
+					title: 'Separation',
+				},
+				diagonal: {
+					anyOf: [
+						{
+							exclusiveMinimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Largest diagonal of the floor area served [m]; empty: of the storey\'s slabs.',
+					title: 'Diagonal',
+				},
+				stairWidths: {
+					description: 'Clear widths of the exit stairs [mm]; empty: the flight widths of the stairs of the building model that serve the storey.',
+					items: {
+						description: '[mm]',
+						exclusiveMinimum: 0,
+						type: 'number',
+					},
+					title: 'Stair widths',
+					type: 'array',
+				},
+				exitDoors: {
+					description: 'Exit doors of 05 Floor Plan (their door types\' clear widths).',
+					items: {
+						maxLength: 64,
+						minLength: 1,
+						pattern: '^[A-Za-z0-9._-]+$',
+						type: 'string',
+					},
+					title: 'Exit doors',
+					type: 'array',
+				},
+				doorWidths: {
+					description: 'Clear widths of exit doors not drawn in 05 Floor Plan [mm].',
+					items: {
+						description: '[mm]',
+						exclusiveMinimum: 0,
+						type: 'number',
+					},
+					title: 'Door widths',
+					type: 'array',
+				},
+			},
+			required: ['story'],
+			title: 'FireEgress',
+			type: 'object',
+		},
+		FireLifeSafety: {
+			additionalProperties: false,
+			description: 'What the life-safety checks read besides the stories\' use: the means of escape of each\nstorey, the fire-fighting access and the fire resistance provided.',
+			properties: {
+				egress: {
+					items: {
+						$ref: '#/$defs/FireEgress',
+					},
+					title: 'Egress',
+					type: 'array',
+				},
+				access: {
+					$ref: '#/$defs/FireAccess',
+					title: 'Access',
+				},
+				provided: {
+					$ref: '#/$defs/FireRatingsProvided',
+					title: 'Provided',
+				},
+			},
+			title: 'FireLifeSafety',
 			type: 'object',
 		},
 		FireMain: {
@@ -37670,6 +38755,112 @@ export const MEP_SCHEMA: IJSONSchema = {
 			},
 			required: ['story', 'outline'],
 			title: 'FirePumpRoom',
+			type: 'object',
+		},
+		FireRatingsProvided: {
+			additionalProperties: false,
+			description: 'Fire resistance provided [h]; empty: of the members\' least sizes where the code pack gives\nthem (columns, floors, walls), else not checked.',
+			properties: {
+				columns: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: '[h]',
+					title: 'Columns',
+				},
+				beams: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: '[h]',
+					title: 'Beams',
+				},
+				floors: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: '[h]',
+					title: 'Floors',
+				},
+				roof: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: '[h]',
+					title: 'Roof',
+				},
+				walls: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Bearing walls [h].',
+					title: 'Walls',
+				},
+				exitEnclosures: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Exit stair enclosures [h].',
+					title: 'Exit enclosures',
+				},
+				shafts: {
+					anyOf: [
+						{
+							minimum: 0,
+							type: 'number',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Shaft enclosures [h].',
+					title: 'Shafts',
+				},
+			},
+			title: 'FireRatingsProvided',
 			type: 'object',
 		},
 		FireRiser: {
@@ -40696,6 +41887,12 @@ export const MEP_SCHEMA: IJSONSchema = {
 					enumDescriptions: ['Auto (typed counts override the rooms)', 'The architecture\'s wet rooms', 'Typed'],
 					title: 'Fixtures from',
 					type: 'string',
+				},
+				booster: {
+					default: false,
+					description: 'Fed by a booster pump from the overhead tank, where the tank is too low to give this floor its pressure (the default pack\'s Part 8 Sec 5.10.4.3): its residual head is checked with the pump, whose flow and head the report gives.',
+					title: 'Booster',
+					type: 'boolean',
 				},
 			},
 			required: ['story'],

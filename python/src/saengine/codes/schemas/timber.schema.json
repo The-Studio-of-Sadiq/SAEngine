@@ -1,5 +1,110 @@
 {
   "$defs": {
+    "FastenerSpacing": {
+      "additionalProperties": false,
+      "description": "The least spacings and distances of one fastener kind: a1 (along the grain), a2 (across\nit), a3t / a3c (loaded / unloaded end), a4t / a4c (loaded / unloaded edge); ``large``\nreplaces rules from ``largeFrom`` [mm] diameter up.",
+      "properties": {
+        "a1": {
+          "$ref": "#/$defs/SpacingRule"
+        },
+        "a2": {
+          "$ref": "#/$defs/SpacingRule"
+        },
+        "a3t": {
+          "$ref": "#/$defs/SpacingRule"
+        },
+        "a3c": {
+          "$ref": "#/$defs/SpacingRule"
+        },
+        "a4t": {
+          "$ref": "#/$defs/SpacingRule"
+        },
+        "a4c": {
+          "$ref": "#/$defs/SpacingRule"
+        },
+        "largeFrom": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "[mm]",
+          "title": "Largefrom"
+        },
+        "large": {
+          "additionalProperties": {
+            "$ref": "#/$defs/SpacingRule"
+          },
+          "title": "Large",
+          "type": "object"
+        }
+      },
+      "required": [
+        "a1",
+        "a2",
+        "a3t",
+        "a3c",
+        "a4t",
+        "a4c"
+      ],
+      "title": "FastenerSpacing",
+      "type": "object"
+    },
+    "SpacingRule": {
+      "additionalProperties": false,
+      "description": "A least spacing or end/edge distance of a fastener [mm], at the angle α between the\nforce and the grain: max((A + B |cos α| + C |sin α|) d, sinMm |sin α|, minD d, minMm).",
+      "properties": {
+        "terms": {
+          "description": "[A, B, C] of (A + B |cos α| + C |sin α|) d.",
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Terms",
+          "type": "array"
+        },
+        "sinMm": {
+          "default": 0.0,
+          "description": "A distance [mm] × |sin α| (or 0).",
+          "minimum": 0,
+          "title": "Sinmm",
+          "type": "number"
+        },
+        "minD": {
+          "default": 0.0,
+          "description": "At least this × d.",
+          "minimum": 0,
+          "title": "Mind",
+          "type": "number"
+        },
+        "minMm": {
+          "default": 0.0,
+          "description": "At least this [mm].",
+          "minimum": 0,
+          "title": "Minmm",
+          "type": "number"
+        }
+      },
+      "required": [
+        "terms"
+      ],
+      "title": "SpacingRule",
+      "type": "object"
+    },
     "TimberBeamStability": {
       "additionalProperties": false,
       "description": "CL: le from lu (the generic rule for any load), RB = √(le d / b²) <= rbMax, FbE = fbe\nEmin' / RB², CL = (1 + α)/a - √(((1 + α)/a)² - α/b), α = FbE / Fb*.",
@@ -274,6 +379,34 @@
         },
         "spacing": {
           "$ref": "#/$defs/TimberBoltSpacing"
+        },
+        "steelSideParallel": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Steel side plates: the permissible load along the grain × this; none: steel side plates not covered.",
+          "title": "Steelsideparallel"
+        },
+        "steelSidePerpendicular": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Steel side plates: the load across the grain × this.",
+          "title": "Steelsideperpendicular"
         }
       },
       "required": [
@@ -587,6 +720,207 @@
       "title": "TimberDepthFactor",
       "type": "object"
     },
+    "TimberDowelJoints": {
+      "additionalProperties": false,
+      "description": "Batch Y: joints with dowel-type fasteners, per shear plane. The embedment strength\nfh,0,k = a (1 - b d) ρk (bolts, dowels, pre-drilled nails) or a ρk d^c (nails without\npre-drilling), at an angle α to the grain fh,0,k / (k90 sin²α + cos²α) with k90 = e + f d by\nwood kind; the yield moment My,Rk = m fu,k d^n; the yield limit modes of timber-to-timber\nand steel-to-timber joints in single or double shear with the rope effect at most a share\nof the Johansen part; a row of bolts along the grain counts as nef = min(n, n^p (a1 /\n(q d))^r); the slip modulus Kser = ρm^1.5 d^s / u (per shear plane), × steelFactor for steel\nside plates, Ku = ultimateShare Kser.",
+      "properties": {
+        "gammaM": {
+          "description": "γM of connections.",
+          "exclusiveMinimum": 0,
+          "title": "Gammam",
+          "type": "number"
+        },
+        "embedment": {
+          "description": "fh,0,k = a (1 - b d) ρk [MPa, d mm, ρk kg/m³]: [a, b].",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            }
+          ],
+          "title": "Embedment",
+          "type": "array"
+        },
+        "nailEmbedment": {
+          "description": "Nails without pre-drilling: fh,k = a ρk d^c: [a, c].",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Nailembedment",
+          "type": "array"
+        },
+        "k90": {
+          "additionalProperties": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "description": "k90 = e + f d by wood kind (softwood, lvl, hardwood): [e, f].",
+          "title": "K90",
+          "type": "object"
+        },
+        "yieldMoment": {
+          "description": "My,Rk = m fu,k d^n [N·mm]: [m, n] (bolts, dowels, round nails).",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            }
+          ],
+          "title": "Yieldmoment",
+          "type": "array"
+        },
+        "modeFactors": {
+          "description": "The coefficients of the mixed modes (one hinge, two hinges): [1.05, 1.15].",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            }
+          ],
+          "title": "Modefactors",
+          "type": "array"
+        },
+        "ropeShare": {
+          "additionalProperties": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "description": "The rope effect at most this share of the Johansen part, by fastener (bolt, dowel, nail, screw).",
+          "title": "Ropeshare",
+          "type": "object"
+        },
+        "groupFactor": {
+          "description": "nef = min(n, n^p (a1 / (q d))^r) of bolts and dowels in a row along the grain: [p, q, r].",
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            }
+          ],
+          "title": "Groupfactor",
+          "type": "array"
+        },
+        "slip": {
+          "additionalProperties": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "description": "Kser = ρm^1.5 d^s / u [N/mm] by fastener (dowel, bolt, nailPredrilled, nail): [s, u].",
+          "title": "Slip",
+          "type": "object"
+        },
+        "thinPlateShare": {
+          "description": "Thin steel plate in single shear: the embedment mode this fh t1 d.",
+          "exclusiveMinimum": 0,
+          "title": "Thinplateshare",
+          "type": "number"
+        },
+        "steelFactor": {
+          "description": "Kser × this for steel-to-timber joints.",
+          "exclusiveMinimum": 0,
+          "title": "Steelfactor",
+          "type": "number"
+        },
+        "ultimateShare": {
+          "description": "Ku = this Kser (ultimate limit state analysis).",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Ultimateshare",
+          "type": "number"
+        },
+        "spacing": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/FastenerSpacing"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Least spacings and end/edge distances by fastener (bolt, dowel, nailPredrilled, nail); None: not covered (not checked).",
+          "title": "Spacing"
+        }
+      },
+      "required": [
+        "gammaM",
+        "embedment",
+        "nailEmbedment",
+        "k90",
+        "yieldMoment",
+        "modeFactors",
+        "ropeShare",
+        "groupFactor",
+        "slip",
+        "thinPlateShare",
+        "steelFactor",
+        "ultimateShare"
+      ],
+      "title": "TimberDowelJoints",
+      "type": "object"
+    },
     "TimberDowels": {
       "additionalProperties": false,
       "description": "Dowel-type fasteners (yield limit equations): dowel bearing strengths Fe = parallel × G\n(D >= ``smallDiameter``), perpendicular × G^perpendicularExponent / √D (D in in.), small\ndowels small × G^smallExponent; Fyb by fastener; the reduction terms Rd; steel side plates\nFe = steelShare × Fu; group action γ; the geometry factor by end distance.",
@@ -725,6 +1059,91 @@
           "exclusiveMinimum": 0,
           "title": "Wetservice",
           "type": "number"
+        },
+        "steelShare": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Steel side plates: Fe = this × Fu of the steel; none: not covered.",
+          "title": "Steelshare"
+        },
+        "groupGammaSteel": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Steel side plates: load/slip modulus γ = this × D^1.5 (lb/in, in.).",
+          "title": "Groupgammasteel"
+        },
+        "screwFyb": {
+          "anyOf": [
+            {
+              "items": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "exclusiveMinimum": 0,
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Wood screws: [[root diameter up to (mm), Fyb], ...]; none: screws not covered.",
+          "title": "Screwfyb"
+        },
+        "screwRootShare": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Wood screws: root diameter = this × D when not given.",
+          "title": "Screwrootshare"
+        },
+        "screwMinPenetration": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Wood screws: least penetration p, in diameters D.",
+          "title": "Screwminpenetration"
         }
       },
       "required": [
@@ -1226,6 +1645,42 @@
           "title": "Criticalbending",
           "type": "number"
         },
+        "joints": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TimberDowelJoints"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Batch Y: dowel-type fasteners (bolts, dowels, nails, screws) by the yield limit (Johansen) equations, the effective number in a row and the slip moduli."
+        },
+        "serviceability": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TimberServiceability"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Batch Y: the instantaneous and final deflections with kdef and the vibration of residential floors."
+        },
+        "screws": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TimberLimitStateScrews"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Screwed joints (timber or steel side plates): the screw-only values, with the joints group; None: not covered."
+        },
         "clauses": {
           "additionalProperties": {
             "type": "string"
@@ -1252,6 +1707,118 @@
         "criticalBending"
       ],
       "title": "TimberLimitState",
+      "type": "object"
+    },
+    "TimberLimitStateScrews": {
+      "additionalProperties": false,
+      "description": "Screws in single shear through a timber or steel side plate by the limit state method\n(EN 1995-1-1 8.7 type): the screw-only values. The embedment strength, the yield moment,\nthe yield modes, the rope share and γM are the joints group's (:class:`TimberDowelJoints`,\nfastener ``screw``); here the effective diameter, the withdrawal resistance, the effective\nnumber in a row and the spacings.",
+      "properties": {
+        "smallDiameter": {
+          "description": "Screws up to this effective diameter [mm] follow the nail rules, larger the bolt rules.",
+          "exclusiveMinimum": 0,
+          "title": "Smalldiameter",
+          "type": "number"
+        },
+        "effectiveDiameter": {
+          "description": "def = this × the root diameter d1.",
+          "exclusiveMinimum": 0,
+          "title": "Effectivediameter",
+          "type": "number"
+        },
+        "rootShare": {
+          "description": "d1 = this × d when the joint gives no root diameter.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Rootshare",
+          "type": "number"
+        },
+        "screwFu": {
+          "description": "fu,k of the screw wire [MPa] when the joint gives none.",
+          "exclusiveMinimum": 0,
+          "title": "Screwfu",
+          "type": "number"
+        },
+        "withdrawal": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "fax,k = coefficient d^diameterExp lef^lengthExp ρk^densityExp; kd = min(d / kdDiameter, 1); Fax,Rk = kd fax,k d lef / (cosFactor cos²α + sin²α); lef >= minLength d.",
+          "title": "Withdrawal",
+          "type": "object"
+        },
+        "nefSmall": {
+          "description": "Nail rules, not pre-drilled: kef by a1 / d ([[a1/d, kef], ...] ascending, interpolated), n_ef = n^kef.",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Nefsmall",
+          "type": "array"
+        },
+        "nefAxial": {
+          "description": "Axially loaded screws: n_ef = n^this.",
+          "exclusiveMinimum": 0,
+          "title": "Nefaxial",
+          "type": "number"
+        },
+        "steelSpacing": {
+          "description": "Steel-to-timber, nail rules: a1 and a2 times this.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Steelspacing",
+          "type": "number"
+        },
+        "spacing": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "object"
+          },
+          "description": "Least spacings by table (smallUnder5, small, smallPredrilledUnder5, smallPredrilled, bolt) -> a1, a2, a3t, a3c, a4t, a4c -> [c0, c|cos α|, c|sin α|, least mm]: (c0 + ...) d, at least the mm.",
+          "title": "Spacing",
+          "type": "object"
+        }
+      },
+      "required": [
+        "smallDiameter",
+        "effectiveDiameter",
+        "rootShare",
+        "screwFu",
+        "withdrawal",
+        "nefSmall",
+        "nefAxial",
+        "steelSpacing",
+        "spacing"
+      ],
+      "title": "TimberLimitStateScrews",
       "type": "object"
     },
     "TimberLowDurability": {
@@ -1924,6 +2491,145 @@
         "Emin"
       ],
       "title": "TimberReferenceValues",
+      "type": "object"
+    },
+    "TimberScrews": {
+      "additionalProperties": false,
+      "description": "Wood screws and steel side plates under the permissible stress method: the yield limit\nequations of dowel-type fasteners (``dowels``), the timber's specific gravity from its\ndensity, and the screws' spacing in diameters.",
+      "properties": {
+        "dowels": {
+          "$ref": "#/$defs/TimberDowels"
+        },
+        "units": {
+          "description": "Unit of the dowels' stresses, e.g. psi.",
+          "title": "Units",
+          "type": "string"
+        },
+        "toMPa": {
+          "description": "× this gives MPa.",
+          "exclusiveMinimum": 0,
+          "title": "Tompa",
+          "type": "number"
+        },
+        "specificGravityPerDensity": {
+          "description": "G = this × the species' density [kg/m³].",
+          "exclusiveMinimum": 0,
+          "title": "Specificgravityperdensity",
+          "type": "number"
+        },
+        "groupDensity": {
+          "additionalProperties": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "description": "Density [kg/m³] by strength group, for a member without a species.",
+          "title": "Groupdensity",
+          "type": "object"
+        },
+        "endTension": {
+          "description": "End distance, member in tension, × D.",
+          "exclusiveMinimum": 0,
+          "title": "Endtension",
+          "type": "number"
+        },
+        "endCompression": {
+          "description": "End distance, member in compression, × D.",
+          "exclusiveMinimum": 0,
+          "title": "Endcompression",
+          "type": "number"
+        },
+        "spacing": {
+          "description": "Spacing along the grain × D.",
+          "exclusiveMinimum": 0,
+          "title": "Spacing",
+          "type": "number"
+        },
+        "edge": {
+          "description": "Edge distance × D.",
+          "exclusiveMinimum": 0,
+          "title": "Edge",
+          "type": "number"
+        },
+        "rows": {
+          "description": "Between rows across the grain × D.",
+          "exclusiveMinimum": 0,
+          "title": "Rows",
+          "type": "number"
+        }
+      },
+      "required": [
+        "dowels",
+        "units",
+        "toMPa",
+        "specificGravityPerDensity",
+        "groupDensity",
+        "endTension",
+        "endCompression",
+        "spacing",
+        "edge",
+        "rows"
+      ],
+      "title": "TimberScrews",
+      "type": "object"
+    },
+    "TimberServiceability": {
+      "additionalProperties": false,
+      "description": "Batch Y: deflections and floor vibration of timber members. w_fin = w_inst,G (1 + kdef) +\nw_inst,Q1 (1 + ψ2 kdef) against L / the limits; residential floors: f1 = π / (2 l²)\n√((EI)l / m) above ``frequencyMin``, the point load deflection w/F <= a and the unit impulse\nvelocity v = 4 (0.4 + 0.6 n40) / (m b l + 200) <= b^(f1 ζ - 1), n40 = (((40 / f1)² - 1)\n(b / l)^4 (EI)l / (EI)b)^0.25.",
+      "properties": {
+        "instantaneous": {
+          "description": "w_inst <= L / this (variable action).",
+          "exclusiveMinimum": 0,
+          "title": "Instantaneous",
+          "type": "number"
+        },
+        "netFinal": {
+          "description": "w_net,fin <= L / this.",
+          "exclusiveMinimum": 0,
+          "title": "Netfinal",
+          "type": "number"
+        },
+        "final": {
+          "description": "w_fin <= L / this.",
+          "exclusiveMinimum": 0,
+          "title": "Final",
+          "type": "number"
+        },
+        "frequencyMin": {
+          "description": "Floors below this f1 [Hz] need a special study.",
+          "exclusiveMinimum": 0,
+          "title": "Frequencymin",
+          "type": "number"
+        },
+        "pointDeflection": {
+          "description": "a: w under 1 kN <= this [mm/kN].",
+          "exclusiveMinimum": 0,
+          "title": "Pointdeflection",
+          "type": "number"
+        },
+        "impulseBase": {
+          "description": "b of the impulse velocity limit (paired with a).",
+          "exclusiveMinimum": 0,
+          "title": "Impulsebase",
+          "type": "number"
+        },
+        "damping": {
+          "description": "Modal damping ratio ζ.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Damping",
+          "type": "number"
+        }
+      },
+      "required": [
+        "instantaneous",
+        "netFinal",
+        "final",
+        "frequencyMin",
+        "pointDeflection",
+        "impulseBase",
+        "damping"
+      ],
+      "title": "TimberServiceability",
       "type": "object"
     },
     "TimberSizeClasses": {
@@ -2613,6 +3319,17 @@
     },
     "connectors": {
       "$ref": "#/$defs/TimberConnectors"
+    },
+    "screws": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TimberScrews"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "method": {
       "default": "permissibleStress",

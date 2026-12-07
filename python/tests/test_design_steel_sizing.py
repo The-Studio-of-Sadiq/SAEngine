@@ -243,6 +243,35 @@ def test_not_converged_is_reported():
     assert any("not converged" in w for w in result["warnings"])
 
 
+def test_cancel_stops_between_iterations_and_proposes_nothing():
+    """Issue #406: Cancel stops the run at its next analysis or design; nothing to apply."""
+    span, height, w = 8000.0, 4000.0, 30.0
+    types = [_type("B", "beam", "IPE 600"), _type("C", "column", "HEB 100")]
+    analyse, calls = _portal(w, span, height)
+    asked = iter([False, False, False, True])  # stop after iteration 1, after the 2nd analysis
+    result = sz.size_steel(
+        types, analyse, {"candidates": {"B": IPE, "C": HEB}}, stop=lambda: next(asked)
+    )
+    assert result["cancelled"] and not result["converged"]
+    assert result["iterations"] == 1 and len(calls) == 2
+    assert result["types"] == [] and result["groups"] == []
+    assert "Cancelled after 1 iteration(s)" in result["notes"][0]
+
+
+def test_a_cancelled_engine_request_stops_the_run():
+    from saengine.rpc import jobs
+
+    types = [_type("B", "beam", "IPE 600"), _type("C", "column", "HEB 100")]
+    analyse, calls = _portal(30.0, 8000.0, 4000.0)
+    job, token = jobs.start("design/steelSizing")
+    try:
+        assert jobs.cancel(["design/steelSizing"]) == 1
+        result = sz.size_steel(types, analyse, {"candidates": {"B": IPE, "C": HEB}})
+    finally:
+        jobs.finish(job, token)
+    assert result["cancelled"] and result["iterations"] == 0 and calls == []
+
+
 def test_each_member_on_its_own_splits_types():
     length = 6000.0
 
@@ -288,3 +317,34 @@ def test_catalogue_has_the_new_families():
         assert tbl.find(name).mass == pytest.approx(mass, rel=0.005)
     assert tbl.find("L 100x65x8").family == "LU"
     assert "LU" in tbl.families_for(tbl.find("L 50x50x5").profile())
+
+
+@pytest.mark.slow
+def test_the_sample_frame_brace_is_sized_on_the_project(tmp_path):
+    """Issue #406: Size Steel Members on a real project (the Sample Frame's brace M2), both with one
+    section per type and each member on its own (size_project's analysis and design path)."""
+    import shutil
+    from pathlib import Path
+
+    from saengine.codes import context as code_context
+    from saengine.pipeline.run_all import run_all
+
+    sample = (
+        Path(__file__).parents[2]
+        / "workbench"
+        / "resources"
+        / "saengine"
+        / "samples"
+        / "Sample Frame"
+    )
+    root = tmp_path / "Sample Frame"
+    shutil.copytree(sample, root)
+    run_all(root, ["derive", "analysis"])
+    for same in (True, False):
+        with code_context.project(root):
+            result = sz.size_project(root, {"sameSection": same, "maxIterations": 3})
+        assert "error" not in result, result
+        assert result["converged"]
+        (row,) = result["groups"]
+        assert row["type"] == "BR-SHS" and row["status"] == "ok"
+        assert (row["currentSection"], row["proposedSection"]) == ("SHS 150x150x8", "SHS 120x120x4")

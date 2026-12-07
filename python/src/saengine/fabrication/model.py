@@ -1117,6 +1117,42 @@ class _Builder:
         level = (me.start if which == "start" else me.end)[2]
         self._support_holes(sup, offsets, dia, f"end plate of {me.m.id}", level)
 
+    def _endPlateMoment(
+        self, me: _Member, piece: _Piece, which: str, sup: _Support | None, c: Any
+    ) -> None:
+        self._cut(piece, which, (sup.reach if sup else 0.0) + c.plateThickness)
+        dia = bolt_hole(c.boltDiameter)
+        h = me.s.h if me.s is not None else me.m.depth
+        tf = me.s.tf if me.s is not None else 10.0
+        eight = c.configuration == "extended8Stiffened"
+        pb = c.boltPitch if eight else 0.0
+        ext = (c.pfo + pb + c.endDistance) if c.configuration != "flush2" else 0.0
+        hp = h + 2.0 * ext
+        bp = c.plateWidth
+        ys = [ext + tf + c.pfi, hp - ext - tf - c.pfi]
+        if eight:
+            ys = [ys[0] + pb, *ys, ys[1] - pb]
+        if c.configuration != "flush2":
+            outer = [c.endDistance, hp - c.endDistance]
+            if eight:
+                outer = [c.endDistance, c.endDistance + pb, hp - c.endDistance - pb, outer[1]]
+            ys = sorted([*outer, *ys])
+        xs = ((bp - c.gauge) / 2.0, (bp + c.gauge) / 2.0)
+        holes = [Hole("v", y, x, dia, bolt_dia=c.boltDiameter) for y in ys for x in xs]
+        grade = self._plate_grade(c, me)
+        plate = _plate("moment end plate", hp, bp, c.plateThickness, grade, me.density, holes)
+        asm = piece.assembly
+        assert asm is not None
+        weld = (
+            Weld(tf, 2.0 * me.s.b if me.s is not None else bp, kind="cjp")
+            if c.flangeWeld == "cjp"
+            else Weld(c.flangeWeldSize, hp)
+        )
+        self._at_end(asm, plate, which, weld, "moment end plate")
+        offsets = [(-h / 2 - hp / 2 + y, g) for y in ys for g in (-c.gauge / 2, c.gauge / 2)]
+        level = (me.start if which == "start" else me.end)[2]
+        self._support_holes(sup, offsets, dia, f"moment end plate of {me.m.id}", level)
+
     def _flangePlate(
         self, me: _Member, piece: _Piece, which: str, sup: _Support | None, c: Any
     ) -> None:

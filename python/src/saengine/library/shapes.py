@@ -30,6 +30,7 @@ from saengine.library.structure import (
     TOLERANCE,
     Area,
     Member,
+    MemberRun,
     Opening,
     Point,
     StructuralModel,
@@ -83,6 +84,8 @@ class LineElement:
     start: np.ndarray
     end: np.ndarray
     type: str
+    #: A stretch of a longer member: (offset of its start, the whole length [mm], reversed).
+    run: tuple[float, float, bool] | None = None
 
 
 @dataclass
@@ -107,10 +110,23 @@ class Geometry:
     supports: list[SupportPoint] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
 
-    def line(self, start: Any, end: Any, type_: str) -> None:
+    def line(
+        self, start: Any, end: Any, type_: str, run: tuple[float, float, bool] | None = None
+    ) -> None:
         a, b = np.asarray(start, dtype=float), np.asarray(end, dtype=float)
         if np.linalg.norm(b - a) >= TOLERANCE:
-            self.members.append(LineElement(a, b, type_))
+            self.members.append(LineElement(a, b, type_, run))
+
+    def run_line(self, start: Any, end: Any, type_: str, first: Any, last: Any) -> None:
+        """A line that is a stretch of the longer member ``first``-``last`` (points)."""
+        a, b = np.asarray(start, dtype=float), np.asarray(end, dtype=float)
+        f, z = np.asarray(first, dtype=float), np.asarray(last, dtype=float)
+        whole = float(np.linalg.norm(z - f))
+        if whole <= TOLERANCE or np.linalg.norm(b - a) >= whole - TOLERANCE:
+            self.line(a, b, type_)
+            return
+        at_a, at_b = float(np.linalg.norm(a - f)), float(np.linalg.norm(b - f))
+        self.line(a, b, type_, (round(at_a, 1), round(whole, 1), at_b < at_a))
 
     def panel(self, outline: list[Any], type_: str) -> None:
         self.areas.append(PanelElement([np.asarray(p, dtype=float) for p in outline], type_))
@@ -135,7 +151,7 @@ class Geometry:
             return turn @ p + o
 
         return Geometry(
-            [LineElement(move(m.start), move(m.end), m.type) for m in self.members],
+            [LineElement(move(m.start), move(m.end), m.type, m.run) for m in self.members],
             [
                 PanelElement(
                     [move(p) for p in a.outline], a.type, [[move(p) for p in h] for h in a.openings]
@@ -154,7 +170,19 @@ class Geometry:
             return np.asarray(v, dtype=float)
 
         return Geometry(
-            [LineElement(p(m["start"]), p(m["end"]), m["type"]) for m in data.get("members", [])],
+            [
+                LineElement(
+                    p(m["start"]),
+                    p(m["end"]),
+                    m["type"],
+                    (
+                        (float(m["run"][0]), float(m["run"][1]), bool(m["run"][2]))
+                        if m.get("run")
+                        else None
+                    ),
+                )
+                for m in data.get("members", [])
+            ],
             [
                 PanelElement(
                     [p(v) for v in a["outline"]],
@@ -175,7 +203,13 @@ class Geometry:
 
         return {
             "members": [
-                {"start": p(m.start), "end": p(m.end), "type": m.type} for m in self.members
+                {
+                    "start": p(m.start),
+                    "end": p(m.end),
+                    "type": m.type,
+                    **({"run": list(m.run)} if m.run else {}),
+                }
+                for m in self.members
             ],
             "areas": [
                 {
@@ -545,8 +579,10 @@ class PortalFrame(_Model):
     puts interior columns at equal spacing (a multi-span frame under one roof). Rafters and
     columns are split where purlins, girts and braces meet them, so every member joins the
     frames at a node. Bracing uses the bracing type (a tension-only brace type for rods and
-    slender angles, Part 4). Frame members are prismatic: tapered and haunched members are a
-    planned feature (``structure.taperedMembers``).
+    slender angles, Part 4). A column or rafter type with a taper (a web-tapered or haunched
+    I-member) tapers along the whole column (base to roof) and the whole rafter (eave or
+    interior column to the ridge or the next column), though they are split at the girts and
+    purlins: each stretch carries its place along the whole member (``run``).
     """
 
     kind: Literal["portalFrame"] = "portalFrame"
@@ -699,7 +735,7 @@ class PortalFrame(_Model):
             top = self.roof_z(x)
             zs = [0.0, *girt_heights(min(top, self.eaveHeight)), top]
             for z0, z1 in itertools.pairwise(zs):
-                g.line((x, y, z0), (x, y, z1), type_)
+                g.run_line((x, y, z0), (x, y, z1), type_, (x, y, 0.0), (x, y, top))
             g.support((x, y, 0.0), self.supports)
 
         braced = set(self.bracedBays or ([1, n] if n > 1 else [1]))
@@ -717,8 +753,19 @@ class PortalFrame(_Model):
                     if not any(abs(x - i) < 1.0 for i in interior):
                         column(x, y, self.endColumnType or self.columnType)
             xs = rafter_points(y, end_frame)
+            # Whole rafters: between the column lines and the ridge, from their lower end.
+            breaks = sorted({0.0, w, *ridge, *interior})
             for x0, x1 in itertools.pairwise(xs):
-                g.line((x0, y, self.roof_z(x0)), (x1, y, self.roof_z(x1)), self.rafterType)
+                ra = max(b for b in breaks if b <= x0 + 1e-6)
+                rb = min(b for b in breaks if b >= x1 - 1e-6)
+                first, last = (ra, rb) if self.roof_z(ra) <= self.roof_z(rb) + 1e-6 else (rb, ra)
+                g.run_line(
+                    (x0, y, self.roof_z(x0)),
+                    (x1, y, self.roof_z(x1)),
+                    self.rafterType,
+                    (first, y, self.roof_z(first)),
+                    (last, y, self.roof_z(last)),
+                )
             for x0, x1 in overhangs:
                 g.line((x0, y, self.roof_z(x0)), (x1, y, self.roof_z(x1)), self.rafterType)
 
@@ -793,8 +840,8 @@ class PortalFrame(_Model):
                         self.endWallPanelType,
                     )
         g.notes.append(
-            "frame members are prismatic; tapered and haunched members are planned "
-            "(structure.taperedMembers)"
+            "a tapered or haunched column or rafter type tapers along the whole column and "
+            "rafter (its stretches between girts and purlins carry their place along it)"
         )
         return g
 
@@ -1184,7 +1231,13 @@ def insert(model: StructuralModel, geometry: Geometry) -> tuple[StructuralModel,
             skipped += 1
             continue
         members.add(key)
-        member = Member(id=next_id("M"), type=m.type, start=_point(m.start), end=_point(m.end))
+        member = Member(
+            id=next_id("M"),
+            type=m.type,
+            start=_point(m.start),
+            end=_point(m.end),
+            run=(MemberRun(offset=m.run[0], length=m.run[1], reversed=m.run[2]) if m.run else None),
+        )
         result.members.append(member)
         ids.append(member.id)
     for a in geometry.areas:

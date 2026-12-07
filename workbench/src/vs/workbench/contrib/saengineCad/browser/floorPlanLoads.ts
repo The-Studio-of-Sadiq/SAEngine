@@ -17,11 +17,12 @@ import { URI } from '../../../../base/common/uri.js';
 import { ITextModel } from '../../../../editor/common/model.js';
 import { IResolvedTextEditorModel, ITextModelService } from '../../../../editor/common/services/resolverService.js';
 import { localize } from '../../../../nls.js';
-import { ICommandService } from '../../../../platform/commands/common/commands.js';
+import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IContextViewService } from '../../../../platform/contextview/browser/contextView.js';
 import { IFileService } from '../../../../platform/files/common/files.js';
 import { defaultCheckboxStyles, defaultInputBoxStyles, defaultSelectBoxStyles } from '../../../../platform/theme/browser/defaultStyles.js';
 import { ITextFileService } from '../../../services/textfile/common/textfiles.js';
+import { ACTIONS_RUN_COMMAND, IActionStep, ISaengineActionsService } from '../../../services/saengineProject/common/saengineActions.js';
 import { propertyLink } from '../../saengineModel/browser/propertySheetView.js';
 import { appendPropertyHeading, appendPropertyRow, appendPropertyNote, applyPropertyOnCommit } from '../../saengineProject/browser/editorFrame.js';
 import { storiesOf } from '../../../services/saengineProject/common/floorPlanMembers.js';
@@ -891,6 +892,7 @@ export class FloorPlanLoadsFile extends Disposable {
 		@ITextModelService private readonly textModelService: ITextModelService,
 		@IFileService private readonly fileService: IFileService,
 		@ITextFileService private readonly textFileService: ITextFileService,
+		@ISaengineActionsService private readonly actionsService: ISaengineActionsService,
 	) {
 		super();
 		this._register(this.fileService.onDidFilesChange(e => {
@@ -993,20 +995,57 @@ export class FloorPlanLoadsFile extends Disposable {
 	 * Replaces the file's content with `loads` as one undoable edit (creating the file first) and
 	 * saves it; the model's versions around the edit, for the floor plan's undo history.
 	 */
+	/** The loads file's model, the file created first (empty) when there is none. */
+	private async ensureModel(resource: URI): Promise<ITextModel | undefined> {
+		const model = this.model;
+		if (model) {
+			return model;
+		}
+		if (!await this.fileService.exists(resource)) {
+			await this.fileService.writeFile(resource, VSBuffer.fromString(loadsText(emptyLoads())));
+		}
+		return this.resolve(resource);
+	}
+
+	/**
+	 * Issue #280: the member-load actions (`load.line.add`, `load.wall.add`, `load.point.add`,
+	 * `load.set`, `load.delete`), as the terminal and the assistant make them: the engine edits the
+	 * file's model as one undo step and the file is saved. The model's versions around the edit
+	 * for the floor plan's undo history, or the refusal; undefined without the engine (a web
+	 * window), where the caller writes its own edit.
+	 */
+	async runActions(steps: readonly IActionStep[]): Promise<{ readonly write?: ILoadsWrite; readonly error?: string } | undefined> {
+		const resource = this.resource;
+		if (!resource || !CommandsRegistry.getCommand(ACTIONS_RUN_COMMAND)) {
+			return undefined;
+		}
+		const model = await this.ensureModel(resource);
+		if (!model) {
+			return undefined;
+		}
+		const current = parseLoads(model.getValue());
+		if (current.problem) {
+			throw new Error(current.problem);
+		}
+		const before = model.getAlternativeVersionId();
+		const outcome = await this.actionsService.run(steps, { apply: true });
+		if (!outcome.ok) {
+			const failed = outcome.results[outcome.failedStep ?? 0];
+			return { error: failed?.problems[0]?.reason ?? failed?.message ?? '' };
+		}
+		const after = model.getAlternativeVersionId();
+		await this.textFileService.save(resource);
+		return { write: after !== before ? { resource, before, after } : undefined };
+	}
+
 	async write(loads: IMemberLoads): Promise<ILoadsWrite | undefined> {
 		const resource = this.resource;
 		if (!resource) {
 			return undefined;
 		}
-		let model = this.model;
+		const model = await this.ensureModel(resource);
 		if (!model) {
-			if (!await this.fileService.exists(resource)) {
-				await this.fileService.writeFile(resource, VSBuffer.fromString(loadsText(emptyLoads())));
-			}
-			model = await this.resolve(resource);
-			if (!model) {
-				return undefined;
-			}
+			return undefined;
 		}
 		const current = parseLoads(model.getValue());
 		if (current.problem) {
@@ -1212,6 +1251,33 @@ export class FloorPlanLoadsPanel extends Disposable {
 		appendPropertyNote(section, derived.walledStories.length
 			? localize('loads.archNote', "Superimposed dead load (SD), derived from the architecture each time the model is derived (edit the walls and rooms there, not here). The area load's partition allowance is dropped on {0}; rooms replace the floor's finish and live load over their area.", derived.walledStories.join(', '))
 			: localize('loads.archNoteRooms', "Derived from the architecture each time the model is derived (edit the rooms there). Rooms replace the floor's finish and live load over their area."));
+	}
+
+	/**
+	 * A change of the loads through the shared actions (#280), as the terminal and the assistant
+	 * make it; without the engine the panel's own edit `local` is written.
+	 */
+	private async change(steps: readonly IActionStep[], local: () => IMemberLoads, notice: string, context: ILoadsPanelContext): Promise<void> {
+		let ran: Awaited<ReturnType<FloorPlanLoadsFile['runActions']>>;
+		try {
+			ran = await this.file.runActions(steps);
+		} catch (error) {
+			context.notify(localize('loads.writeFailed', "The loads could not be written: {0}", String(error)));
+			return;
+		}
+		if (!ran) {
+			return this.write(local(), notice, context);
+		}
+		if (ran.error !== undefined) {
+			context.notify(ran.error);
+			return;
+		}
+		if (ran.write && context.edited) {
+			context.edited(notice, ran.write);
+		} else {
+			context.notify(notice);
+		}
+		context.rerender();
 	}
 
 	private async write(loads: IMemberLoads, notice: string, context: ILoadsPanelContext): Promise<void> {
@@ -1426,7 +1492,12 @@ export class FloorPlanLoadsPanel extends Disposable {
 				return;
 			}
 			this.form = undefined;
-			void this.write(edit.loads, edit.ids.length === 1 ? localize('loads.addedOne', "Added line load {0}.", edit.ids[0]) : localize('loads.addedMany', "Added {0} line loads.", edit.ids.length), context);
+			const thisStoryOnly = !!c.onlyHere?.();
+			const wall = s.wall;
+			const step: IActionStep = wall
+				? { action: 'load.wall.add', params: { beams: [...beams], wallType: wall.type, ...(wall.auto ? {} : { height: wall.height }), openings: wall.openings ?? 0, skipRoof: !!wall.skipRoof, case: s.case, thisStoryOnly } }
+				: { action: 'load.line.add', params: { beams: [...beams], value: s.value, case: s.case, thisStoryOnly } };
+			void this.change([step], () => edit.loads, edit.ids.length === 1 ? localize('loads.addedOne', "Added line load {0}.", edit.ids[0]) : localize('loads.addedMany', "Added {0} line loads.", edit.ids.length), context);
 		};
 		c.auto = this.checkRow(form, store, localize('loads.heightFrom', "Wall height"), localize('loads.perBeam', "Per beam and story"),
 			localize('loads.perBeamNote2', "(story height − beam depth)"), true, refresh).checkbox;
@@ -1481,7 +1552,14 @@ export class FloorPlanLoadsPanel extends Disposable {
 				return;
 			}
 			this.form = undefined;
-			void this.write(edit.loads, localize('loads.addedPoint', "Added point load {0}.", edit.ids[0]), context);
+			const step: IActionStep = {
+				action: 'load.point.add', params: {
+					member: member.id, value, case: cases[caseIndex].id, thisStoryOnly: onlyHere(),
+					...(distance !== undefined ? { distance } : {}),
+					...(member.group === 'columns' && context.story ? { story: context.story } : {}),
+				},
+			};
+			void this.change([step], () => edit.loads, localize('loads.addedPoint', "Added point load {0}.", edit.ids[0]), context);
 		};
 		c.value = this.input(form, store, localize('loads.valueKn', "Load (kN)"), '', localize('loads.valueKnHint', "e.g. 30 for a water tank's support"), undefined, apply);
 		if (onBeam) {
@@ -1537,7 +1615,7 @@ export class FloorPlanLoadsPanel extends Disposable {
 				const cases = this.caseChoices(row.case);
 				const box = store.add(new SelectBox(cases.map(c => ({ text: c.id, description: c.name })), Math.max(0, cases.findIndex(c => c.id === row.case)), this.contextViewService, defaultSelectBoxStyles, { ariaLabel: localize('loads.caseOf', "Load case of {0}", row.id) }));
 				box.render(caseCell);
-				store.add(box.onDidSelect(({ index }) => void this.write(updateLoad(loads, row.id, { case: cases[index].id }), localize('loads.changed', "Changed {0}.", row.id), context)));
+				store.add(box.onDidSelect(({ index }) => void this.change([{ action: 'load.set', params: { ids: [row.id], case: cases[index].id } }], () => updateLoad(loads, row.id, { case: cases[index].id }), localize('loads.changed', "Changed {0}.", row.id), context)));
 			} else {
 				caseCell.textContent = row.case;
 			}
@@ -1563,7 +1641,7 @@ export class FloorPlanLoadsPanel extends Disposable {
 				box.element.title = wall ? localize('loads.heightTitle', "Wall height (mm), or {0} to work it out on each beam and story: {1}", autoWord, row.valueLabel) : row.valueLabel;
 				store.add(applyPropertyOnCommit(box.inputElement, () => {
 					if (wall && box.value.trim().toLowerCase() === autoWord.toLowerCase()) {
-						void this.write(updateLoad(loads, row.id, { auto: true }), localize('loads.changed', "Changed {0}.", row.id), context);
+						void this.change([{ action: 'load.set', params: { ids: [row.id], auto: true } }], () => updateLoad(loads, row.id, { auto: true }), localize('loads.changed', "Changed {0}.", row.id), context);
 						return;
 					}
 					const v = Number(box.value);
@@ -1571,7 +1649,7 @@ export class FloorPlanLoadsPanel extends Disposable {
 						context.notify(wall ? localize('loads.badHeight', "Type the height in mm, or {0}.", autoWord) : localize('loads.badValue', "Type a number."));
 						return;
 					}
-					void this.write(updateLoad(loads, row.id, wall ? { height: v } : { value: v }), localize('loads.changed', "Changed {0}.", row.id), context);
+					void this.change([{ action: 'load.set', params: { ids: [row.id], ...(wall ? { height: v } : { value: v }) } }], () => updateLoad(loads, row.id, wall ? { height: v } : { value: v }), localize('loads.changed', "Changed {0}.", row.id), context);
 				}));
 				append(valueCell, $('span.unit', undefined, wall ? localize('loads.mmUnit', "mm") : unit));
 			} else {
@@ -1579,7 +1657,7 @@ export class FloorPlanLoadsPanel extends Disposable {
 			}
 			const actions = append(tr, $('td'));
 			if (context.editable) {
-				propertyLink(actions, localize('loads.delete', "Delete"), () => void this.write(removeLoads(loads, [row.id]), localize('loads.deleted', "Deleted {0}.", row.id), context), store);
+				propertyLink(actions, localize('loads.delete', "Delete"), () => void this.change([{ action: 'load.delete', params: { ids: [row.id] } }], () => removeLoads(loads, [row.id]), localize('loads.deleted', "Deleted {0}.", row.id), context), store);
 			}
 			const story = row.stories > 1 ? localize('loads.storyFamily', "{0}, repeats on {1} stories", row.storyName, row.stories) : row.storyName;
 			const kind = row.kind === 'point' ? localize('loads.kindPoint', "point") : localize('loads.kindLine', "line");

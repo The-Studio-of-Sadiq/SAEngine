@@ -1,0 +1,557 @@
+{
+  "$schema": "../../../schemas/fireSafety.schema.json",
+  "$replace": true,
+  "$sources": [
+    "EN 1991-1-2:2002 Sec 2.1 (the required fire resistance is set by national regulations)",
+    "UK Approved Document B, 2019 edition incorporating the 2020 and 2022 amendments: the practice values"
+  ],
+  "source": "The Eurocodes give no fire regulation: EN 1991-1-2 takes the required fire resistance and every life-safety requirement from the national regulations. The values of this table are SAEngine practice after one national regulation (UK Approved Document B, 2019, amended 2022), each marked Check in VERIFY.md, to be replaced by the regulation in force (a National Annex pack may give its own fireSafety table).",
+  "name": "Life safety (not covered by the Eurocodes: SAEngine practice)",
+  "practice": true,
+  "regulation": "not covered by the Eurocodes (EN 1991-1-2 Sec 2.1 leaves the requirements to the national regulations); the values are SAEngine practice after UK Approved Document B (2019, amended 2022), to be checked against the regulation in force",
+  "clauses": {
+    "classification": "SAEngine practice after UK Approved Document B (2019, amended 2022): purpose groups",
+    "construction": "not covered by the Eurocodes",
+    "limits": "not covered by the Eurocodes",
+    "ratings": "SAEngine practice after UK Approved Document B (2019, amended 2022), Table B4: the structure by the height of the top storey",
+    "exitRatings": "SAEngine practice after UK Approved Document B (2019, amended 2022): protected stairways and shafts 30 min at least",
+    "highRise": "SAEngine practice after UK Approved Document B (2019, amended 2022): a top storey more than 18 m above the ground (fire-fighting shafts, rising mains)",
+    "occupantLoad": "SAEngine practice after UK Approved Document B (2019, amended 2022), Table D1 (floor space factors)",
+    "exits": "SAEngine practice after UK Approved Document B (2019, amended 2022), Table 2.1 (60 people one exit, 600 two, more three)",
+    "separation": "not covered: the practice regulation separates exits by the 45 degree rule, not by the diagonal",
+    "travel": "SAEngine practice after UK Approved Document B (2019, amended 2022), Table 2.1 (escape in more than one direction; one direction is about 40 % of it)",
+    "deadEnd": "not covered",
+    "widthPerPerson": "SAEngine practice after UK Approved Document B (2019, amended 2022) (5 mm a person above 220 people)",
+    "stairMin": "SAEngine practice after UK Approved Document B (2019, amended 2022) (1000 mm)",
+    "doorMin": "SAEngine practice after UK Approved Document B (2019, amended 2022) (750 mm up to 60 people)",
+    "compartment": "SAEngine practice after UK Approved Document B (2019, amended 2022), Table 8.1 (shops and commercial)",
+    "systems": "SAEngine practice after UK Approved Document B (2019, amended 2022)",
+    "access": "SAEngine practice after UK Approved Document B (2019, amended 2022), Table 13.1 (pump appliance)",
+    "hydrant": "SAEngine practice after UK Approved Document B (2019, amended 2022) Sec 15.8: a hydrant within 90 m of an entry to the building"
+  },
+  "occupancies": {
+    "A1": {
+      "label": "Purpose group 1 (dwellinghouse)",
+      "loadFactor": null,
+      "loadArea": "gross",
+      "travel": null,
+      "deadEnd": null,
+      "stairPerPerson": [
+        5,
+        5
+      ],
+      "doorPerPerson": [
+        5,
+        5
+      ],
+      "stairMin": null,
+      "doorMin": null,
+      "constructionGroups": null,
+      "sources": {
+        "loadFactor": "SAEngine practice after UK Approved Document B (2019, amended 2022): the residents (enter them)"
+      }
+    },
+    "A2": {
+      "label": "Purpose group 1 (dwellinghouse)",
+      "loadFactor": null,
+      "loadArea": "gross",
+      "travel": null,
+      "deadEnd": null,
+      "stairPerPerson": [
+        5,
+        5
+      ],
+      "doorPerPerson": [
+        5,
+        5
+      ],
+      "stairMin": null,
+      "doorMin": null,
+      "constructionGroups": null,
+      "sources": {
+        "loadFactor": "SAEngine practice after UK Approved Document B (2019, amended 2022): the residents (enter them)"
+      }
+    },
+    "A": {
+      "label": "Purpose group 1 (flats)",
+      "loadFactor": null,
+      "loadArea": "gross",
+      "travel": [
+        30,
+        30
+      ],
+      "deadEnd": null,
+      "stairPerPerson": [
+        5,
+        5
+      ],
+      "doorPerPerson": [
+        5,
+        5
+      ],
+      "stairMin": [
+        {
+          "width": 1000
+        }
+      ],
+      "doorMin": 750,
+      "constructionGroups": null,
+      "sources": {
+        "loadFactor": "SAEngine practice after UK Approved Document B (2019, amended 2022): the residents (enter them)",
+        "travel": "SAEngine practice after UK Approved Document B (2019, amended 2022), Table 3.1: common corridors, more than one direction 30 m (one direction 7.5 m)"
+      }
+    },
+    "A5": {
+      "label": "Purpose group 2(b) (hotel)",
+      "loadFactor": 8,
+      "loadArea": "gross",
+      "travel": [
+        35,
+        35
+      ],
+      "deadEnd": null,
+      "stairPerPerson": [
+        5,
+        5
+      ],
+      "doorPerPerson": [
+        5,
+        5
+      ],
+      "stairMin": [
+        {
+          "width": 1000
+        }
+      ],
+      "doorMin": 750,
+      "constructionGroups": null
+    },
+    "B": {
+      "label": "Purpose group 5 (school)",
+      "loadFactor": 2,
+      "loadArea": "gross",
+      "travel": [
+        45,
+        45
+      ],
+      "deadEnd": null,
+      "stairPerPerson": [
+        5,
+        5
+      ],
+      "doorPerPerson": [
+        5,
+        5
+      ],
+      "stairMin": [
+        {
+          "width": 1000
+        }
+      ],
+      "doorMin": 750,
+      "constructionGroups": null
+    },
+    "C": {
+      "label": "Purpose group 2(a) (institutional)",
+      "loadFactor": 8,
+      "loadArea": "gross",
+      "travel": [
+        45,
+        45
+      ],
+      "deadEnd": null,
+      "stairPerPerson": [
+        5,
+        5
+      ],
+      "doorPerPerson": [
+        5,
+        5
+      ],
+      "stairMin": [
+        {
+          "width": 1000
+        }
+      ],
+      "doorMin": 750,
+      "constructionGroups": null
+    },
+    "D": {
+      "label": "Purpose group 2(a) (health care)",
+      "loadFactor": 8,
+      "loadArea": "gross",
+      "travel": [
+        45,
+        45
+      ],
+      "deadEnd": null,
+      "stairPerPerson": [
+        5,
+        5
+      ],
+      "doorPerPerson": [
+        5,
+        5
+      ],
+      "stairMin": [
+        {
+          "width": 1000
+        }
+      ],
+      "doorMin": 750,
+      "constructionGroups": null
+    },
+    "E": {
+      "label": "Purpose group 3 (office)",
+      "loadFactor": 6,
+      "loadArea": "gross",
+      "travel": [
+        45,
+        45
+      ],
+      "deadEnd": null,
+      "stairPerPerson": [
+        5,
+        5
+      ],
+      "doorPerPerson": [
+        5,
+        5
+      ],
+      "stairMin": [
+        {
+          "width": 1000
+        }
+      ],
+      "doorMin": 750,
+      "constructionGroups": null
+    },
+    "F": {
+      "label": "Purpose group 4 (shop and commercial)",
+      "loadFactor": 2,
+      "loadArea": "gross",
+      "travel": [
+        45,
+        45
+      ],
+      "deadEnd": null,
+      "stairPerPerson": [
+        5,
+        5
+      ],
+      "doorPerPerson": [
+        5,
+        5
+      ],
+      "stairMin": [
+        {
+          "width": 1000
+        }
+      ],
+      "doorMin": 750,
+      "constructionGroups": null,
+      "compartment": [
+        2000,
+        4000
+      ]
+    },
+    "G": {
+      "label": "Purpose group 6 (industrial)",
+      "loadFactor": 5,
+      "loadArea": "gross",
+      "travel": [
+        45,
+        45
+      ],
+      "deadEnd": null,
+      "stairPerPerson": [
+        5,
+        5
+      ],
+      "doorPerPerson": [
+        5,
+        5
+      ],
+      "stairMin": [
+        {
+          "width": 1000
+        }
+      ],
+      "doorMin": 750,
+      "constructionGroups": null
+    },
+    "H": {
+      "label": "Purpose group 7 (storage)",
+      "loadFactor": 30,
+      "loadArea": "gross",
+      "travel": [
+        45,
+        45
+      ],
+      "deadEnd": null,
+      "stairPerPerson": [
+        5,
+        5
+      ],
+      "doorPerPerson": [
+        5,
+        5
+      ],
+      "stairMin": [
+        {
+          "width": 1000
+        }
+      ],
+      "doorMin": 750,
+      "constructionGroups": null
+    },
+    "I": {
+      "label": "Purpose group 5 (assembly)",
+      "loadFactor": 1,
+      "loadArea": "gross",
+      "travel": [
+        45,
+        45
+      ],
+      "deadEnd": null,
+      "stairPerPerson": [
+        5,
+        5
+      ],
+      "doorPerPerson": [
+        5,
+        5
+      ],
+      "stairMin": [
+        {
+          "width": 1000
+        }
+      ],
+      "doorMin": 750,
+      "constructionGroups": null
+    },
+    "J": {
+      "label": "High hazard (performance based)",
+      "loadFactor": null,
+      "loadArea": "gross",
+      "travel": null,
+      "deadEnd": null,
+      "stairPerPerson": [
+        5,
+        5
+      ],
+      "doorPerPerson": [
+        5,
+        5
+      ],
+      "stairMin": [
+        {
+          "width": 1000
+        }
+      ],
+      "doorMin": 750,
+      "constructionGroups": null,
+      "sources": {
+        "travel": "not covered: performance based"
+      }
+    },
+    "K": {
+      "label": "Purpose group 7(b) (car park)",
+      "loadFactor": 30,
+      "loadArea": "gross",
+      "travel": [
+        45,
+        45
+      ],
+      "deadEnd": null,
+      "stairPerPerson": [
+        5,
+        5
+      ],
+      "doorPerPerson": [
+        5,
+        5
+      ],
+      "stairMin": [
+        {
+          "width": 1000
+        }
+      ],
+      "doorMin": 750,
+      "constructionGroups": null
+    },
+    "L": {
+      "label": "Plant (actual occupants)",
+      "loadFactor": null,
+      "loadArea": "gross",
+      "travel": [
+        45,
+        45
+      ],
+      "deadEnd": null,
+      "stairPerPerson": [
+        5,
+        5
+      ],
+      "doorPerPerson": [
+        5,
+        5
+      ],
+      "stairMin": [
+        {
+          "width": 1000
+        }
+      ],
+      "doorMin": 750,
+      "constructionGroups": null
+    },
+    "M": {
+      "label": "Other (actual occupants)",
+      "loadFactor": null,
+      "loadArea": "gross",
+      "travel": [
+        45,
+        45
+      ],
+      "deadEnd": null,
+      "stairPerPerson": [
+        5,
+        5
+      ],
+      "doorPerPerson": [
+        5,
+        5
+      ],
+      "stairMin": [
+        {
+          "width": 1000
+        }
+      ],
+      "doorMin": 750,
+      "constructionGroups": null
+    }
+  },
+  "highRise": {
+    "height": 18.0,
+    "storeys": null
+  },
+  "constructionTypes": null,
+  "highRiseTypes": null,
+  "limits": null,
+  "ratings": {
+    "byType": null,
+    "byHeight": [
+      {
+        "maxHeight": 5,
+        "hours": 0.5
+      },
+      {
+        "maxHeight": 18,
+        "hours": 1
+      },
+      {
+        "maxHeight": 30,
+        "hours": 1.5
+      },
+      {
+        "maxHeight": null,
+        "hours": 2
+      }
+    ],
+    "exitEnclosures": [
+      {
+        "minStoreys": 0,
+        "hours": 0.5
+      }
+    ],
+    "shafts": [
+      {
+        "minStoreys": 0,
+        "hours": 0.5
+      }
+    ],
+    "exitEnclosureHighRise": null
+  },
+  "exits": [
+    {
+      "maxLoad": 60,
+      "exits": 1
+    },
+    {
+      "maxLoad": 600,
+      "exits": 2
+    },
+    {
+      "maxLoad": null,
+      "exits": 3
+    }
+  ],
+  "twoStairs": null,
+  "separation": null,
+  "systems": [
+    {
+      "system": "sprinklers",
+      "groups": [
+        "A3",
+        "A4",
+        "A5"
+      ],
+      "heightAbove": 11,
+      "text": "flats and residential with a top storey above 11 m",
+      "clause": "SAEngine practice after UK Approved Document B (2019, amended 2022), Sec 7.4 (Volume 1)"
+    },
+    {
+      "system": "sprinklers",
+      "heightAbove": 30,
+      "text": "a top storey above 30 m",
+      "clause": "SAEngine practice after UK Approved Document B (2019, amended 2022), Table B4 note"
+    },
+    {
+      "system": "hydrant",
+      "heightAbove": 18,
+      "text": "fire mains: a storey above 18 m",
+      "clause": "SAEngine practice after UK Approved Document B (2019, amended 2022), Sec 16.2"
+    },
+    {
+      "system": "manualAlarm",
+      "groups": [
+        "A3",
+        "A4",
+        "A5",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H",
+        "I",
+        "J",
+        "K",
+        "L",
+        "M"
+      ],
+      "text": "a fire alarm in every building other than a dwelling",
+      "clause": "SAEngine practice after UK Approved Document B (2019, amended 2022), Sec 1.1 (Volume 2)"
+    },
+    {
+      "system": "automaticAlarm",
+      "groups": [
+        "A5",
+        "C",
+        "D"
+      ],
+      "text": "sleeping risk: automatic detection",
+      "clause": "SAEngine practice after UK Approved Document B (2019, amended 2022), Sec 1.4 (Volume 2)"
+    }
+  ],
+  "access": {
+    "roadWidth": 3.7,
+    "clearance": 3.7,
+    "deadEndRoad": 20,
+    "hydrantDistance": [
+      90,
+      90
+    ]
+  }
+}

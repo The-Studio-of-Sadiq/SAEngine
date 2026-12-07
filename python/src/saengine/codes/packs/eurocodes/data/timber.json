@@ -8,54 +8,671 @@
   "method": "partialFactors",
   "limitState": {
     "classes": {
-      "C14": {"fmk": 14, "ft0k": 8, "ft90k": 0.4, "fc0k": 16, "fc90k": 2.0, "fvk": 3.0, "E0mean": 7.0, "E005": 4.7, "Gmean": 0.44, "rhok": 290, "kind": "solid"},
-      "C16": {"fmk": 16, "ft0k": 10, "ft90k": 0.5, "fc0k": 17, "fc90k": 2.2, "fvk": 3.2, "E0mean": 8.0, "E005": 5.4, "Gmean": 0.5, "rhok": 310, "kind": "solid"},
-      "C18": {"fmk": 18, "ft0k": 11, "ft90k": 0.5, "fc0k": 18, "fc90k": 2.2, "fvk": 3.4, "E0mean": 9.0, "E005": 6.0, "Gmean": 0.56, "rhok": 320, "kind": "solid"},
-      "C20": {"fmk": 20, "ft0k": 12, "ft90k": 0.5, "fc0k": 19, "fc90k": 2.3, "fvk": 3.6, "E0mean": 9.5, "E005": 6.4, "Gmean": 0.59, "rhok": 330, "kind": "solid"},
-      "C22": {"fmk": 22, "ft0k": 13, "ft90k": 0.5, "fc0k": 20, "fc90k": 2.4, "fvk": 3.8, "E0mean": 10.0, "E005": 6.7, "Gmean": 0.63, "rhok": 340, "kind": "solid"},
-      "C24": {"fmk": 24, "ft0k": 14, "ft90k": 0.5, "fc0k": 21, "fc90k": 2.5, "fvk": 4.0, "E0mean": 11.0, "E005": 7.4, "Gmean": 0.69, "rhok": 350, "kind": "solid"},
-      "C27": {"fmk": 27, "ft0k": 16, "ft90k": 0.6, "fc0k": 22, "fc90k": 2.6, "fvk": 4.0, "E0mean": 11.5, "E005": 7.7, "Gmean": 0.72, "rhok": 370, "kind": "solid"},
-      "C30": {"fmk": 30, "ft0k": 18, "ft90k": 0.6, "fc0k": 23, "fc90k": 2.7, "fvk": 4.0, "E0mean": 12.0, "E005": 8.0, "Gmean": 0.75, "rhok": 380, "kind": "solid"},
-      "C35": {"fmk": 35, "ft0k": 21, "ft90k": 0.6, "fc0k": 25, "fc90k": 2.8, "fvk": 4.0, "E0mean": 13.0, "E005": 8.7, "Gmean": 0.81, "rhok": 400, "kind": "solid"},
-      "C40": {"fmk": 40, "ft0k": 24, "ft90k": 0.6, "fc0k": 26, "fc90k": 2.9, "fvk": 4.0, "E0mean": 14.0, "E005": 9.4, "Gmean": 0.88, "rhok": 420, "kind": "solid"},
-      "D30": {"fmk": 30, "ft0k": 18, "ft90k": 0.6, "fc0k": 23, "fc90k": 8.0, "fvk": 3.0, "E0mean": 10.0, "E005": 8.0, "Gmean": 0.6, "rhok": 530, "kind": "solid"},
-      "D40": {"fmk": 40, "ft0k": 24, "ft90k": 0.6, "fc0k": 26, "fc90k": 8.3, "fvk": 3.8, "E0mean": 11.0, "E005": 9.4, "Gmean": 0.69, "rhok": 590, "kind": "solid"},
-      "D50": {"fmk": 50, "ft0k": 30, "ft90k": 0.6, "fc0k": 29, "fc90k": 9.3, "fvk": 4.6, "E0mean": 14.0, "E005": 11.8, "Gmean": 0.88, "rhok": 650, "kind": "solid"},
-      "D60": {"fmk": 60, "ft0k": 36, "ft90k": 0.6, "fc0k": 32, "fc90k": 10.5, "fvk": 5.3, "E0mean": 17.0, "E005": 14.3, "Gmean": 1.06, "rhok": 700, "kind": "solid"},
-      "D70": {"fmk": 70, "ft0k": 42, "ft90k": 0.6, "fc0k": 34, "fc90k": 13.5, "fvk": 6.0, "E0mean": 20.0, "E005": 16.8, "Gmean": 1.25, "rhok": 900, "kind": "solid"},
-      "GL24h": {"fmk": 24, "ft0k": 19.2, "ft90k": 0.5, "fc0k": 24, "fc90k": 2.5, "fvk": 3.5, "E0mean": 11.5, "E005": 9.6, "Gmean": 0.65, "rhok": 385, "kind": "glulam"},
-      "GL28h": {"fmk": 28, "ft0k": 22.3, "ft90k": 0.5, "fc0k": 28, "fc90k": 2.5, "fvk": 3.5, "E0mean": 12.6, "E005": 10.5, "Gmean": 0.65, "rhok": 425, "kind": "glulam"},
-      "GL32h": {"fmk": 32, "ft0k": 25.6, "ft90k": 0.5, "fc0k": 32, "fc90k": 2.5, "fvk": 3.5, "E0mean": 14.2, "E005": 11.8, "Gmean": 0.65, "rhok": 440, "kind": "glulam"},
-      "GL24c": {"fmk": 24, "ft0k": 17, "ft90k": 0.5, "fc0k": 21.5, "fc90k": 2.5, "fvk": 3.5, "E0mean": 11.0, "E005": 9.1, "Gmean": 0.65, "rhok": 365, "kind": "glulam"},
-      "GL28c": {"fmk": 28, "ft0k": 19.5, "ft90k": 0.5, "fc0k": 24, "fc90k": 2.5, "fvk": 3.5, "E0mean": 12.5, "E005": 10.4, "Gmean": 0.65, "rhok": 390, "kind": "glulam"},
-      "GL32c": {"fmk": 32, "ft0k": 19.5, "ft90k": 0.5, "fc0k": 24.5, "fc90k": 2.5, "fvk": 3.5, "E0mean": 13.5, "E005": 11.2, "Gmean": 0.65, "rhok": 400, "kind": "glulam"}
-    },
-    "gammaM": {"solid": 1.3, "glulam": 1.25},
-    "kmod": {
-      "solid": {
-        "1.permanent": 0.6, "1.long": 0.7, "1.medium": 0.8, "1.short": 0.9, "1.instantaneous": 1.1,
-        "2.permanent": 0.6, "2.long": 0.7, "2.medium": 0.8, "2.short": 0.9, "2.instantaneous": 1.1,
-        "3.permanent": 0.5, "3.long": 0.55, "3.medium": 0.65, "3.short": 0.7, "3.instantaneous": 0.9
+      "C14": {
+        "fmk": 14,
+        "ft0k": 8,
+        "ft90k": 0.4,
+        "fc0k": 16,
+        "fc90k": 2.0,
+        "fvk": 3.0,
+        "E0mean": 7.0,
+        "E005": 4.7,
+        "Gmean": 0.44,
+        "rhok": 290,
+        "kind": "solid"
       },
-      "glulam": {
-        "1.permanent": 0.6, "1.long": 0.7, "1.medium": 0.8, "1.short": 0.9, "1.instantaneous": 1.1,
-        "2.permanent": 0.6, "2.long": 0.7, "2.medium": 0.8, "2.short": 0.9, "2.instantaneous": 1.1,
-        "3.permanent": 0.5, "3.long": 0.55, "3.medium": 0.65, "3.short": 0.7, "3.instantaneous": 0.9
+      "C16": {
+        "fmk": 16,
+        "ft0k": 10,
+        "ft90k": 0.5,
+        "fc0k": 17,
+        "fc90k": 2.2,
+        "fvk": 3.2,
+        "E0mean": 8.0,
+        "E005": 5.4,
+        "Gmean": 0.5,
+        "rhok": 310,
+        "kind": "solid"
+      },
+      "C18": {
+        "fmk": 18,
+        "ft0k": 11,
+        "ft90k": 0.5,
+        "fc0k": 18,
+        "fc90k": 2.2,
+        "fvk": 3.4,
+        "E0mean": 9.0,
+        "E005": 6.0,
+        "Gmean": 0.56,
+        "rhok": 320,
+        "kind": "solid"
+      },
+      "C20": {
+        "fmk": 20,
+        "ft0k": 12,
+        "ft90k": 0.5,
+        "fc0k": 19,
+        "fc90k": 2.3,
+        "fvk": 3.6,
+        "E0mean": 9.5,
+        "E005": 6.4,
+        "Gmean": 0.59,
+        "rhok": 330,
+        "kind": "solid"
+      },
+      "C22": {
+        "fmk": 22,
+        "ft0k": 13,
+        "ft90k": 0.5,
+        "fc0k": 20,
+        "fc90k": 2.4,
+        "fvk": 3.8,
+        "E0mean": 10.0,
+        "E005": 6.7,
+        "Gmean": 0.63,
+        "rhok": 340,
+        "kind": "solid"
+      },
+      "C24": {
+        "fmk": 24,
+        "ft0k": 14,
+        "ft90k": 0.5,
+        "fc0k": 21,
+        "fc90k": 2.5,
+        "fvk": 4.0,
+        "E0mean": 11.0,
+        "E005": 7.4,
+        "Gmean": 0.69,
+        "rhok": 350,
+        "kind": "solid"
+      },
+      "C27": {
+        "fmk": 27,
+        "ft0k": 16,
+        "ft90k": 0.6,
+        "fc0k": 22,
+        "fc90k": 2.6,
+        "fvk": 4.0,
+        "E0mean": 11.5,
+        "E005": 7.7,
+        "Gmean": 0.72,
+        "rhok": 370,
+        "kind": "solid"
+      },
+      "C30": {
+        "fmk": 30,
+        "ft0k": 18,
+        "ft90k": 0.6,
+        "fc0k": 23,
+        "fc90k": 2.7,
+        "fvk": 4.0,
+        "E0mean": 12.0,
+        "E005": 8.0,
+        "Gmean": 0.75,
+        "rhok": 380,
+        "kind": "solid"
+      },
+      "C35": {
+        "fmk": 35,
+        "ft0k": 21,
+        "ft90k": 0.6,
+        "fc0k": 25,
+        "fc90k": 2.8,
+        "fvk": 4.0,
+        "E0mean": 13.0,
+        "E005": 8.7,
+        "Gmean": 0.81,
+        "rhok": 400,
+        "kind": "solid"
+      },
+      "C40": {
+        "fmk": 40,
+        "ft0k": 24,
+        "ft90k": 0.6,
+        "fc0k": 26,
+        "fc90k": 2.9,
+        "fvk": 4.0,
+        "E0mean": 14.0,
+        "E005": 9.4,
+        "Gmean": 0.88,
+        "rhok": 420,
+        "kind": "solid"
+      },
+      "D30": {
+        "fmk": 30,
+        "ft0k": 18,
+        "ft90k": 0.6,
+        "fc0k": 23,
+        "fc90k": 8.0,
+        "fvk": 3.0,
+        "E0mean": 10.0,
+        "E005": 8.0,
+        "Gmean": 0.6,
+        "rhok": 530,
+        "kind": "solid"
+      },
+      "D40": {
+        "fmk": 40,
+        "ft0k": 24,
+        "ft90k": 0.6,
+        "fc0k": 26,
+        "fc90k": 8.3,
+        "fvk": 3.8,
+        "E0mean": 11.0,
+        "E005": 9.4,
+        "Gmean": 0.69,
+        "rhok": 590,
+        "kind": "solid"
+      },
+      "D50": {
+        "fmk": 50,
+        "ft0k": 30,
+        "ft90k": 0.6,
+        "fc0k": 29,
+        "fc90k": 9.3,
+        "fvk": 4.6,
+        "E0mean": 14.0,
+        "E005": 11.8,
+        "Gmean": 0.88,
+        "rhok": 650,
+        "kind": "solid"
+      },
+      "D60": {
+        "fmk": 60,
+        "ft0k": 36,
+        "ft90k": 0.6,
+        "fc0k": 32,
+        "fc90k": 10.5,
+        "fvk": 5.3,
+        "E0mean": 17.0,
+        "E005": 14.3,
+        "Gmean": 1.06,
+        "rhok": 700,
+        "kind": "solid"
+      },
+      "D70": {
+        "fmk": 70,
+        "ft0k": 42,
+        "ft90k": 0.6,
+        "fc0k": 34,
+        "fc90k": 13.5,
+        "fvk": 6.0,
+        "E0mean": 20.0,
+        "E005": 16.8,
+        "Gmean": 1.25,
+        "rhok": 900,
+        "kind": "solid"
+      },
+      "GL24h": {
+        "fmk": 24,
+        "ft0k": 19.2,
+        "ft90k": 0.5,
+        "fc0k": 24,
+        "fc90k": 2.5,
+        "fvk": 3.5,
+        "E0mean": 11.5,
+        "E005": 9.6,
+        "Gmean": 0.65,
+        "rhok": 385,
+        "kind": "glulam"
+      },
+      "GL28h": {
+        "fmk": 28,
+        "ft0k": 22.3,
+        "ft90k": 0.5,
+        "fc0k": 28,
+        "fc90k": 2.5,
+        "fvk": 3.5,
+        "E0mean": 12.6,
+        "E005": 10.5,
+        "Gmean": 0.65,
+        "rhok": 425,
+        "kind": "glulam"
+      },
+      "GL32h": {
+        "fmk": 32,
+        "ft0k": 25.6,
+        "ft90k": 0.5,
+        "fc0k": 32,
+        "fc90k": 2.5,
+        "fvk": 3.5,
+        "E0mean": 14.2,
+        "E005": 11.8,
+        "Gmean": 0.65,
+        "rhok": 440,
+        "kind": "glulam"
+      },
+      "GL24c": {
+        "fmk": 24,
+        "ft0k": 17,
+        "ft90k": 0.5,
+        "fc0k": 21.5,
+        "fc90k": 2.5,
+        "fvk": 3.5,
+        "E0mean": 11.0,
+        "E005": 9.1,
+        "Gmean": 0.65,
+        "rhok": 365,
+        "kind": "glulam"
+      },
+      "GL28c": {
+        "fmk": 28,
+        "ft0k": 19.5,
+        "ft90k": 0.5,
+        "fc0k": 24,
+        "fc90k": 2.5,
+        "fvk": 3.5,
+        "E0mean": 12.5,
+        "E005": 10.4,
+        "Gmean": 0.65,
+        "rhok": 390,
+        "kind": "glulam"
+      },
+      "GL32c": {
+        "fmk": 32,
+        "ft0k": 19.5,
+        "ft90k": 0.5,
+        "fc0k": 24.5,
+        "fc90k": 2.5,
+        "fvk": 3.5,
+        "E0mean": 13.5,
+        "E005": 11.2,
+        "Gmean": 0.65,
+        "rhok": 400,
+        "kind": "glulam"
       }
     },
-    "kdef": {"solid": {"1": 0.6, "2": 0.8, "3": 2.0}, "glulam": {"1": 0.6, "2": 0.8, "3": 2.0}},
-    "durations": {"D": "permanent", "SD": "permanent", "F": "permanent", "H": "permanent", "L": "medium", "LP": "medium", "Lr": "short", "S": "short", "W": "short", "E": "instantaneous", "R": "short", "T": "medium"},
-    "durationOrder": ["permanent", "long", "medium", "short", "instantaneous"],
+    "gammaM": {
+      "solid": 1.3,
+      "glulam": 1.25
+    },
+    "kmod": {
+      "solid": {
+        "1.permanent": 0.6,
+        "1.long": 0.7,
+        "1.medium": 0.8,
+        "1.short": 0.9,
+        "1.instantaneous": 1.1,
+        "2.permanent": 0.6,
+        "2.long": 0.7,
+        "2.medium": 0.8,
+        "2.short": 0.9,
+        "2.instantaneous": 1.1,
+        "3.permanent": 0.5,
+        "3.long": 0.55,
+        "3.medium": 0.65,
+        "3.short": 0.7,
+        "3.instantaneous": 0.9
+      },
+      "glulam": {
+        "1.permanent": 0.6,
+        "1.long": 0.7,
+        "1.medium": 0.8,
+        "1.short": 0.9,
+        "1.instantaneous": 1.1,
+        "2.permanent": 0.6,
+        "2.long": 0.7,
+        "2.medium": 0.8,
+        "2.short": 0.9,
+        "2.instantaneous": 1.1,
+        "3.permanent": 0.5,
+        "3.long": 0.55,
+        "3.medium": 0.65,
+        "3.short": 0.7,
+        "3.instantaneous": 0.9
+      }
+    },
+    "kdef": {
+      "solid": {
+        "1": 0.6,
+        "2": 0.8,
+        "3": 2.0
+      },
+      "glulam": {
+        "1": 0.6,
+        "2": 0.8,
+        "3": 2.0
+      }
+    },
+    "durations": {
+      "D": "permanent",
+      "SD": "permanent",
+      "F": "permanent",
+      "H": "permanent",
+      "L": "medium",
+      "LP": "medium",
+      "Lr": "short",
+      "S": "short",
+      "W": "short",
+      "E": "instantaneous",
+      "R": "short",
+      "T": "medium"
+    },
+    "durationOrder": [
+      "permanent",
+      "long",
+      "medium",
+      "short",
+      "instantaneous"
+    ],
     "defaultClass": "C24",
     "defaultServiceClass": "1",
-    "kcr": {"solid": 0.67, "glulam": 0.67},
-    "depthFactor": {"solid": [150, 0.2, 1.3], "glulam": [600, 0.1, 1.1]},
+    "kcr": {
+      "solid": 0.67,
+      "glulam": 0.67
+    },
+    "depthFactor": {
+      "solid": [
+        150,
+        0.2,
+        1.3
+      ],
+      "glulam": [
+        600,
+        0.1,
+        1.1
+      ]
+    },
     "km": 0.7,
-    "betaC": {"solid": 0.2, "glulam": 0.1},
+    "betaC": {
+      "solid": 0.2,
+      "glulam": 0.1
+    },
     "relativeSlenderness": 0.75,
-    "lateralTorsional": [1.56, 0.75, 1.4],
+    "lateralTorsional": [
+      1.56,
+      0.75,
+      1.4
+    ],
     "columnPlateau": 0.3,
     "criticalBending": 0.78,
+    "joints": {
+      "gammaM": 1.3,
+      "embedment": [
+        0.082,
+        0.01
+      ],
+      "nailEmbedment": [
+        0.082,
+        -0.3
+      ],
+      "k90": {
+        "softwood": [
+          1.35,
+          0.015
+        ],
+        "lvl": [
+          1.3,
+          0.015
+        ],
+        "hardwood": [
+          0.9,
+          0.015
+        ]
+      },
+      "yieldMoment": [
+        0.3,
+        2.6
+      ],
+      "modeFactors": [
+        1.05,
+        1.15
+      ],
+      "ropeShare": {
+        "bolt": 0.25,
+        "dowel": 0.0,
+        "nail": 0.15,
+        "nailPredrilled": 0.15,
+        "screw": 1.0
+      },
+      "groupFactor": [
+        0.9,
+        13,
+        0.25
+      ],
+      "slip": {
+        "dowel": [
+          1.0,
+          23
+        ],
+        "bolt": [
+          1.0,
+          23
+        ],
+        "nailPredrilled": [
+          1.0,
+          23
+        ],
+        "nail": [
+          0.8,
+          30
+        ]
+      },
+      "thinPlateShare": 0.4,
+      "steelFactor": 2.0,
+      "ultimateShare": 0.6667,
+      "spacing": {
+        "bolt": {
+          "a1": {
+            "terms": [
+              4,
+              1,
+              0
+            ]
+          },
+          "a2": {
+            "terms": [
+              4,
+              0.0,
+              0.0
+            ]
+          },
+          "a3t": {
+            "terms": [
+              7,
+              0.0,
+              0.0
+            ],
+            "minMm": 80
+          },
+          "a3c": {
+            "terms": [
+              1,
+              0,
+              6
+            ],
+            "minD": 4
+          },
+          "a4t": {
+            "terms": [
+              2,
+              0,
+              2
+            ],
+            "minD": 3
+          },
+          "a4c": {
+            "terms": [
+              3,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "dowel": {
+          "a1": {
+            "terms": [
+              3,
+              2,
+              0
+            ]
+          },
+          "a2": {
+            "terms": [
+              3,
+              0.0,
+              0.0
+            ]
+          },
+          "a3t": {
+            "terms": [
+              7,
+              0.0,
+              0.0
+            ],
+            "minMm": 80
+          },
+          "a3c": {
+            "terms": [
+              0,
+              0,
+              7
+            ],
+            "sinMm": 80,
+            "minD": 3
+          },
+          "a4t": {
+            "terms": [
+              2,
+              0,
+              2
+            ],
+            "minD": 3
+          },
+          "a4c": {
+            "terms": [
+              3,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "nailPredrilled": {
+          "a1": {
+            "terms": [
+              4,
+              1,
+              0
+            ]
+          },
+          "a2": {
+            "terms": [
+              3,
+              0,
+              1
+            ]
+          },
+          "a3t": {
+            "terms": [
+              7,
+              5,
+              0
+            ]
+          },
+          "a3c": {
+            "terms": [
+              7,
+              0.0,
+              0.0
+            ]
+          },
+          "a4t": {
+            "terms": [
+              3,
+              0,
+              2
+            ]
+          },
+          "a4c": {
+            "terms": [
+              3,
+              0.0,
+              0.0
+            ]
+          },
+          "largeFrom": 5,
+          "large": {
+            "a4t": {
+              "terms": [
+                3,
+                0,
+                4
+              ]
+            }
+          }
+        },
+        "nail": {
+          "a1": {
+            "terms": [
+              5,
+              5,
+              0
+            ]
+          },
+          "a2": {
+            "terms": [
+              5,
+              0.0,
+              0.0
+            ]
+          },
+          "a3t": {
+            "terms": [
+              10,
+              5,
+              0
+            ]
+          },
+          "a3c": {
+            "terms": [
+              10,
+              0.0,
+              0.0
+            ]
+          },
+          "a4t": {
+            "terms": [
+              5,
+              0,
+              2
+            ]
+          },
+          "a4c": {
+            "terms": [
+              5,
+              0.0,
+              0.0
+            ]
+          },
+          "largeFrom": 5,
+          "large": {
+            "a1": {
+              "terms": [
+                5,
+                7,
+                0
+              ]
+            },
+            "a4t": {
+              "terms": [
+                5,
+                0,
+                5
+              ]
+            }
+          }
+        }
+      }
+    },
+    "serviceability": {
+      "instantaneous": 300,
+      "netFinal": 250,
+      "final": 150,
+      "frequencyMin": 8.0,
+      "pointDeflection": 1.5,
+      "impulseBase": 100,
+      "damping": 0.01
+    },
     "clauses": {
       "chapter": "EN 1995-1-1 Sections 2, 3, 6",
       "bending": "EN 1995-1-1 6.1.6, Eqs 6.11-6.12",
@@ -65,9 +682,238 @@
       "combinedTension": "EN 1995-1-1 6.2.3, Eqs 6.17-6.18",
       "combinedCompression": "EN 1995-1-1 6.2.4, Eqs 6.19-6.20",
       "columns": "EN 1995-1-1 6.3.2, Eqs 6.21-6.29",
-      "lateralTorsional": "EN 1995-1-1 6.3.3, Eqs 6.30-6.35"
+      "lateralTorsional": "EN 1995-1-1 6.3.3, Eqs 6.30-6.35",
+      "screws": "EN 1995-1-1 8.7.1 (def = 1.1 d1; the nail rules up to 6 mm, the bolt rules above), 8.7.2 (Eqs 8.38, 8.40a, kd), 8.7.3 (Eq 8.41 combined), 8.3.1 (Table 8.1 kef, Table 8.2), 8.5.1 (Eq 8.34, Table 8.4); the yield modes, embedment and My,Rk of the joints group (8.2.2, 8.2.3)",
+      "joints": "EN 1995-1-1 8.2.2-8.2.3 Eqs 8.6-8.13, 8.3.1.1, 8.5.1.1, Table 2.3",
+      "slip": "EN 1995-1-1 7.1 Table 7.1, 2.2.2",
+      "deflection": "EN 1995-1-1 2.2.3, 7.2 Table 7.2",
+      "vibration": "EN 1995-1-1 7.3.3 Eqs 7.3-7.7"
+    },
+    "screws": {
+      "smallDiameter": 6.0,
+      "effectiveDiameter": 1.1,
+      "rootShare": 0.65,
+      "screwFu": 400.0,
+      "withdrawal": {
+        "coefficient": 0.52,
+        "diameterExp": -0.5,
+        "lengthExp": -0.1,
+        "densityExp": 0.8,
+        "kdDiameter": 8.0,
+        "cosFactor": 1.2,
+        "minLength": 6.0
+      },
+      "nefSmall": [
+        [
+          7.0,
+          0.7
+        ],
+        [
+          10.0,
+          0.85
+        ],
+        [
+          14.0,
+          1.0
+        ]
+      ],
+      "nefAxial": 0.9,
+      "steelSpacing": 0.7,
+      "spacing": {
+        "smallUnder5": {
+          "a1": [
+            5,
+            5,
+            0,
+            0
+          ],
+          "a2": [
+            5,
+            0,
+            0,
+            0
+          ],
+          "a3t": [
+            10,
+            5,
+            0,
+            0
+          ],
+          "a3c": [
+            10,
+            0,
+            0,
+            0
+          ],
+          "a4t": [
+            5,
+            0,
+            2,
+            0
+          ],
+          "a4c": [
+            5,
+            0,
+            0,
+            0
+          ]
+        },
+        "small": {
+          "a1": [
+            5,
+            7,
+            0,
+            0
+          ],
+          "a2": [
+            5,
+            0,
+            0,
+            0
+          ],
+          "a3t": [
+            10,
+            5,
+            0,
+            0
+          ],
+          "a3c": [
+            10,
+            0,
+            0,
+            0
+          ],
+          "a4t": [
+            5,
+            0,
+            5,
+            0
+          ],
+          "a4c": [
+            5,
+            0,
+            0,
+            0
+          ]
+        },
+        "smallPredrilledUnder5": {
+          "a1": [
+            4,
+            1,
+            0,
+            0
+          ],
+          "a2": [
+            3,
+            0,
+            1,
+            0
+          ],
+          "a3t": [
+            7,
+            5,
+            0,
+            0
+          ],
+          "a3c": [
+            7,
+            0,
+            0,
+            0
+          ],
+          "a4t": [
+            3,
+            0,
+            2,
+            0
+          ],
+          "a4c": [
+            3,
+            0,
+            0,
+            0
+          ]
+        },
+        "smallPredrilled": {
+          "a1": [
+            4,
+            1,
+            0,
+            0
+          ],
+          "a2": [
+            3,
+            0,
+            1,
+            0
+          ],
+          "a3t": [
+            7,
+            5,
+            0,
+            0
+          ],
+          "a3c": [
+            7,
+            0,
+            0,
+            0
+          ],
+          "a4t": [
+            3,
+            0,
+            4,
+            0
+          ],
+          "a4c": [
+            3,
+            0,
+            0,
+            0
+          ]
+        },
+        "bolt": {
+          "a1": [
+            4,
+            1,
+            0,
+            0
+          ],
+          "a2": [
+            4,
+            0,
+            0,
+            0
+          ],
+          "a3t": [
+            7,
+            0,
+            0,
+            80
+          ],
+          "a3c": [
+            4,
+            0,
+            0,
+            0
+          ],
+          "a4t": [
+            2,
+            0,
+            2,
+            0
+          ],
+          "a4c": [
+            3,
+            0,
+            0,
+            0
+          ]
+        }
+      }
     }
   },
+  "screws": null,
   "clauses": {
     "chapter": "",
     "species": "",
@@ -122,6 +968,7 @@
     "deflection": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
     "nails": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
     "bolts": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
-    "connectors": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)"
+    "connectors": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
+    "screws": "Screwed joints by the limit state method: the screw-only values (limitState.screws) EN 1995-1-1 8.7.1 (def = 1.1 d1; the nail rules up to 6 mm, the bolt rules above), 8.7.2 (Eqs 8.38, 8.40a, kd), 8.7.3 (Eq 8.41 combined), 8.3.1 (Table 8.1 kef, Table 8.2), 8.5.1 (Eq 8.34, Table 8.4); the yield modes, embedment and My,Rk of the joints group (8.2.2, 8.2.3) with γM, the embedment, My,Rk, the modes and the rope share of limitState.joints; SAEngine practice: the root diameter 0.65 d and fu,k 400 MPa when the joint gives none (the product's declared values govern), the penetration taken as both t1 and lef, β = 1 (the side timber of the member's class), α of the screw axis 90° for the withdrawal"
   }
 }

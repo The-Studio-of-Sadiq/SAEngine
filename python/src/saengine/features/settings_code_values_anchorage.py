@@ -10,6 +10,7 @@ from saengine.features import (
     FeatureContext,
     checkbox,
     feature,
+    link,
     number,
     result,
     select,
@@ -166,39 +167,9 @@ def modify_factor(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]
     )
 
 
-@feature(
-    "settingsCodeValuesAnchorage.lapLength",
-    "Lap Length",
-    part="settings",
-    fields=[
-        number("ldMm", "Tension development length ld", 750.0, unit="mm", min=200.0),
-        select(
-            "lapClass",
-            "Splice class",
-            [
-                ("classA", "Class A (1.0 ld - staggered <= 50%)"),
-                ("classB", "Class B (1.3 ld - all bars spliced)"),
-            ],
-            "classB",
-        ),
-    ],
-    requires_project=False,
+link(
+    "settingsCodeValuesAnchorage.lapLength", "Lap Length", part="settings", to="objRebar.lapLengths"
 )
-def lap_length(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Compute tension lap splice length from development length and splice class."""
-    mult = 1.0 if values["lapClass"] == "classA" else 1.3
-    lap = max(300.0, mult * values["ldMm"])
-    return result(
-        summary={"lapClass": values["lapClass"], "multiplier": mult, "lapLengthMm": lap},
-        tables=[
-            table(
-                "Tension lap splice",
-                [("class", "Class"), ("multiplier", "Factor"), ("lapMm", "Lap length", "mm")],
-                [{"class": values["lapClass"], "multiplier": mult, "lapMm": lap}],
-            )
-        ],
-        notes=["Minimum tension lap length is 300 mm."],
-    )
 
 
 @feature(
@@ -401,34 +372,12 @@ def bend_radius(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-@feature(
+link(
     "settingsCodeValuesAnchorage.hookExtension",
     "Hook Extension",
     part="settings",
-    fields=[
-        number("barMm", "Bar diameter db", 16.0, unit="mm", min=8.0, max=40.0),
-    ],
-    requires_project=False,
+    to="objRebar.hookExtension",
 )
-def hook_extension(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Tabulate straight tail extensions beyond bend for 90°, 135°, and 180° hooks."""
-    db = values["barMm"]
-    rows = [
-        {"hook": "90° main hook", "extensionMm": 12.0 * db},
-        {"hook": "135° seismic tie hook", "extensionMm": max(75.0, 6.0 * db)},
-        {"hook": "180° main hook", "extensionMm": max(65.0, 4.0 * db)},
-    ]
-    return result(
-        summary={"barMm": db, "ext90Mm": 12.0 * db, "ext135Mm": max(75.0, 6.0 * db)},
-        tables=[
-            table(
-                "Hook straight extensions",
-                [("hook", "Hook type"), ("extensionMm", "Extension", "mm")],
-                rows,
-            )
-        ],
-        notes=["Measured from the end of the semicircular/90° bend tangent."],
-    )
 
 
 @feature(

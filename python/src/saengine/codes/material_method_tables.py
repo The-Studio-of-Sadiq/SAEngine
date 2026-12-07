@@ -32,9 +32,9 @@ Every number is the pack's; the method notes and VERIFY.md of the pack give each
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from saengine.codes.steel_remainder_tables import DissipativeLinks  # alpha 9 C12
 from saengine.codes.tables import Positive, Share, TableModel, _Group
@@ -441,6 +441,38 @@ class TimberStrengthClass(_Group):
     kind: Literal["solid", "glulam"]
 
 
+class TimberLimitStateScrews(_Group):
+    """Screws in single shear through a timber or steel side plate by the limit state method
+    (EN 1995-1-1 8.7 type): the screw-only values. The embedment strength, the yield moment,
+    the yield modes, the rope share and γM are the joints group's (:class:`TimberDowelJoints`,
+    fastener ``screw``); here the effective diameter, the withdrawal resistance, the effective
+    number in a row and the spacings."""
+
+    smallDiameter: Positive = Field(
+        description="Screws up to this effective diameter [mm] follow the nail rules, larger "
+        "the bolt rules."
+    )
+    effectiveDiameter: Positive = Field(description="def = this × the root diameter d1.")
+    rootShare: Share = Field(description="d1 = this × d when the joint gives no root diameter.")
+    screwFu: Positive = Field(description="fu,k of the screw wire [MPa] when the joint gives none.")
+    withdrawal: dict[str, float] = Field(
+        description="fax,k = coefficient d^diameterExp lef^lengthExp ρk^densityExp; kd = "
+        "min(d / kdDiameter, 1); Fax,Rk = kd fax,k d lef / (cosFactor cos²α + sin²α); lef >= "
+        "minLength d."
+    )
+    nefSmall: list[tuple[Positive, Positive]] = Field(
+        description="Nail rules, not pre-drilled: kef by a1 / d ([[a1/d, kef], ...] ascending, "
+        "interpolated), n_ef = n^kef."
+    )
+    nefAxial: Positive = Field(description="Axially loaded screws: n_ef = n^this.")
+    steelSpacing: Share = Field(description="Steel-to-timber, nail rules: a1 and a2 times this.")
+    spacing: dict[str, dict[str, tuple[float, float, float, float]]] = Field(
+        description="Least spacings by table (smallUnder5, small, smallPredrilledUnder5, "
+        "smallPredrilled, bolt) -> a1, a2, a3t, a3c, a4t, a4c -> [c0, c|cos α|, c|sin α|, least "
+        "mm]: (c0 + ...) d, at least the mm."
+    )
+
+
 class TimberLimitState(_Group):
     """Alpha 9 C6, ``timber.method = "partialFactors"``: limit state design of timber members
     by the strength classes, kmod by service class and load duration, γM, kdef and the member
@@ -476,7 +508,115 @@ class TimberLimitState(_Group):
     criticalBending: Positive = Field(
         description="σm,crit = this b² E0,05 / (h lef) (rectangular softwood)."
     )
+    joints: TimberDowelJoints | None = Field(
+        default=None,
+        description="Batch Y: dowel-type fasteners (bolts, dowels, nails, screws) by the yield "
+        "limit (Johansen) equations, the effective number in a row and the slip moduli.",
+    )
+    serviceability: TimberServiceability | None = Field(
+        default=None,
+        description="Batch Y: the instantaneous and final deflections with kdef and the "
+        "vibration of residential floors.",
+    )
+    screws: TimberLimitStateScrews | None = Field(
+        default=None,
+        description="Screwed joints (timber or steel side plates): the screw-only values, with the "
+        "joints group; None: not covered.",
+    )
     clauses: dict[str, str] = Field(default_factory=dict)
+
+
+class SpacingRule(_Group):
+    """A least spacing or end/edge distance of a fastener [mm], at the angle α between the
+    force and the grain: max((A + B |cos α| + C |sin α|) d, sinMm |sin α|, minD d, minMm)."""
+
+    terms: tuple[float, float, float] = Field(
+        description="[A, B, C] of (A + B |cos α| + C |sin α|) d."
+    )
+    sinMm: float = Field(default=0.0, ge=0, description="A distance [mm] × |sin α| (or 0).")
+    minD: float = Field(default=0.0, ge=0, description="At least this × d.")
+    minMm: float = Field(default=0.0, ge=0, description="At least this [mm].")
+
+
+class FastenerSpacing(_Group):
+    """The least spacings and distances of one fastener kind: a1 (along the grain), a2 (across
+    it), a3t / a3c (loaded / unloaded end), a4t / a4c (loaded / unloaded edge); ``large``
+    replaces rules from ``largeFrom`` [mm] diameter up."""
+
+    a1: SpacingRule
+    a2: SpacingRule
+    a3t: SpacingRule
+    a3c: SpacingRule
+    a4t: SpacingRule
+    a4c: SpacingRule
+    largeFrom: Positive | None = Field(default=None, description="[mm]")
+    large: dict[str, SpacingRule] = Field(default_factory=dict)
+
+
+class TimberDowelJoints(_Group):
+    """Batch Y: joints with dowel-type fasteners, per shear plane. The embedment strength
+    fh,0,k = a (1 - b d) ρk (bolts, dowels, pre-drilled nails) or a ρk d^c (nails without
+    pre-drilling), at an angle α to the grain fh,0,k / (k90 sin²α + cos²α) with k90 = e + f d by
+    wood kind; the yield moment My,Rk = m fu,k d^n; the yield limit modes of timber-to-timber
+    and steel-to-timber joints in single or double shear with the rope effect at most a share
+    of the Johansen part; a row of bolts along the grain counts as nef = min(n, n^p (a1 /
+    (q d))^r); the slip modulus Kser = ρm^1.5 d^s / u (per shear plane), × steelFactor for steel
+    side plates, Ku = ultimateShare Kser."""
+
+    gammaM: Positive = Field(description="γM of connections.")
+    embedment: tuple[Positive, Positive] = Field(
+        description="fh,0,k = a (1 - b d) ρk [MPa, d mm, ρk kg/m³]: [a, b]."
+    )
+    nailEmbedment: tuple[Positive, float] = Field(
+        description="Nails without pre-drilling: fh,k = a ρk d^c: [a, c]."
+    )
+    k90: dict[str, tuple[Positive, Positive]] = Field(
+        description="k90 = e + f d by wood kind (softwood, lvl, hardwood): [e, f]."
+    )
+    yieldMoment: tuple[Positive, Positive] = Field(
+        description="My,Rk = m fu,k d^n [N·mm]: [m, n] (bolts, dowels, round nails)."
+    )
+    modeFactors: tuple[Positive, Positive] = Field(
+        description="The coefficients of the mixed modes (one hinge, two hinges): [1.05, 1.15]."
+    )
+    ropeShare: dict[str, Annotated[float, Field(ge=0, le=1)]] = Field(
+        description="The rope effect at most this share of the Johansen part, by fastener "
+        "(bolt, dowel, nail, screw)."
+    )
+    groupFactor: tuple[Positive, Positive, Positive] = Field(
+        description="nef = min(n, n^p (a1 / (q d))^r) of bolts and dowels in a row along the "
+        "grain: [p, q, r]."
+    )
+    slip: dict[str, tuple[Positive, Positive]] = Field(
+        description="Kser = ρm^1.5 d^s / u [N/mm] by fastener (dowel, bolt, nailPredrilled, "
+        "nail): [s, u]."
+    )
+    thinPlateShare: Positive = Field(
+        description="Thin steel plate in single shear: the embedment mode this fh t1 d."
+    )
+    steelFactor: Positive = Field(description="Kser × this for steel-to-timber joints.")
+    ultimateShare: Share = Field(description="Ku = this Kser (ultimate limit state analysis).")
+    spacing: dict[str, FastenerSpacing] | None = Field(
+        default=None,
+        description="Least spacings and end/edge distances by fastener (bolt, dowel, "
+        "nailPredrilled, nail); None: not covered (not checked).",
+    )
+
+
+class TimberServiceability(_Group):
+    """Batch Y: deflections and floor vibration of timber members. w_fin = w_inst,G (1 + kdef) +
+    w_inst,Q1 (1 + ψ2 kdef) against L / the limits; residential floors: f1 = π / (2 l²)
+    √((EI)l / m) above ``frequencyMin``, the point load deflection w/F <= a and the unit impulse
+    velocity v = 4 (0.4 + 0.6 n40) / (m b l + 200) <= b^(f1 ζ - 1), n40 = (((40 / f1)² - 1)
+    (b / l)^4 (EI)l / (EI)b)^0.25."""
+
+    instantaneous: Positive = Field(description="w_inst <= L / this (variable action).")
+    netFinal: Positive = Field(description="w_net,fin <= L / this.")
+    final: Positive = Field(description="w_fin <= L / this.")
+    frequencyMin: Positive = Field(description="Floors below this f1 [Hz] need a special study.")
+    pointDeflection: Positive = Field(description="a: w under 1 kN <= this [mm/kN].")
+    impulseBase: Positive = Field(description="b of the impulse velocity limit (paired with a).")
+    damping: Share = Field(description="Modal damping ratio ζ.")
 
 
 # ───────────────────────────── masonry (partial factors) ─────────────────────────────
@@ -534,20 +674,39 @@ class MasonryPartialFactors(_Group):
     clauses: dict[str, str] = Field(default_factory=dict)
 
 
-# ───────────────────────────── aluminium (EN 1999 type) ─────────────────────────────
+# ───────────────────────────── aluminium (partialFactors / lrfdBuckling) ─────────────────────────────
 
 
 class AluminiumAlloy(_Group):
-    """One alloy and temper: f0, fu by product and thickness, the heat-affected zone and the
-    buckling class."""
+    """One alloy and temper: strengths and buckling class (partialFactors or lrfdBuckling)."""
 
     label: str
-    f0: Positive = Field(description="0.2 % proof strength [MPa].")
-    fu: Positive = Field(description="Ultimate tensile strength [MPa].")
     thicknessMax: Positive | None = Field(default=None, description="Up to this thickness [mm].")
-    rhoHazProof: Share = Field(description="ρo,haz = fo,haz / fo.")
-    rhoHazUltimate: Share = Field(description="ρu,haz = fu,haz / fu.")
-    bucklingClass: Literal["A", "B"]
+    f0: Positive | None = Field(default=None, description="0.2 % proof strength [MPa].")
+    fu: Positive | None = Field(default=None, description="Ultimate tensile strength [MPa].")
+    rhoHazProof: Share | None = Field(default=None, description="ρo,haz = fo,haz / fo.")
+    rhoHazUltimate: Share | None = Field(default=None, description="ρu,haz = fu,haz / fu.")
+    bucklingClass: Literal["A", "B"] | None = None
+    Ftu: Positive | None = Field(
+        default=None, description="Minimum tensile ultimate strength [MPa]."
+    )
+    Fty: Positive | None = Field(default=None, description="Minimum tensile yield strength [MPa].")
+    Fcy: Positive | None = Field(
+        default=None, description="Minimum compressive yield strength [MPa]."
+    )
+    Fsu: Positive | None = Field(default=None, description="Minimum shear ultimate strength [MPa].")
+    Ftuw: Positive | None = Field(
+        default=None, description="Welded tensile ultimate strength [MPa]."
+    )
+    Ftyw: Positive | None = Field(default=None, description="Welded tensile yield strength [MPa].")
+    Fcyw: Positive | None = Field(
+        default=None, description="Welded compressive yield strength [MPa]."
+    )
+    Fsuw: Positive | None = Field(default=None, description="Welded shear ultimate strength [MPa].")
+    temperClass: Literal["artificiallyAged", "other"] | None = Field(
+        default=None, description="Buckling-constant temper class."
+    )
+    kt: Positive = Field(default=1.0, description="Tension coefficient kt (rupture Ftu / kt).")
 
 
 class AluminiumClassLimits(_Group):
@@ -577,50 +736,203 @@ class AluminiumBuckling(_Group):
     )
 
 
-class AluminiumBolt(_Group):
-    """A bolt material of aluminium joints: fub and αv of its shear resistance."""
+class AluminiumBucklingFormula(_Group):
+    """Formula coefficients for buckling constants B, D and intercept C in SI [MPa]."""
 
-    fub: Positive = Field(description="Ultimate strength of the bolt [MPa].")
-    alphaV: Share = Field(description="Fv,Rd = αv fub A / γM2 (A the stress area).")
+    multiplier: Positive = 1.0
+    exponent: Positive
+    reference: Positive | None = None
+    divisor: Positive | None = None
+    dDivisor: Positive
+    dFactor: Positive = 1.0
+    dExponent: Positive = 0.5
+    cFactor: Positive | None = None
+
+    @model_validator(mode="after")
+    def _check_b_term(self) -> AluminiumBucklingFormula:
+        if self.reference is None and self.divisor is None:
+            raise ValueError("either 'reference' or 'divisor' must be set")
+        return self
+
+
+class AluminiumTemperBuckling(_Group):
+    """Buckling constant formulas and postbuckling coefficients of one temper class."""
+
+    column: AluminiumBucklingFormula
+    flatCompression: AluminiumBucklingFormula
+    flatFlexure: AluminiumBucklingFormula
+    shear: AluminiumBucklingFormula
+    roundCompression: AluminiumBucklingFormula
+    roundFlexure: AluminiumBucklingFormula
+    k1: Positive
+    k2: Positive
+
+
+class AluminiumLrfdPhi(_Group):
+    """LRFD resistance factors φ for aluminium members."""
+
+    tensionYield: Share
+    tensionRupture: Share
+    compression: Share
+    flexure: Share
+    shear: Share
+
+
+class AluminiumElementFactors(_Group):
+    """Element slenderness multipliers, shape caps and round-tube divisors."""
+
+    oneEdgeCompression: Positive
+    bothEdgesCompression: Positive
+    bothEdgesFlexure: Positive
+    oneEdgeFlexure: Positive
+    shearWeb: Positive
+    flexureShapeCap: Positive = 1.5
+    flexureWebK1: Positive = 0.5
+    flexureWebK2: Positive = 2.04
+    roundElasticDivisor: Positive = 16.0
+    roundImperfectionDivisor: Positive = 35.0
+    shearYieldFactor: Share = 0.6
+
+
+class AluminiumLrfdBuckling(_Group):
+    """LRFD buckling method parameters for aluminium members."""
+
+    phi: AluminiumLrfdPhi
+    bucklingConstants: dict[Literal["artificiallyAged", "other"], AluminiumTemperBuckling]
+    weldedBucklingClass: Literal["artificiallyAged", "other"] = "other"
+    elements: AluminiumElementFactors
+    netTension: Share = 1.0
+
+
+class AluminiumBolt(_Group):
+    """A bolt material of aluminium joints."""
+
+    fub: Positive | None = Field(default=None, description="Ultimate strength of the bolt [MPa].")
+    alphaV: Share | None = Field(
+        default=None, description="Fv,Rd = αv fub A / γM2 (A the stress area)."
+    )
+    fsu: Positive | None = Field(
+        default=None, description="Shear ultimate strength of the bolt [MPa]."
+    )
     stressArea: Share = Field(
         default=0.78, description="The threaded part's stress area As = this × π d² / 4."
     )
 
 
 class AluminiumJoints(_Group):
-    """Alpha 9 L7: bolted and welded joints of aluminium members (EN 1999 type): bolts in
-    shear and bearing, fillet welds by their throat with the filler's fw, and the heat-affected
-    zone beside the weld at fu,haz."""
+    """Alpha 9 L7: bolted and welded joints of aluminium members."""
 
-    gammaM2: Positive = Field(description="γM2 of bolts and the members' bearing.")
-    gammaMw: Positive = Field(description="γMw of welds and the heat-affected zone.")
+    gammaM2: Positive | None = Field(
+        default=None, description="γM2 of bolts and the members' bearing."
+    )
+    gammaMw: Positive | None = Field(
+        default=None, description="γMw of welds and the heat-affected zone."
+    )
     bolts: dict[str, AluminiumBolt] = Field(min_length=1)
-    bearingK1Max: Positive = Field(description="k1 = min(2.8 e2/d0 - 1.7, this).")
+    bearingK1Max: Positive | None = Field(
+        default=None, description="k1 = min(2.8 e2/d0 - 1.7, this)."
+    )
     holeClearance: float = Field(ge=0, description="d0 = d + this [mm].")
     weldStrength: dict[str, Positive] = Field(
-        description="fw [MPa] of the weld metal by '<alloy key>|<filler>' or '<filler>'."
+        description="fw or Fsw [MPa] of the weld metal by '<alloy key>|<filler>' or '<filler>'."
     )
     weldCriterion: Positive = Field(
         default=3.0, description="Fillet welds: √(σ⊥² + this (τ⊥² + τ∥²)) ≤ fw / γMw."
     )
+    phiBolt: Share | None = Field(
+        default=None, description="LRFD resistance factor for bolt shear."
+    )
+    phiBearing: Share | None = Field(
+        default=None, description="LRFD resistance factor for bearing."
+    )
+    phiWeld: Share | None = Field(
+        default=None, description="LRFD resistance factor for fillet welds and HAZ."
+    )
+    bearingEdgeFactor: Positive = Field(
+        default=1.0, description="Bearing edge distance multiplier."
+    )
+    bearingMaxFactor: Positive = Field(
+        default=2.0, description="Maximum bearing length factor on d."
+    )
 
 
 class AluminiumTable(TableModel):
-    """Alpha 9 C6: aluminium members (EN 1999 type): the alloys, γM1, γM2, the cross-section
-    classes, the local and flexural buckling and the combined checks."""
+    """Aluminium members and joints (partialFactors or lrfdBuckling)."""
 
-    method: Literal["partialFactors"] = "partialFactors"
-    gammaM1: Positive
-    gammaM2: Positive
+    method: Literal["partialFactors", "lrfdBuckling"] = "partialFactors"
+    gammaM1: Positive | None = None
+    gammaM2: Positive | None = None
     modulus: Positive = Field(description="E [MPa].")
     shearModulus: Positive = Field(description="G [MPa].")
     density: Positive = Field(description="[kg/m³].")
     alloys: dict[str, AluminiumAlloy] = Field(min_length=1)
-    classes: AluminiumClassLimits
-    localBuckling: AluminiumLocalBuckling
-    buckling: AluminiumBuckling
-    netTension: Share = Field(description="Nu,Rd = this Anet fu / γM2.")
-    shearSlenderness: Positive = Field(description="hw/tw <= this ε: no shear buckling.")
+    classes: AluminiumClassLimits | None = None
+    localBuckling: AluminiumLocalBuckling | None = None
+    buckling: AluminiumBuckling | None = None
+    netTension: Share | None = Field(default=None, description="Nu,Rd = this Anet fu / γM2.")
+    shearSlenderness: Positive | None = Field(
+        default=None, description="hw/tw <= this ε: no shear buckling."
+    )
+    lrfdBuckling: AluminiumLrfdBuckling | None = None
     # Alpha 9 L7: joints (None: aluminium joints are not covered).
     joints: AluminiumJoints | None = None
     clauses: dict[str, str] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _validate_method_fields(self) -> AluminiumTable:
+        if self.method == "partialFactors":
+            missing = [
+                name
+                for name in (
+                    "gammaM1",
+                    "gammaM2",
+                    "classes",
+                    "localBuckling",
+                    "buckling",
+                    "netTension",
+                    "shearSlenderness",
+                )
+                if getattr(self, name) is None
+            ]
+            if missing:
+                raise ValueError(f"partialFactors requires: {', '.join(missing)}")
+            for key, alloy in self.alloys.items():
+                for field_name in ("f0", "fu", "rhoHazProof", "rhoHazUltimate", "bucklingClass"):
+                    if getattr(alloy, field_name) is None:
+                        raise ValueError(f"alloy '{key}' missing '{field_name}' for partialFactors")
+            if self.joints is not None:
+                for field_name in ("gammaM2", "gammaMw", "bearingK1Max"):
+                    if getattr(self.joints, field_name) is None:
+                        raise ValueError(f"joints missing '{field_name}' for partialFactors")
+                for bkey, bolt in self.joints.bolts.items():
+                    if bolt.fub is None or bolt.alphaV is None:
+                        raise ValueError(
+                            f"bolt '{bkey}' missing 'fub' or 'alphaV' for partialFactors"
+                        )
+        elif self.method == "lrfdBuckling":
+            if self.lrfdBuckling is None:
+                raise ValueError("lrfdBuckling requires 'lrfdBuckling' settings")
+            for tclass in ("artificiallyAged", "other"):
+                if tclass not in self.lrfdBuckling.bucklingConstants:
+                    raise ValueError(f"lrfdBuckling.bucklingConstants missing '{tclass}'")
+            for key, alloy in self.alloys.items():
+                for field_name in (
+                    "Ftu",
+                    "Fty",
+                    "Fcy",
+                    "Fsu",
+                    "Ftuw",
+                    "Ftyw",
+                    "Fcyw",
+                    "temperClass",
+                ):
+                    if getattr(alloy, field_name) is None:
+                        raise ValueError(f"alloy '{key}' missing '{field_name}' for lrfdBuckling")
+            if self.joints is not None:
+                for field_name in ("phiBolt", "phiBearing", "phiWeld"):
+                    if getattr(self.joints, field_name) is None:
+                        raise ValueError(f"joints missing '{field_name}' for lrfdBuckling")
+                for bkey, bolt in self.joints.bolts.items():
+                    if bolt.fsu is None:
+                        raise ValueError(f"bolt '{bkey}' missing 'fsu' for lrfdBuckling")
+        return self

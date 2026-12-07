@@ -7787,6 +7787,24 @@
   },
   {
    "tab": "femServiceability",
+   "group": "Timber",
+   "buttons": [
+    {
+     "label": "Timber Deflection",
+     "size": "large",
+     "description": "Instantaneous, final and net final deflections of timber members with creep.",
+     "inspiredBy": ""
+    },
+    {
+     "label": "Timber Floor Vibration",
+     "size": "small",
+     "description": "Frequency, point load deflection and impulse velocity of timber floors.",
+     "inspiredBy": ""
+    }
+   ]
+  },
+  {
+   "tab": "femServiceability",
    "group": "Cracking",
    "buttons": [
     {
@@ -8094,6 +8112,12 @@
      "size": "small",
      "description": "Enables second-order effects in nonlinear runs.",
      "inspiredBy": "SAP2000"
+    },
+    {
+     "label": "Shell Buckling",
+     "size": "small",
+     "description": "Buckling of steel cylinders under membrane stresses by the code pack.",
+     "inspiredBy": ""
     }
    ]
   },
@@ -28785,6 +28809,12 @@
      "inspiredBy": ""
     },
     {
+     "label": "Record Search",
+     "size": "small",
+     "description": "Rank the records of a flatfile you exported from a record database against the target spectrum and pick the suite.",
+     "inspiredBy": ""
+    },
+    {
      "label": "Motion Scaling",
      "size": "small",
      "description": "Scale records to the design intensity without changing frequency content.",
@@ -29547,6 +29577,12 @@
      "inspiredBy": "ADAPT-PT"
     },
     {
+     "label": "Propose Tendon Layout",
+     "size": "small",
+     "description": "Proposes banded and distributed tendon groups, profiles and strand counts from the column grid.",
+     "inspiredBy": "ADAPT-PT"
+    },
+    {
      "label": "PT Losses",
      "size": "large",
      "description": "Works out friction, anchor set, elastic shortening and long-term losses.",
@@ -29563,6 +29599,48 @@
      "size": "small",
      "description": "Checks the flexural strength with fps and the hyperstatic moments.",
      "inspiredBy": "SAFE"
+    }
+   ]
+  },
+  {
+   "tab": "design",
+   "group": "Construction Stages",
+   "buttons": [
+    {
+     "label": "Shoring & Reshoring",
+     "size": "large",
+     "description": "Loads each floor and shore level as the floors are cast on shores and reshores, and checks the young floors and the shores.",
+     "inspiredBy": "ACI 347.2R"
+    }
+   ]
+  },
+  {
+   "tab": "design",
+   "group": "Existing Buildings",
+   "buttons": [
+    {
+     "label": "Masonry Pier Assessment",
+     "size": "large",
+     "description": "Assesses an existing unreinforced or confined masonry pier by failure mode, drift and out-of-plane slenderness.",
+     "inspiredBy": "ASCE 41 Ch 11"
+    },
+    {
+     "label": "Masonry Walls Assessment",
+     "size": "large",
+     "description": "Assesses every masonry wall pier of the run as an existing pier with the tested masonry strengths.",
+     "inspiredBy": "EN 1998-3 Annex C"
+    }
+   ]
+  },
+  {
+   "tab": "design",
+   "group": "Tensile Membranes",
+   "buttons": [
+    {
+     "label": "Cutting Patterns",
+     "size": "large",
+     "description": "Cuts a fabric membrane into panels that fit the roll, flattens and compensates them, and writes them as DXF.",
+     "inspiredBy": "TensiNet guide"
     }
    ]
   },
@@ -29586,6 +29664,18 @@
      "label": "Base Pressure Check",
      "size": "small",
      "description": "Verify soil bearing pressure under the designed foundation.",
+     "inspiredBy": ""
+    }
+   ]
+  },
+  {
+   "tab": "design",
+   "group": "Cold-Formed Steel",
+   "buttons": [
+    {
+     "label": "Purlins & Girts",
+     "size": "large",
+     "description": "Check cold-formed C and Z purlins and girts for gravity, wind uplift, laps, web crippling, shear and deflection, with a schedule.",
      "inspiredBy": ""
     }
    ]

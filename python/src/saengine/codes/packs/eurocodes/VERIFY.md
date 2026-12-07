@@ -464,7 +464,8 @@ Tables `steelLimitState` (groups `memberResistance`, `connections`, `seismic`), 
 | 294 | Class limits β/ε internal A 11/16/22, A welded 9/13/18, B 13/16.5/18, B welded 10/13.5/15; outstand A 3/4.5/6, A welded 2.5/4/5, B 3.5/4.5/5, B welded 3/3.5/4; ε = √(250/f0) | Table 6.2 | Webs in bending β = 0.4 b/t; CHS β = 3√(D/t) | unsure (each value) |
 | 295 | ρc = C1/(β/ε) - C2/(β/ε)²: internal A 32/220, A welded 29/198, B 29/198, B welded 25/150; outstand A 10/24, A welded 9/20, B 9/20, B welded 8/16 | Table 6.3 | Weff = ρc Wel: SAEngine practice | unsure (each value) |
 | 296 | Flexural buckling class A α 0.20, λ̄0 0.10; class B 0.32, 0.00; LTB α 0.10, λ̄0 0.6 (class 1-2), 0.20, 0.4 (3-4) | Table 6.6, 6.3.2.2 | | unsure |
-| 297 | Combined: exponents ξ 0.8 (the conservative values); section linear; shear Av f0/(√3 γM1) while hw/tw <= 39 ε | 6.3.3, 6.2.9, 6.5.5 | HAZ over the whole section of welded members (on the safe side) | unsure (exponent form) |
+| 297 | Combined: exponents ξ 0.8 (the conservative values); section linear; shear Av f0/(√3 γM1) while hw/tw <= 39 ε | 6.3.3, 6.2.9, 6.5.5 | HAZ over the whole section of welded members unless the material's HAZ area share is given (row 297a) | unsure (exponent form) |
+| 297a | aluminium.clauses.hazMember; welded members with a HAZ area share Awz / A | No,Rd = A f0 (1 - s + s ρo,haz) / γM1, Nu,Rd = 0.9 A fu (1 - s + s ρu,haz) / γM2, Nc,Rd and Nb,Rd with Aeff f0 (1 - s + s ρo,haz); bending, shear and LTB with ρo,haz over the whole section; ε = √(250 / f0) of the parent metal | EN 1999-1-1 6.1.6, 6.2.3-6.2.4, 6.3.1 | The share is the engineer's input (no bhaz geometry); κ of Table 6.5 for welded columns not applied (the HAZ area instead); the bending moduli with the HAZ in place not computed (whole section reduced, on the safe side) | Check |
 
 ## Alpha 9 C12 (steel half): torsion, bracing, joints, EBF links, cold-formed, fire, deck
 
@@ -521,13 +522,14 @@ Rows numbered S1-S36 (their own series, so the parallel tracks do not collide).
 | N6 | dt* ≤ 3 det* | Annex B.5 Note | | unsure |
 | N7 | Iteration with dm* = dt* (optional) | Annex B.6 | SAEngine iterates until it settles | sure |
 | N8 | Limit states SD (design action, 475 years, main), NC (2475 years, spectrum × 1.73), DL (225 years, × 0.78) | EN 1998-3 2.1(3); scale (TLR/TL)^(1/3) by EN 1998-1 2.1(4) Note, k = 3 | The scales are SAEngine practice where the National Annex gives no spectra | unsure |
-| N9 | θum = (1/γel) 0.016 (0.3^ν) [max(0.01, ω')/max(0.01, ω) fc]^0.225 (LV/h)^0.35 25^(α ρsx fyw/fc) 1.25^(100 ρd), γel = 1.5 (primary) | EN 1998-3 A.3.2.2(1), Eq A.1 | ρ over b·h; ρd = 0; members with seismic detailing; no laps in the hinge | sure |
+| N9 | θum = (1/γel) 0.016 (0.3^ν) [max(0.01, ω')/max(0.01, ω) fc]^0.225 (LV/h)^0.35 25^(α ρsx fyw/fc) 1.25^(100 ρd), γel = 1.5 (primary) | EN 1998-3 A.3.2.2(1), Eq A.1 | ρ over b·h; ρd = 0 but in coupling beams (N16); members with seismic detailing; no laps in the hinge | sure |
 | N10 | Walls: θum × 0.58 | EN 1998-3 A.3.2.2(1) | | unsure |
 | N11 | α = (1 − sh/2bo)(1 − sh/2ho)(1 − Σbi²/6hobo); every bar held by a tie corner or cross-tie | EN 1998-3 A.3.2.2(1) | The held bars are SAEngine practice | sure |
 | N12 | SD = 3/4 θum, NC = θum, DL = θy (the chord rotation at the first yield of the tension bars in the analysis) | EN 1998-3 A.3.2.3, A.3.2.4 | θy from the analysis instead of Eq A.10: SAEngine practice | sure |
 | N13 | Steel beams and columns (× θy): class 1 DL 1.0 SD 6.0 NC 8.0; class 2 DL 0.25 SD 2.0 NC 3.0; columns only up to N/Npl = 0.3 | EN 1998-3 B.5.2 | | unsure |
 | N14 | Braces (× ΔT, Δc): tension DL 0.25 SD 7 NC 9; compression DL 0.25 SD 4 NC 6 | EN 1998-3 B.5.3 | | unsure |
 | N15 | Class 1 / 2 by EN 1993-1-1 Table 5.2: flange c/tf 9ε / 10ε, web 72ε / 83ε, as √(E/fy) multiples 0.301 / 0.334 and 2.41 / 2.78 (E = 210 GPa) | EN 1993-1-1 Table 5.2 | Flange c taken as bf/2 | sure |
+| N16 | Coupling beams of walls with openings: θum by Eq A.1 as beams (no × 0.58), with 1.25^(100 ρd), ρd = one diagonal group's area / (b·h); SD 3/4 θum, NC θum, DL θy | EN 1998-3 A.3.2.2(1), A.3.2.3, A.3.2.4 | ρd over b·h as ρ (the code's d or h basis not checked) | Check |
 
 ## EN ISO 3766:2003 bar schedules (alpha 9 C14)
 
@@ -558,6 +560,17 @@ length along the bar's centre line (SAEngine practice), with the mandrel diamete
 | P7E5 | windComfort.limits | 15 / 18 / 25 milli-g | SAEngine practice (EN 1990 A1.4.4 leaves them to the project) | Practice |
 | P7E6 | embeddedWalls.materials, variableFactor | M2, 1.3 | EN 1997-1 Annex A (DA1 C2) | Sure |
 | P7E7 | embeddedWalls.embedmentIncrease | 1.2 | Blum, SAEngine practice | Practice |
+
+## Wall surcharges (`wallSurcharges`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| WSE1 | railway.axleLoad, axles, axleSpacing, lineLoad | LM71: 4 × 250 kN at 1.6 m, qvk 80 kN/m | EN 1991-2 6.3.2, Figure 6.1 | Sure |
+| WSE2 | railway.factor | α = 1.0 (recommended; the National Annex may classify 0.75-1.46) | EN 1991-2 6.3.2(3) | Check |
+| WSE3 | railway.width, depth | spread uniformly over 3.00 m at 0.70 m below the running surface | EN 1991-2 6.3.6.4(1) (from memory) | Check |
+| WSE4 | railway (method) | q = max(axles over their length, qvk) / width, on the wall by the elastic strip load (Boussinesq; × 2 restrained) | SAEngine practice | Practice |
+| WSE5 | traffic | null (not covered: 4.9.1 leaves the backfill models to the National Annex or the project) | EN 1991-2 4.9.1 (from memory) | Check |
+| WSE6 | compaction.method | ingold: γz/Ka to zc = Ka√(2P/(πγ)), √(2Pγ/π) to hc = √(2P/(πγ))/Ka, then Ka γ z; P the plant's line load (engineer's input) | Ingold (1979), Géotechnique 29(3); SAEngine practice where the code gives no method | Practice |
 
 ## Alpha 9 P1: excavation support
 
@@ -860,3 +873,228 @@ design clauses and citations are listed by group, each to check against the prin
 | W26 | designClauses.generator.zoneName/zoneTable, windName/windTable | agR (EN 1998-1 3.2.1), vb,0 (EN 1991-1-4 4.2) | the site messages and the no-earthquake note | OK? |
 | W27 | designClauses.foundationsReport.concrete | footing punching EN 1992-1-1 6.4; one-way shear and flexure SAEngine practice after ACI 318-19 | the engine has no EN 1992-1-1 footing shear and flexure method yet | Check (engine) |
 | W28 | floorVibration.clauses.walkingAcceleration | AISC Design Guide 11 Chapter 4 as SAEngine practice | the pack's own method is the response factor | OK? |
+| PGI-1 | foundations.piles.settlement.interaction.* | ν = 0.3, ρ = 0.75, rm factor 2.5, min rm/r0 2.0, η = 1.0, Ep = 25000 MPa | Randolph & Wroth (1978), Poulos & Davis (1980) (EN 1997-1 gives no interaction factors) | SAEngine practice |
+| PR-1 | foundations.piles.piledRaft.* | default αrp 0.8, max αrp 0.95, νs 0.3, ηp 1.0, raft FS 3.0, Δs/s 0.25-0.50, target share 0.20-0.80, t-z secant factor 0.85 | Randolph (1994), Poulos (2001), ISSMGE CPRF Guideline (2013) (EN 1997-1 gives no PDR method) | SAEngine practice |
+
+## Post-tensioned slabs: time-step losses and automatic layout (`concrete.prestress.timeStep`, `concrete.prestress.layout`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| PT-TS1 | concrete.prestress.timeStep.method, class2Factor, class2Exp, class2Rho1000, class1Factor, class1Exp, class1Rho1000, timeExpFactor | powerExponential, 0.66, 9.1, 2.5 %, 5.39, 6.7, 8.0 %, 0.75 | EN 1992-1-1 Sec 3.3.2(7) Eqs 3.28–3.29 (Class 2 low relaxation, Class 1 normal relaxation) | Sure |
+| PT-TS2 | concrete.prestress.timeStep.reductionFactor | 0.8 | EN 1992-1-1 Sec 5.10.6(2) Eq 5.46 (0.8 × Δσp,r interaction factor) | Sure |
+| PT-TS3 | concrete.prestress.timeStep.finalAgeDays, steps, reportAgesDays | 10950.0, 30, [28.0, 365.0, 10950.0] | 30-year horizon with log-spaced AAEM steps (EN 1992-1-1 Annex B creep & shrinkage, χ = 0.8) | SAEngine practice |
+| PT-LY1 | concrete.prestress.layout.maxPrecompression | 2.1 MPa | EN 1992-1-1 gives no PT flat slab upper limit | SAEngine practice |
+| PT-LY2 | concrete.prestress.layout.bandWidth, bandWidthMin, bandWidthMax | 1200 mm, 1000–1500 mm | EN 1992-1-1 gives no PT flat slab band width | SAEngine practice |
+| PT-LY3 | concrete.prestress.layout.ductDiameter, strandArea, fpu, fpyShare, ep, jackingShare, wobble, friction, anchorSet, defaultCover, defaultBalancedShare, defaultTargetPrecompression, twoEndLength | 16 mm, 98.7 mm², 1860 MPa, 0.90, 195000 MPa, 0.75, 0.0033 /m, 0.07, 6 mm, 25 mm, 80 %, 1.4 MPa, 30000 mm | Standard 12.7 mm unbonded monostrand tendon defaults | SAEngine practice |
+
+## 1D site response (`siteInvestigation.siteResponse`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| SR-1 | siteInvestigation.siteResponse.method, rockSiteClass, clause | equivalentLinear1D, SA, EN 1998-1 Sec 3.1.2(4) and Table 3.1 | EN 1998-1 Sec 3.1.2(4) special studies & Ground Type A | Sure |
+| SR-2 | siteInvestigation.siteResponse.column.defaultBedrockVs | 800.0 m/s | EN 1998-1 Table 3.1 Ground Type A (vs,30 > 800 m/s) | Sure |
+| SR-3 | siteInvestigation.siteResponse.vsCorrelation, column, solver, curves, synthetic | Imai & Tonouchi (1982) Vs = 97 N^0.314 m/s, h ≤ min(2 m, Vs/100 Hz), exact complex modulus, effective strain 0.65, tol 2 %, Darendeli (2001) & Vucetic–Dobry (1991), 3 synthetic rock motions | EN 1998-1 gives no mandatory 1D equivalent-linear procedure or dynamic curves | SAEngine practice |
+
+| W29 | steel.phi.basePlateBending, endPlateYielding | 0.90, 0.90 | Not used by the pack's methods (tStub); kept from the pack it extends | Practice |
+| W30 | steel.connections.basePlateDepthFactor, basePlateFlangeFactor, basePlateHssFactor, basePlateRoundFactor | 0.95, 0.80, 0.95, 0.80 | Not used by the pack's methods (tStub); kept from the pack it extends | Practice |
+| W31 | steel.connections.methods.basePlateThickness | tStub | EN 1993-1-8 6.2.5, 6.2.6.9-6.2.6.12, 6.2.8, 6.3.4 (I columns, the major axis) | Sure |
+| W32 | steel.connections.methods.momentEndPlate | tStub | EN 1993-1-8 6.2.6, 6.2.7, 6.3 (flush and extended unstiffened end plates; stiffened extensions and seismic end plates not covered) | Sure |
+| W33 | steel.connections.tStub.gammaC, alphaCC, betaJ, bearingMax, baseSpread | 1.5, 1.0, 2/3, 3.0, 3 | EN 1992-1-1 2.4.2.4, 3.1.6(1), 6.7(2); EN 1993-1-8 6.2.5(7), Eq 6.5 | Sure |
+| W34 | steel.connections.tStub.weldReduction, nOverM, pryingLength | 0.8 (m to 0.8 a√2 of the weld, 0.8 r of the root), 1.25, 8.8 | EN 1993-1-8 Fig 6.2, 6.8, Table 6.2 | Sure |
+| W35 | steel.connections.tStub.stiffenerAlpha | 4.45 (leff,nc = α m of a row next to the flange or a stiffener) | EN 1993-1-8 Fig 6.11: the chart's least value, taken on the safe side in place of reading the chart | Practice |
+| W36 | steel.connections.tStub.boltHead, boltNut, washer, anchorLength | 0.625 d, 0.8 d, 4 mm; anchors Lb = 8 d + tp + washer + nut/2 | SAEngine practice (bolt length Lb of Table 6.2 needs the bolt's dimensions; EN 1993-1-8 6.2.6.12 for anchors with the grout in the 8 d) | Practice |
+| W37 | steel.connections.tStub.plasticRowLimit, panelShare, webStressLimit | 1.9 Ft,Rd, 0.9, 0.7 fy | EN 1993-1-8 6.2.7.2(9), Eq 6.7, 6.2.6.2(2) | Sure |
+| W38 | steel.connections.tStub.stiffness | k1 0.38, k2 0.7, k3 0.7, k4 0.9, k5 0.9, k10 1.6; bases k13 Ec √(beff leff) / (1.275 E), k15 0.85 / 0.425, k16 1.6 / 2.0 | EN 1993-1-8 Table 6.11 | Check (k15, k16 with and without prying) |
+| W39 | steel.connections.tStub.stiffnessRatio | ψ 2.7 (bolted end plates) | EN 1993-1-8 Table 6.8 | Sure (not yet used: the initial stiffness only) |
+| W40 | steel.connections.tStub.rigidBraced, rigidUnbraced, pinned, baseRigid | 8, 25, 0.5; column base 30 E Ic / Lc | EN 1993-1-8 5.2.2.5(1), (4) | Check (the base rule simplified to the unbraced 30 E Ic / Lc) |
+| W41 | steel.connections.tStub.concreteModulus | 31 000 MPa | SAEngine practice (Ecm of C25/30, EN 1992-1-1 Table 3.1; the footing's own Ec governs) | Practice |
+| W42 | T-stub rules in code (method tStub) | β = 1 (one-sided; two-sided taken so), the column flange rows of an extended plate grouped (p = pfo + tfb + pfi), sp = 2 tp (extended) or tp (flush) in beff,c,wc, Mc,Rd = Wpl fy (class 1 or 2 beam) | EN 1993-1-8 5.3, Table 6.4, 6.2.6.2(1), 6.2.6.7 | Check |
+
+## Cold-formed purlins and girts (`coldFormed.purlin`)
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| CF-P1 | coldFormed.purlin.restraint.throughFastened | simpleC 0.40, simpleZ 0.50, continuousC 0.60, continuousZ 0.70; depthMax 292 mm, flangeMin 19 mm; standingSeam null | SAEngine practice under EN 1993-1-3 Sec 10.1 (R-factor uplift reduction in place of free-flange spring model) | Practice |
+| CF-P2 | coldFormed.purlin.webCrippling | method `en1993Web`: αEnd 0.057 (cat. 1), αInterior 0.115 (cat. 2), laEnd 10 mm, laMax 200 mm, γM1 1.0, rtMax 6.0 | EN 1993-1-3 Sec 6.1.7.2, Eq 6.18, Table 6.7 | Check (θ = 90° vertical web; la = 10 mm at end support) |
+| CF-P3 | coldFormed.purlin.webCrippling.interaction | F/Rw,Rd + M/Mc,Rd <= 1.25 | EN 1993-1-3 Sec 6.1.11, Eq 6.28 | Sure |
+| CF-P4 | coldFormed.purlin.bendingShear | en1993Threshold: above V/Vw = 0.5, M/Mc + (2 V/Vw - 1)² <= 1 | EN 1993-1-3 Sec 6.1.10, Eq 6.27 | Check |
+| CF-P5 | coldFormed.purlin.deflection | roofDivisor 200, girtDivisor 150 | SAEngine practice | Practice |
+
+## Fire resistance of composite members (`composite.compositeFire`)
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| EC-CF1 | compositeFire.loadRatio, phiFire, concreteBlock | ηfi 0.65, 1/γM,fi 1.0, concreteBlock 0.85 | EN 1994-1-2 Sec 2.3, 2.4.2, 4.3.4.2 | Sure |
+| EC-CF2 | compositeFire.beam | method `perPart`, topFlangeFactor 0.85 (per-part section factor for bottom flange, web, top flange; cool concrete compression zone) | EN 1994-1-2 Sec 4.3.4.2.2 | Check |
+| EC-CF3 | compositeFire.filledColumn | method `tabulated`: ratings [30, 60, 90, 120, 180] min; ηfi <= 0.28: b/d [160, 200, 220, 260, 400] mm, ρs [0, 1.5, 3, 6, 6] %, us [0, 30, 40, 50, 60] mm; <= 0.47: [260, 260, 400, 450, 500] mm, [0, 3, 6, 6, 6] %, [0, 30, 40, 50, 60] mm; <= 0.66: [260, 450, 550, –, –] mm, [3, 6, 6, –, –] %, [30, 40, 50, –, –] mm | EN 1994-1-2 Table 4.7 | Check (verify every cell against EN 1994-1-2 Table 4.7) |
+| EC-CF4 | compositeFire.encasedColumn | method `tabulated`: ratings [30, 60, 90, 120, 180, 240] min; minDim [150, 180, 220, 300, 350, 400], minCover [40, 50, 50, 75, 75, 75], minAxis [20, 30, 40, 50, 60, 65] mm | EN 1994-1-2 Table 4.4 | Check (verify every cell against EN 1994-1-2 Table 4.4) |
+| EC-CF5 | compositeFire.slab (insulation) | method `effectiveThickness`: heff = h1 + 0.5 h2 (l1 + l2)/(l1 + l3); ratings [30, 60, 90, 120, 180, 240] min, minThickness [60, 80, 100, 120, 150, 175] mm; lightweightFactor 0.90 | EN 1994-1-2 Sec 4.3.2, Annex D Table D.6, Eq D.4 | Check (lightweight factor 0.90) |
+| EC-CF6 | compositeFire.slab (load-bearing) | unreinforcedMaxHours 0.5 (R30); rib bar temperatures `barTempByRating` at `barAxisMm` [20, 30, 40, 50, 60] mm | EN 1994-1-2 Annex D (bar temperatures approximated; unreinforced R30 SAEngine practice) | Check / Practice |
+
+## Tapered and haunched members (`steel.tapered`)
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| EC-TP1 | steel.tapered.method | `elasticBucklingRatio`: each piece checked by EN 1993-1-1 6.3.1-6.3.3 with the buckling length giving it the stepped member's Ncr | SAEngine practice after AISC Design Guide 25 Sec 5 (EN 1993-1-1 6.3.4 general method not used) | Practice |
+| EC-TP2 | steel.tapered.taperRatioMax, taperRatioPerSlenderness | γ at most 6.0 and 0.268 L / d0 | SAEngine practice after AISC LRFD 1999 Appendix F3.1 | Practice |
+
+## Timber wood screws and steel side plates (`timber.screws`)
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| EC-TS1 | timber.screws | none: the permissible stress screws are not used. Bolts, dowels and nails by `timber.limitState.joints`; screws by the same joints group (embedment, My,Rk, the yield modes, the rope effect) with the screw-only values in `timber.limitState.screws` (rows EC-SW) | EN 1995-1-1 8.2, 8.5, 8.7 | Sure |
+| EC-SW1 | timber.limitState.screws.smallDiameter, effectiveDiameter | 6 mm (the nail rules of joints up to it: nailEmbedment not pre-drilled, embedment without k90 pre-drilled; the bolt rules with k90 above), def = 1.1 d1 | EN 1995-1-1 8.7.1(3)-(5) | Sure |
+| EC-SW2 | timber.limitState.screws.rootShare, screwFu | d1 = 0.65 d, fu,k 400 MPa when the joint gives none | SAEngine practice (EN 14592: the product's declared values) | Practice |
+| EC-SW3 | timber.limitState.screws.withdrawal | fax,k = 0.52 d^-0.5 lef^-0.1 ρk^0.8, kd = min(d / 8, 1), 1.2 cos²α + sin²α, lef >= 6 d | EN 1995-1-1 8.7.2, Eqs 8.38, 8.40a | Check (Eq 8.40a is for 6 <= d <= 12 mm: smaller screws take it too) |
+| EC-SW4 | timber.limitState.screws.nefSmall, nefAxial | kef 0.7 / 0.85 / 1.0 at a1 = 7 d / 10 d / 14 d (interpolated); axial n^0.9; the bolt rules n^0.9 (a1 / 13 d)^0.25 by joints.groupFactor | EN 1995-1-1 Table 8.1, Eq 8.34, 8.7.2(8) | Check (kef of pre-drilled screws taken the same) |
+| EC-SW5 | timber.limitState.screws.spacing, steelSpacing | Table 8.2 not pre-drilled a1 (5 + 5|cos|) d below 5 mm, (5 + 7|cos|) d from 5 mm, a2 5 d, a3,t (10 + 5 cos) d, a3,c 10 d, a4,t (5 + 2 sin) d / (5 + 5 sin) d, a4,c 5 d; pre-drilled (4 + |cos|) d, (3 + |sin|) d, (7 + 5 cos) d, 7 d, (3 + 2 sin) d / (3 + 4 sin) d, 3 d; bolt rules (Table 8.4) (4 + |cos|) d, 4 d, max(7 d, 80), 4 d, (2 + 2 sin) d, 3 d; steel plates a1, a2 × 0.7 | EN 1995-1-1 Tables 8.2, 8.4, 8.3.1.4(1) | Check (ρk <= 420 rows only; a3,c of the bolt rules simplified to 4 d; a4,t of the bolt rules at least 3 d not applied) |
+| EC-SW6 | joint geometry in code | t1 = lef = the threaded penetration; β = 1 (timber side of the member's class); α = 90° of the screw axis for withdrawal; γM, the modes and the rope share (screws 100 %) from `joints`; the head pull-through and the screw's tensile resistance not checked | SAEngine practice | Practice |
+
+## Timber joints and serviceability (`timber.limitState.joints`, `timber.limitState.serviceability`)
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| EC-TJ1 | joints.gammaM | 1.3 (connections) | EN 1995-1-1 Table 2.3 | Sure |
+| EC-TJ2 | joints.embedment | fh,0,k = 0.082 (1 - 0.01 d) ρk (bolts, dowels up to 30 mm, pre-drilled nails) | EN 1995-1-1 8.5.1.1 Eq 8.32, 8.3.1.1 Eq 8.16 | Sure |
+| EC-TJ3 | joints.nailEmbedment | fh,k = 0.082 ρk d^-0.3 (nails without pre-drilling, timber) | EN 1995-1-1 8.3.1.1 Eq 8.15 | Sure |
+| EC-TJ4 | joints.k90 | softwood 1.35 + 0.015 d, LVL 1.30 + 0.015 d, hardwood 0.90 + 0.015 d | EN 1995-1-1 8.5.1.1 Eqs 8.31, 8.33 | Sure |
+| EC-TJ5 | joints.yieldMoment | My,Rk = 0.3 fu,k d^2.6 (bolts, dowels, round nails) | EN 1995-1-1 8.5.1.1 Eq 8.30, 8.3.1.1 Eq 8.14 | Sure |
+| EC-TJ6 | joints.modeFactors | 1.05 (one hinge), 1.15 (two hinges); thick steel plate modes 2.3 = 2 × 1.15 | EN 1995-1-1 8.2.2 Eqs 8.6-8.7, 8.2.3 Eqs 8.9-8.13 | Sure |
+| EC-TJ7 | joints.thinPlateShare | 0.4 fh,k t1 d (thin plate, t <= 0.5 d, single shear); thin to thick linear between 0.5 d and d | EN 1995-1-1 8.2.3 Eq 8.9, 8.2.3(3) | Sure |
+| EC-TJ8 | joints.ropeShare | bolts 25 %, dowels 0, round nails 15 %, screws 100 % of the Johansen part (square and grooved nails 25 %, other nails 50 %: not entered) | EN 1995-1-1 8.2.2(2) | Check |
+| EC-TJ9 | joints.groupFactor | nef = min(n, n^0.9 (a1 / 13 d)^0.25) along the grain, n at 90° (linear between: SAEngine practice of 8.5.1.1(4) Note) | EN 1995-1-1 8.5.1.1 Eq 8.34 | Check |
+| EC-TJ10 | joints.slip | Kser = ρm^1.5 d / 23 (dowels, bolts, pre-drilled nails), ρm^1.5 d^0.8 / 30 (nails); steel plates × 2 | EN 1995-1-1 7.1 Table 7.1, 7.1(3) | Sure |
+| EC-TJ11 | joints.ultimateShare | Ku = 2/3 Kser | EN 1995-1-1 2.2.2(2) | Sure |
+| EC-TJ12 | (not checked) | minimum spacings, end and edge distances (Tables 8.2-8.5), block shear (Annex A) | EN 1995-1-1 8.3-8.5, Annex A | Not covered |
+| EC-TS2 | serviceability.instantaneous, netFinal, final | w_inst <= l/300, w_net,fin <= l/250, w_fin <= l/150 (from the ranges l/300-l/500, l/250-l/350, l/150-l/300 of the code: least strict end; the National Annex sets them) | EN 1995-1-1 7.2 Table 7.2 | Check |
+| EC-TS3 | serviceability.frequencyMin | f1 > 8 Hz (residential floors; below: special investigation) | EN 1995-1-1 7.3.3(1) | Sure |
+| EC-TS4 | serviceability.pointDeflection, impulseBase | a = 1.5 mm/kN with b = 100 (a pair on the range of Fig 7.2; the National Annex sets them) | EN 1995-1-1 7.3.3 Fig 7.2, Eqs 7.3-7.4 | Check |
+| EC-TS5 | serviceability.damping | ζ = 0.01 | EN 1995-1-1 7.3.3(5) | Sure |
+| EC-TS6 | serviceability (method) | f1 = π / (2 l²) √((EI)l / m); n40 = (((40 / f1)² - 1) (b / l)^4 (EI)l / (EI)b)^0.25; v = 4 (0.4 + 0.6 n40) / (m b l + 200); v <= b^(f1 ζ - 1); the point load carried by the number of joists the engineer gives (SAEngine practice) | EN 1995-1-1 7.3.3 Eqs 7.5-7.7 | Sure |
+
+## Buckling of steel shells (`shellStructures.buckling`)
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| EC-SB1 | buckling.gammaM1 | 1.1 (recommended) | EN 1993-1-6 8.5.2(2) | Check |
+| EC-SB2 | buckling.quality | Q = 40 (A), 25 (B), 16 (C) | EN 1993-1-6 Annex D Table D.1 | Sure |
+| EC-SB3 | buckling.meridionalAlpha, meridional | αx = 0.62 / (1 + 1.91 (Δwk / t)^1.44), Δwk = √(r t) / Q; βx 0.6, ηx 1.0, λx0 0.2 (the 2007 text; the 2017 amendment changes these) | EN 1993-1-6 D.1.2.2 | Check |
+| EC-SB4 | buckling.circumferential, shear | αθ = ατ 0.75 (A), 0.65 (B), 0.50 (C); β 0.6, η 1.0, λ0 0.4 | EN 1993-1-6 D.1.3.2 Table D.5, D.1.4.2 Table D.6 | Check |
+| EC-SB5 | buckling.longMeridional, longMeridionalFloor | Cxb 6 (BC1-BC1), 3 (BC1-BC2), 1 (BC2-BC2); Cx = max(1 + 0.2 / Cxb (1 - 2 ω t / r), 0.6) (the research multiplied by Cxb: wrong) | EN 1993-1-6 D.1.2.1 Eq D.10, Table D.1 | Check |
+| EC-SB6 | buckling.hoopFactor | Cθ 1.5 (BC1-BC1), 1.25 (BC1-BC2), 1.0 (BC2-BC2), 0.6 (BC1-BC3), 0 (BC2-BC3, BC3-BC3) (the research gave 1.0 for BC1-BC1: wrong) | EN 1993-1-6 D.1.3.1 Table D.3 | Check |
+| EC-SB7 | buckling.shortHoop | Cθs = 1.5 + 10/ω² - 5/ω³ (BC1-BC1), 1.25 + 8/ω² - 4/ω³ (BC1-BC2), 1 + 3/ω^1.35 (BC2-BC2), 0.6 + 1/ω² - 0.3/ω³ (BC1-BC3) | EN 1993-1-6 D.1.3.1 Table D.4 | Check |
+| EC-SB8 | buckling.interaction | kx = 1.25 + 0.75 χx, kθ = 1.25 + 0.75 χθ, kτ = 1.75 + 0.25 χτ, ki = (χx χθ)² | EN 1993-1-6 8.5.3(3), D.1.6 | Sure |
+| EC-SB9 | (method) | σx,Rcr = 0.605 E Cx t / r; σθ,Rcr = 0.92 E (Cθ / ω) t / r, long E (t/r)² (0.275 + 2.03 (Cθ r / (ω t))⁴); τRcr = 0.75 E Cτ √(1/ω) t / r, Cτ √(1 + 42/ω³) short, 1 medium, √(ω t / r) / 3 long; length bounds ω 1.7 and 0.5 r/t (meridional), ω/Cθ 20 and 1.63 r/t (hoop), ω 10 and 8.7 r/t (shear) | EN 1993-1-6 D.1.2.1, D.1.3.1, D.1.4.1 | Check |
+| EC-SB10 | (not checked) | stiffened, conical and spherical shells, LS1/LS4 and the numerical (LBA/GMNIA) routes | EN 1993-1-6 6-8 | Not covered |
+
+## Bridge fatigue and staged construction (batch Y) — `bridgeDesign.fatigue`
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| L9E-F1 | bridgeDesign.fatigue.vehicle | FLM3: 4 axles of 120 kN at 1.2, 6.0, 1.2 m, one lane | EN 1991-2 4.6.4, Fig 4.8 | Sure |
+| L9E-F2 | bridgeDesign.fatigue.vehicleFactor | axle loads × 1.40 (sagging regions; 1.75 at intermediate supports not applied: the check is on the bottom bars) | EN 1992-2 Annex NN.2.1(101) | Check |
+| L9E-F3 | bridgeDesign.fatigue.loadFactor, dynamic | γF,fat 1.0; the dynamic allowance is in FLM3 (0) | EN 1992-1-1 2.4.2.3; EN 1991-2 4.6.1(6) | Check |
+| L9E-F4 | bridgeDesign.fatigue.barRange, steelFactor | ΔσRsk 162.5 MPa at 10⁶ cycles (straight bars), γs,fat 1.15 | EN 1992-1-1 Table 6.3N, Table 2.1N | Check |
+| L9E-F5 | bridgeDesign.fatigue.strandRange | 185 MPa (pretensioning strands); not used: strands are not checked | EN 1992-1-1 Table 6.4N | Check |
+| L9E-F6 | (input) | λs of the bars is the engineer's (Bridge > Fatigue damage equivalent factor); without it the check is not made | EN 1992-2 6.8.4, Annex NN.2.1 | Practice |
+| L9E-F7 | (staged construction) | the stress limits of `bridgeDesign.prestress` on the precast girder and the composite section; creep of the pack's concrete time model for continuity made later | EN 1992-2 7.2; EN 1992-1-1 3.1.4 | Check |
+
+## Ice on lattice towers (batch Y)
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| L9E-I1 | latticeTowers.ice | none: not covered (EN 1993-3-1 Annex C points to ISO 12494 ice classes, not a Eurocode; a tower with ice is an error under this pack) | EN 1993-3-1 Annex C | Not covered |
+
+## Construction loads and shoring (`concreteTime.shoring`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EC-SH1 | concreteTime.shoring.live | 10 % of the fresh slab, at least 0.75, at most 1.5 kN/m² | EN 1991-1-6 Sec 4.11.2, Table 4.2 (the research brief gave 1.75 as the upper bound; 1.5 entered) | Check |
+| EC-SH2 | concreteTime.shoring.formwork | 0.5 kN/m² | EN 1991-1-6 Table 4.1 gives the actual weight: SAEngine practice | Practice |
+| EC-SH3 | concreteTime.shoring.combinations | 1.35G + 1.5Q | EN 1990 Eq 6.10, Table A1.2(B) | OK |
+| EC-SH4 | concreteTime.shoring.flexureBlock | k = 0.5 × 1.5 / 1.15 = 0.652 | SAEngine practice from EN 1992-1-1 Sec 3.1.7(3), Table 2.1N | Practice |
+| EC-SH5 | concreteTime.shoring.shearExponent | 1/3 | SAEngine practice from EN 1992-1-1 Eq 6.2.a, 6.47 | Practice |
+| EC-SH6 | concreteTime.shoring source | EN 13670 Sec 5.6 (removal of formwork) | EN 13670 | Check |
+
+## Existing masonry buildings (`existing.masonry`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EC-EM1 | existing.masonry.strengths.flexureFactor | VR = (D N / 2 H0) (1 - 1.15 ν) | EN 1998-3:2005 C.4.2.1 | Check (factor) |
+| EC-EM2 | existing.masonry.strengths.frictionShare, shearCap | fvd = fvm0 + 0.4 N / (D' t) ≤ 0.065 fm, D' = compressed length | EN 1998-3:2005 C.4.3.1 | Check |
+| EC-EM3 | existing.masonry.drift | flexure SD 0.008 H0 / D, shear SD 0.004; NC = 4/3 SD; DL none (strength) | EN 1998-3:2005 C.4.2.1(2), C.4.3.1(2), C.4.2.2 | Check |
+| EC-EM4 | existing.masonry.strengths.brittleFactor | 1.5 on τ0 / CF (diagonal cracking only) | EN 1998-1 Sec 9.6(3) (γm of masonry ≥ 1.5), SAEngine practice | Check |
+| EC-EM5 | existing.masonry.diagonalCracking | Turnšek and Čačovič: 1.5 τ0d / b, 1 ≤ b ≤ 1.5 | SAEngine practice (not in EN 1998-3) | Practice |
+| EC-EM6 | existing.masonry.confined.concreteShear | 0.099 √fck (vmin, k = 2) | EN 1992-1-1 Eq 6.3N; sum rule EN 1996-1-1 Sec 6.9.3 basis; SAEngine practice | Check |
+| EC-EM7 | existing.masonry.outOfPlane | hef / tef ≤ 12 | EN 1998-1 Table 9.2 (new unreinforced masonry, recommended), used for existing walls | Check |
+| EC-EM8 | flexure and shear with mean strengths / CF; shear's D' from the demand's eccentricity | | EN 1998-3:2005 Annex C, SAEngine reading | Practice |
+
+## Record search and wavelet matching (`seismic.timeHistory.search`, `matching.wavelets`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EC-RS1 | seismic.timeHistory.search.scaleMin, scaleMax | 0.25 to 4 | SAEngine practice (EN 1998-1 Sec 3.2.3.1.3 sets no bounds) | Practice |
+| EC-RS2 | seismic.timeHistory.search.perEvent | 2 records per earthquake | SAEngine practice | Practice |
+| EC-RS3 | seismic.timeHistory.matching.wavelets.durationFactor, durationExponent | γ = 1.178 f^-0.93 s | Al Atik and Abrahamson (2010), Earthquake Spectra 26(3) | Check |
+| EC-RS4 | seismic.timeHistory.matching.wavelets.relaxation, regularisation | 0.7, 0.1 | SAEngine practice (tuned on synthetic records) | Practice |
+
+## Membrane cutting patterns (`membranes.cutting`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EC-MC1 | membranes.cutting.compensationWarp, compensationFill | 1 % warp, 1.5 % fill | SAEngine practice (typical PVC-coated polyester; the fabric's biaxial test governs) | Practice |
+| EC-MC2 | membranes.cutting.distortionLimit | 1 % | SAEngine practice after the TensiNet guide Ch 6 | Check |
+| EC-MC3 | membranes.cutting.seamWidth | 50 mm | SAEngine practice (welded seam width of the usual fabrics) | Practice |
+
+## Life safety (`fireSafety`; not covered by the Eurocodes: SAEngine practice)
+
+EN 1991-1-2 Sec 2.1 leaves the required fire resistance and every life-safety requirement to the
+national regulations. The table is marked `practice` (the report says so); its values are SAEngine
+practice after UK Approved Document B (2019, amended 2022), from the author's knowledge, all Check,
+to be replaced by the regulation in force (a National Annex pack may give its own table).
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EC-FS1 | occupancies.*.loadFactor [m²/person] | assembly 1; school 2; shop 2; hotel and institutional 8; office 6; industrial 5; storage and car park 30; dwellings: the residents | ADB Table D1 | Check |
+| EC-FS2 | occupancies.*.travel | 45 m (escape in more than one direction); flats' common corridors 30 m; hotel 35 m | ADB Table 2.1, Volume 1 Table 3.1 | Check |
+| EC-FS3 | exits | 1 up to 60 people, 2 up to 600, 3 above | ADB Table 2.1 | Check |
+| EC-FS4 | stairPerPerson, doorPerPerson, stairMin, doorMin | 5 mm a person; stairs 1000 mm; doors 750 mm | ADB Sec 2.20, Table 2.3 | Check |
+| EC-FS5 | occupancies.F.compartment | shops 2000 m², 4000 m² with sprinklers | ADB Table 8.1 | Check |
+| EC-FS6 | ratings.byHeight | 30 min up to 5 m, 60 min to 18 m, 90 min to 30 m, 120 min above | ADB Table B4 | Check |
+| EC-FS7 | ratings.exitEnclosures, shafts | 30 min | ADB | Check |
+| EC-FS8 | highRise | top storey above 18 m | ADB (fire-fighting shafts) | Check |
+| EC-FS9 | systems | sprinklers: residential above 11 m, every building above 30 m; fire mains above 18 m; a fire alarm in every building other than a dwelling; detection where people sleep | ADB Vol 1 Sec 7.4, Vol 2 Sec 1, 16.2, Table B4 note | Check |
+| EC-FS10 | access | road 3.7 m, headroom 3.7 m, turning beyond 20 m; hydrant within 90 m | ADB Table 13.1, Sec 15.8 | Check |
+| EC-FS11 | separation, deadEnd, limits, constructionTypes | not covered (ADB separates exits by the 45 degree rule, not the diagonal) | – | Not covered |
+
+## Timber joint spacings (`timber.limitState.joints.spacing`; EN 1995-1-1 8.3.1.2, 8.5.1.1, 8.6)
+
+Least spacings and end/edge distances at the force-to-grain angle α as
+max((A + B |cos α| + C |sin α|) d, sinMm |sin α|, minD d, minMm); a3 and a4 by loaded (t) or
+unloaded (c) end and edge. Entered from knowledge of the code, without a copy at hand.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EC-TS1 | spacing.bolt | a1 (4 + \|cos α\|) d; a2 4d; a3,t max(7d, 80 mm); a3,c max((1 + 6 \|sin α\|) d, 4d); a4,t max((2 + 2 sin α) d, 3d); a4,c 3d | EN 1995-1-1 Table 8.4 | Sure |
+| EC-TS2 | spacing.dowel | a1 (3 + 2 \|cos α\|) d; a2 3d; a3,t max(7d, 80 mm); a3,c max(a3,t \|sin α\|, 3d); a4,t max((2 + 2 sin α) d, 3d); a4,c 3d | EN 1995-1-1 Table 8.5 | Sure |
+| EC-TS3 | spacing.nailPredrilled | a1 (4 + \|cos α\|) d; a2 (3 + \|sin α\|) d; a3,t (7 + 5 cos α) d; a3,c 7d; a4,t (3 + 2 sin α) d below d = 5 mm, (3 + 4 sin α) d from 5 mm; a4,c 3d | EN 1995-1-1 Table 8.2 | Check |
+| EC-TS4 | spacing.nail | not pre-drilled, ρk ≤ 420 kg/m³: a1 (5 + 5 \|cos α\|) d below d = 5 mm, (5 + 7 \|cos α\|) d from 5 mm; a2 5d; a3,t (10 + 5 cos α) d; a3,c 10d; a4,t (5 + 2 sin α) d below 5 mm, (5 + 5 sin α) d from 5 mm; a4,c 5d (420-500 kg/m³ values not given) | EN 1995-1-1 Table 8.2 | Check |
+
+## Load checks (`loadChecks`; EN 1991-1-1, -1-3, -1-4, EN 1992-1-1, EN 1998-1)
+
+Recommended values, from the author's knowledge, all Check unless marked Practice. The Eurocodes have
+no ponding or blocked-roof rain rule: those rows are SAEngine practice after AISC 360-22 and ASCE 7-22.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EC-LC1 | unitWeights.concretePlain, concreteReinforced | 24.0, 25.0 kN/m³ | EN 1991-1-1 Table A.1 | Check |
+| EC-LC2 | unitWeights.steel, aluminium | 77.0, 27.0 kN/m³ | EN 1991-1-1 Table A.4 | Check |
+| EC-LC3 | diaphragm.displacementIncrease | 0.10: rigid if the flexible displacements nowhere exceed the rigid ones by more than 10 % | EN 1998-1 4.3.1(4) | Check |
+| EC-LC4 | diaphragm.flexibleRatio, rigidRatio, rigidAspect | not covered | EN 1998-1 4.3.1 | Not covered |
+| EC-LC5 | ponding.* | 504, 0.9, 0.25, 3940, 0.85 (AISC 360-22 App 2) | - | Practice |
+| EC-LC6 | rain.pondingHead, weirCoefficient | true, 1.84 (ASCE 7-22 Eq 8.2-1 form) | - | Practice |
+| EC-LC7 | pattern.unloadedDead | combination (gG Gk on the unloaded spans) | EN 1992-1-1 5.1.3(1)P | Check |
+| EC-LC8 | projection.dead | surface | EN 1991-1-1 5.2.1 | Practice |
+| EC-LC9 | projection.roofLive | horizontal projection | EN 1991-1-1 6.3.4.2 | Check |
+| EC-LC10 | projection.snow | horizontal projection | EN 1991-1-3 5.2(3) | Check |
+| EC-LC11 | projection.wind | normal to the surface | EN 1991-1-4 5.2(1) | Check |

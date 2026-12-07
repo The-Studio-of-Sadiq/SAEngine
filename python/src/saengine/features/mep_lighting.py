@@ -8,6 +8,7 @@ from saengine.features import (
     FeatureContext,
     FeatureInputError,
     feature,
+    link,
     number,
     result,
     select,
@@ -68,24 +69,12 @@ def point_calculation(ctx: FeatureContext, v: dict) -> dict:
     )
 
 
-@feature(
+link(
     "mepLighting.daylightFactor",
     "Daylight Factor",
     part="mep",
-    fields=[
-        number("indoorLux", "Indoor illuminance", 150, unit="lx", min=0),
-        number("exteriorLux", "Unobstructed exterior illuminance", 10000, unit="lx", min=1),
-    ],
-    requires_project=False,
+    to="architectureEnvironment.daylightFactor",
 )
-def daylight_factor(ctx: FeatureContext, v: dict) -> dict:
-    """Calculate daylight factor from simultaneous indoor and exterior illuminance."""
-    return result(
-        {"daylightFactorPercent": v["indoorLux"] / v["exteriorLux"] * 100},
-        notes=[
-            "Daylight factor is an overcast-sky ratio; it does not represent annual daylight availability."
-        ],
-    )
 
 
 @feature(

@@ -59,6 +59,7 @@ import { LabTest } from './soilLabTests.js';
 import { SoilLabPanel } from './soilLabPanel.js';
 import { appendSoilPatterns, appendSoilSwatch, renderBoreholeLog, renderFence, renderLiquefactionChart } from './soilLog.js';
 import { IStrataViewState, renderStrataView } from './soilStrata.js';
+import { newSiteResponseState, runSiteResponse } from './soilSiteResponse.js';
 import { applyPlotEdit, boreholeXY, formatDistance, ICodeSiteSuggestion, positionMismatch, syncPlacedXY, tileSource } from './soilMap.js';
 import { IMapViewState, ISoilMapHost, SoilMapView } from './soilMapView.js';
 import { SampleSheet, SPT_DRIVE, StrataSheet } from './soilSheet.js';
@@ -138,6 +139,8 @@ export class SoilEditor extends EditorPane {
 	private selected: number | undefined;
 	private results: ISoilResults | undefined;
 	private readonly strataState: IStrataViewState = { fence: 0, azimuth: 35, elevation: 30, exaggeration: 2 };
+	/** The 1D site response section of the Strata view: its inputs and last answer. */
+	private readonly siteResponseState = newSiteResponseState();
 	private resultsState: ResultsState = 'idle';
 	private resultsError: string | undefined;
 	private computeVersion = 0;
@@ -759,6 +762,22 @@ export class SoilEditor extends EditorPane {
 			this.locationScheduler.schedule(0);
 			void this.findQgis();
 		}
+	}
+
+	/** Opens the Strata view and runs the 1D site response with the section's inputs. */
+	async runSiteResponse(): Promise<void> {
+		this.showView('strata');
+		await runSiteResponse({
+			state: this.siteResponseState,
+			commandService: this.commandService,
+			request: () => this.siteResponseRequest(),
+			rerender: () => { if (this.view === 'strata') { this.renderView(); } },
+		});
+	}
+
+	private siteResponseRequest(): { soilText: string; settingsText: string | undefined } {
+		this.flush();
+		return { soilText: this.model?.getValue() ?? '', settingsText: this.settings.value?.object.textEditorModel.getValue() };
 	}
 
 	/** Opens the Strata view and scrolls the 3D stratigraphy block diagram into view. */
@@ -2699,6 +2718,8 @@ export class SoilEditor extends EditorPane {
 			state: this.strataState,
 			disposables: this.viewDisposables,
 			commandService: this.commandService,
+			siteResponse: this.siteResponseState,
+			siteResponseRequest: () => this.siteResponseRequest(),
 			changed: () => this.changed(true),
 			rerender: () => this.renderView(),
 		});

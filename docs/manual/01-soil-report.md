@@ -134,6 +134,25 @@ and SPT N against depth with the corrected N60 points. **Investigation › Views
 Boreholes** draws all logs on the project datum (elevations), with a table of the boreholes;
 click one to open its log. **3D Strata** draws them in 3D.
 
+## Site response
+
+The **Strata** view ends with **Site response** (also **1D Site Response** in the ribbon): an
+equivalent-linear 1D analysis of the soil column of one borehole (the governing one by
+default) on elastic rock, in the frequency domain, for the sites the code pack sends to a
+site-specific study (S1 and S2 of the default pack).
+
+- **Column:** each layer's Vs as entered, else from the SPT by the code pack's correlation
+  (Vs = 97 N^0.314 by default); sublayers no thicker than Vs / (4 fmax); bedrock Vs from the
+  pack unless entered.
+- **Curves:** Darendeli (2001) G/Gmax and damping from PI, OCR and the mean effective stress, or
+  the Vucetic & Dobry (1991) curves by PI; sands take PI = 0.
+- **Motions:** the project's time histories (Project Settings) as rock outcrop motions, or
+  spectrum-compatible motions matched to the pack's rock spectrum.
+- **Results:** the mean surface spectrum against the input and the design spectrum of the
+  assumed class, the amplification, the transfer function, and the profiles of peak shear
+  strain, PGA and maximum shear stress, with G/Gmax and damping per sublayer. The effective
+  strain is 0.65 of the peak; iterations stop when G and damping change less than 2 %.
+
 ## Results
 
 ![Results: site class and allowable bearing pressure](images/soil-results.png)

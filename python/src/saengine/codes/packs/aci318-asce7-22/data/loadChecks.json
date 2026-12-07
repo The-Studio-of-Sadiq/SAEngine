@@ -1,0 +1,67 @@
+{
+  "$schema": "../../../schemas/loadChecks.schema.json",
+  "$replace": true,
+  "$sources": [
+    "ASCE/SEI 7-22 Sec 4.8.1, 7.3, 8.2, 12.3.1, Commentary Table C3.1-2; AISC 360-22 Appendix 2; ACI 318-19 6.4"
+  ],
+  "source": "ASCE 7-22, AISC 360-22 Appendix 2 and ACI 318-19: the values of the load checks (see VERIFY.md, US-LC1 to US-LC16)",
+  "unitWeights": {
+    "concretePlain": 22.6,
+    "concreteReinforced": 23.6,
+    "reinforcementPerPercent": null,
+    "steel": 77.0,
+    "aluminium": 26.7
+  },
+  "diaphragm": {
+    "flexibleRatio": 2.0,
+    "rigidRatio": 0.5,
+    "rigidAspect": 3.0,
+    "rigidTypes": ["concreteSlab", "filledDeck"],
+    "flexibleTypes": ["untoppedDeck", "woodPanel"],
+    "displacementIncrease": null
+  },
+  "ponding": {
+    "primaryCoefficient": 504,
+    "secondaryShare": 0.9,
+    "limit": 0.25,
+    "deckCoefficient": 3940,
+    "joistInertiaShare": 0.85
+  },
+  "rain": {
+    "pondingHead": true,
+    "weirCoefficient": 1.84
+  },
+  "pattern": {
+    "unloadedDead": "combination"
+  },
+  "projection": {
+    "dead": "surface",
+    "roofLive": "horizontal",
+    "snow": "horizontal",
+    "wind": "normal"
+  },
+  "sources": {
+    "unitWeights": "ASCE 7-22 Commentary Table C3.1-2: concrete, plain, stone 144 lb/ft³ (22.6 kN/m³), reinforced, stone 150 lb/ft³ (23.6 kN/m³); steel 490 lb/ft³ (77.0 kN/m³); aluminium 170 lb/ft³ (26.7 kN/m³)",
+    "diaphragm.flexibleRatio": "ASCE 7-22 Sec 12.3.1.3: flexible where the computed maximum in-plane deflection of the diaphragm is more than two times the average story drift of the adjoining vertical elements",
+    "diaphragm.rigidRatio": "SAEngine practice: rigid at δMDD / ΔADVE of 0.5 or less, semi-rigid between (NIST GCR 11-917-10); ASCE 7-22 Sec 12.3.1 asks for semi-rigid modelling where neither prescriptive rule applies",
+    "diaphragm.rigidAspect": "ASCE 7-22 Sec 12.3.1.2: concrete slabs or concrete-filled metal decks with span-to-depth ratios of 3 or less, in structures without horizontal irregularities, permitted to be idealized as rigid",
+    "diaphragm.flexibleTypes": "ASCE 7-22 Sec 12.3.1.1: untopped steel decking or wood structural panels permitted to be idealized as flexible where the vertical elements are steel or composite braced frames or concrete, masonry, steel or composite shear walls (the further conditions of 12.3.1.1 are the engineer's)",
+    "diaphragm.displacementIncrease": "Not covered: ASCE 7-22 classifies by the deflection ratio of Sec 12.3.1.3",
+    "ponding": "AISC 360-22 Appendix 2, Sec 2.1, Eqs A-2-1 and A-2-2 (SI): Cp + 0.9 Cs <= 0.25, Id >= 3940 S^4 (mm4/m, S in m); Cp = 504 Ls Lp^4 / Ip; Is of trusses and steel joists decreased 15 %",
+    "rain.pondingHead": "ASCE 7-22 Sec 8.2, Eq 8.2-1: R = 0.0098 (ds + dh + dp) kN/m² (depths in mm), the ponding head dp included",
+    "rain.weirCoefficient": "SAEngine practice: the head over an open scupper by the sharp-crested weir formula Q = 1.84 b dh^1.5 (SI); ASCE 7-22 Commentary C8.2 tabulates flow against head by drain type",
+    "pattern.unloadedDead": "SAEngine practice: ACI 318-19 6.4.2-6.4.3 arrange the factored live load only and say nothing of the dead load of the unloaded spans; SAEngine keeps the combination's factored dead load on all spans",
+    "projection.dead": "SAEngine practice: dead loads per actual (sloping) area (ASCE 7-22 Sec 3.1: the actual weights of materials)",
+    "projection.roofLive": "ASCE 7-22 Sec 4.8.1 and Eq 4.8-1: roof live loads per horizontal projection",
+    "projection.snow": "ASCE 7-22 Sec 7.3: roof snow loads per horizontal projection",
+    "projection.wind": "ASCE 7-22 Chapters 27-30: design wind pressures act normal to the surface"
+  },
+  "clauses": {
+    "unitWeights": "Commentary Table C3.1-2",
+    "diaphragm": "Sec 12.3.1",
+    "ponding": "AISC 360-22 Appendix 2",
+    "rain": "Sec 8.2",
+    "pattern": "ACI 318-19 6.4.2",
+    "projection": "Sec 4.8.1, 7.3"
+  }
+}

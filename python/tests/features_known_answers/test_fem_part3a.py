@@ -716,18 +716,6 @@ def test_fem_model_diaphragms_p_y_curve() -> None:
     assert res["summary"]["y50Mm"] == pytest.approx(20.0, rel=0.01)
 
 
-def test_fem_model_diaphragms_partial_fixity() -> None:
-    # k_beam = 24000 / 6 = 4000 kN*m; norm = 40000 / 4000 = 10.0 (0.5 < 10 < 25 -> "Semi-rigid")
-    res = features.run(
-        "femModelDiaphragms.partialFixity",
-        None,
-        {"beamEI": 24000.0, "beamSpanM": 6.0, "jointStiffnessKnmRad": 40000.0},
-    )
-    assert res["problems"] == []
-    assert res["summary"]["normalizedStiffness"] == pytest.approx(10.0, rel=0.01)
-    assert res["summary"]["classification"] == "Semi-rigid"
-
-
 def test_fem_model_diaphragms_rigid_behaviour() -> None:
     # Configuration report: 3 coupled in-plane DOFs (Ux, Uy, Rz); standalone plan dims 18.0 x 12.0 m
     res = features.run("femModelDiaphragms.rigidBehaviour", None, {"slabThicknessMm": 180.0})

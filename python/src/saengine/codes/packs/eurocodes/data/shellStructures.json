@@ -1,7 +1,7 @@
 {
   "$schema": "../../../schemas/shellStructures.schema.json",
   "$sources": [
-    "EN 1991-4:2006: 5.2.1 (Janssen pressures on filling of slender silos), 5.2.4.3.1 (discharge factors of Action Assessment Class 1), Annex E Table E.1 (stored solids), Annex A (γF 1.5); EN 1991-1-4:2005 Annex E.1.5.2 (vortex shedding, effective correlation length method), Table E.4 and E.5, Figure E.2 (clat,0), Annex F Table F.2 (δs), 7.9.2 Table 7.12 (pressure distribution around circular cylinders); cooling tower internal suction -0.5 SAEngine practice; see VERIFY.md"
+    "EN 1991-4:2006: 5.2.1 (Janssen pressures on filling of slender silos), 5.2.4.3.1 (discharge factors of Action Assessment Class 1), Annex E Table E.1 (stored solids), Annex A (γF 1.5); EN 1991-1-4:2005 Annex E.1.5.2 (vortex shedding, effective correlation length method), Table E.4 and E.5, Figure E.2 (clat,0), Annex F Table F.2 (δs), 7.9.2 Table 7.12 (pressure distribution around circular cylinders); cooling tower internal suction -0.5 SAEngine practice; EN 1993-1-6:2007 8.5 and Annex D.1 (buckling of unstiffened steel cylinders by stress design); see VERIFY.md"
   ],
   "source": "EN 1991-4 silo pressures, EN 1991-1-4 Annex E vortex shedding and 7.9 cylinder pressures",
   "silos": {
@@ -38,11 +38,31 @@
     "internal": -0.5,
     "loadFactor": 1.5
   },
+  "buckling": {
+    "method": "stressDesign",
+    "gammaM1": 1.1,
+    "quality": {"A": 40, "B": 25, "C": 16},
+    "meridionalAlpha": [0.62, 1.91, 1.44],
+    "meridional": {"beta": 0.6, "eta": 1.0, "lambda0": 0.2},
+    "circumferential": {"alpha": {"A": 0.75, "B": 0.65, "C": 0.5}, "beta": 0.6, "eta": 1.0, "lambda0": 0.4},
+    "shear": {"alpha": {"A": 0.75, "B": 0.65, "C": 0.5}, "beta": 0.6, "eta": 1.0, "lambda0": 0.4},
+    "longMeridional": {"BC1-BC1": 6, "BC1-BC2": 3, "BC2-BC2": 1},
+    "longMeridionalFloor": 0.6,
+    "hoopFactor": {"BC1-BC1": 1.5, "BC1-BC2": 1.25, "BC2-BC2": 1.0, "BC1-BC3": 0.6, "BC2-BC3": 0, "BC3-BC3": 0},
+    "shortHoop": {
+      "BC1-BC1": [[1.5, 0], [10, 2], [-5, 3]],
+      "BC1-BC2": [[1.25, 0], [8, 2], [-4, 3]],
+      "BC2-BC2": [[1.0, 0], [3, 1.35]],
+      "BC1-BC3": [[0.6, 0], [1, 2], [-0.3, 3]]
+    },
+    "interaction": {"x": [1.25, 0.75], "theta": [1.25, 0.75], "tau": [1.75, 0.25], "ki": [2, 0]}
+  },
   "clauses": {
     "code": "EN 1991-4 / EN 1991-1-4",
     "silos": "EN 1991-4 5.2.1, 5.2.4.3.1, Annex E",
     "chimneys": "EN 1991-1-4 Annex E.1.5.2",
     "coolingTowers": "EN 1991-1-4 7.9.2, Table 7.12",
-    "damping": "EN 1991-1-4 Annex F, Table F.2"
+    "damping": "EN 1991-1-4 Annex F, Table F.2",
+    "shellBuckling": "EN 1993-1-6 8.5, Annex D.1"
   }
 }

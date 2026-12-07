@@ -111,12 +111,19 @@ def shape_drift(
     }
 
 
-def drift(table: Any, ground: float, step: Any) -> dict[str, Any] | None:
+def drift(
+    table: Any, ground: float, step: Any, balanced: float | None = None
+) -> dict[str, Any] | None:
     """The leeward and windward drifts at a roof step (``step``: upperLength, lowerLength,
     stepHeight, windParameter) by the pack's ``drift`` (method ``windParameter``: hd =
     coefficient·(pg^a·lu^b·W2^c/γ)^power in the equation's units), the larger governing:
-    ``{"hd", "w", "pd", "gamma", "hc", "leeward", "windward", "W2"}`` [m, kN/m², kN/m³]; None
-    without the pack's rule, a step or W2."""
+    ``{"hd", "w", "pd", "gamma", "hc", "hb", "leeward", "windward", "W2", "required"}`` [m,
+    kN/m², kN/m³]; None without the pack's rule, a step or W2.
+
+    ``balanced``: the balanced snow load on the lower roof [kN/m²]: its depth hb = balanced / γ
+    is taken off the step height (the clear height hc = h - hb), and with the rule's
+    ``clearRatio`` there is no drift where hc < clearRatio × hb (``required`` False, hd 0).
+    Without it hc is the whole step height."""
     rule = getattr(table, "drift", None)
     gamma = density(table, ground)
     if rule is None or step is None or gamma is None:
@@ -124,6 +131,22 @@ def drift(table: Any, ground: float, step: Any) -> dict[str, Any] | None:
     w2 = step.windParameter if step.windParameter is not None else rule.windParameter
     if w2 is None:
         return None
+    hb = float(balanced) / gamma if balanced else 0.0
+    hc = float(step.stepHeight) - hb
+    ratio = getattr(rule, "clearRatio", None)
+    if hc <= 0 or (ratio is not None and hb > 0 and hc < ratio * hb):
+        return {
+            "hd": 0.0,
+            "w": 0.0,
+            "pd": 0.0,
+            "gamma": round(gamma, 4),
+            "hc": round(max(hc, 0.0), 4),
+            "hb": round(hb, 4),
+            "leeward": 0.0,
+            "windward": 0.0,
+            "W2": w2,
+            "required": False,
+        }
 
     def height(length: float) -> float:
         length = max(length, rule.minLength)
@@ -141,7 +164,6 @@ def drift(table: Any, ground: float, step: Any) -> dict[str, Any] | None:
     leeward = height(float(step.upperLength))
     windward = rule.windwardShare * height(float(step.lowerLength)) if step.lowerLength else 0.0
     hd = max(leeward, windward)
-    hc = float(step.stepHeight)
     width = rule.widthFactor * hd
     if hd > hc:
         width = min(rule.widthFactor * hd**2 / hc, rule.widthMax * hc)
@@ -151,10 +173,12 @@ def drift(table: Any, ground: float, step: Any) -> dict[str, Any] | None:
         "w": round(width, 4),
         "pd": round(gamma * hd, 4),
         "gamma": round(gamma, 4),
-        "hc": hc,
+        "hc": round(hc, 4),
+        "hb": round(hb, 4),
         "leeward": round(leeward, 4),
         "windward": round(windward, 4),
         "W2": w2,
+        "required": True,
     }
 
 
@@ -259,7 +283,8 @@ def roof_snow(settings: Any) -> dict[str, Any] | None:
         parapet = getattr(getattr(settings, "wind", None), "parapetHeight", None)
         found = shape_drift(rule, ground, getattr(snow, "drift", None), ce, ct, parapet)
     else:
-        found = drift(table, ground, getattr(snow, "drift", None))
+        # T07a: the balanced roof snow's depth is taken off the step height (hc = h - hb).
+        found = drift(table, ground, getattr(snow, "drift", None), balanced=out["s_kPa"])
     if found is not None:
         out["drift"] = found
     return out

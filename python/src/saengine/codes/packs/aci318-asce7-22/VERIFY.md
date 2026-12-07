@@ -609,12 +609,16 @@ checked before the pack is used for an assessment.
 | H20 | Steel beams, flexure (× θy): compact a 9 b 11 c 0.6, IO 1 LS 9 CP 11; noncompact a 4 b 6 c 0.2, IO 0.25 LS 3 CP 4 | Table 9-7.1 | LS/CP of the one-row 41-17 table as recalled (41-13 primary: LS 6, CP 8) | UNSURE |
 | H21 | Steel columns, P/PCL < 0.2: as beams; 0.2-0.5 compact: a 11(1 − 5/3 P/PCL), b 17(1 − 5/3 P/PCL), c 0.2, IO 0.25, LS 14(…), CP 17(…); noncompact a 1 b 1.5 c 0.2, IO 0.25 LS 1.2 CP 1.2; > 0.5: force-controlled | Table 9-7.1 | 41-17 replaced these by equations (Eqs 9-?); the older form is entered | UNSURE |
 | H22 | Braces (× ΔT or Δc): tension a 11 b 14 c 0.8, IO 0.25 LS 7 CP 9; compression (W, I, 2L, 2C in plane) a 0.5 b 10 c 0.3, IO 0.25 LS 5 CP 7 | Table 9-7.1 | Primary-member values of the older edition | UNSURE |
+| H23 | Coupling beams, conventional bars, conforming transverse: v ≤ 3: a 0.025 b 0.050 c 0.75, IO 0.010 LS 0.025 CP 0.050; v ≥ 6: 0.020 0.040 0.50, 0.005 0.020 0.040 | Table 10-19 (ii) | The 41-13 values as recalled; 41-17 revisions not entered | Check |
+| H24 | Coupling beams, conventional bars, nonconforming: v ≤ 3: 0.020 0.035 0.50, IO 0.006 LS 0.020 CP 0.035; v ≥ 6: 0.010 0.025 0.25, 0.005 0.010 0.025 | Table 10-19 (ii) | As H23 | Check |
+| H25 | Coupling beams, diagonal bars: a 0.030 b 0.050 c 0.80, IO 0.006 LS 0.030 CP 0.050 | Table 10-19 (ii) | The research draft gave LS 0.018 CP 0.030 (the primary-member values of ASCE 41-06) | Check |
+| H26 | Coupling beams checked by their whole chord rotation against H23-H25 (a, b are plastic rotations); v = V/(bw d √f'c); conforming by H2 with the diagonal bars' hoops, else the wall's vertical web bars | Table 10-19 notes | SAEngine practice: the safe side | Practice |
 
 ## Not covered in this version (fall back or absent)
 
 - Timber: the NDS species and grades not listed (Southern Pine, the machine stress rated
   grades, the other glulam combinations), split ring and shear plate connectors (NDS Chapter
-  13), wood screws and lag screws, the split ring and disc-dowel joints of SAEngine's timber
+  13), lag screws, the split ring and disc-dowel joints of SAEngine's timber
   members (flagged not covered under this method); round timber poles, I-joists and SCL.
 - Masonry: the masonry rules not listed above (empirical design, seismic detailing, slender
   walls of the strength method): BNBC 2020's, named so.
@@ -634,7 +638,8 @@ checked before the pack is used for an assessment.
   history (Ch 16), ice (Ch 10): BNBC's tables or not covered.
 - ASCE 41 (pushover, P3): the strength degradation limit μmax (Eq 7-32), the expected
   strength factors, beams with inadequate development or embedment (Table 10-7 iii, iv),
-  columns controlled by inadequate splices, coupling beams, the knowledge factor and the
+  columns controlled by inadequate splices, coupling beams controlled by shear (Table 10-20),
+  the knowledge factor and the
   linear procedures are not covered.
 - The ground loads worksheet of the report covers zone-factor packs only.
 
@@ -891,7 +896,25 @@ Not covered by this pack: composite slabs on steel deck (the compositeSlab table
 | L7U22 | compositePlateWalls.limits | b/tp ≤ 1.2 √(Es/Fy); s/tp ≤ 1.05 √(Es/((2α+1)Fy)), α = 1.7 (tsc/tp − 2)(tp/dtie)⁴ | AISC 360-22 I1.6 | Unsure |
 | L7U23 | compositePlateWalls.limits | tsc 230–1520 mm, ρ 1–10 %, tp ≥ 9.5 mm | AISC 341-22 H7.4 | Unsure |
 
-Not covered by this pack: aluminium (the Aluminum Design Manual; a planned feature).
+## Aluminium (`aluminium.json`)
+
+| # | Key | Value | Source | Status |
+|---|---|---|---|---|
+| AL1 | modulus / shearModulus / density | E = 70 000 MPa, G = 26 000 MPa, ρ = 2700 kg/m³ | ADM 2020 Specification B.2 / A.3 | Check |
+| AL2 | alloys.6061-T6 | Ftu 260, Fty 240, Fcy 240, Fsu 165; welded Ftuw 165, Ftyw 105, Fcyw 105, Fsuw 105 MPa; artificiallyAged; kt 1.0 | ADM 2020 Tables A.3.3M, A.3.4M | Check |
+| AL3 | alloys.6063-T5 | Ftu 150, Fty 110, Fcy 110, Fsu 90; welded Ftuw 115, Ftyw 55, Fcyw 55, Fsuw 75 MPa; artificiallyAged; kt 1.0 | ADM 2020 Tables A.3.3M, A.3.4M (t ≤ 12.5 mm) | Check |
+| AL4 | alloys.6063-T6 | Ftu 205, Fty 170, Fcy 170, Fsu 130; welded Ftuw 115, Ftyw 55, Fcyw 55, Fsuw 75 MPa; artificiallyAged; kt 1.0 | ADM 2020 Tables A.3.3M, A.3.4M | Check |
+| AL5 | alloys.6005-T5 | Ftu 260, Fty 240, Fcy 240, Fsu 165; welded Ftuw 165, Ftyw 90, Fcyw 90, Fsuw 105 MPa; artificiallyAged; kt 1.0 | ADM 2020 Tables A.3.3M, A.3.4M | Check |
+| AL6 | alloys.5052-H32 | Ftu 215, Fty 160, Fcy 145, Fsu 130; welded Ftuw 170, Ftyw 65, Fcyw 65, Fsuw 110 MPa; other; kt 1.0 | ADM 2020 Tables A.3.3M, A.3.4M | Check |
+| AL7 | alloys.3003-H14 | Ftu 140, Fty 115, Fcy 97, Fsu 83; welded Ftuw 95, Ftyw 35, Fcyw 35, Fsuw 69 MPa; other; kt 1.0 | ADM 2020 Tables A.3.3M, A.3.4M | Check |
+| AL8 | lrfdBuckling.phi | tensionYield 0.90, tensionRupture 0.75, compression 0.90, flexure 0.90, shear 0.90 | ADM 2020 D.2, E.2, F.2, G.2 | Check |
+| AL9 | bucklingConstants.artificiallyAged | Bc = Fcy(1+√(Fcy/15500)), Dc = (Bc/10)√(Bc/E), Cc = 0.41 Bc/Dc; Bp = Fcy(1+Fcy^(1/3)/21.7), Dp = (Bp/10)√(Bp/E), Cp = 0.41 Bp/Dp; Bbr = 1.3 Fcy(1+Fcy^(1/3)/13.3), Dbr = (Bbr/20)√(6 Bbr/E), Cbr = (2/3) Bbr/Dbr; Bs = Fsy(1+Fsy^(1/3)/17.7), Ds = (Bs/10)√(Bs/E), Cs = 0.41 Bs/Ds; Bt = Fcy(1+Fcy^0.2/12.8), Dt = (Bt/4.5)(Bt/E)^(1/3); Btb = 1.5 Fcy(1+Fcy^0.2/12.8), Dtb = (Btb/2.7)(Btb/E)^(1/3); k1 0.35, k2 2.27 | ADM 2020 Table B.4.2 (SI conversion with 1 ksi = 6.895 MPa) | Check |
+| AL10 | bucklingConstants.other | Bc = Fcy(1+√(Fcy/6895)), Dc = (Bc/20)√(6 Bc/E), Cc = (2/3) Bc/Dc; Bp = Fcy(1+Fcy^(1/3)/14.5), Dp = (Bp/20)√(6 Bp/E), Cp = (2/3) Bp/Dp; Bbr = 1.3 Fcy(1+Fcy^(1/3)/13.3), Dbr = (Bbr/20)√(6 Bbr/E), Cbr = (2/3) Bbr/Dbr; Bs = Fsy(1+Fsy^(1/3)/11.8), Ds = (Bs/20)√(6 Bs/E), Cs = (2/3) Bs/Ds; Bt = Fcy(1+Fcy^0.2/8.53), Dt = (Bt/3.7)(Bt/E)^(1/3); Btb = 1.5 Fcy(1+Fcy^0.2/8.53), Dtb = (Btb/2.7)(Btb/E)^(1/3); k1 0.50, k2 2.04 | ADM 2020 Table B.4.1 (SI conversion with 1 ksi = 6.895 MPa) | Check |
+| AL11 | weldedBucklingClass | other (Table B.4.1) | ADM 2020 Sec B.4 (all welded members use Table B.4.1) | Check |
+| AL12 | welded members, clauses.hazMember | the material's HAZ area share Awz / A given: every resistance (tension yield and rupture, local and member compression, flexure, LTB, shear) is the weighted average Fn (1 - Awz / A) + Fnw Awz / A of the unwelded one and the one with Ftuw, Ftyw, Fcyw and the welded buckling constants over the whole section; not given: the whole section welded | ADM 2020 members with welds (weighted average), Sec A.3.3 (HAZ 25 mm from the weld) | Check (clause numbers of the weighted average; Awz is the engineer's input) |
+| AL13 | elements | oneEdgeCompression 5.0, bothEdgesCompression 1.6, bothEdgesFlexure 0.67, oneEdgeFlexure 3.5, shearWeb 1.25, flexureShapeCap 1.5, flexureWebK1 0.50, flexureWebK2 2.04, roundElasticDivisor 16, roundImperfectionDivisor 35, shearYieldFactor 0.6 | ADM 2020 B.5.4, B.5.5, F.2, G.2 | Check |
+| AL14 | joints (bolted) | φbolt 0.65, φbearing 0.75; holeClearance 1.6 mm; bolts Fsu [MPa] (stressArea): 2024-T4 255 (0.75), 7075-T73 280 (0.75), 6061-T6 165 (0.75), A307 165 (1.0), A325 372 (1.0), 304 275 (0.75); bearing min(e1, p1 − d0/2, 2 d) t Ftu | ADM 2020 J.3.4, J.3.6, Table J.3.1 (resultant end force: SAEngine practice) | Check |
+| AL15 | joints (welded) | φweld 0.75; fillet welds Fsw [MPa]: 4043 80, 5356 115, 6063-T5/T6\|5356 83; HAZ / welded base metal shear Fsuw t L | ADM 2020 J.2.2, Table J.2.1 (resultant end force: SAEngine practice) | Check |
 
 ## Steel fabrication (`fabrication`) and rebar CNC (`barSchedule` bvbs; alpha 9 L10)
 
@@ -953,6 +976,17 @@ below is from the author's knowledge and must be checked against the printed tex
 
 Not covered by this pack: silos, chimney vortex shedding and cooling towers (`shellStructures`;
 ACI 313 / ACI 307 planned).
+
+## Wall surcharges (`wallSurcharges.json`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| WSU1 | traffic.cases.abutment.heights | H 1.5 / 3.0 / ≥ 6.0 m: heq 1.2 / 0.9 / 0.6 m | AASHTO LRFD Art. 3.11.6.4, Table 3.11.6.4-1 (from memory) | Check |
+| WSU2 | traffic.cases.wallAtTraffic.heights | H 1.5 / 3.0 / ≥ 6.0 m: heq 1.5 / 1.05 / 0.6 m (distance 0.0 m) | Table 3.11.6.4-2 (from memory) | Check |
+| WSU3 | traffic.cases.wallOffset.heights | heq 0.6 m for every height (distance 0.3 m or more) | Table 3.11.6.4-2 (from memory) | Check |
+| WSU4 | traffic (method) | Δp = k γs heq, k = ka or ko, linear interpolation between heights | Art. 3.11.6.4 (Eq. 3.11.6.4-1) | Sure |
+| WSU5 | railway | null (not covered: AREMA not part of the pack) | — | Sure |
+| WSU6 | compaction.method | ingold: γz/Ka to zc = Ka√(2P/(πγ)), √(2Pγ/π) to hc = √(2P/(πγ))/Ka, then Ka γ z; P the plant's line load (engineer's input) | Ingold (1979), Géotechnique 29(3); SAEngine practice where the code gives no method | Practice |
 
 ## Nominal bar masses (alpha 9 C26, `concrete.barMasses`)
 
@@ -1041,3 +1075,180 @@ cover them, the report lists them).
 | W4-23 | seismic.irregularities clauses.strength | ACI 318-19 22.5.5.1 (Table 22.5.5.1(a)), 22.5.8.5.3 | | Check |
 | W4-24 | serviceability.overturning.note | FS 1.5 (practice); foundations 75 % of the overturning moment | ASCE 7-22 Sec 12.13.4 | Check |
 | W4-25 | embeddedWalls.clauses.required | IBC 2021 Sec 3304.1 | | Check |
+| PGI-1 | foundations.piles.settlement.interaction.poissonRatio, homogeneityFactor, rmFactor, minRadiusRatio, baseEta, defaultPileModulus | ν = 0.3, ρ = 0.75, rm factor 2.5, min rm/r0 2.0, η = 1.0, Ep = 25000 MPa | Randolph & Wroth (1978), Poulos & Davis (1980) (none in IBC 2021 / ACI 318-19) | SAEngine practice |
+| PR-1 | foundations.piles.piledRaft.* | default αrp 0.8, max αrp 0.95, νs 0.3, ηp 1.0, raft FS 3.0, Δs/s 0.25-0.50, target share 0.20-0.80, t-z secant factor 0.85 | Randolph (1994), Poulos (2001), ISSMGE CPRF Guideline (2013) (none in IBC 2021 / ACI 318-19) | SAEngine practice |
+
+## Post-tensioned slabs: time-step losses and automatic layout (`concrete.prestress.timeStep`, `concrete.prestress.layout`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| PT-TS1 | concrete.prestress.timeStep.method, divisorLow, divisorNormal, threshold | logarithmic, 45.0, 10.0, 0.55 | Magura, Sozen & Siess (1964) / ACI 423.10R logarithmic intrinsic relaxation (`fpi * (log10(t_h)/divisor) * (fpi/fpy - 0.55)`) | Check |
+| PT-TS2 | concrete.prestress.timeStep.reductionFactor | 0.8 | ACI 423.10R / PCI interaction reduction factor on intrinsic relaxation | SAEngine practice |
+| PT-TS3 | concrete.prestress.timeStep.finalAgeDays, steps, reportAgesDays | 10950.0, 30, [28.0, 365.0, 10950.0] | 30-year horizon with log-spaced AAEM steps (ACI 209R-92 creep & shrinkage, χ = 0.8) | SAEngine practice |
+| PT-LY1 | concrete.prestress.layout.maxPrecompression | 2.1 MPa | ACI 423.3R / PTI DC20.9 upper average precompression limit | Check |
+| PT-LY2 | concrete.prestress.layout.bandWidth, bandWidthMin, bandWidthMax | 1200 mm, 1000–1500 mm | PTI DC20.9 / ACI 423.3R column-line band width | SAEngine practice |
+| PT-LY3 | concrete.prestress.layout.ductDiameter, strandArea, fpu, fpyShare, ep, jackingShare, wobble, friction, anchorSet, defaultCover, defaultBalancedShare, defaultTargetPrecompression, twoEndLength | 16 mm, 98.7 mm², 1860 MPa, 0.90, 195000 MPa, 0.75, 0.0033 /m, 0.07, 6 mm, 25 mm, 80 %, 1.4 MPa, 30000 mm | 12.7 mm unbonded monostrand tendon defaults; ACI 318-19 Table 20.3.2.5.1, 8.6.2.1, 8.7.5.4 | SAEngine practice |
+
+## 1D site response (`siteInvestigation.siteResponse`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| SR-1 | siteInvestigation.siteResponse.method, rockSiteClass, clause | equivalentLinear1D, SBC, ASCE/SEI 7-22 Sec 11.4.8, Sec 20.2.1 and Chapter 21 | ASCE/SEI 7-22 Chapter 21 (site response analysis) & B/C reference class | Sure |
+| SR-2 | siteInvestigation.siteResponse.column.defaultBedrockVs, vsCorrelation.defaultBySoilType.rock | 760.0 m/s | ASCE/SEI 7-22 Table 20.2-1 B/C boundary (2500 ft/s) | Sure |
+| SR-3 | siteInvestigation.siteResponse.vsCorrelation, column, solver, curves, synthetic | Imai & Tonouchi (1982) Vs = 97 N^0.314 m/s, h ≤ min(2 m, Vs/100 Hz), exact complex modulus, effective strain 0.65, tol 2 %, Darendeli (2001) & Vucetic–Dobry (1991), 3 synthetic rock motions | ASCE 7-22 Ch 21 gives requirements without a single mandatory 1D code/curve | SAEngine practice |
+
+| W4-26 | steel.phi.basePlateBending, endPlateYielding (and omega) | 0.90, 0.90 (Ω 1.67) | AISC 360-22 Sec B3.1 / Design Guides 1, 4, 16, AISC 358 | PRACTICE |
+| W4-27 | steel.connections.basePlateDepthFactor, basePlateFlangeFactor, basePlateHssFactor, basePlateRoundFactor | 0.95, 0.80, 0.95, 0.80 | AISC Design Guide 1 (I: 0.95 d, 0.80 bf; rect HSS: 0.95 d, 0.95 b; round: 0.80 D) | PRACTICE |
+| W4-28 | steel.connections.methods.basePlateThickness | cantilever | AISC Design Guide 1 cantilever method (AISC 360-22 gives no plate thickness formula) | PRACTICE |
+| W4-29 | steel.connections.methods.momentEndPlate | yieldLine | AISC Design Guides 4 and 16 / AISC 358 yield-line method (flush 2-bolt and extended 4-bolt unstiffened) | PRACTICE |
+| W4-30 | steel.connections.endPlateNoPrying | 1.11 (φb Fyp tp² Yp >= 1.11 Mu, end plate and column flange) | AISC Design Guide 4 Sec 2.3, AISC 358 Eq 6.9 (thick-plate design) | CHECK (column flange 1.11) |
+| W4-31 | stiffened end plates (code, not pack values) | 4ES and 8ES Yp (de <= s and de > s), 8ES column flange Yc (stiffened and unstiffened) | AISC 358-22 Tables 6.3, 6.4, 6.6 | CHECK |
+| W4-32 | steel.connections.endPlateSeismic | φd 1.00, φn 0.90, Cpr <= 1.2, Lst = hst / tan 30°, hst / ts <= 0.56 √(E / Fys); limits 4E: tbf 9.5-19.1, bbf 152-235, d 349-1397, tp 12.7-57.2, bp 178-273, g 102-152, pfi/pfo 38.1-114.3; 4ES: tbf 9.5-19.1, bbf 152-229, d 349-610, tp 12.7-38.1, bp 273-273, g 82.6-152, pfi/pfo 44.5-139.7; 8ES: tbf 14.3-25.4, bbf 191-311, d 457-914, tp 19.1-63.5, bp 229-381, g 127-152, pfi/pfo 41.3-50.8, pb 88.9-95.3 mm (the inch limits × 25.4) | AISC 358-22 Table 6.1, Sec 6.8-6.9, Eq 2.4-2 | CHECK (Table 6.1 limits entered from memory) |
+
+## Cold-formed purlins and girts (`coldFormed.purlin`)
+
+| # | Path | Value | Clause | Status |
+|---|---|---|---|---|
+| P1 | coldFormed.purlin.restraint.throughFastened | simpleC 0.40, simpleZ 0.50, continuousC 0.60, continuousZ 0.70; depthMax 292 mm, flangeMin 19 mm | AISI S100-16 Sec I6.2.1, Table I6.2.1-1 | Check (standingSeam null -> unbraced LTB over sag-rod spacing per I6.2.2) |
+| P2 | coldFormed.purlin.webCrippling (channelEnd / zEnd) | C 4.0, CR 0.14, CN 0.35, Ch 0.02, φw 0.85 (fastened to support, end one-flange) | AISI S100-16 Sec G5, Eq G5-1, Tables G5-3 / G5-4 | Check (verify Z-section EOF CR/CN/Ch and φw against Table G5-4) |
+| P3 | coldFormed.purlin.webCrippling (channelInterior / zInterior) | C 13.0, CR 0.23, CN 0.14, Ch 0.01, φw 0.90 (fastened to support, interior one-flange) | AISI S100-16 Sec G5, Eq G5-1, Tables G5-3 / G5-4 | Check (verify Z-section IOF coefficients against Table G5-4) |
+| P4 | coldFormed.purlin.webCrippling.interaction | 0.91 Pu/Pn + Mu/Mnxo <= 1.33 φ, φ 0.90 (single web, fastened) | AISI S100-16 Sec H3, Eq H3.2-1 | Check (confirm 0.91/1.33/φ 0.90 for both C and Z) |
+| P5 | coldFormed.purlin.bendingShear | quadratic: (M/Mn)² + (V/Vn)² <= 1.0 | AISI S100-16 Sec H2, Eq H2-1 | Sure |
+| P6 | coldFormed.purlin.deflection | roofDivisor 180, girtDivisor 120 | SAEngine practice (IBC 2021 Table 1604.3 metal roof/wall) | PRACTICE |
+
+## Fire resistance of composite members (`composite.compositeFire`)
+
+| # | Path | Value | Clause | Status |
+|---|---|---|---|---|
+| CF1 | compositeFire.loadRatio, phiFire, concreteBlock | ηfi 0.60, φ 0.90, concreteBlock 0.85 | AISC 360-22 Appendix 4.2.4; ASCE 7-22 Sec 2.5 | PRACTICE / Check (φ 0.90) |
+| CF2 | compositeFire.beam.method | lumped (steel temperature from `steelFire`, cool slab concrete, plastic moment in fire) | AISC 360-22 Appendix 4.2.4 (heating SAEngine practice) | PRACTICE |
+| CF3 | compositeFire.filledColumn | method `ibcFormula`: R = a (f'c + 20) / (KL - 1000) D² √(D / C) in min (SI form, C in kN, D and KL in mm, f'c in MPa; a: circular siliceous 0.070, circular carbonate 0.080, rectangular siliceous 0.060, rectangular carbonate 0.070; +0.005 when ρs >= 0.015; max 180 min) | IBC 2021 Sec 722.5.2.3 / AISC Design Guide 19 Eq 4-9 | Check (SI conversion of US-customary constants; verify a-coefficients against IBC 722.5.2.3) |
+| CF4 | compositeFire.encasedColumn | ratingsMin [30, 60, 90, 120, 180, 240], minDim [150, 180, 220, 300, 350, 400], minCover [40, 50, 50, 75, 75, 75], minAxis [20, 30, 40, 50, 60, 65] mm | SAEngine practice (after EN 1994-1-2 Table 4.4) | PRACTICE |
+| CF5 | compositeFire.slab (insulation) | method `toppingThickness`: ratingsMin [30, 60, 90, 120, 180], minThickness [50, 64, 83, 102, 133] mm; lightweightFactor 0.90 | IBC 2021 Table 721.1(3) | Check (verify normal-weight topping thicknesses: 2.5 in = 64 mm, 3.25 in = 83 mm, 4.0 in = 102 mm, 5.25 in = 133 mm) |
+| CF6 | compositeFire.slab (load-bearing) | unreinforcedMaxHours 0.5 (R30); with rib bars: deck lower flange lost, bar temperature from `barTempByRating` | SAEngine practice | PRACTICE |
+
+## Timber wood screws and steel side plates (`timber.reference.dowels`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| TS1 | reference.dowels.steelShare | Fes = 1.5 Fu of a steel side plate | NDS 2018 Table 12.3.3B (hot-rolled steel; 1.375 Fu for cold-formed steel under 1/4 in. is not entered) | Check |
+| TS2 | reference.dowels.groupGammaSteel | γ = 270 000 D^1.5 lb/in (wood-to-steel) | NDS 2018 Sec 11.3.6 | Check |
+| TS3 | reference.dowels.screwFyb | root diameter up to 2.6 mm: 100 000 psi; 3.3 mm: 90 000; 4.0 mm: 80 000; above: 70 000 | NDS 2018 Table 12L footnotes (by screw gauge, here by root diameter) | Check |
+| TS4 | reference.dowels.screwRootShare | root diameter 0.72 D when not given | NDS 2018 Appendix L Table L3 (Dr / D of common gauges) | Check |
+| TS5 | reference.dowels.screwMinPenetration | p at least 6 D | NDS 2018 Sec 12.1.5.6 | Check |
+
+## Tapered and haunched members (`steel.tapered`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| TP1 | steel.tapered.method | `elasticBucklingRatio`: each prismatic piece checked by Chapters E, F and H with K L = K L0 √(I / Ieq), Ieq = Pcr L² / (π² E) of the stepped member (eigenvalue analysis, pinned ends); LTB of each piece with its own section | AISC Design Guide 25 (2nd ed., 2021) Sec 5 | Check (the guide also gives γe for lateral-torsional buckling; here LTB uses each piece's own section) |
+| TP2 | steel.tapered.taperRatioMax, taperRatioPerSlenderness | γ at most 6.0 and 0.268 L / d0 | AISC LRFD 1999 Appendix F3.1 (not in AISC 360-22: SAEngine practice) | Practice |
+
+## Bridge fatigue and staged construction (batch Y) — `bridgeDesign.fatigue`
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| L9U-F1 | bridgeDesign.fatigue.vehicle | the fatigue truck: 35, 145, 145 kN at 4.3 m and a fixed 9.0 m rear spacing, one lane | AASHTO LRFD 3.6.1.4.1 | Sure |
+| L9U-F2 | bridgeDesign.fatigue.loadFactor, dynamic | Fatigue I γ 1.75, IM 15 % | AASHTO LRFD Table 3.4.1-1, Table 3.6.2.1-1 | Check (the 9th edition's γ 1.75 for Fatigue I) |
+| L9U-F3 | bridgeDesign.fatigue.barThreshold | (ΔF)TH = 166 - 0.33 fmin MPa, straight bars | AASHTO LRFD 5.5.3.2 | Check |
+| L9U-F4 | bridgeDesign.fatigue.strandRange | 125 MPa (strand curvature radius over 9 m); not used: strands are not checked | AASHTO LRFD 5.5.3.3 | Check |
+| L9U-F5 | (method) | the girder's share of one lane by the rigid cross-section (the single-lane distribution without the multiple presence factor is SAEngine practice) | AASHTO LRFD 3.6.1.4.3b, 4.6.2.2 | Practice |
+| L9U-F6 | (staged construction) | the stress limits of `bridgeDesign.prestress` applied to the precast girder at transfer, at deck casting and in service on the composite section; creep of the pack's concrete time model for continuity made later | AASHTO LRFD 5.9.2.3, 5.12.3.3 | Check |
+
+## Ice on lattice towers (batch Y) — `latticeTowers.ice`
+
+| # | Path | Value | Clause | Sure? |
+|---|---|---|---|---|
+| L9U-I1 | latticeTowers.ice.density | 900 kg/m³ | TIA-222-H 2.6.10 (ASCE 7-22 10.4.1) | Sure |
+| L9U-I2 | latticeTowers.ice.thicknessFactor, heightRef, heightExponent, heightCap | tiz = 2.0 ti Kiz, Kiz = (z / 10.06 m)^0.10 at most 1.4; the importance factor Ii and the topographic Kzt^0.35 are taken as 1.0 (the engineer enters ti accordingly) | TIA-222-H 2.6.10 | Check |
+| L9U-I3 | latticeTowers.ice.combinations | 1.2D + 1.0Di + 1.0Wi | TIA-222-H 2.3.2 | Check |
+| L9U-I4 | (input) | ti and the concurrent wind speed Vi from the ice maps are the engineer's | TIA-222-H Annex B | Practice |
+
+## Construction loads and shoring (`concreteTime.shoring`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| SH1 | concreteTime.shoring.live.value | 2.4 kPa (50 psf) on the floor cast | ACI 347R-14 Sec 4.2.2 (75 psf with motorized carts, not entered) | Check (section number) |
+| SH2 | concreteTime.shoring.formwork | 0.5 kPa (10 psf) | ACI 347.2R-17 (usual value when not known) | Practice |
+| SH3 | concreteTime.shoring.combinations | 1.4D; 1.2D + 1.6C | ASCE 37-14 Sec 2.2.1 | Check |
+| SH4 | concreteTime.shoring.flexureBlock | k = 1 / 1.7 | SAEngine practice from ACI 318-19 Sec 22.2.2.4.1 | Practice |
+| SH5 | concreteTime.shoring.shearExponent | 0.5 | SAEngine practice from ACI 318-19 Sec 22.5.5.1, 22.6.5.2 | Practice |
+| SH6 | concreteTime.shoring source | ACI 318-19 Sec 26.11.2.1; ACI 347.2R-17 (Grundy and Kabaila) | ACI 318-19, ACI 347.2R-17 | Check (section number) |
+
+## Existing masonry buildings (`existing.masonry`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| EM1 | existing.masonry.strengths.rocking | Vr = 0.9 α PE L / heff | ASCE/SEI 41-17 Sec 11.3.2.2 (rocking) | Check (equation number) |
+| EM2 | existing.masonry.strengths.sliding* | vme = 0.75 (0.75 vt + P / An) / 1.5 | ASCE/SEI 41-17 Sec 11.3.2.2 (bed-joint sliding from in-place shear tests) | Check (equation number) |
+| EM3 | existing.masonry.strengths.toeCrushing | Vtc = α PL (L / heff) (1 - fa / 0.7 f'm) | ASCE/SEI 41-17 Sec 11.3.2.3 | Check (equation number) |
+| EM4 | existing.masonry.strengths.diagonalBeta | β = 0.67 ≤ L / heff ≤ 1.0 | ASCE/SEI 41-17 Sec 11.3.2.3 (diagonal tension) | Check |
+| EM5 | existing.masonry.strengths.lowerBound | 1 / 1.3 | ASCE/SEI 41-17 Table 11-1 (expected over lower-bound masonry strength) | Check |
+| EM6 | existing.masonry.drift | rocking IO 0.1 %, LS 0.3 % heff / L, CP 0.4 % heff / L; sliding IO 0.1 %, LS 0.3 %, CP 0.4 % | ASCE/SEI 41-17 Table 11-4 (in-plane URM, nonlinear procedures) | Check (table values from memory) |
+| EM7 | existing.masonry.outOfPlane | h/t: S1 ≤ 0.24 g 20 / 20 / 14 / 20; ≤ 0.37 g 16 / 18 / 14 / 16; above 13 / 15 / 9 / 13 (one-storey / first / top / other) | ASCE/SEI 41-17 Table 11-5 | Check (table values from memory) |
+| EM8 | existing.masonry.confined | none | ASCE 41-17 has no confined masonry | Sure |
+| EM9 | m-factors of URM piers | not applied (m = 1) | SAEngine practice, on the safe side | Practice |
+
+## Record search and wavelet matching (`seismic.timeHistory.search`, `matching.wavelets`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| RS1 | seismic.timeHistory.search.scaleMin, scaleMax | 0.25 to 4 | SAEngine practice (ASCE 7-22 Sec 16.2.2 sets no bounds) | Practice |
+| RS2 | seismic.timeHistory.search.perEvent | 2 records per earthquake | SAEngine practice | Practice |
+| RS3 | seismic.timeHistory.matching.wavelets.durationFactor, durationExponent | γ = 1.178 f^-0.93 s | Al Atik and Abrahamson (2010), Earthquake Spectra 26(3) | Check |
+| RS4 | seismic.timeHistory.matching.wavelets.relaxation, regularisation | 0.7, 0.1 | SAEngine practice (tuned on synthetic records) | Practice |
+
+## Membrane cutting patterns (`membranes.cutting`)
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| MC1 | membranes.cutting.compensationWarp, compensationFill | 1 % warp, 1.5 % fill | SAEngine practice (typical PVC-coated polyester; the fabric's biaxial test governs) | Practice |
+| MC2 | membranes.cutting.distortionLimit | 1 % | SAEngine practice after the TensiNet guide Ch 6 | Check |
+| MC3 | membranes.cutting.seamWidth | 50 mm | SAEngine practice (welded seam width of the usual fabrics) | Practice |
+
+## Life safety (`fireSafety`; IBC 2021, IFC 2021)
+
+No copy of the IBC or IFC was at hand: the values are from the author's knowledge, converted to SI
+exactly (1 ft = 0.3048 m, 1 in = 25.4 mm, 1 ft² = 0.092903 m²). All are Check.
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| US-FS1 | occupancies.*.loadFactor | R 200 ft² gross; E classrooms 20 ft² net; I-1/I-3 120 gross; I-2 240 gross, outpatient 100 gross; B 150 gross; M 60 gross; F-1 100 gross; S-1 500 gross; A-3 7 net (chairs, not fixed); S-2 parking 200 gross; U 300 gross; H actual | IBC 2021 Table 1004.5 | Check |
+| US-FS2 | occupancies.*.stairPerPerson / doorPerPerson | 0.3 in (7.62 mm) stairs, 0.2 in (5.08 mm) other components (the lower values with sprinklers and an emergency voice/alarm system not taken) | IBC 2021 Sec 1005.3.1-1005.3.2 | Check |
+| US-FS3 | occupancies.*.stairMin, doorMin | 44 in (1118 mm), 36 in (914 mm) below 50 occupants; doors 32 in (813 mm), I-2 41.5 in (1054 mm) | IBC 2021 Sec 1011.2, 1010.1.1 | Check |
+| US-FS4 | occupancies.*.travel [ft, unsprinklered / sprinklered] | R, E, M, F-1, S-1, A-3 200/250; B 200/300; I not permitted/200; H not permitted/75; S-2, U 300/400 | IBC 2021 Table 1017.2 | Check |
+| US-FS5 | occupancies.*.deadEnd | 20 ft; 50 ft for B, E, F, M, R, S, U with sprinklers | IBC 2021 Sec 1020.5 | Check |
+| US-FS6 | exits | 2 up to 500, 3 up to 1000, 4 above (single exits of Table 1006.3.4 not taken) | IBC 2021 Sec 1006.3.3 | Check |
+| US-FS7 | separation | 1/2 of the diagonal, 1/3 with sprinklers | IBC 2021 Sec 1007.1.1 | Check |
+| US-FS8 | highRise | an occupied floor more than 75 ft (22.86 m) above fire department access | IBC 2021 Sec 202 | Check |
+| US-FS9 | limits.height, storeys, area | Tables 504.3, 504.4, 506.2 for A-3, B, E, F-1, M, R, S-1 by type I-A to V-B; sprinklered area 4 x for one storey, 3 x for more; frontage increase not taken | IBC 2021 Tables 504.3, 504.4, 506.2 | Check |
+| US-FS10 | ratings.byType | Table 601 frame, bearing walls, floor and roof by type (IV-HT: heavy timber sizes, 0 h here) | IBC 2021 Table 601 | Check |
+| US-FS11 | ratings.exitEnclosures, shafts | 1 h; 2 h connecting four storeys or more | IBC 2021 Sec 1023.2, 713.4 | Check |
+| US-FS12 | systems | sprinklers Sec 903.2.1.3, 903.2.3-903.2.11.3 and 403.3; standpipes above 30 ft Sec 905.3.1; alarms Sec 907.2 (as listed in the table) | IBC 2021 Sec 903.2, 905.3.1, 907.2 | Check |
+| US-FS13 | access | road 20 ft (6.096 m), headroom 13 ft 6 in (4.115 m), turnaround beyond 150 ft (45.72 m) | IFC 2021 Sec 503.2.1, 503.2.5 | Check |
+| US-FS14 | access.hydrantDistance | 400 ft (121.92 m), 600 ft (182.88 m) with sprinklers | IFC 2021 Sec 507.5.1 | Check |
+| US-FS15 | occupancies.*.compartment | not covered (the storey area is limited by Table 506.2) | IBC 2021 | Not covered |
+
+## Load checks (`loadChecks`; ASCE 7-22, AISC 360-22 Appendix 2, ACI 318-19)
+
+No copy of ASCE 7-22 or AISC 360-22 was at hand: the values are from the author's knowledge, all
+Check unless marked Practice. The rain formula is SI (R = 0.0098 (ds + dh + dp) kN/m², depths in mm).
+
+| # | Path | Value | Source | Sure? |
+|---|---|---|---|---|
+| US-LC1 | unitWeights.concretePlain, concreteReinforced | 22.6 (144 pcf), 23.6 (150 pcf) kN/m³, stone aggregate | Commentary Table C3.1-2 | Check |
+| US-LC2 | unitWeights.steel, aluminium | 77.0 (490 pcf), 26.7 (170 pcf) kN/m³ | Commentary Table C3.1-2 | Check |
+| US-LC3 | diaphragm.flexibleRatio | 2.0 (dMDD > 2 dADVE) | Sec 12.3.1.3 | Check |
+| US-LC4 | diaphragm.rigidRatio | 0.5 (rigid at or below, semi-rigid between) | NIST GCR 11-917-10 | Practice |
+| US-LC5 | diaphragm.rigidAspect, rigidTypes | span/depth <= 3, concrete slab or filled deck, no horizontal irregularity | Sec 12.3.1.2 | Check |
+| US-LC6 | diaphragm.flexibleTypes | untopped steel deck, wood structural panels (further conditions are the engineer's) | Sec 12.3.1.1 | Check |
+| US-LC7 | ponding.primaryCoefficient, secondaryShare, limit | Cp = 504 Ls Lp^4/Ip; Cp + 0.9 Cs <= 0.25 | AISC 360-22 App 2, Eq A-2-1 | Check |
+| US-LC8 | ponding.deckCoefficient | Id >= 3940 S^4 (SI form) | AISC 360-22 App 2, Eq A-2-2 | Check |
+| US-LC9 | ponding.joistInertiaShare | 0.85 | AISC 360-22 App 2 Sec 2.1 | Check |
+| US-LC10 | rain.pondingHead | true: R = 0.0098 (ds + dh + dp) | Sec 8.2, Eq 8.2-1 | Check |
+| US-LC11 | rain.weirCoefficient | 1.84 (Q = 1.84 b dh^1.5, SI) | sharp-crested weir | Practice |
+| US-LC12 | pattern.unloadedDead | combination: ACI 318 is silent on the unloaded spans' dead load | ACI 318-19 6.4.2-6.4.3 | Practice |
+| US-LC13 | projection.dead | surface | Sec 3.1 | Practice |
+| US-LC14 | projection.roofLive, snow | horizontal projection | Sec 4.8.1, 7.3 | Check |
+| US-LC15 | projection.wind | normal to the surface | Chapters 27-30 | Check |
+| US-LC16 | snow.drift.clearRatio | 0.2: drift loads not required where hc/hb < 0.2 | Sec 7.7.1 | Check |

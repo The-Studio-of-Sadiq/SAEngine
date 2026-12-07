@@ -1,0 +1,224 @@
+{
+  "$defs": {
+    "CompactionSurcharge": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "const": "ingold",
+          "default": "ingold",
+          "title": "Method",
+          "type": "string"
+        }
+      },
+      "title": "CompactionSurcharge",
+      "type": "object"
+    },
+    "RailwaySurcharge": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "const": "stripLoad",
+          "default": "stripLoad",
+          "title": "Method",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "axleLoad": {
+          "description": "Each axle [kN].",
+          "exclusiveMinimum": 0,
+          "title": "Axleload",
+          "type": "number"
+        },
+        "axles": {
+          "description": "Number of axles.",
+          "minimum": 1,
+          "title": "Axles",
+          "type": "integer"
+        },
+        "axleSpacing": {
+          "description": "Between the axles [m].",
+          "exclusiveMinimum": 0,
+          "title": "Axlespacing",
+          "type": "number"
+        },
+        "lineLoad": {
+          "description": "The distributed load beyond the axles [kN/m].",
+          "minimum": 0,
+          "title": "Lineload",
+          "type": "number"
+        },
+        "width": {
+          "description": "Spread uniformly over this width [m] ...",
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "number"
+        },
+        "depth": {
+          "description": "... at this depth below the running surface [m].",
+          "minimum": 0,
+          "title": "Depth",
+          "type": "number"
+        },
+        "factor": {
+          "default": 1.0,
+          "description": "On the load model (classified loads).",
+          "exclusiveMinimum": 0,
+          "title": "Factor",
+          "type": "number"
+        }
+      },
+      "required": [
+        "label",
+        "axleLoad",
+        "axles",
+        "axleSpacing",
+        "lineLoad",
+        "width",
+        "depth"
+      ],
+      "title": "RailwaySurcharge",
+      "type": "object"
+    },
+    "TrafficCase": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Clause (and page) of this row.",
+          "title": "Source"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "heights": {
+          "description": "(wall height H [m], equivalent soil height heq [m]) rows.",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "minItems": 1,
+          "title": "Heights",
+          "type": "array"
+        }
+      },
+      "required": [
+        "label",
+        "heights"
+      ],
+      "title": "TrafficCase",
+      "type": "object"
+    },
+    "TrafficSurcharge": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "const": "equivalentHeight",
+          "default": "equivalentHeight",
+          "title": "Method",
+          "type": "string"
+        },
+        "cases": {
+          "additionalProperties": {
+            "$ref": "#/$defs/TrafficCase"
+          },
+          "minProperties": 1,
+          "title": "Cases",
+          "type": "object"
+        },
+        "default": {
+          "type": "string",
+          "description": "The case used where the code gives one for every wall.",
+          "title": "Default"
+        }
+      },
+      "required": [
+        "cases",
+        "default"
+      ],
+      "title": "TrafficSurcharge",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Live-load surcharges on retaining walls: road traffic, rail traffic and compaction\nplant (see the module); a group set to null is a load the code does not cover.",
+  "properties": {
+    "source": {
+      "default": "",
+      "description": "Clause (and page) the table comes from.",
+      "title": "Source",
+      "type": "string"
+    },
+    "sources": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Clause references of single entries: {key: clause}.",
+      "title": "Sources",
+      "type": "object"
+    },
+    "clauses": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Clauses",
+      "type": "object"
+    },
+    "traffic": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TrafficSurcharge"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "railway": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RailwaySurcharge"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "compaction": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CompactionSurcharge"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "title": "WallSurchargesTable",
+  "type": "object",
+  "$id": "saengine.codePack.wallSurcharges/1"
+}

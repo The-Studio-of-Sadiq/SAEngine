@@ -49,6 +49,7 @@ TUTORIALS = [
     "tutorials/02-six-storey-building.md",
     "tutorials/03-soil-and-footings.md",
     "tutorials/04-etabs-import.md",
+    "tutorials/05-complete-building.md",
 ]
 
 # Characters with a meaning in Typst markup; escaped with a backslash in text.
@@ -292,7 +293,7 @@ def build() -> str:
             # The index's contents list is replaced by the PDF's own outline.
             markdown = markdown.split("## Contents", 1)[0] + "## Conventions" + markdown.split("## Conventions", 1)[1]
         parts.append(Converter(chapter).convert(markdown))
-    parts.append("#part[Tutorials][Four step-by-step tutorials, each from a project you can make yourself. All data in them is synthetic.]")
+    parts.append("#part[Tutorials][Five step-by-step tutorials, each from a project you can make or open yourself. All data in them is synthetic.]")
     for tutorial in TUTORIALS:
         if not (HERE / tutorial).exists():
             print(f"warning: {tutorial} is missing")

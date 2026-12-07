@@ -16,7 +16,7 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { ITextModel } from '../../../../editor/common/model.js';
 import { IResolvedTextEditorModel, ITextModelService } from '../../../../editor/common/services/resolverService.js';
 import { localize } from '../../../../nls.js';
-import { ICommandService } from '../../../../platform/commands/common/commands.js';
+import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IEditorOptions } from '../../../../platform/editor/common/editor.js';
 import { IStorageService } from '../../../../platform/storage/common/storage.js';
@@ -31,6 +31,7 @@ import { DEVELOPER_MODE_SETTING } from '../../../services/saengineProject/common
 import { onDidChangeDisplayUnits } from '../../../services/saengineProject/common/displayUnits.js';
 import { recordedStamp, upstreamCurrent, upstreamPart } from '../../../services/saengineProject/common/partSources.js';
 import { REPORT_PART_CHECKS_COMMAND } from '../../../services/saengineProject/common/partStatus.js';
+import { ACTIONS_APPLY_COMMAND, ACTIONS_RUN_COMMAND, IActionsOutcome } from '../../../services/saengineProject/common/saengineActions.js';
 import { ISaengineProjectService, partById } from '../../../services/saengineProject/common/saengineProject.js';
 import { storedFieldProblems } from '../../saengineModel/browser/modifiersModel.js';
 import { EditorFrame } from '../../saengineProject/browser/editorFrame.js';
@@ -102,6 +103,19 @@ export interface IDocumentFrameActions {
  * toolbar, and the toolbar holds {@link documentFrameActions} (plus "Open in Text Editor" in the overflow
  * menu in developer mode). Without a frame the editor keeps the plain layout with banners.
  */
+/**
+ * The project part a document kind is (#280): its structural edits go through the shared action
+ * `part.set`, checked by the part's model as the terminal's and the assistant's are. Report
+ * templates, worksheets, rates and carbon factors are not project parts: they are written here.
+ */
+const PART_OF_KIND: { readonly [kind in LibraryKind]?: string } = {
+	settings: 'settings',
+	materials: 'materials',
+	objects: 'objects',
+	floorPlan: 'floorPlan',
+	bim: 'bim',
+};
+
 export abstract class JsonDocumentEditor extends EditorPane {
 
 	protected root!: HTMLElement;
@@ -378,6 +392,26 @@ export abstract class JsonDocumentEditor extends EditorPane {
 		if (text === this.model.getValue()) {
 			return;
 		}
+		// A structural edit (a row added or removed, a choice, a checkbox) of a project part: the
+		// shared action, one undo step; typing in a field stays a text edit (one undo step per
+		// field, checked as it is typed), as without the engine.
+		const part = this.kind ? PART_OF_KIND[this.kind] : undefined;
+		if (part && !this.typing && !this.undoOpen && CommandsRegistry.getCommand(ACTIONS_RUN_COMMAND) && CommandsRegistry.getCommand(ACTIONS_APPLY_COMMAND)) {
+			void this.commitThroughAction(part, this.document);
+			return;
+		}
+		this.writeText(this.document);
+	}
+
+	/** Writes `document` to the text model as one undoable edit (while a field is typed, the field's one). */
+	private writeText(document: JsonObject): void {
+		if (!this.model || this.model.isDisposed()) {
+			return;
+		}
+		const text = JSON.stringify(document, undefined, '\t') + '\n';
+		if (text === this.model.getValue()) {
+			return;
+		}
 		this.applying = true;
 		try {
 			if (!this.undoOpen) {
@@ -391,6 +425,31 @@ export abstract class JsonDocumentEditor extends EditorPane {
 			}
 		} finally {
 			this.applying = false;
+		}
+		this.checkScheduler.schedule();
+	}
+
+	/**
+	 * Writes the document through `part.set` (#280), checked by the part's model. A document the
+	 * engine refuses (a row being added and not complete yet) is written as text, as the form
+	 * always wrote it: the form shows its problems and the engine's reason.
+	 */
+	private async commitThroughAction(part: string, document: JsonObject): Promise<void> {
+		let outcome: IActionsOutcome | undefined;
+		let reason: string | undefined;
+		try {
+			outcome = await this.commandService.executeCommand<IActionsOutcome>(ACTIONS_APPLY_COMMAND, [{ action: 'part.set', params: { part, value: document } }]);
+		} catch (error) {
+			reason = error instanceof Error ? error.message : String(error);
+		}
+		if (!outcome?.ok) {
+			const failed = outcome?.results[outcome.failedStep ?? 0];
+			reason = reason ?? failed?.problems[0]?.reason ?? failed?.message ?? '';
+			if (this.document === document) {
+				this.writeText(document);
+			}
+			this.documentFrame?.setStatus({ severity: 'warning', text: localize('jsonDocument.refused', "Saved as typed, not checked by the engine yet: {0}", reason) });
+			return;
 		}
 		this.checkScheduler.schedule();
 	}

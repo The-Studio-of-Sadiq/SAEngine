@@ -114,6 +114,14 @@ TABLE_HELP: dict[str, str] = {
     "constants, the least factors, the uses not reduced and the live load element factors KLL.",
     "fireResistance": "Construction types and the fire resistance ratings of their elements; "
     "least sizes of concrete (by aggregate type) and masonry members by rating; advisory covers.",
+    "fireSafety": "Life safety of the fire chapter: occupancy classification, occupant load "
+    "factors, travel and dead-end limits, stair and door widths, exits by occupant load, exit "
+    "separation, construction limits, required ratings, compartments, active system rules and "
+    "fire-fighting access (a value left out: not covered).",
+    "loadChecks": "Values of the load checks: unit weights of structural materials for the "
+    "self-weight, the diaphragm classification limits, the simplified ponding stability and "
+    "the rain load's heads, the dead load of live load arrangements and the area each load "
+    "kind is given on (a group or value left out: not covered).",
     "siteInvestigation": "Site investigation and soil chemistry: the number, spacing and depth "
     "of the borings, the bands that identify organic, expansive, collapsible, dispersive and "
     "soft soils, the corrosivity scores and ratings, the corrosive-site limits, and the "
@@ -212,6 +220,10 @@ TABLE_HELP: dict[str, str] = {
     "embeddedWalls": "Embedded excavation walls (alpha 9 P7): the factor on the passive "
     "resistance or the partial factor set, the embedment increase, the least surcharge and the "
     "overdig. A pack without it does not design embedded walls.",
+    "wallSurcharges": "Surcharges on retaining walls (shallow batch 0): the traffic surcharge as "
+    "an equivalent height of soil by wall height and case, the rail load model spread to a "
+    "strip, and the compaction-induced pressure method. A part the pack leaves out is not "
+    "covered (the engineer enters the surcharge).",
     "excavationSupport": "Staged excavations (alpha 9 P1): the analysis runs of the wall on "
     "elastic-plastic soil springs, the earth pressure coefficients and wall friction, the "
     "subgrade modulus, the struts' temperature and buckling length, the ground anchors' factors, "

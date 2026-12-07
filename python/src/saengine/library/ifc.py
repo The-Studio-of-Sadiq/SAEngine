@@ -21,11 +21,13 @@ from __future__ import annotations
 import itertools
 import math
 import uuid
+from types import SimpleNamespace
 from typing import Any
 
 import ifcopenshell
 import ifcopenshell.api
 import ifcopenshell.guid
+import ifcopenshell.util.unit
 import numpy as np
 
 from saengine.library.bim import (
@@ -716,8 +718,11 @@ def export_ifc(
             "the architecture: shown once the building model is built (Build from Floor Plan)"
         )
     elif architecture is not None:
+        from saengine.library.architecture import with_building_walls
         from saengine.library.architecture_ifc import export_architecture
 
+        if not architecture._boundingWalls:
+            with_building_walls(architecture, building, objects)
         arch_ids: dict[str, str] = {}
         elevations = {s.id: s.elevation for s in building.stories}
         export_architecture(w, architecture, elevations, storey_ids, storey_at, arch_ids, skipped)
@@ -1719,36 +1724,12 @@ def _export_additions(
         if rise <= 0:
             skipped.append(f"{stair.id}: its top story must be above its base story")
             continue
-        n = max(1, round(rise / object_type.riser))
-        riser, going = rise / n, float(object_type.tread)
-        # The flight in its own plane: steps on top, a waist slab parallel to the pitch below.
-        drop = float(object_type.waistThickness) * math.hypot(riser, going) / going
-        foot = drop * going / riser
-        points = [(0.0, 0.0)]
-        for i in range(n):
-            points += [(i * going, (i + 1) * riser), ((i + 1) * going, (i + 1) * riser)]
-        points += [(n * going, n * riser - drop), (min(foot, n * going), 0.0)]
-        outline = w.run(
-            "profile.add_arbitrary_profile",
-            w.file,
-            profile=[*((x * _SI, y * _SI) for x, y in points), (0.0, 0.0)],
-            name=stair.id,
-        )
-        product = w.entity("IfcStair", stair.id, stair.id, "STRAIGHT_RUN_STAIR")
+        product = w.entity("IfcStair", stair.id, stair.id, _stair_kind(object_type))
         product.ObjectType = object_type.id
         product.Description = object_type.name
-        width = float(object_type.flightWidth)
+        _stair_body(w, product, object_type, rise)
         run = _rotation(stair.direction)
-        across = (run[1], -run[0], 0.0)  # local Z: X (the run) x Y (up)
-        w.extrusion(product, outline, width, None)
-        w.place(
-            product,
-            _placement(
-                (stair.x - across[0] * width / 2, stair.y - across[1] * width / 2, bottom),
-                run,
-                across,
-            ),
-        )
+        w.place(product, _placement((stair.x, stair.y, bottom), run, (0.0, 0.0, 1.0)))
         w.run(
             "spatial.assign_container",
             w.file,
@@ -1771,6 +1752,112 @@ def _export_additions(
             skipped,
             products,
         )
+
+
+def _stair_kind(object_type: Any) -> str:
+    """The IFC predefined type of a staircase type's stair."""
+    if getattr(object_type, "arrangement", "straight") == "dogLegged":
+        return "HALF_TURN_STAIR"
+    return "STRAIGHT_RUN_STAIR"
+
+
+def _stair_body(w: _Writer, product: Any, object_type: Any, rise: float) -> None:
+    """The stair's body in its own axes (X along the first flight's run, Y to its left, Z up,
+    the origin at the foot of the first flight, centre of its width), laid out as its design
+    (:func:`saengine.design.stairs.stair_geometry`) and its loads (:mod:`saengine.fem.stair_loads`):
+    each flight of k risers has k - 1 treads, its last riser landing on the landing or floor; a
+    dog-legged stair's second flight returns beside the first on its left, past the well, from
+    the half landing that spans both flights."""
+    from saengine.design import stairs as st
+
+    spec = st.spec_of(object_type)
+    try:
+        geometry = st.stair_geometry(spec, rise)
+    except ValueError:
+        geometry = None
+    f = w.file
+    width, tread = spec.width, spec.tread
+    items = []
+    # Entities made here are in the file's length unit (the API calls convert from SI).
+    unit = _SI / ifcopenshell.util.unit.calculate_unit_scale(f)
+
+    def solid(
+        profile: Any,
+        origin: tuple[float, float, float],
+        x_axis: tuple[float, float, float],
+        z_axis: tuple[float, float, float],
+        depth: float,
+    ) -> Any:
+        position = f.createIfcAxis2Placement3D(
+            f.createIfcCartesianPoint(tuple(float(v) * unit for v in origin)),
+            f.createIfcDirection(tuple(float(v) for v in z_axis)),
+            f.createIfcDirection(tuple(float(v) for v in x_axis)),
+        )
+        return f.createIfcExtrudedAreaSolid(
+            profile, position, f.createIfcDirection((0.0, 0.0, 1.0)), float(depth) * unit
+        )
+
+    def flight(name: str, risers: int, riser: float) -> Any:
+        treads = max(risers - 1, 1)
+        drop = spec.waist * math.hypot(riser, tread) / tread
+        foot = drop * tread / riser
+        points = [(0.0, 0.0)]
+        for i in range(treads):
+            points += [(i * tread, (i + 1) * riser), ((i + 1) * tread, (i + 1) * riser)]
+        top = treads * tread
+        # The last riser is the face of the landing (or floor) the flight arrives at.
+        points += [(top, max(treads * riser, risers * riser - drop)), (min(foot, top), 0.0)]
+        return w.run(
+            "profile.add_arbitrary_profile",
+            f,
+            profile=[*((x * _SI, y * _SI) for x, y in points), (0.0, 0.0)],
+            name=name,
+        )
+
+    flights = geometry.flights if geometry is not None else ()
+    if not flights:
+        n = max(1, round(rise / spec.riser))
+        flights = (SimpleNamespace(risers=n, riser=rise / n),)
+    first = flights[0]
+    # The first flight: extruded from its left edge to its right.
+    items.append(
+        solid(
+            flight(f"{product.Name}/F1", first.risers, first.riser),
+            (0.0, width / 2, 0.0),
+            (1.0, 0.0, 0.0),
+            (0.0, -1.0, 0.0),
+            width,
+        )
+    )
+    if len(flights) == 2:
+        second = flights[1]
+        g1, z1 = (first.risers - 1) * tread, first.risers * first.riser
+        left = width / 2 + spec.well
+        # The second flight runs back (-X) from the half landing, beside the first on its left.
+        items.append(
+            solid(
+                flight(f"{product.Name}/F2", second.risers, second.riser),
+                (g1, left, z1),
+                (-1.0, 0.0, 0.0),
+                (0.0, 1.0, 0.0),
+                width,
+            )
+        )
+        # The half landing: across both flights and the well, landing-deep along the run.
+        # At least a riser deep, so its face is the first flight's last riser.
+        depth, thick = spec.landing, max(spec.landing_h, first.riser)
+        across = 2 * width + spec.well
+        items.append(
+            solid(
+                w.rectangle(depth * unit, across * unit),
+                (g1 + depth / 2, (spec.well + width) / 2, z1 - thick),
+                (1.0, 0.0, 0.0),
+                (0.0, 0.0, 1.0),
+                thick,
+            )
+        )
+    representation = f.createIfcShapeRepresentation(w.body, "Body", "SweptSolid", items)
+    product.Representation = f.createIfcProductDefinitionShape(None, None, [representation])
 
 
 def _member(
@@ -1928,6 +2015,21 @@ def _export_foundations(
                 _placement((*a, tie.level), (-direction[1], direction[0], 0.0), direction),
             )
             add(key, product, object_type.material, tie.level)
+
+    # Slabs on grade: their top at the ground level, the floor of the ground storey.
+    for slab in getattr(substructure, "groundSlabs", None) or []:
+        product = w.entity("IfcSlab", slab.id, f"substructure:{slab.id}", "BASESLAB")
+        product.ObjectType = "groundSlab"
+        product.Description = "Slab on grade"
+        product.Tag = slab.id
+        points = [(x * _SI, y * _SI) for x, y in slab.outline]
+        outline = w.run(
+            "profile.add_arbitrary_profile", w.file, profile=[*points, points[0]], name=slab.id
+        )
+        bottom = ground_level - float(slab.thickness)
+        w.extrusion(product, outline, slab.thickness, None)  # the outline is in absolute x, y
+        w.place(product, _placement((0, 0, bottom), (1, 0, 0), (0, 0, 1)))
+        add(slab.id, product, slab.material, bottom)
 
 
 def _block(

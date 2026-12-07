@@ -38,7 +38,6 @@ import { FemModelEditorInput, FemModelEditorInputSerializer } from './femModelEd
 import { PUSHOVER_FILE } from './femDerivationBar.js';
 import { FemDisplayShow, FEM_SHOW_CHARTS_COMMAND, FEM_SHOW_MEMBER_COMMAND } from './femResultsBar.js';
 import { FemResultsEditor, FemResultsInput, FemResultsInputSerializer, IFemResultsEditorOptions, memberNames } from './femResultsView.js';
-import { defaultCodeName } from '../../../services/saengineProject/common/activeCodePack.js';
 
 Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
 	EditorPaneDescriptor.create(
@@ -346,104 +345,27 @@ registerWorkbenchContribution2(FemModelEditorResolverContribution.ID, FemModelEd
 
 // T17 / B25 / P2: the construction sequence's staged dead load, the column and wall shortening with
 // the code pack's creep and shrinkage models and the creep and shrinkage forces case CS
-// (fem/staged.py, fem/concrete_time.py) are built. Still planned: the construction loads and
-// shoring of the partly built structure.
-registerPlannedFeature({
-	id: FemPlanned.stagedConstructionLoads,
-	part: 'fem',
-	title: localize('planned.stagedLoads.title', "Construction Loads and Shoring"),
-	summary: localize('planned.stagedLoads.summary', "Applies the erection and construction loads to the partly built structure stage by stage (wet concrete, formwork, stacked materials, equipment), with the shores and props that carry fresh floors added and removed at each stage. Today's construction sequence stages the self-weight only; the column shortening takes the finishes and sustained live load in time."),
-	steps: [
-		localize('planned.stagedLoads.step1', "Define the construction loads and the shoring of each stage."),
-		localize('planned.stagedLoads.step2', "Analyse the stages in sequence, adding and removing the shores."),
-		localize('planned.stagedLoads.step3', "Check the members of each stage under its construction loads."),
-	],
-	inputs: [
-		{ label: localize('planned.stagedLoads.load', "Construction live load"), unit: 'kN/m²' },
-		{ label: localize('planned.stagedLoads.shores', "Shored floors below the one cast"), example: '2' },
-	],
-	outputs: [
-		localize('planned.stagedLoads.out1', "Member forces of every construction stage"),
-		localize('planned.stagedLoads.out2', "Shore loads per floor"),
-	],
-	references: [
-		localize('planned.stagedLoads.ref1', "The code pack requires erection and construction loads to be considered but gives no values"),
-		localize('planned.stagedLoads.ref2', "ACI 347.2R (shoring and reshoring of multistorey buildings)"),
-	],
-});
+// (fem/staged.py, fem/concrete_time.py) are built, and so are the construction loads and the
+// shores and reshores of the floors (fem/shoring.py: Design > Construction Stages > Shoring &
+// Reshoring).
 
 // T21 / B20 / P3: the pushover's target displacement (coefficient, ASCE 41 coefficient, FEMA 440,
 // N2), the hinges with their performance levels and the member acceptance follow the code
-// pack's methods (fem/pushover_target.py, fem/hinges.py, fem/acceptance.py). Still planned:
-// walls with openings as nonlinear piers and spandrels.
-registerPlannedFeature({
-	id: FemPlanned.fibreWalls,
-	part: 'fem',
-	title: localize('planned.fibreWalls.title', "Nonlinear Walls with Openings"),
-	summary: localize('planned.fibreWalls.summary', "Models walls with openings as nonlinear piers and spandrels (coupling beams) in the pushover model. Today walls without openings become fibre wall elements, and walls with openings stay elastic shells, with a note."),
-	steps: [
-		localize('planned.fibreWalls.step1', "Split each wall with openings into piers and spandrels from its openings."),
-		localize('planned.fibreWalls.step2', "Give the piers fibre sections and the spandrels diagonal or flexural models from their bars."),
-		localize('planned.fibreWalls.step3', "Check their strains and shear in the member acceptance."),
-	],
-	outputs: [
-		localize('planned.fibreWalls.out1', "Pier and spandrel forces per step"),
-		localize('planned.fibreWalls.out2', "Their acceptance in the member acceptance table"),
-	],
-	references: [
-		localize('planned.fibreWalls.ref1', "ASCE/SEI 41-17 Sec 10.7 (concrete shear walls and coupling beams)"),
-	],
-});
+// pack's methods (fem/pushover_target.py, fem/hinges.py, fem/acceptance.py), and walls with
+// openings are fibre piers and coupling beams (fem/nonlinear.py fibre_walls; hinges
+// rcCouplingBeam).
 
 // T22 / P4: the assessment and retrofit of existing RC and steel buildings are built
 // (fem/existing_building.py, the code pack's existing table: knowledge factors, as-built
 // strengths from tests, condition, linear and nonlinear procedures, jackets, FRP, added walls
-// and braces, before and after). Still planned: masonry buildings.
-registerPlannedFeature({
-	id: FemPlanned.existingMasonry,
-	part: 'fem',
-	title: localize('planned.existingMasonry.title', "Assessment of Existing Masonry Buildings"),
-	summary: localize('planned.existingMasonry.summary', "Assesses an existing unreinforced or confined masonry building: the piers' rocking, sliding and diagonal tension strengths from the tested masonry, the in-plane and out-of-plane checks, and strengthening by jackets, FRP and ties. Built today: existing reinforced concrete and steel buildings (Project Settings, Analysis model, Existing building)."),
-	steps: [
-		localize('planned.existingMasonry.step1', "Enter the masonry's tested strengths (in-place shear, prisms) and the knowledge level."),
-		localize('planned.existingMasonry.step2', "Find each pier's strength by its governing mode from the run's forces."),
-		localize('planned.existingMasonry.step3', "Check the walls out of plane and the diaphragms' ties."),
-	],
-	outputs: [
-		localize('planned.existingMasonry.out1', "Pier strengths and their governing modes"),
-		localize('planned.existingMasonry.out2', "Strengthening and the re-assessment"),
-	],
-	references: [
-		localize('planned.existingMasonry.ref1', "ASCE/SEI 41-17 Ch 11 (masonry)"),
-		localize('planned.existingMasonry.ref2', "EN 1998-3:2005 Annex C (masonry buildings)"),
-	],
-});
+// and braces, before and after), and existing unreinforced and confined masonry piers
+// (fem/existing_masonry.py, the pack's existing.masonry: strength by failure mode, drift, out of
+// plane; Design > Existing Buildings > Masonry Pier Assessment, Masonry Walls Assessment).
 
-// T35 / B36 / P5: the nonlinear time history design, record scaling and frequency-domain spectral
-// matching are built (fem/nonlinear_history.py, fem/records.py, fem/spectral_matching.py);
-// searching open record databases and time-domain wavelet matching stay planned.
-registerPlannedFeature({
-	id: FemPlanned.recordSearch,
-	part: 'fem',
-	title: localize('planned.records.title', "Record Search and Wavelet Matching"),
-	summary: localize('planned.records.summary', "Picks ground-motion records from open databases, with their licences checked, and matches them in the time domain with wavelets. Built today: importing records (PEER .AT2, two columns, CSV) with their magnitude, distance and Vs30, scaling a suite to the code pack's target, and spectral matching in the frequency domain (Project Settings, Analysis, Time history: modification). SAEngine bundles no third-party records."),
-	steps: [
-		localize('planned.records.step1', "Search an open record database by magnitude, distance and site class."),
-		localize('planned.records.step2', "Download the chosen records with their licence terms."),
-		localize('planned.records.step3', "Match each record to the target in the time domain with wavelets."),
-	],
-	inputs: [
-		{ label: localize('planned.records.range', "Magnitude and distance ranges") },
-		{ label: localize('planned.records.method', "Method"), example: localize('planned.records.methodExample', "Spectral matching in the time domain") },
-	],
-	outputs: [
-		localize('planned.records.out1', "Records with their source and licence"),
-	],
-	references: [
-		localize('planned.records.ref1', "ASCE/SEI 7-22 Sec 16.2 (ground motion selection and modification)"),
-		localize('planned.records.ref2', "Al Atik and Abrahamson (2010), spectral matching in the time domain"),
-	],
-});
+// T35 / B36 / P5: the nonlinear time history design, record scaling, spectral matching in the
+// frequency domain and in the time domain with wavelets (fem/spectral_matching.py), and picking
+// records from a flatfile the user exports from a record database (fem/record_search.py: FEM
+// Seismic > Ground Motion > Record Search; offline, no third-party records bundled) are built.
 
 // T36 / alpha 9 P6: seismic isolators (B37, an option of the column types) and supplemental
 // dampers (an option of the brace types) are built: saengine.fem.isolation, saengine.fem.dampers.
@@ -451,207 +373,27 @@ registerPlannedFeature({
 // T14 / #302: cracked long-term FE deflection of slabs and crack widths are built:
 // saengine.design.slab_service (Design > Slab Checks, the results bar's slab contours).
 
-// T15: automatic tendon layout and time-step long-term losses.
-registerPlannedFeature({
-	id: FemPlanned.tendonLayout,
-	part: 'fem',
-	title: localize('fem.planned.tendonLayout.title', "Automatic Tendon Layout"),
-	summary: localize('fem.planned.tendonLayout.summary', "Proposes the bands and distributed tendons of a post-tensioned slab, their profiles and counts, from the column grid and a target balanced load, instead of entering each tendon group."),
-	steps: [
-		localize('fem.planned.tendonLayout.step1', "Find the column lines of the slab and place a band on each line one way and distributed tendons the other way."),
-		localize('fem.planned.tendonLayout.step2', "Set each profile to the highest and lowest points the cover allows, with reverse curves over the supports."),
-		localize('fem.planned.tendonLayout.step3', "Choose the tendon counts that balance the target share of the dead load and meet the precompression limits."),
-		localize('fem.planned.tendonLayout.step4', "Write the tendon groups into the building model for the PT checks to verify."),
-	],
-	inputs: [
-		{ label: localize('fem.planned.tendonLayout.balanced', "Balanced share of the self-weight"), unit: '%', example: '80' },
-		{ label: localize('fem.planned.tendonLayout.precompression', "Target precompression"), unit: 'MPa', example: '1.4' },
-		{ label: localize('fem.planned.tendonLayout.cover', "Cover to the tendons"), unit: 'mm', example: '25' },
-	],
-	outputs: [
-		localize('fem.planned.tendonLayout.out1', "Tendon groups with profiles in the building model's additions"),
-		localize('fem.planned.tendonLayout.out2', "A layout summary per slab"),
-	],
-	references: [
-		'PTI DC20.9 (design of post-tensioned slabs using unbonded tendons)',
-		'ACI 423.3R (recommendations for concrete members prestressed with unbonded tendons)',
-	],
-});
+// T15: automatic tendon layout and time-step long-term losses are built in
+// saengine.design.prestress and shown in the slab properties panel.
 
-registerPlannedFeature({
-	id: FemPlanned.tendonLongTermLosses,
-	part: 'fem',
-	title: localize('fem.planned.tendonLosses.title', "Long-Term Tendon Losses (Time-Step)"),
-	summary: localize('fem.planned.tendonLosses.summary', "The PT checks already work out the long-term loss of each tendon group from the code pack's lump values (creep and shrinkage of the concrete, relaxation of the strand). This planned method steps through time instead, stage by stage, for staged stressing and losses at any age."),
-	steps: [
-		localize('fem.planned.tendonLosses.step1', "Take the precompression and the sustained stress at the tendons from the PT checks, per stressing stage."),
-		localize('fem.planned.tendonLosses.step2', "Step through time with the creep and shrinkage of the concrete and the relaxation of the strand, the stress at each step from the one before."),
-		localize('fem.planned.tendonLosses.step3', "Use the loss found at each age for the service and strength checks, instead of the lump loss."),
-	],
-	inputs: [
-		{ label: localize('fem.planned.tendonLosses.humidity', "Relative humidity"), unit: '%', example: '75' },
-		{ label: localize('fem.planned.tendonLosses.volume', "Volume / surface ratio"), unit: 'mm', example: '100' },
-		{ label: localize('fem.planned.tendonLosses.relaxation', "Strand relaxation class"), example: localize('fem.planned.tendonLosses.low', "low relaxation") },
-	],
-	outputs: [
-		localize('fem.planned.tendonLosses.out1', "Long-term loss per tendon group, with the share of each source"),
-	],
-	references: [
-		'ACI 423.10R (estimating prestress losses)',
-		'ACI 209.2R (creep and shrinkage models)',
-	],
-});
-
-// T27: the steel connection methods the code pack does not give (base plate thickness,
-// end-plate moment connections by yield lines). B26 built the anchors in concrete and the
-// anchor rod tension of moment bases.
-registerPlannedFeature({
-	id: FemPlanned.basePlateDesign,
-	part: 'fem',
-	title: localize('planned.basePlateThickness.title', "Base Plate Thickness"),
-	summary: localize('planned.basePlateThickness.summary', "Sizes the base plate thickness of a steel column by the cantilever method, from the bearing stress and the anchor rod tension. Today the base plate is checked for bearing (with the base moment), the anchor rods' tension, steel and anchorage in the concrete, and the welds; the code pack gives no plate thickness method."),
-	steps: [
-		localize('planned.basePlateThickness.step1', "Take the bearing length and stress and the anchor rod tension the base plate checks already find."),
-		localize('planned.basePlateThickness.step2', "Work out the plate thickness from the cantilevers m, n and λn' and from the anchor rod tension."),
-		localize('planned.basePlateThickness.step3', "Propose the plate size and thickness, and draw the base detail."),
-	],
-	inputs: [
-		{ label: localize('planned.basePlateDesign.size', "Plate N × B"), unit: 'mm', example: '450 × 350' },
-		{ label: localize('planned.basePlateDesign.thickness', "Plate thickness"), unit: 'mm', example: '30' },
-	],
-	outputs: [
-		localize('planned.basePlateDesign.out1', "Required plate thickness and the plate bending check per combination"),
-		localize('planned.basePlateDesign.out3', "A base plate detail on the steel drawings"),
-	],
-	references: [
-		localize('planned.basePlateThickness.ref1', "The active code pack's column base clauses (bearing on concrete; no plate thickness method)"),
-		localize('planned.basePlateDesign.ref2', "AISC Design Guide 1 (base plate and anchor rod design)"),
-	],
-});
-
-registerPlannedFeature({
-	id: FemPlanned.endPlateMoment,
-	part: 'fem',
-	title: localize('planned.endPlateMoment.title', "End-Plate Moment Connections"),
-	summary: localize('planned.endPlateMoment.summary', "Designs flush and extended end-plate moment connections: the end plate and the column flange by yield lines, the bolts in tension with prying, and the stiffeners. Today moment connections are checked as bolted flange plates."),
-	steps: [
-		localize('planned.endPlateMoment.step1', "Choose the end-plate configuration: flush, extended four-bolt or eight-bolt, stiffened or not."),
-		localize('planned.endPlateMoment.step2', "Find the bolt tension and the plate thickness from the yield-line mechanism of the plate."),
-		localize('planned.endPlateMoment.step3', "Check the column flange by its yield lines, and the web, panel zone and stiffeners."),
-		localize('planned.endPlateMoment.step4', "Check the shear bolts and welds, and draw the connection."),
-	],
-	inputs: [
-		{ label: localize('planned.endPlateMoment.configuration', "Configuration"), example: localize('planned.endPlateMoment.configurationExample', "Extended, four bolts") },
-		{ label: localize('planned.endPlateMoment.bolts', "Bolts"), example: 'M24 10.9' },
-		{ label: localize('planned.endPlateMoment.plate', "End plate thickness"), unit: 'mm', example: '25' },
-	],
-	outputs: [
-		localize('planned.endPlateMoment.out1', "End plate, bolt and column flange checks per combination"),
-		localize('planned.endPlateMoment.out2', "An end-plate detail on the steel drawings"),
-	],
-	references: [
-		localize('planned.endPlateMoment.ref1', "{0} Part 6 Sec 10.10 (bolts and welds; no yield-line method)", defaultCodeName()),
-		localize('planned.endPlateMoment.ref2', "AISC Design Guide 4 and 16 (end-plate moment connections)"),
-		localize('planned.endPlateMoment.ref3', "AISC 358 (prequalified connections)"),
-	],
-});
-
-// T30: cold-formed steel purlins and girts. Alpha 9 C12: lipped C and Z members (the 04 Objects
-// profiles "C" and "Z") are designed by the code pack's coldFormed table (AISI S100, EN 1993-1-3,
-// IS 801; BNBC 2020 has no cold-formed provisions); the purlin and girt systems stay planned.
-registerPlannedFeature({
-	id: FemPlanned.coldFormedSteel,
-	part: 'fem',
-	title: localize('planned.coldFormed.title', "Cold-Formed Purlins and Girts"),
-	summary: localize('planned.coldFormed.summary', "Cold-formed lipped C and Z members are designed as steel members by the code pack's cold-formed method (effective widths, distortional buckling, member resistances). Planned: the purlin and girt systems of steel sheds: the restraint from the sheeting, laps and continuity over the frames, web crippling at the supports, the wind uplift case and the schedule."),
-	steps: [
-		localize('planned.coldFormed.step1', "Pick a C or Z section, its span arrangement (simple, lapped or continuous) and the sag rods."),
-		localize('planned.coldFormed.step2', "Take the roof and wall loads with the wind pressure and uplift from the cladding areas."),
-		localize('planned.coldFormed.step3', "Check the members with the sheeting restraint, the laps and web crippling at the supports, for downward load and uplift."),
-		localize('planned.coldFormed.step4', "Check the deflection and list the purlins and girts with their sizes for the BOQ."),
-	],
-	inputs: [
-		{ label: localize('planned.coldFormed.section', "Section"), example: 'Z200×2.0' },
-		{ label: localize('planned.coldFormed.spacing', "Spacing"), unit: 'mm', example: '1500' },
-		{ label: localize('planned.coldFormed.continuity', "Continuity"), example: localize('planned.coldFormed.continuityExample', "Lapped over the frames") },
-		{ label: localize('planned.coldFormed.restraint', "Sheeting restraint"), example: localize('planned.coldFormed.restraintExample', "Through-fastened sheeting") },
-	],
-	outputs: [
-		localize('planned.coldFormed.out1', "Purlin and girt design ratios for gravity and uplift"),
-		localize('planned.coldFormed.out2', "A purlin and girt schedule"),
-	],
-	references: [
-		localize('planned.coldFormed.ref1', "{0} Part 6 Chapter 10 (hot-rolled and built-up steel; no cold-formed provisions: the US, Eurocodes and IS packs design C and Z members)", defaultCodeName()),
-		localize('planned.coldFormed.ref2', "AISI S100 (North American specification for cold-formed steel structural members)"),
-	],
-});
-
-// T44 / P8: composite beams (studs, deck, partial connection, construction stage, camber,
-// longitudinal shear), encased and filled columns and composite slabs on steel deck are designed
-// by the code pack's composite and compositeSlab tables; their fire resistance stays planned.
-registerPlannedFeature({
-	id: FemPlanned.compositeFire,
-	part: 'fem',
-	title: localize('planned.compositeFire.title', "Fire Resistance of Composite Members"),
-	summary: localize('planned.compositeFire.summary', "Checks composite beams, encased and concrete-filled columns and composite slabs on steel deck in a standard fire: the temperatures of the steel, the bars and the concrete over the fire rating, and the reduced resistances. Today the composite members are designed at normal temperature; steel members alone are checked in fire where the code pack has a steel fire method."),
-	steps: [
-		localize('planned.compositeFire.step1', "Give the fire rating and the protection of each composite member type."),
-		localize('planned.compositeFire.step2', "Find the temperatures of the section's parts from the code pack's tables or a heat transfer."),
-		localize('planned.compositeFire.step3', "Check the members under the fire combination with the reduced strengths."),
-	],
-	inputs: [
-		{ label: localize('planned.compositeFire.rating', "Fire rating"), unit: 'min', example: '90' },
-		{ label: localize('planned.compositeFire.protection', "Protection"), example: localize('planned.compositeFire.protectionExample', "None (filled column)") },
-	],
-	outputs: [
-		localize('planned.compositeFire.out1', "Utilisation of each composite member in fire"),
-	],
-	references: [
-		localize('planned.compositeFire.ref1', "EN 1994-1-2 (structural fire design of composite members)"),
-		localize('planned.compositeFire.ref2', "AISC 360 Appendix 4 (structural design for fire conditions)"),
-	],
-});
-
-// Alpha 9 L7: steel joists, castellated and cellular beams, aluminium joints (EN 1999), glass,
-// tensile membranes and concrete-filled composite plate walls are designed by the code pack's
-// tables (04 Objects); aluminium by the US Aluminum Design Manual and membrane cutting patterns
-// stay planned.
-registerPlannedFeature({
-	id: FemPlanned.aluminiumAdm,
-	part: 'fem',
-	title: localize('planned.aluminiumAdm.title', "Aluminium by the Aluminum Design Manual"),
-	summary: localize('planned.aluminiumAdm.summary', "Aluminium members and joints are designed today by a code pack with partial-factor aluminium rules (EN 1999-1-1 in the Eurocodes pack). Planned: the US Aluminum Design Manual's member and connection checks in the US pack (its buckling constants by alloy and temper, element slenderness limits, welded members)."),
-	steps: [
-		localize('planned.aluminiumAdm.step1', "Pick the alloy and temper of the US pack's aluminium table."),
-		localize('planned.aluminiumAdm.step2', "Check the members by the manual's limit states and the joints by its bolt and weld rules."),
-	],
-	inputs: [
-		{ label: localize('planned.aluminiumAdm.alloy', "Alloy and temper"), example: '6061-T6' },
-	],
-	outputs: [
-		localize('planned.aluminiumAdm.out1', "Aluminium member and joint utilisations by the US pack"),
-	],
-	references: [
-		localize('planned.aluminiumAdm.ref1', "Aluminum Design Manual 2020 (Specification for Aluminum Structures)"),
-	],
-});
-
+// Alpha 9 L7: steel joists, castellated and cellular beams, aluminium members and joints
+// (partial-factor and LRFD buckling methods), glass, tensile membranes and concrete-filled
+// composite plate walls are designed by the code pack's tables (04 Objects), and a fabric
+// membrane's cutting patterns are cut (fem/cutting_patterns.py: Design > Tensile Membranes >
+// Cutting Patterns, DXF). What stays planned: boundaries of any number of corners, masts and
+// ridge and valley cables.
 registerPlannedFeature({
 	id: FemPlanned.membranePatterns,
 	part: 'fem',
-	title: localize('planned.membranePatterns.title', "Membrane Cutting Patterns and Free Shapes"),
-	summary: localize('planned.membranePatterns.summary', "Tensile membranes and cable nets on four corners are form found, loaded and checked today (04 Objects, membrane types). Planned: boundaries of any number of corners, masts and ridge cables inside the surface, and the cutting patterns of the fabric with its compensation."),
+	title: localize('planned.membraneShapes.title', "Membrane Free Shapes"),
+	summary: localize('planned.membraneShapes.summary', "Tensile membranes and cable nets on four corners are form found, loaded and checked today (04 Objects, membrane types), and a fabric membrane's cutting patterns are cut with the compensation (Design > Tensile Membranes > Cutting Patterns). Planned: boundaries of any number of corners, masts and ridge and valley cables inside the surface."),
 	steps: [
-		localize('planned.membranePatterns.step1', "Draw the boundary, the masts and the ridge and valley cables."),
-		localize('planned.membranePatterns.step2', "Find the form and check it under the code pack's cases."),
-		localize('planned.membranePatterns.step3', "Cut the surface into panels along geodesic seams and flatten them with the compensation."),
-	],
-	inputs: [
-		{ label: localize('planned.membranePatterns.width', "Fabric width"), unit: 'mm', example: '2500' },
-		{ label: localize('planned.membranePatterns.compensation', "Compensation"), unit: '%', example: '1.0' },
+		localize('planned.membraneShapes.step1', "Draw the boundary, the masts and the ridge and valley cables."),
+		localize('planned.membraneShapes.step2', "Find the form and check it under the code pack's cases."),
+		localize('planned.membraneShapes.step3', "Cut it into panels with Cutting Patterns."),
 	],
 	outputs: [
-		localize('planned.membranePatterns.out1', "Cutting patterns as DXF"),
+		localize('planned.membraneShapes.out1', "The found form of a free shape and its checks"),
 	],
 	references: [
 		localize('planned.membranePatterns.ref1', "TensiNet European Design Guide for Tensile Surface Structures"),
@@ -661,24 +403,25 @@ registerPlannedFeature({
 // Alpha 9 L9: bridges (traffic loads moved along influence lines, girders by the code pack's
 // concrete methods, bearings, joints and load rating), lattice towers, silos, chimneys, cooling
 // towers, offshore jackets and piping are built (Project Settings, Bridges and Special
-// Structures; results in the analysis charts). What stays planned:
+// Structures; results in the analysis charts). Batch Y: staged composite construction of
+// prestressed girders and the bars' fatigue (saengine.special.bridge_stages). What stays planned:
 registerPlannedFeature({
 	id: FemPlanned.bridgeStages,
 	part: 'fem',
-	title: localize('planned.bridgeStages.title', "Bridge Construction Stages, Substructure and Fatigue"),
-	summary: localize('planned.bridgeStages.summary', "Girder and slab bridges are analysed and checked today for the code pack's traffic (line girders or a deck grillage), with their bearings, joints and load rating. Planned: staged (non-composite then composite) and segmental construction with creep and shrinkage, the deck slab's own design, skewed and curved decks, cantilever overhangs, fatigue and deflection of the girders, piers and abutments in 9 Substructure, and the choice of bearing and joint products."),
+	title: localize('planned.bridgeStages.titleY', "Bridge Segmental Construction, Deck Slab and Substructure"),
+	summary: localize('planned.bridgeStages.summaryY', "Girder and slab bridges are analysed and checked today for the code pack's traffic (line girders or a deck grillage), with their bearings, joints and load rating; precast prestressed girders made composite with a cast-in-place deck are checked stage by stage (transfer, deck casting, service, continuity made later with creep), and the girders' bottom bars for fatigue under the pack's fatigue vehicle (Project Settings > Bridges and Special Structures > Staged construction; results in the Staged construction and Fatigue sheets). Planned: segmental and balanced cantilever construction, differential shrinkage, the deck slab's own design, skewed and curved decks, cantilever overhangs, the strands' fatigue and the girders' deflection, piers and abutments in 9 Substructure, and the choice of bearing and joint products."),
 	steps: [
-		localize('planned.bridgeStages.step1', "Set the construction stages and the times the girders are made composite."),
-		localize('planned.bridgeStages.step2', "Follow the stresses stage by stage with creep, shrinkage and relaxation."),
+		localize('planned.bridgeStages.step1Y', "Set the segments, their casting sequence and the closure pours."),
+		localize('planned.bridgeStages.step2Y', "Follow the segments' stresses with creep, shrinkage and relaxation."),
 		localize('planned.bridgeStages.step3', "Design the deck slab, the piers and the abutments for the bearings' reactions."),
 	],
 	inputs: [
-		{ label: localize('planned.bridgeStages.stage', "Stage duration"), unit: 'd', example: '28' },
+		{ label: localize('planned.bridgeStages.segment', "Segment length"), unit: 'm', example: '3.5' },
 		{ label: localize('planned.bridgeStages.skew', "Skew angle"), unit: '°', example: '15' },
 	],
 	outputs: [
-		localize('planned.bridgeStages.out1', "Stresses at every stage and the long-term state"),
-		localize('planned.bridgeStages.out2', "Fatigue stress ranges and the deck slab's bars"),
+		localize('planned.bridgeStages.out1Y', "Segmental stresses at every stage and the long-term state"),
+		localize('planned.bridgeStages.out2Y', "The deck slab's bars and the piers' and abutments' checks"),
 	],
 	references: [
 		localize('planned.bridgeStages.ref1', "AASHTO LRFD Bridge Design Specifications; EN 1992-2; IRC:112"),
@@ -689,13 +432,13 @@ registerPlannedFeature({
 	id: FemPlanned.specialStructuresMore,
 	part: 'fem',
 	title: localize('planned.specialStructuresMore.title', "More of the Special Structures"),
-	summary: localize('planned.specialStructuresMore.summary', "Lattice towers, silos, chimneys, cooling towers, offshore jackets and piping are designed today by the code packs that cover them. Planned: guyed masts and transmission towers (ASCE 10, IS 802), ice on towers, silo hoppers and eccentric discharge, the US and Indian packs' silo and chimney rules (ACI 313, ACI 307, IS 4998), cooling tower buckling, offshore fatigue, buoyancy and pile-soil interaction, and the flexibility of pipe bends and branch connections (ASME B31.1, B31.4, B31.8)."),
+	summary: localize('planned.specialStructuresMore.summaryY', "Lattice towers, silos, chimneys, cooling towers, offshore jackets and piping are designed today by the code packs that cover them; lattice towers carry radial ice (its weight and the wind on the iced members, by the pack's ice rules: Nominal ice thickness and Wind speed with ice in the tower's settings), and unstiffened steel cylinders are checked for shell buckling (Nonlinear > Shell Buckling). Planned: guyed masts and transmission towers (ASCE 10, IS 802), silo hoppers and eccentric discharge, the US and Indian packs' silo and chimney rules (ACI 313, ACI 307, IS 4998), cooling tower buckling, offshore fatigue, buoyancy and pile-soil interaction, and the flexibility of pipe bends and branch connections (ASME B31.1, B31.4, B31.8)."),
 	steps: [
 		localize('planned.specialStructuresMore.step1', "Add the structure's form and its code's loads to the code pack."),
 		localize('planned.specialStructuresMore.step2', "Check it under the pack's combinations as the built structures are."),
 	],
 	inputs: [
-		{ label: localize('planned.specialStructuresMore.ice', "Ice thickness"), unit: 'mm', example: '12' },
+		{ label: localize('planned.specialStructuresMore.hopper', "Hopper apex angle"), unit: '°', example: '30' },
 	],
 	outputs: [
 		localize('planned.specialStructuresMore.out1', "The added structures' checks in the analysis charts and the report"),
@@ -705,30 +448,9 @@ registerPlannedFeature({
 	],
 });
 
-// B6: timber joints. Nailed, bolted (wooden splice plates), split-ring and disc-dowel joints are
-// checked with the code pack's timber table (saengine.design.timber.connections); wood screws and
-// steel side plates stay planned: the pack gives no design values for them.
-registerPlannedFeature({
-	id: FemPlanned.timberConnections,
-	part: 'fem',
-	title: localize('fem.planned.timberScrews.title', "Timber Screwed Joints and Steel Side Plates"),
-	summary: localize('fem.planned.timberScrews.summary', "Checks wood-screw joints and bolted joints with steel side plates at the ends of timber members. The active code pack gives no design values for them; nailed, bolted (wooden splice plates), split-ring and disc-dowel joints are already checked."),
-	steps: [
-		localize('fem.planned.timberScrews.step1', "Choose wood screws, or bolts through steel side plates, as the joint of the timber member's type."),
-		localize('fem.planned.timberScrews.step2', "Take the end forces of the member under the allowable stress combinations."),
-		localize('fem.planned.timberScrews.step3', "Check the fasteners' permissible loads, the load angle to the grain and the spacing, edge and end distances."),
-	],
-	inputs: [
-		{ label: localize('fem.planned.timberScrews.fastener', "Fastener"), example: localize('fem.planned.timberScrews.screw', "No. 12 wood screws") },
-		{ label: localize('fem.planned.timberScrews.plates', "Side plates"), example: localize('fem.planned.timberScrews.steelPlates', "6 mm steel") },
-	],
-	outputs: [
-		localize('fem.planned.timberScrews.out1', "Joint capacity and utilisation per end"),
-	],
-	references: [
-		localize('fem.planned.timberScrews.ref', "Not covered by the active code pack's timber table: it gives no screw or steel side-plate design values"),
-	],
-});
+// B6: timber joints. Nailed, bolted (wooden or steel side plates), screwed, split-ring and
+// disc-dowel joints are checked with the code pack's timber table
+// (saengine.design.timber.connections and .reference).
 
 // T31 / B34: confined masonry is built (design/confined_masonry.py, Sec 7.11).
 

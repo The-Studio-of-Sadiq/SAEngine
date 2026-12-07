@@ -268,6 +268,11 @@ class _Story:
     elevation: float  # m
 
 
+#: The head a floor's booster pump adds beyond the shortfall [m] (an SAEngine choice: the
+#: losses of the pump set and its fittings).
+BOOSTER_MARGIN = 2.0
+
+
 @dataclass
 class _Floor:
     """A floor a riser serves."""
@@ -278,6 +283,7 @@ class _Floor:
     minimum: float  # mm, the largest minimum supply pipe of its fixtures (Table 8.5.6)
     fixture_height: float  # m above the floor
     required: float  # m, the minimum pressure head at the fixture
+    booster: bool = False  # fed by a booster pump from the tank (plumbing.stories[].booster)
     takeoff: str = ""
     fixture: str = ""
     segment: str = ""  # the riser pipe that feeds this take-off
@@ -664,6 +670,7 @@ def water_hydraulics(
                     minimum=minimum,
                     fixture_height=o.showerHeight if shower else o.fixtureHeight,
                     required=required,
+                    booster=bool(entries.get(s.id, {}).get("booster")),
                 )
             )
         # from the source end: down-feed from the top, up-feed from the bottom
@@ -875,6 +882,13 @@ def _floor_results(
             v_seg = float(velocity[f.segment])
             v_branch = float(velocity[f.branch])
             ok_pressure = head_f >= f.required - 1e-6
+            boost = None
+            if f.booster and not ok_pressure and not r.upfeed:
+                # The floor's booster pump makes up the head the tank cannot give, with a margin.
+                lift = f.required - head_f + BOOSTER_MARGIN
+                boost = {"head": round(lift, 2), "flow": round(f.branch_flow * 60000, 1)}
+                head_f += lift
+                ok_pressure = True
             ok_static = static <= T.MAX_STATIC_HEAD + 1e-9
             out.append(
                 {
@@ -896,12 +910,18 @@ def _floor_results(
                     "branchVelocity": round(v_branch, 4),
                     "branchDiameter": f.branch_diameter,
                     "pressureOk": bool(ok_pressure),
+                    "booster": boost,
                     "staticOk": bool(ok_static),
                     "ok": bool(ok_pressure and ok_static),
                 }
             )
             name = f"{f.story.name} ({r.id})"
             fix = ""
+            if boost is not None:
+                fix = (
+                    f"; with its booster pump from the tank: {boost['flow']:g} l/min at "
+                    f"{boost['head']:g} m head"
+                )
             if not ok_pressure:
                 # What to do, on the check itself (N-E8); _advice adds the riser's summary.
                 short = f.required - head_f

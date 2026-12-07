@@ -65,8 +65,10 @@ def test_sample_runs_the_response_spectrum_and_its_forces_are_scaled_up(sample) 
     # instead of 200 mm (8.0 kN more at Level 1): W = 750.6 kN, V = 0.05625 x 750.6 = 42.22 kN.
     # Sample W250 boundary elements and spandrel hoops (owner 2026-11-03): W1's door D2 moved
     # from 500 to 3300 mm, so the wall's mesh, and its weight lumped at Level 1, change (about
-    # 1.1 kN more in W): V = 42.28 kN.
-    assert scale["vStatic"]["x"] == pytest.approx(42.28, rel=1e-3)
+    # 1.1 kN more in W): V = 42.28 kN. 2026-12-01 (owner): S1 160 mm, S2 190 mm (its cracked
+    # long-term deflection, #302) and B5 350x600: about 7 + 34 + 4 kN more concrete at Level 1,
+    # W about 44 kN more: V = 44.75 kN.
+    assert scale["vStatic"]["x"] == pytest.approx(44.75, rel=1e-3)
     for axis in ("x", "y"):
         assert scale[axis] == pytest.approx(0.85 * scale["vStatic"][axis] / scale["vDynamic"][axis])
         # The stair's weight on B1 (the plan's edge y = 0) raises the dynamic base shear in Y

@@ -702,6 +702,9 @@ export type EngineMethod =
 	// `design/analysisChanged` `{projectRoot, objectsText, bimText?}` -> `{changed: boolean | null}`:
 	// whether Run All would run the analysis again with those files (R3-3).
 	| 'design/analysisChanged'
+	// PT slabs: `design/ptProposeLayout`, `design/ptApplyLayout` (the automatic tendon layout) and
+	// `design/ptUpdateSettings` (the long-term loss method and its inputs).
+	| 'design/ptProposeLayout' | 'design/ptApplyLayout' | 'design/ptUpdateSettings'
 	// `saengine/cancelJobs` `{methods}` -> `{cancelled}`: the engine stops its running requests
 	// of those methods at their next check (Stop Waiting on Design Reinforcement).
 	| 'saengine/cancelJobs'
@@ -762,7 +765,7 @@ export type EngineMethod =
 
 /** U6d: existing and thin domain endpoints exposed by Soil, Settings, Library, Substructure and BOQ ribbon panels. */
 export type U6dEngineMethod =
-	| 'soil/report' | 'soil/allowableBearing' | 'soil/settlement' | 'soil/sources'
+	| 'soil/report' | 'soil/siteResponse' | 'soil/allowableBearing' | 'soil/settlement' | 'soil/sources'
 	| 'soil/analysis' | 'soil/bearingCheck' | 'soil/settlementCheck'
 	| 'soil/characteristicBearing' | 'soil/earthPressure' | 'soil/plotPlanning' | 'soil/sourcesCheck'
 	| 'codes/list' | 'codes/show' | 'codes/choices' | 'codes/combinations' | 'codes/areaLoads'
@@ -774,6 +777,7 @@ export type U6dEngineMethod =
 	| 'library/designedSections' | 'design/steelSizing' | 'library/sheetPiles' | 'library/archTypes' | 'library/validateAll'
 	| 'substructure/report' | 'substructure/design' | 'substructure/size'
 	| 'substructure/pileCapacity' | 'substructure/pileLateral' | 'substructure/pileSettlement'
+	| 'substructure/pileGroupInteraction' | 'substructure/piledRaft'
 	| 'substructure/downdrag' | 'substructure/loadTests' | 'substructure/pileDetailing'
 	| 'substructure/basementLoads' | 'substructure/embeddedWall' | 'substructure/groundSlab'
 	| 'substructure/limitState'

@@ -22,11 +22,9 @@ import { EditorExtensions } from '../../../common/editor.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { IEditorResolverService, RegisteredEditorPriority } from '../../../services/editor/common/editorResolverService.js';
 import { Extensions as OutputExtensions, IOutputChannelRegistry } from '../../../services/output/common/output.js';
-import { registerPlannedFeature } from '../../../services/saengineProject/common/plannedFeatures.js';
 import { ISaengineProjectService, STRUCTURE_PART } from '../../../services/saengineProject/common/saengineProject.js';
 import { LibraryEditorInput } from '../../saengineLibrary/browser/libraryEditorInput.js';
-import { PLANNED_TAPERED_MEMBERS, SCRIPT_OUTPUT_CHANNEL_ID, StructureModelerEditor, StructureTool, StructureView } from './structureModeler.js';
-import { defaultCodeName } from '../../../services/saengineProject/common/activeCodePack.js';
+import { SCRIPT_OUTPUT_CHANNEL_ID, StructureModelerEditor, StructureTool, StructureView } from './structureModeler.js';
 import { registerPartEditor } from '../../saengineProject/browser/projectParts.js';
 
 async function activeStructureModelerEditor(accessor: ServicesAccessor): Promise<StructureModelerEditor | undefined> {
@@ -171,37 +169,3 @@ function undoRedo(accessor: ServicesAccessor, redo: boolean): boolean | Promise<
 const UNDO_PRIORITY = 10000;
 UndoCommand.addImplementation(UNDO_PRIORITY, 'saengine-structure-modeler', accessor => undoRedo(accessor, false));
 RedoCommand.addImplementation(UNDO_PRIORITY, 'saengine-structure-modeler', accessor => undoRedo(accessor, true));
-
-// ───────────────────────────── planned features ─────────────────────────────
-// Remove a registration in the PR that builds its feature.
-
-// T29: tapered (web-tapered) and haunched members of portal frames. BNBC 2020 Part 6 Chapter 10
-// designs prismatic members only; web-tapered members need AISC Design Guide 25.
-registerPlannedFeature({
-	id: PLANNED_TAPERED_MEMBERS,
-	part: 'structure',
-	title: localize('planned.tapered.title', "Tapered and Haunched Members"),
-	summary: localize('planned.tapered.summary', "Web-tapered columns and rafters and haunched rafter ends for portal frames (pre-engineered buildings): a depth that varies along the member, analysed as a chain of stepped elements and designed by a web-tapered member method. Today's portal frames use prismatic members."),
-	steps: [
-		localize('planned.tapered.step1', "Give a column or rafter type a start depth and an end depth (or a haunch length and depth at its ends)."),
-		localize('planned.tapered.step2', "The analysis model splits each tapered member into short prismatic pieces with the depth at their middles."),
-		localize('planned.tapered.step3', "The design checks every piece for local buckling, and the whole member for flexural and lateral-torsional buckling by the tapered member method."),
-		localize('planned.tapered.step4', "The member schedule and the BOQ list the plate sizes along the member."),
-	],
-	inputs: [
-		{ label: localize('planned.tapered.start', "Web depth at the start"), unit: 'mm', example: '300' },
-		{ label: localize('planned.tapered.end', "Web depth at the end"), unit: 'mm', example: '900' },
-		{ label: localize('planned.tapered.haunchLength', "Haunch length"), unit: 'mm', example: '2400' },
-		{ label: localize('planned.tapered.pieces', "Analysis pieces per member"), example: '8' },
-	],
-	outputs: [
-		localize('planned.tapered.out1', "Stepped analysis members along each tapered member"),
-		localize('planned.tapered.out2', "Tapered member design ratios in the steel design table"),
-		localize('planned.tapered.out3', "Plate schedule of the built-up members"),
-	],
-	references: [
-		localize('planned.tapered.ref1', "{0} Part 6 Chapter 10 (steel; prismatic members only)", defaultCodeName()),
-		localize('planned.tapered.ref2', "AISC Design Guide 25: Frame Design Using Web-Tapered Members"),
-		localize('planned.tapered.ref3', "AISC 360-16 Appendix 1 and Chapter C (stability of non-prismatic members)"),
-	],
-});

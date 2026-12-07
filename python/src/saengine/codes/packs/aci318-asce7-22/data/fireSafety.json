@@ -1,0 +1,1410 @@
+{
+  "$schema": "../../../schemas/fireSafety.schema.json",
+  "$replace": true,
+  "$sources": [
+    "IBC 2021 Chapters 2, 5, 6, 7, 9, 10",
+    "IFC 2021 Sec 503, 507"
+  ],
+  "source": "International Building Code 2021 (classification, construction types, allowable height and area, Table 601, fire protection systems, means of egress) and International Fire Code 2021 (fire apparatus access, hydrants). No copy of the codes was at hand: every value is from the author's knowledge, converted to SI exactly (ft x 0.3048), and marked Check in VERIFY.md. The occupancy rows map the program's occupancy groups to the IBC groups.",
+  "name": "Life safety (IBC 2021, IFC 2021)",
+  "regulation": "",
+  "clauses": {
+    "classification": "IBC 2021 Chapter 3 (Sec 302.1)",
+    "construction": "IBC 2021 Sec 602, Table 601",
+    "highRiseConstruction": "IBC 2021 Sec 403.2",
+    "highRise": "IBC 2021 Sec 202 (high-rise building: an occupied floor more than 75 ft above the lowest level of fire department vehicle access)",
+    "limits": "IBC 2021 Tables 504.3, 504.4, 506.2 (frontage increase not taken; NS and S1/SM columns)",
+    "ratings": "IBC 2021 Table 601",
+    "exitRatings": "IBC 2021 Sec 1023.2 (exit stair enclosures) and 713.4 (shafts): 2 h connecting four storeys or more, else 1 h",
+    "occupantLoad": "IBC 2021 Sec 1004.5, Table 1004.5",
+    "exits": "IBC 2021 Sec 1006.3.3 (one exit only where Table 1006.3.4(1) or (2) allows: not taken)",
+    "separation": "IBC 2021 Sec 1007.1.1 (one-half of the diagonal, one-third with sprinklers)",
+    "travel": "IBC 2021 Sec 1017.2, Table 1017.2 (0: not permitted without sprinklers)",
+    "deadEnd": "IBC 2021 Sec 1020.5",
+    "widthPerPerson": "IBC 2021 Sec 1005.3.1-1005.3.2 (0.3 in stairs, 0.2 in other components; the lower values need sprinklers and an emergency voice/alarm system, not taken)",
+    "stairMin": "IBC 2021 Sec 1011.2 (44 in; 36 in for fewer than 50 occupants)",
+    "doorMin": "IBC 2021 Sec 1010.1.1 (32 in clear)",
+    "compartment": "IBC 2021 sets the storey area by the allowable area (Table 506.2) and the sprinkler fire areas (Sec 903.2); no other compartment area",
+    "systems": "IBC 2021 Sec 903.2, 905.3.1, 907.2",
+    "access": "IFC 2021 Sec 503.2.1 and 503.2.5",
+    "hydrant": "IFC 2021 Sec 507.5.1 (400 ft, 600 ft with sprinklers)"
+  },
+  "occupancies": {
+    "A1": {
+      "label": "R-3 (one- and two-family)",
+      "loadFactor": 18.581,
+      "loadArea": "gross",
+      "travel": [
+        60.96,
+        76.2
+      ],
+      "deadEnd": [
+        6.096,
+        15.24
+      ],
+      "stairPerPerson": [
+        7.62,
+        7.62
+      ],
+      "doorPerPerson": [
+        5.08,
+        5.08
+      ],
+      "stairMin": [
+        {
+          "maxLoad": 49,
+          "width": 914.0
+        },
+        {
+          "width": 1118.0
+        }
+      ],
+      "doorMin": 813.0,
+      "constructionGroups": null,
+      "limits": null
+    },
+    "A2": {
+      "label": "R-3 (one- and two-family)",
+      "loadFactor": 18.581,
+      "loadArea": "gross",
+      "travel": [
+        60.96,
+        76.2
+      ],
+      "deadEnd": [
+        6.096,
+        15.24
+      ],
+      "stairPerPerson": [
+        7.62,
+        7.62
+      ],
+      "doorPerPerson": [
+        5.08,
+        5.08
+      ],
+      "stairMin": [
+        {
+          "maxLoad": 49,
+          "width": 914.0
+        },
+        {
+          "width": 1118.0
+        }
+      ],
+      "doorMin": 813.0,
+      "constructionGroups": null,
+      "limits": null
+    },
+    "A": {
+      "label": "R-2 (apartments, dormitories)",
+      "loadFactor": 18.581,
+      "loadArea": "gross",
+      "travel": [
+        60.96,
+        76.2
+      ],
+      "deadEnd": [
+        6.096,
+        15.24
+      ],
+      "stairPerPerson": [
+        7.62,
+        7.62
+      ],
+      "doorPerPerson": [
+        5.08,
+        5.08
+      ],
+      "stairMin": [
+        {
+          "maxLoad": 49,
+          "width": 914.0
+        },
+        {
+          "width": 1118.0
+        }
+      ],
+      "doorMin": 813.0,
+      "constructionGroups": null,
+      "limits": "R"
+    },
+    "A5": {
+      "label": "R-1 (hotels)",
+      "loadFactor": 18.581,
+      "loadArea": "gross",
+      "travel": [
+        60.96,
+        76.2
+      ],
+      "deadEnd": [
+        6.096,
+        15.24
+      ],
+      "stairPerPerson": [
+        7.62,
+        7.62
+      ],
+      "doorPerPerson": [
+        5.08,
+        5.08
+      ],
+      "stairMin": [
+        {
+          "maxLoad": 49,
+          "width": 914.0
+        },
+        {
+          "width": 1118.0
+        }
+      ],
+      "doorMin": 813.0,
+      "constructionGroups": null,
+      "limits": "R"
+    },
+    "B": {
+      "label": "E (educational)",
+      "loadFactor": 1.858,
+      "loadArea": "net",
+      "travel": [
+        60.96,
+        76.2
+      ],
+      "deadEnd": [
+        6.096,
+        15.24
+      ],
+      "stairPerPerson": [
+        7.62,
+        7.62
+      ],
+      "doorPerPerson": [
+        5.08,
+        5.08
+      ],
+      "stairMin": [
+        {
+          "maxLoad": 49,
+          "width": 914.0
+        },
+        {
+          "width": 1118.0
+        }
+      ],
+      "doorMin": 813.0,
+      "constructionGroups": null,
+      "limits": "E",
+      "sources": {
+        "loadFactor": "IBC 2021 Table 1004.5: classroom area 20 ft² net"
+      }
+    },
+    "C": {
+      "label": "I-1, I-3, I-4 (institutional)",
+      "loadFactor": 11.148,
+      "loadArea": "gross",
+      "travel": [
+        0,
+        60.96
+      ],
+      "deadEnd": [
+        6.096,
+        6.096
+      ],
+      "stairPerPerson": [
+        7.62,
+        7.62
+      ],
+      "doorPerPerson": [
+        5.08,
+        5.08
+      ],
+      "stairMin": [
+        {
+          "maxLoad": 49,
+          "width": 914.0
+        },
+        {
+          "width": 1118.0
+        }
+      ],
+      "doorMin": 813.0,
+      "constructionGroups": null,
+      "limits": null,
+      "sources": {
+        "loadFactor": "IBC 2021 Table 1004.5: institutional sleeping areas 120 ft² gross",
+        "travel": "IBC 2021 Table 1017.2: I-3, I-4 not permitted without sprinklers, 200 ft with them"
+      }
+    },
+    "D": {
+      "label": "I-2 (hospitals)",
+      "loadFactor": 22.297,
+      "loadArea": "gross",
+      "travel": [
+        0,
+        60.96
+      ],
+      "deadEnd": [
+        6.096,
+        6.096
+      ],
+      "stairPerPerson": [
+        7.62,
+        7.62
+      ],
+      "doorPerPerson": [
+        5.08,
+        5.08
+      ],
+      "stairMin": [
+        {
+          "maxLoad": 49,
+          "width": 914.0
+        },
+        {
+          "width": 1118.0
+        }
+      ],
+      "doorMin": 1054.0,
+      "constructionGroups": null,
+      "limits": null,
+      "sources": {
+        "loadFactor": "IBC 2021 Table 1004.5: inpatient treatment areas 240 ft² gross",
+        "doorMin": "IBC 2021 Sec 1010.1.1: 41.5 in where beds are moved"
+      }
+    },
+    "D2": {
+      "label": "I-2 / B (outpatient)",
+      "loadFactor": 9.29,
+      "loadArea": "gross",
+      "travel": [
+        0,
+        60.96
+      ],
+      "deadEnd": [
+        6.096,
+        6.096
+      ],
+      "stairPerPerson": [
+        7.62,
+        7.62
+      ],
+      "doorPerPerson": [
+        5.08,
+        5.08
+      ],
+      "stairMin": [
+        {
+          "maxLoad": 49,
+          "width": 914.0
+        },
+        {
+          "width": 1118.0
+        }
+      ],
+      "doorMin": 813.0,
+      "constructionGroups": null,
+      "limits": null,
+      "sources": {
+        "loadFactor": "IBC 2021 Table 1004.5: outpatient areas 100 ft² gross"
+      }
+    },
+    "E": {
+      "label": "B (business)",
+      "loadFactor": 13.935,
+      "loadArea": "gross",
+      "travel": [
+        60.96,
+        91.44
+      ],
+      "deadEnd": [
+        6.096,
+        15.24
+      ],
+      "stairPerPerson": [
+        7.62,
+        7.62
+      ],
+      "doorPerPerson": [
+        5.08,
+        5.08
+      ],
+      "stairMin": [
+        {
+          "maxLoad": 49,
+          "width": 914.0
+        },
+        {
+          "width": 1118.0
+        }
+      ],
+      "doorMin": 813.0,
+      "constructionGroups": null,
+      "limits": "B",
+      "sources": {
+        "loadFactor": "IBC 2021 Table 1004.5: business areas 150 ft² gross"
+      }
+    },
+    "F": {
+      "label": "M (mercantile)",
+      "loadFactor": 5.574,
+      "loadArea": "gross",
+      "travel": [
+        60.96,
+        76.2
+      ],
+      "deadEnd": [
+        6.096,
+        15.24
+      ],
+      "stairPerPerson": [
+        7.62,
+        7.62
+      ],
+      "doorPerPerson": [
+        5.08,
+        5.08
+      ],
+      "stairMin": [
+        {
+          "maxLoad": 49,
+          "width": 914.0
+        },
+        {
+          "width": 1118.0
+        }
+      ],
+      "doorMin": 813.0,
+      "constructionGroups": null,
+      "limits": "M",
+      "sources": {
+        "loadFactor": "IBC 2021 Table 1004.5: mercantile 60 ft² gross"
+      }
+    },
+    "G": {
+      "label": "F-1 (factory)",
+      "loadFactor": 9.29,
+      "loadArea": "gross",
+      "travel": [
+        60.96,
+        76.2
+      ],
+      "deadEnd": [
+        6.096,
+        15.24
+      ],
+      "stairPerPerson": [
+        7.62,
+        7.62
+      ],
+      "doorPerPerson": [
+        5.08,
+        5.08
+      ],
+      "stairMin": [
+        {
+          "maxLoad": 49,
+          "width": 914.0
+        },
+        {
+          "width": 1118.0
+        }
+      ],
+      "doorMin": 813.0,
+      "constructionGroups": null,
+      "limits": "F-1",
+      "sources": {
+        "loadFactor": "IBC 2021 Table 1004.5: industrial areas 100 ft² gross"
+      }
+    },
+    "H": {
+      "label": "S-1 (storage)",
+      "loadFactor": 46.452,
+      "loadArea": "gross",
+      "travel": [
+        60.96,
+        76.2
+      ],
+      "deadEnd": [
+        6.096,
+        15.24
+      ],
+      "stairPerPerson": [
+        7.62,
+        7.62
+      ],
+      "doorPerPerson": [
+        5.08,
+        5.08
+      ],
+      "stairMin": [
+        {
+          "maxLoad": 49,
+          "width": 914.0
+        },
+        {
+          "width": 1118.0
+        }
+      ],
+      "doorMin": 813.0,
+      "constructionGroups": null,
+      "limits": "S-1",
+      "sources": {
+        "loadFactor": "IBC 2021 Table 1004.5: warehouses 500 ft² gross"
+      }
+    },
+    "I": {
+      "label": "A-3 (assembly)",
+      "loadFactor": 0.65,
+      "loadArea": "net",
+      "travel": [
+        60.96,
+        76.2
+      ],
+      "deadEnd": [
+        6.096,
+        6.096
+      ],
+      "stairPerPerson": [
+        7.62,
+        7.62
+      ],
+      "doorPerPerson": [
+        5.08,
+        5.08
+      ],
+      "stairMin": [
+        {
+          "maxLoad": 49,
+          "width": 914.0
+        },
+        {
+          "width": 1118.0
+        }
+      ],
+      "doorMin": 813.0,
+      "constructionGroups": null,
+      "limits": "A-3",
+      "sources": {
+        "loadFactor": "IBC 2021 Table 1004.5: assembly, concentrated (chairs only, not fixed) 7 ft² net (unconcentrated 15 ft² net: enter the occupants)"
+      }
+    },
+    "J": {
+      "label": "H (high hazard)",
+      "loadFactor": null,
+      "loadArea": "gross",
+      "travel": [
+        0,
+        22.86
+      ],
+      "deadEnd": [
+        6.096,
+        6.096
+      ],
+      "stairPerPerson": [
+        7.62,
+        7.62
+      ],
+      "doorPerPerson": [
+        5.08,
+        5.08
+      ],
+      "stairMin": [
+        {
+          "maxLoad": 49,
+          "width": 914.0
+        },
+        {
+          "width": 1118.0
+        }
+      ],
+      "doorMin": 813.0,
+      "constructionGroups": null,
+      "limits": null,
+      "sources": {
+        "loadFactor": "the actual occupant load (IBC 2021 Table 1004.5 by the use)",
+        "travel": "IBC 2021 Table 1017.2: H-1 not permitted without sprinklers, 75 ft with them (the least of H-1 to H-5)"
+      }
+    },
+    "K": {
+      "label": "S-2 (parking garages)",
+      "loadFactor": 18.581,
+      "loadArea": "gross",
+      "travel": [
+        91.44,
+        121.92
+      ],
+      "deadEnd": [
+        6.096,
+        15.24
+      ],
+      "stairPerPerson": [
+        7.62,
+        7.62
+      ],
+      "doorPerPerson": [
+        5.08,
+        5.08
+      ],
+      "stairMin": [
+        {
+          "maxLoad": 49,
+          "width": 914.0
+        },
+        {
+          "width": 1118.0
+        }
+      ],
+      "doorMin": 813.0,
+      "constructionGroups": null,
+      "limits": null,
+      "sources": {
+        "loadFactor": "IBC 2021 Table 1004.5: parking garages 200 ft² gross"
+      }
+    },
+    "L": {
+      "label": "U (utility)",
+      "loadFactor": 27.871,
+      "loadArea": "gross",
+      "travel": [
+        91.44,
+        121.92
+      ],
+      "deadEnd": [
+        6.096,
+        15.24
+      ],
+      "stairPerPerson": [
+        7.62,
+        7.62
+      ],
+      "doorPerPerson": [
+        5.08,
+        5.08
+      ],
+      "stairMin": [
+        {
+          "maxLoad": 49,
+          "width": 914.0
+        },
+        {
+          "width": 1118.0
+        }
+      ],
+      "doorMin": 813.0,
+      "constructionGroups": null,
+      "limits": null,
+      "sources": {
+        "loadFactor": "IBC 2021 Table 1004.5: accessory storage and mechanical equipment rooms 300 ft² gross"
+      }
+    },
+    "M": {
+      "label": "U (utility)",
+      "loadFactor": 27.871,
+      "loadArea": "gross",
+      "travel": [
+        91.44,
+        121.92
+      ],
+      "deadEnd": [
+        6.096,
+        15.24
+      ],
+      "stairPerPerson": [
+        7.62,
+        7.62
+      ],
+      "doorPerPerson": [
+        5.08,
+        5.08
+      ],
+      "stairMin": [
+        {
+          "maxLoad": 49,
+          "width": 914.0
+        },
+        {
+          "width": 1118.0
+        }
+      ],
+      "doorMin": 813.0,
+      "constructionGroups": null,
+      "limits": null,
+      "sources": {
+        "loadFactor": "IBC 2021 Table 1004.5: accessory storage and mechanical equipment rooms 300 ft² gross"
+      }
+    }
+  },
+  "highRise": {
+    "height": 22.86,
+    "storeys": null
+  },
+  "constructionTypes": {
+    "I-A": {
+      "label": "Type I-A",
+      "group": "nonCombustible"
+    },
+    "I-B": {
+      "label": "Type I-B",
+      "group": "nonCombustible"
+    },
+    "II-A": {
+      "label": "Type II-A",
+      "group": "nonCombustible"
+    },
+    "II-B": {
+      "label": "Type II-B",
+      "group": "nonCombustible"
+    },
+    "III-A": {
+      "label": "Type III-A",
+      "group": "combustible"
+    },
+    "III-B": {
+      "label": "Type III-B",
+      "group": "combustible"
+    },
+    "IV-HT": {
+      "label": "Type IV-HT (heavy timber)",
+      "group": "combustible"
+    },
+    "V-A": {
+      "label": "Type V-A",
+      "group": "combustible"
+    },
+    "V-B": {
+      "label": "Type V-B",
+      "group": "combustible"
+    }
+  },
+  "highRiseTypes": null,
+  "limits": {
+    "height": {
+      "I-A": [
+        null,
+        null
+      ],
+      "I-B": [
+        48.768,
+        54.864
+      ],
+      "II-A": [
+        19.812,
+        25.908
+      ],
+      "II-B": [
+        16.764,
+        22.86
+      ],
+      "III-A": [
+        19.812,
+        25.908
+      ],
+      "III-B": [
+        16.764,
+        22.86
+      ],
+      "IV-HT": [
+        19.812,
+        25.908
+      ],
+      "V-A": [
+        15.24,
+        21.336
+      ],
+      "V-B": [
+        12.192,
+        18.288
+      ]
+    },
+    "storeys": {
+      "A-3": {
+        "I-A": [
+          null,
+          null
+        ],
+        "I-B": [
+          11,
+          12
+        ],
+        "II-A": [
+          3,
+          4
+        ],
+        "II-B": [
+          2,
+          3
+        ],
+        "III-A": [
+          3,
+          4
+        ],
+        "III-B": [
+          2,
+          3
+        ],
+        "IV-HT": [
+          3,
+          4
+        ],
+        "V-A": [
+          2,
+          3
+        ],
+        "V-B": [
+          1,
+          2
+        ]
+      },
+      "B": {
+        "I-A": [
+          null,
+          null
+        ],
+        "I-B": [
+          11,
+          12
+        ],
+        "II-A": [
+          5,
+          6
+        ],
+        "II-B": [
+          3,
+          4
+        ],
+        "III-A": [
+          5,
+          6
+        ],
+        "III-B": [
+          3,
+          4
+        ],
+        "IV-HT": [
+          5,
+          6
+        ],
+        "V-A": [
+          3,
+          4
+        ],
+        "V-B": [
+          2,
+          3
+        ]
+      },
+      "E": {
+        "I-A": [
+          null,
+          null
+        ],
+        "I-B": [
+          5,
+          6
+        ],
+        "II-A": [
+          3,
+          4
+        ],
+        "II-B": [
+          2,
+          3
+        ],
+        "III-A": [
+          3,
+          4
+        ],
+        "III-B": [
+          2,
+          3
+        ],
+        "IV-HT": [
+          3,
+          4
+        ],
+        "V-A": [
+          1,
+          2
+        ],
+        "V-B": [
+          1,
+          2
+        ]
+      },
+      "F-1": {
+        "I-A": [
+          null,
+          null
+        ],
+        "I-B": [
+          11,
+          12
+        ],
+        "II-A": [
+          4,
+          5
+        ],
+        "II-B": [
+          2,
+          3
+        ],
+        "III-A": [
+          3,
+          4
+        ],
+        "III-B": [
+          2,
+          3
+        ],
+        "IV-HT": [
+          4,
+          5
+        ],
+        "V-A": [
+          2,
+          3
+        ],
+        "V-B": [
+          1,
+          2
+        ]
+      },
+      "M": {
+        "I-A": [
+          null,
+          null
+        ],
+        "I-B": [
+          11,
+          12
+        ],
+        "II-A": [
+          4,
+          5
+        ],
+        "II-B": [
+          2,
+          3
+        ],
+        "III-A": [
+          4,
+          5
+        ],
+        "III-B": [
+          2,
+          3
+        ],
+        "IV-HT": [
+          4,
+          5
+        ],
+        "V-A": [
+          3,
+          4
+        ],
+        "V-B": [
+          1,
+          2
+        ]
+      },
+      "R": {
+        "I-A": [
+          null,
+          null
+        ],
+        "I-B": [
+          11,
+          12
+        ],
+        "II-A": [
+          4,
+          5
+        ],
+        "II-B": [
+          4,
+          5
+        ],
+        "III-A": [
+          4,
+          5
+        ],
+        "III-B": [
+          4,
+          5
+        ],
+        "IV-HT": [
+          4,
+          5
+        ],
+        "V-A": [
+          3,
+          4
+        ],
+        "V-B": [
+          2,
+          3
+        ]
+      },
+      "S-1": {
+        "I-A": [
+          null,
+          null
+        ],
+        "I-B": [
+          11,
+          12
+        ],
+        "II-A": [
+          4,
+          5
+        ],
+        "II-B": [
+          2,
+          3
+        ],
+        "III-A": [
+          3,
+          4
+        ],
+        "III-B": [
+          2,
+          3
+        ],
+        "IV-HT": [
+          4,
+          5
+        ],
+        "V-A": [
+          3,
+          4
+        ],
+        "V-B": [
+          1,
+          2
+        ]
+      }
+    },
+    "area": {
+      "A-3": {
+        "I-A": null,
+        "I-B": null,
+        "II-A": 1440.0,
+        "II-B": 882.6,
+        "III-A": 1300.6,
+        "III-B": 882.6,
+        "IV-HT": 1393.5,
+        "V-A": 1068.4,
+        "V-B": 557.4
+      },
+      "B": {
+        "I-A": null,
+        "I-B": null,
+        "II-A": 3483.9,
+        "II-B": 2136.8,
+        "III-A": 2647.7,
+        "III-B": 1765.2,
+        "IV-HT": 3344.5,
+        "V-A": 1672.3,
+        "V-B": 836.1
+      },
+      "E": {
+        "I-A": null,
+        "I-B": null,
+        "II-A": 2461.9,
+        "II-B": 1347.1,
+        "III-A": 2183.2,
+        "III-B": 1347.1,
+        "IV-HT": 2369.0,
+        "V-A": 1718.7,
+        "V-B": 882.6
+      },
+      "F-1": {
+        "I-A": null,
+        "I-B": null,
+        "II-A": 2322.6,
+        "II-B": 1440.0,
+        "III-A": 1765.2,
+        "III-B": 1114.8,
+        "IV-HT": 3112.3,
+        "V-A": 1300.6,
+        "V-B": 789.7
+      },
+      "M": {
+        "I-A": null,
+        "I-B": null,
+        "II-A": 1997.4,
+        "II-B": 1161.3,
+        "III-A": 1718.7,
+        "III-B": 1161.3,
+        "IV-HT": 1904.5,
+        "V-A": 1300.6,
+        "V-B": 836.1
+      },
+      "R": {
+        "I-A": null,
+        "I-B": null,
+        "II-A": 2229.7,
+        "II-B": 1486.4,
+        "III-A": 2229.7,
+        "III-B": 1486.4,
+        "IV-HT": 1904.5,
+        "V-A": 1114.8,
+        "V-B": 650.3
+      },
+      "S-1": {
+        "I-A": null,
+        "I-B": 4459.3,
+        "II-A": 2415.5,
+        "II-B": 1625.8,
+        "III-A": 2415.5,
+        "III-B": 1625.8,
+        "IV-HT": 2369.0,
+        "V-A": 1300.6,
+        "V-B": 836.1
+      }
+    },
+    "sprinklerAreaFactor": [
+      4,
+      3
+    ]
+  },
+  "ratings": {
+    "byType": {
+      "I-A": {
+        "frame": 3,
+        "bearingExterior": 3,
+        "bearingInterior": 3,
+        "floor": 2,
+        "roof": 1.5
+      },
+      "I-B": {
+        "frame": 2,
+        "bearingExterior": 2,
+        "bearingInterior": 2,
+        "floor": 2,
+        "roof": 1
+      },
+      "II-A": {
+        "frame": 1,
+        "bearingExterior": 1,
+        "bearingInterior": 1,
+        "floor": 1,
+        "roof": 1
+      },
+      "II-B": {
+        "frame": 0,
+        "bearingExterior": 0,
+        "bearingInterior": 0,
+        "floor": 0,
+        "roof": 0
+      },
+      "III-A": {
+        "frame": 1,
+        "bearingExterior": 2,
+        "bearingInterior": 1,
+        "floor": 1,
+        "roof": 1
+      },
+      "III-B": {
+        "frame": 0,
+        "bearingExterior": 2,
+        "bearingInterior": 0,
+        "floor": 0,
+        "roof": 0
+      },
+      "IV-HT": {
+        "frame": 0,
+        "bearingExterior": 2,
+        "bearingInterior": 0,
+        "floor": 0,
+        "roof": 0,
+        "source": "IBC 2021 Table 601: HT (heavy timber sizes, Sec 2304.11) in place of hours: 0 h here"
+      },
+      "V-A": {
+        "frame": 1,
+        "bearingExterior": 1,
+        "bearingInterior": 1,
+        "floor": 1,
+        "roof": 1
+      },
+      "V-B": {
+        "frame": 0,
+        "bearingExterior": 0,
+        "bearingInterior": 0,
+        "floor": 0,
+        "roof": 0
+      }
+    },
+    "byHeight": null,
+    "exitEnclosures": [
+      {
+        "minStoreys": 0,
+        "hours": 1
+      },
+      {
+        "minStoreys": 4,
+        "hours": 2
+      }
+    ],
+    "shafts": [
+      {
+        "minStoreys": 0,
+        "hours": 1
+      },
+      {
+        "minStoreys": 4,
+        "hours": 2
+      }
+    ],
+    "exitEnclosureHighRise": null
+  },
+  "exits": [
+    {
+      "maxLoad": 500,
+      "exits": 2
+    },
+    {
+      "maxLoad": 1000,
+      "exits": 3
+    },
+    {
+      "maxLoad": null,
+      "exits": 4
+    }
+  ],
+  "twoStairs": null,
+  "separation": [
+    0.5,
+    0.333333
+  ],
+  "systems": [
+    {
+      "system": "sprinklers",
+      "groups": [
+        "A"
+      ],
+      "text": "Group R: throughout",
+      "clause": "IBC 2021 Sec 903.2.8"
+    },
+    {
+      "system": "sprinklers",
+      "groups": [
+        "C",
+        "D"
+      ],
+      "text": "Group I: throughout",
+      "clause": "IBC 2021 Sec 903.2.6"
+    },
+    {
+      "system": "sprinklers",
+      "groups": [
+        "J"
+      ],
+      "text": "Group H: throughout",
+      "clause": "IBC 2021 Sec 903.2.5"
+    },
+    {
+      "system": "sprinklers",
+      "highRise": true,
+      "text": "high-rise building: throughout",
+      "clause": "IBC 2021 Sec 403.3"
+    },
+    {
+      "system": "sprinklers",
+      "heightAbove": 16.764,
+      "text": "an occupied floor 55 ft or more above fire department access",
+      "clause": "IBC 2021 Sec 903.2.11.3"
+    },
+    {
+      "system": "sprinklers",
+      "groups": [
+        "B"
+      ],
+      "areaAbove": 1114.8,
+      "text": "Group E fire area over 12,000 ft²",
+      "clause": "IBC 2021 Sec 903.2.3"
+    },
+    {
+      "system": "sprinklers",
+      "groups": [
+        "F"
+      ],
+      "areaAbove": 1114.8,
+      "text": "Group M fire area over 12,000 ft²",
+      "clause": "IBC 2021 Sec 903.2.7"
+    },
+    {
+      "system": "sprinklers",
+      "groups": [
+        "F"
+      ],
+      "storeysAbove": 3,
+      "text": "Group M more than three storeys above grade",
+      "clause": "IBC 2021 Sec 903.2.7"
+    },
+    {
+      "system": "sprinklers",
+      "groups": [
+        "G"
+      ],
+      "areaAbove": 1114.8,
+      "text": "Group F-1 fire area over 12,000 ft²",
+      "clause": "IBC 2021 Sec 903.2.4"
+    },
+    {
+      "system": "sprinklers",
+      "groups": [
+        "G"
+      ],
+      "storeysAbove": 3,
+      "text": "Group F-1 more than three storeys above grade",
+      "clause": "IBC 2021 Sec 903.2.4"
+    },
+    {
+      "system": "sprinklers",
+      "groups": [
+        "H"
+      ],
+      "areaAbove": 1114.8,
+      "text": "Group S-1 fire area over 12,000 ft²",
+      "clause": "IBC 2021 Sec 903.2.9"
+    },
+    {
+      "system": "sprinklers",
+      "groups": [
+        "I"
+      ],
+      "areaAbove": 1114.8,
+      "text": "Group A-3 fire area over 12,000 ft²",
+      "clause": "IBC 2021 Sec 903.2.1.3"
+    },
+    {
+      "system": "sprinklers",
+      "groups": [
+        "I"
+      ],
+      "occupantsFrom": 300,
+      "text": "Group A-3 with 300 occupants or more",
+      "clause": "IBC 2021 Sec 903.2.1.3"
+    },
+    {
+      "system": "sprinklers",
+      "groups": [
+        "K"
+      ],
+      "areaAbove": 1114.8,
+      "text": "enclosed parking garage over 12,000 ft²",
+      "clause": "IBC 2021 Sec 903.2.10"
+    },
+    {
+      "system": "hydrant",
+      "heightAbove": 9.144,
+      "text": "Class III standpipes: a floor more than 30 ft above fire department access",
+      "clause": "IBC 2021 Sec 905.3.1"
+    },
+    {
+      "system": "manualAlarm",
+      "groups": [
+        "I"
+      ],
+      "occupantsFrom": 300,
+      "text": "Group A with 300 occupants or more",
+      "clause": "IBC 2021 Sec 907.2.1"
+    },
+    {
+      "system": "manualAlarm",
+      "groups": [
+        "B"
+      ],
+      "occupantsFrom": 50,
+      "text": "Group E with 50 occupants or more",
+      "clause": "IBC 2021 Sec 907.2.3"
+    },
+    {
+      "system": "manualAlarm",
+      "groups": [
+        "E"
+      ],
+      "occupantsFrom": 500,
+      "text": "Group B with 500 occupants or more",
+      "clause": "IBC 2021 Sec 907.2.2"
+    },
+    {
+      "system": "manualAlarm",
+      "groups": [
+        "F"
+      ],
+      "occupantsFrom": 500,
+      "text": "Group M with 500 occupants or more",
+      "clause": "IBC 2021 Sec 907.2.7"
+    },
+    {
+      "system": "manualAlarm",
+      "groups": [
+        "G"
+      ],
+      "storeysAbove": 1,
+      "occupantsFrom": 500,
+      "text": "Group F two storeys or more with 500 occupants or more",
+      "clause": "IBC 2021 Sec 907.2.4"
+    },
+    {
+      "system": "manualAlarm",
+      "groups": [
+        "C",
+        "D"
+      ],
+      "text": "Group I",
+      "clause": "IBC 2021 Sec 907.2.6"
+    },
+    {
+      "system": "manualAlarm",
+      "groups": [
+        "A5"
+      ],
+      "text": "Group R-1",
+      "clause": "IBC 2021 Sec 907.2.8"
+    },
+    {
+      "system": "manualAlarm",
+      "groups": [
+        "A3",
+        "A4"
+      ],
+      "storeysAbove": 2,
+      "text": "Group R-2 of three storeys or more",
+      "clause": "IBC 2021 Sec 907.2.9.1"
+    },
+    {
+      "system": "automaticAlarm",
+      "highRise": true,
+      "text": "high-rise building: automatic smoke detection and an emergency voice/alarm system",
+      "clause": "IBC 2021 Sec 907.2.13"
+    },
+    {
+      "system": "automaticAlarm",
+      "groups": [
+        "D"
+      ],
+      "text": "Group I-2: automatic smoke detection",
+      "clause": "IBC 2021 Sec 907.2.6.2"
+    },
+    {
+      "system": "automaticAlarm",
+      "groups": [
+        "A5"
+      ],
+      "text": "Group R-1: automatic smoke detection",
+      "clause": "IBC 2021 Sec 907.2.8.2"
+    }
+  ],
+  "access": {
+    "roadWidth": 6.096,
+    "clearance": 4.115,
+    "deadEndRoad": 45.72,
+    "hydrantDistance": [
+      121.92,
+      182.88
+    ]
+  }
+}

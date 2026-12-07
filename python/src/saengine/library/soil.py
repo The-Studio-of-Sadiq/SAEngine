@@ -116,6 +116,13 @@ class Layer(_Model):
     E: float | None = Field(
         default=None, gt=0, title="Young's modulus E", description="Of the soil [MPa]."
     )
+    vs: float | None = Field(
+        default=None,
+        gt=0,
+        le=5000,
+        title="Shear wave velocity Vs",
+        description="Measured shear wave velocity of the layer [m/s].",
+    )
     finesContent: Percent | None = Field(
         default=None, title="Fines content FC", description="Passing 75 µm [%]."
     )

@@ -103,6 +103,20 @@ class CylindricalGrid(_Model):
 Grid = Annotated[CartesianGrid | CylindricalGrid, Field(discriminator="kind")]
 
 
+class MemberRun(_Model):
+    """A member that is a stretch of a longer member (a portal frame's column or rafter split
+    at its girts and purlins): a tapered or haunched type's depth follows that whole member."""
+
+    offset: float = Field(
+        ge=0, description="Distance of this member's start along the whole member [mm]."
+    )
+    length: float = Field(gt=0, description="Length of the whole member [mm].")
+    reversed: bool = Field(
+        default=False,
+        description="This member points back towards the whole member's start.",
+    )
+
+
 class Member(_Model):
     """A straight member between two points: beam, column, brace or truss bar."""
 
@@ -112,6 +126,10 @@ class Member(_Model):
     end: Point
     rotation: float = Field(
         default=0, description="Rotation of the section about the member's axis [°]."
+    )
+    run: MemberRun | None = Field(
+        default=None,
+        description="A stretch of a longer member (generated shapes); none: a member of its own.",
     )
 
     @model_validator(mode="after")

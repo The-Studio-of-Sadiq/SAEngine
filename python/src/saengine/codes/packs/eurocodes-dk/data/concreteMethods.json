@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../schemas/concreteMethods.schema.json",
+  "$sources": [
+    "DS/EN 1992-1-1 National Annex, 2.4.2.4 (γc, γs), 3.1.6(1)P (αcc)"
+  ],
+  "ultimate": {
+    "gammaC": 1.45,
+    "gammaS": 1.2
+  },
+  "sources": {
+    "ultimate": "DS/EN 1992-1-1 NA: γc 1.45, γs 1.2 (research T06d, see VERIFY.md)"
+  }
+}

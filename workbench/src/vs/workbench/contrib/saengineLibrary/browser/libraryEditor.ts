@@ -939,7 +939,7 @@ export class LibraryEditor extends JsonDocumentEditor {
 		}
 		if (this.config?.listKey === 'objects' && item && item[path] === undefined) {
 			// Alpha 9 L7: the special members' groups, shown for their material only.
-			const needs: { readonly [path: string]: string } = { joist: 'steel', webOpenings: 'steel', aluminiumJoint: 'aluminium', glass: 'glass', glassFin: 'glass', filledPlate: 'concrete' };
+			const needs: { readonly [path: string]: string } = { joist: 'steel', webOpenings: 'steel', taper: 'steel', aluminiumJoint: 'aluminium', glass: 'glass', glassFin: 'glass', filledPlate: 'concrete' };
 			if (needs[path]) {
 				const material = this.materialIds.members.find(m => m.id === item.material);
 				return material?.category === needs[path] ? undefined : 'hidden';

@@ -67,52 +67,150 @@ def slab_load(ctx: FeatureContext, values: dict) -> dict:
     )
 
 
+def _numbers(raw: str, what: str) -> list[float]:
+    try:
+        out = [float(v) for v in raw.replace(";", ",").split(",") if v.strip()]
+    except ValueError as exc:
+        raise FeatureInputError(f"{what}: enter numbers separated by commas.") from exc
+    if not out or any(v <= 0 for v in out):
+        raise FeatureInputError(f"{what}: enter one or more positive numbers.")
+    return out
+
+
 @feature(
     "planLoads.livePattern",
     "Live Pattern",
     part="floorPlan",
     fields=[
-        text("spanIds", "Ordered span ids", "B1,B2,B3,B4"),
+        text("spanIds", "Beam ids in order along the line (blank: the lengths below)", ""),
+        text("spanLengthsM", "Span lengths (m, comma-separated)", "6,6,6,6"),
+        number("deadKnM", "Dead load (service)", 20.0, unit="kN/m", min=0),
+        number("liveKnM", "Live load (service)", 12.0, unit="kN/m", min=0),
         select(
-            "pattern",
-            "Pattern",
+            "system",
+            "System",
             [
-                ("alternate", "Alternate spans"),
-                ("odd", "Odd spans"),
-                ("even", "Even spans"),
-                ("all", "All spans"),
+                ("beam", "Continuous beam"),
+                ("oneWay", "One-way slab strip"),
+                ("flat", "Two-way slab (equivalent frame)"),
             ],
+            "beam",
         ),
-        number("startIndex", "First span number", 1, min=1),
     ],
+    requires_project=False,
 )
 def live_pattern(ctx: FeatureContext, values: dict) -> dict:
-    """Select spans for the requested live-load pattern along a continuous beam line."""
-    spans = [part.strip() for part in values["spanIds"].split(",") if part.strip()]
-    if not spans:
-        raise FeatureInputError("Enter one or more span ids in order.")
-    selected = []
-    for i, span in enumerate(spans):
-        n = int(values["startIndex"]) + i
-        if (
-            values["pattern"] == "all"
-            or (values["pattern"] == "alternate" and (n - int(values["startIndex"])) % 2 == 0)
-            or (values["pattern"] == "odd" and n % 2 == 1)
-            or (values["pattern"] == "even" and n % 2 == 0)
-        ):
-            selected.append({"span": span, "sequence": n, "loaded": True})
+    """The live load arrangements of a continuous line of spans by the code pack: the full load,
+    odd and even spans and each pair of adjacent spans, the loaded spans at the gravity
+    combination's factors and the unloaded spans at the pack's dead load factor; the support
+    and span moments of each (three-moment equation, knife-edge supports) and the governing
+    arrangement of every span and support."""
+    from saengine.fem import load_checks as lc
+    from saengine.fem.pattern_live import patterns_required
+
+    ids = [s.strip() for s in values["spanIds"].split(",") if s.strip()]
+    if ids:
+        if ctx.root is None:
+            raise FeatureInputError("Open a project to use beam ids, or leave them blank.")
+        beams = {r["id"]: r for r in member_rows(plan_data(ctx)) if r["category"] == "beam"}
+        missing = [i for i in ids if i not in beams]
+        if missing:
+            raise FeatureInputError(f"Unknown beam id(s): {', '.join(missing)}.")
+        lengths = [beams[i]["lengthM"] for i in ids]
+    else:
+        lengths = _numbers(values["spanLengthsM"], "Span lengths")
+        ids = [f"Span {i + 1}" for i in range(len(lengths))]
+    dead, live = values["deadKnM"], values["liveKnM"]
+    needed, why = patterns_required(values["system"], dead, live)
+    factors = lc.gravity_factors()
+    if factors is None:
+        raise FeatureInputError("The code pack has no gravity load combinations.")
+    combo, gd, gl = factors
+    gu, unloaded_why = lc.unloaded_dead_factor(gd)
+    if gu is None:
+        raise FeatureInputError(unloaded_why)
+    loaded_w, unloaded_w = gd * dead + gl * live, gu * dead
+    arrangements = lc.pattern_masks(len(lengths)) if needed else [("All", [True] * len(lengths))]
+    span_best = [{"max": -math.inf, "by": ""} for _ in lengths]
+    support_best = [{"min": math.inf, "by": ""} for _ in range(len(lengths) + 1)]
+    rows = []
+    for name, mask in arrangements:
+        loads = [loaded_w if m else unloaded_w for m in mask]
+        moments = lc.span_moments(lengths, loads)
+        for i, m in enumerate(moments):
+            if m["span"] > span_best[i]["max"]:
+                span_best[i] = {"max": m["span"], "by": name}
+            for j, value in ((i, m["left"]), (i + 1, m["right"])):
+                if value < support_best[j]["min"]:
+                    support_best[j] = {"min": value, "by": name}
+        rows.append(
+            {
+                "arrangement": name,
+                "loaded": ", ".join(ids[i] for i, m in enumerate(mask) if m),
+                "maxSpanKnm": max(m["span"] for m in moments),
+                "maxSupportKnm": min(min(m["left"], m["right"]) for m in moments),
+            }
+        )
+    full = lc.span_moments(lengths, [loaded_w] * len(lengths))
+    governing = [
+        {
+            "span": ids[i],
+            "lengthM": lengths[i],
+            "spanMaxKnm": span_best[i]["max"],
+            "spanBy": span_best[i]["by"],
+            "allLoadedKnm": full[i]["span"],
+            "supportLeftKnm": support_best[i]["min"],
+            "supportLeftBy": support_best[i]["by"],
+        }
+        for i in range(len(lengths))
+    ]
+    full_max = max(m["span"] for m in full)
+    pattern_max = max(g["spanMaxKnm"] for g in governing)
     return result(
         summary={
-            "spanCount": len(spans),
-            "loadedSpanCount": len(selected),
-            "pattern": values["pattern"],
+            "spanCount": len(lengths),
+            "arrangements": len(arrangements),
+            "patternsRequired": needed,
+            "loadedKnM": loaded_w,
+            "unloadedKnM": unloaded_w,
+            "maxSpanMomentKnm": pattern_max,
+            "maxSupportMomentKnm": min(s["min"] for s in support_best),
+            "patternIncreasePct": (pattern_max / full_max - 1) * 100 if full_max > 0 else 0.0,
+            "combination": combo,
         },
         tables=[
             table(
-                "Patterned live-load spans",
-                [("span", "Span"), ("sequence", "Sequence"), ("loaded", "Loaded")],
-                selected,
-            )
+                "Live load arrangements",
+                [
+                    ("arrangement", "Arrangement"),
+                    ("loaded", "Spans with live load"),
+                    ("maxSpanKnm", "Largest span moment", "kNm"),
+                    ("maxSupportKnm", "Largest support moment", "kNm"),
+                ],
+                rows,
+            ),
+            table(
+                "Governing arrangement per span",
+                [
+                    ("span", "Span"),
+                    ("lengthM", "Length", "m"),
+                    ("spanMaxKnm", "Span moment", "kNm"),
+                    ("spanBy", "Governing"),
+                    ("allLoadedKnm", "All spans loaded", "kNm"),
+                    ("supportLeftKnm", "Left support moment", "kNm"),
+                    ("supportLeftBy", "Governing"),
+                ],
+                governing,
+            ),
+        ],
+        notes=[
+            why,
+            f"Loaded spans: {gd:g} D + {gl:g} L ({combo}); {unloaded_why}.",
+            (
+                "Moments of a continuous beam on knife-edge supports with pinned ends (the "
+                "three-moment equation), for comparing the arrangements; the analysis model's "
+                "LP cases give the design forces."
+            ),
         ],
     )
 
@@ -480,21 +578,74 @@ def patch_load(ctx: FeatureContext, values: dict) -> dict:
     "Projected Load",
     part="floorPlan",
     fields=[
-        number("surfaceIntensityKpa", "Load on actual surface", 2, unit="kPa", min=0),
-        number("slopeDeg", "Surface slope from horizontal", 15, unit="°", min=0, max=89.9),
+        select(
+            "loadKind",
+            "Load",
+            [
+                ("dead", "Dead load"),
+                ("roofLive", "Roof live load"),
+                ("snow", "Snow"),
+                ("wind", "Wind"),
+            ],
+            "roofLive",
+        ),
+        number("value", "Load as the code gives it", 1.2, unit="kPa"),
+        number("slopeDeg", "Roof slope from horizontal", 30, unit="°", min=0, max=89.9),
+        number("planAreaM2", "Horizontal projected area", 20, unit="m²", min=0),
     ],
+    requires_project=False,
 )
 def projected_load(ctx: FeatureContext, values: dict) -> dict:
-    """Convert load per actual sloping area to the equivalent load per horizontal projected area."""
-    factor = 1 / math.cos(math.radians(values["slopeDeg"]))
+    """A roof load on a slope in every form the model needs: per horizontal projection, per
+    sloping area, and the sloping load's parts normal and along the surface; which form the
+    code's value is in comes from the code pack (dead loads per actual area, roof live and snow
+    per horizontal projection, wind normal to the surface). The total force is the same in every
+    form."""
+    from saengine.fem import load_checks as lc
+
+    slope = values["slopeDeg"]
+    if slope > lc.SLOPE_GUARD:
+        raise FeatureInputError(
+            f"A surface steeper than {lc.SLOPE_GUARD:g}° is a wall: give its load per wall area "
+            "(SAEngine practice)."
+        )
+    kind = values["loadKind"]
+    basis = lc.projection_basis(kind)
+    if basis is None:
+        raise FeatureInputError(lc.not_covered(f"the {kind} load on a slope"))
+    q = lc.project_load(values["value"], slope, basis)
+    area_h = values["planAreaM2"]
+    area_s = area_h / math.cos(math.radians(slope))
+    total_h = q["horizontal"] * area_h
+    total_s = q["surface"] * area_s
+    rows = [
+        {"form": "per horizontal projection q_h", "value": q["horizontal"]},
+        {"form": "per sloping area q_s", "value": q["surface"]},
+        {"form": "normal to the surface q_n", "value": q["normal"]},
+        {"form": "along the surface q_t", "value": q["tangential"]},
+    ]
     return result(
         summary={
-            "projectionFactor": factor,
-            "projectedIntensityKpa": values["surfaceIntensityKpa"] * factor,
-            "slopeDeg": values["slopeDeg"],
+            "basis": basis,
+            "horizontalKpa": q["horizontal"],
+            "surfaceKpa": q["surface"],
+            "normalKpa": q["normal"],
+            "tangentialKpa": q["tangential"],
+            "projectionFactor": q["horizontal"] / q["surface"] if q["surface"] else None,
+            "totalKn": total_h,
+            "slopingAreaM2": area_s,
+            "forceBalanceErrorKn": abs(total_h - total_s),
         },
+        tables=[table("Load on the slope", [("form", "Form"), ("value", "Load", "kPa")], rows)],
         notes=[
-            "Assumes the same total force over the horizontal projection; projected intensity is actual-area intensity divided by cos(slope)."
+            f"The pack gives the {kind} load per {basis} "
+            f"({'surface (sloping) area' if basis == 'surface' else basis}): "
+            + lc.cite(f"projection.{kind}"),
+            (
+                "The total force is q_h × horizontal area = q_s × sloping area; gravity loads act "
+                "vertically, wind normal to the surface (its horizontal part is q_n tan θ per "
+                "horizontal projection)."
+            ),
         ],
     )
 
@@ -561,28 +712,95 @@ def wall_self_load(ctx: FeatureContext, values: dict) -> dict:
     "Stair Load",
     part="floorPlan",
     fields=[
-        number("riseM", "Total rise", 3, unit="m", min=0.1),
-        number("runM", "Horizontal run", 4, unit="m", min=0.1),
-        number("flightLoadKpa", "Flight load", 3, unit="kPa", min=0),
+        number("riserMm", "Riser R", 150, unit="mm", min=50, max=300),
+        number("goingMm", "Going (tread) G", 250, unit="mm", min=100, max=500),
+        number("waistMm", "Waist thickness t", 150, unit="mm", min=50),
+        number("runM", "Flight going on plan", 3.0, unit="m", min=0.1),
         number("widthM", "Flight width", 1.2, unit="m", min=0.1),
-        number("landingAreaM2", "Landing area", 2, unit="m²", min=0),
-        number("landingLoadKpa", "Landing load", 3, unit="kPa", min=0),
+        number("landingAreaM2", "Landing area", 2.4, unit="m²", min=0),
+        number("landingThicknessMm", "Landing thickness", 150, unit="mm", min=0),
+        number("finishKpa", "Floor finish", 1.0, unit="kPa", min=0),
+        number("reinforcementPercent", "Main reinforcement (RC unit weight)", 1.0, unit="%", min=0),
+        checkbox("dwelling", "One- or two-family dwelling stair", False),
     ],
+    requires_project=False,
 )
 def stair_load(ctx: FeatureContext, values: dict) -> dict:
-    """Calculate flight slope length and combined flight-plus-landing gravity load."""
-    flight_length = math.hypot(values["riseM"], values["runM"])
-    flight_area = flight_length * values["widthM"]
-    flight_force = flight_area * values["flightLoadKpa"]
-    landing_force = values["landingAreaM2"] * values["landingLoadKpa"]
+    """The gravity loads of a straight flight and its landing per plan area: the waist γ t / cos θ
+    and the steps γ R / 2 (cos θ = G / √(R² + G²)), the finish, and the stair live load of the
+    code pack (its dwelling row for one- and two-family houses), with the unit weight of
+    reinforced concrete and the gravity combination of the pack."""
+    from saengine.codes import context as code_context
+    from saengine.fem import load_checks as lc
+
+    gamma, gamma_why = lc.concrete_weight(values["reinforcementPercent"])
+    if gamma is None:
+        raise FeatureInputError(gamma_why)
+    pack = code_context.current()
+    uses = pack.table("areaLoads").uses if pack.has("areaLoads") else {}
+    key = "stairsDwelling" if values["dwelling"] else "stairs"
+    if key not in uses:
+        raise FeatureInputError(lc.not_covered("the live load on stairs"))
+    live_row = uses[key]
+    live = float(live_row.live)
+    factors = lc.gravity_factors()
+    if factors is None:
+        raise FeatureInputError("The code pack has no gravity load combinations.")
+    combo, gd, gl = factors
+    flight = lc.stair_dead(gamma, values["waistMm"], values["riserMm"], values["goingMm"])
+    flight_dead = flight["total"] + values["finishKpa"]
+    landing_dead = gamma * values["landingThicknessMm"] / 1000 + values["finishKpa"]
+    flight_area = values["runM"] * values["widthM"]
+    flight_d = flight_dead * flight_area
+    landing_d = landing_dead * values["landingAreaM2"]
+    live_kn = live * (flight_area + values["landingAreaM2"])
+    dead_kn = flight_d + landing_d
+    rows = [
+        {"part": "Waist γ t / cos θ", "flight": flight["waist"], "landing": None},
+        {"part": "Steps γ R / 2", "flight": flight["steps"], "landing": None},
+        {"part": "Slab γ t", "flight": None, "landing": landing_dead - values["finishKpa"]},
+        {"part": "Finish", "flight": values["finishKpa"], "landing": values["finishKpa"]},
+        {"part": "Dead load", "flight": flight_dead, "landing": landing_dead},
+        {"part": "Live load", "flight": live, "landing": live},
+        {
+            "part": f"Factored ({combo})",
+            "flight": gd * flight_dead + gl * live,
+            "landing": gd * landing_dead + gl * live,
+        },
+    ]
     return result(
         summary={
-            "flightSlopeLengthM": flight_length,
-            "flightAreaM2": flight_area,
-            "flightLoadKn": flight_force,
-            "landingLoadKn": landing_force,
-            "totalLoadKn": flight_force + landing_force,
-        }
+            "slopeDeg": flight["slope"],
+            "unitWeightKnM3": gamma,
+            "flightDeadKpa": flight_dead,
+            "landingDeadKpa": landing_dead,
+            "liveKpa": live,
+            "deadKn": dead_kn,
+            "liveKn": live_kn,
+            "totalServiceKn": dead_kn + live_kn,
+            "totalFactoredKn": gd * dead_kn + gl * live_kn,
+        },
+        tables=[
+            table(
+                "Stair loads per plan area",
+                [("part", "Part"), ("flight", "Flight", "kPa"), ("landing", "Landing", "kPa")],
+                rows,
+            )
+        ],
+        notes=[
+            f"Unit weight: {gamma_why}",
+            f"Live load on {'dwelling ' if values['dwelling'] else ''}stairs {live:g} kPa "
+            f"({getattr(live_row, 'source', '') or pack.name})"
+            + (
+                f"; or a concentrated {float(live_row.concentrated):g} kN"
+                if getattr(live_row, "concentrated", None)
+                else ""
+            ),
+            (
+                f"Factored: {gd:g} D + {gl:g} L ({combo}). The analysis applies the stairs in the "
+                "building model by their supports (Stairs in 06 BIM)."
+            ),
+        ],
     )
 
 
@@ -619,23 +837,123 @@ def equipment_load(ctx: FeatureContext, values: dict) -> dict:
     "Rain Ponding Load",
     part="floorPlan",
     fields=[
-        number("waterDepthMm", "Ponded water depth", 50, unit="mm", min=0),
-        number("waterUnitWeight", "Water unit weight", 9.81, unit="kN/m³", min=0),
-        number("pondedAreaM2", "Ponded roof area", 20, unit="m²", min=0),
+        number(
+            "staticHeadMm", "Static head ds (to the secondary drain inlet)", 50, unit="mm", min=0
+        ),
+        number("hydraulicHeadMm", "Hydraulic head dh (0: from the scupper)", 0, unit="mm", min=0),
+        number("pondingHeadMm", "Ponding head dp", 0, unit="mm", min=0),
+        number("rainfallMmH", "Design rainfall intensity", 100, unit="mm/h", min=0),
+        number("catchmentM2", "Roof area draining to the scupper", 200, unit="m²", min=0),
+        number("scupperWidthM", "Scupper (open channel) width", 0.3, unit="m", min=0),
+        checkbox("controlledDrainage", "Controlled drainage roof", False),
+        checkbox("checkPonding", "Check ponding stability", False),
+        number("primarySpanM", "Primary member span Lp", 10, unit="m", min=0.1),
+        number("primaryInertiaMm4", "Primary member Ip", 6e8, unit="mm⁴", min=1),
+        number("secondarySpanM", "Secondary member span Ls", 12, unit="m", min=0.1),
+        number("secondarySpacingM", "Secondary member spacing S", 2, unit="m", min=0.1),
+        number("secondaryInertiaMm4", "Secondary member Is", 1.5e8, unit="mm⁴", min=1),
+        checkbox("joists", "Secondary members are trusses or steel joists", False),
+        number("deckInertiaMm4", "Deck Id per metre (0: not checked)", 0, unit="mm⁴/m", min=0),
     ],
+    requires_project=False,
 )
 def rain_ponding_load(ctx: FeatureContext, values: dict) -> dict:
-    """Calculate hydrostatic rain-water pressure and total load over a ponded roof patch."""
-    pressure = values["waterUnitWeight"] * values["waterDepthMm"] / 1000
+    """The rain load on a roof whose primary drains are blocked, R = γw (ds + dh [+ dp]): the
+    static head to the secondary drainage, the hydraulic head to pass the flow (entered, or by
+    the weir formula over an open scupper from the rainfall on its catchment) and, where the
+    code pack includes it, the ponding head; and the simplified ponding stability check of the
+    roof framing (Cp + share × Cs within the pack's limit, the deck's stiffness). One pass on
+    the entered stiffness, not a ponding iteration with the analysis model."""
+    from saengine.codes import context as code_context
+    from saengine.fem import load_checks as lc
+
+    notes = []
+    dh = values["hydraulicHeadMm"]
+    flow = lc.rainfall_flow(values["rainfallMmH"], values["catchmentM2"])
+    if dh <= 0 and flow > 0:
+        head, why = lc.weir_head(flow, values["scupperWidthM"])
+        if head is None:
+            raise FeatureInputError(why + "; enter the hydraulic head dh.")
+        dh = head
+        notes.append(why)
+    load = lc.rain_load(values["staticHeadMm"], dh, values["pondingHeadMm"])
+    if load["load"] is None:
+        raise FeatureInputError(load["why"])
+    notes.append(load["why"])
+    if load.get("ignored"):
+        notes.append(
+            f"The ponding head {load['ignored']:g} mm is not added: the code pack takes ponding "
+            "by the stability check instead."
+        )
+    rain_load = load["load"]
+    if values["controlledDrainage"]:
+        pack = code_context.current()
+        allowance = float(pack.table("flood").rain.controlledAllowance)
+        rain_load += allowance
+        notes.append(f"Controlled drainage: + {allowance:g} kPa")
+    summary = {
+        "rainLoadKpa": rain_load,
+        "waterDepthMm": load["depth"],
+        "hydraulicHeadMm": dh,
+        "flowM3s": flow,
+        "unitWeightKnM3": load["unitWeight"],
+        "pondingHeadIncluded": load["pondingHead"],
+    }
+    rows = []
+    if values["checkPonding"]:
+        check = lc.ponding_check(
+            values["primarySpanM"],
+            values["primaryInertiaMm4"],
+            values["secondarySpanM"],
+            values["secondarySpacingM"],
+            values["secondaryInertiaMm4"],
+            values["joists"],
+            values["deckInertiaMm4"] or None,
+        )
+        if not check["covered"]:
+            notes.append(check["why"])
+        else:
+            notes.append(check["why"])
+            summary.update(
+                Cp=check["Cp"],
+                Cs=check["Cs"],
+                pondingIndex=check["sum"],
+                pondingUtilisation=check["utilisation"],
+                pondingPass=check["pass"],
+            )
+            rows = [
+                {"item": "Cp", "value": check["Cp"], "limit": None},
+                {"item": "Cs", "value": check["Cs"], "limit": None},
+                {"item": "Cp + share × Cs", "value": check["sum"], "limit": check["limit"]},
+            ]
+            if "deckRequired" in check:
+                summary["deckPass"] = check["deckPass"]
+                rows.append(
+                    {
+                        "item": "Deck Id [mm⁴/m]",
+                        "value": values["deckInertiaMm4"],
+                        "limit": check["deckRequired"],
+                    }
+                )
+    notes.append(
+        "Single pass: the roof's deflection under the water is not iterated with the analysis "
+        "model; a roof failing the simplified check needs the improved (iterative) method."
+    )
     return result(
-        summary={
-            "waterPressureKpa": pressure,
-            "totalPondingLoadKn": pressure * values["pondedAreaM2"],
-            "waterDepthMm": values["waterDepthMm"],
-        },
-        notes=[
-            "Static water layer; roof deflection and progressive ponding stability are not included."
+        summary=summary,
+        tables=[
+            table(
+                "Rain and ponding",
+                [("item", "Item"), ("value", "Value"), ("limit", "Limit")],
+                [
+                    {"item": "ds [mm]", "value": values["staticHeadMm"], "limit": None},
+                    {"item": "dh [mm]", "value": dh, "limit": None},
+                    {"item": "R [kPa]", "value": rain_load, "limit": None},
+                    *rows,
+                ],
+            )
         ],
+        notes=notes,
     )
 
 
@@ -644,24 +962,122 @@ def rain_ponding_load(ctx: FeatureContext, values: dict) -> dict:
     "Snow Drift",
     part="floorPlan",
     fields=[
-        number("uniformRoofKpa", "Uniform roof snow load", 1, unit="kPa", min=0),
-        number("driftPeakKpa", "Drift peak intensity", 2, unit="kPa", min=0),
-        number("driftWidthM", "Drift width", 2, unit="m", min=0.01),
-        number("parapetHeightM", "Upwind parapet height", 1, unit="m", min=0),
+        number("groundSnowKpa", "Ground snow load", 2.0, unit="kPa", min=0.01),
+        number(
+            "balancedKpa", "Balanced (flat roof) snow on the lower roof", 1.4, unit="kPa", min=0
+        ),
+        number(
+            "stepHeightM", "Roof step height (upper roof to lower roof)", 2.5, unit="m", min=0.01
+        ),
+        number("upperLengthM", "Upper roof length upwind of the step", 30, unit="m", min=0.1),
+        number("lowerLengthM", "Lower roof length", 20, unit="m", min=0.1),
+        number(
+            "windParameter", "Winter wind parameter W2 (where the code uses it)", 0.45, min=0, max=1
+        ),
+        number("exposure", "Exposure coefficient Ce (shape method)", 1.0, min=0.1),
+        number("thermal", "Thermal coefficient Ct (shape method)", 1.0, min=0.1),
     ],
+    requires_project=False,
 )
 def snow_drift(ctx: FeatureContext, values: dict) -> dict:
-    """Integrate a linear triangular drift above a uniform roof snow load."""
-    drift = max(0.0, values["driftPeakKpa"] - values["uniformRoofKpa"])
+    """The snow drift on a lower roof at a roof step by the code pack's drift rule: the leeward
+    and windward drift heights by the wind parameter (hd from the upper and lower roof lengths,
+    the clear height above the balanced snow, the width and its cap), or the drift shape
+    coefficient over the drift length; the drift's surcharge, its width cut where the lower roof
+    ends, its force per metre of step and its centroid."""
+    from types import SimpleNamespace
+
+    from saengine.codes import context as code_context
+    from saengine.fem import load_checks as lc
+    from saengine.fem import snow_load
+
+    pack = code_context.current()
+    if not pack.has("snow"):
+        raise FeatureInputError(lc.not_covered("snow drift"))
+    snow = pack.table("snow")
+    rule = getattr(snow, "drift", None)
+    if rule is None:
+        raise FeatureInputError(lc.not_covered("snow drift"))
+    ground = values["groundSnowKpa"]
+    lower = values["lowerLengthM"]
+    step = SimpleNamespace(
+        upperLength=values["upperLengthM"],
+        lowerLength=lower,
+        stepHeight=values["stepHeightM"],
+        windParameter=values["windParameter"] or None,
+    )
+    notes = []
+    if getattr(rule, "method", "windParameter") == "shapeCoefficient":
+        out = snow_load.shape_drift(rule, ground, step, values["exposure"], values["thermal"], None)
+        base = out["s1"]
+        surcharge = max(out["pd"] - base, 0.0)
+        width = out["ls"]
+        notes.append(
+            f"μw = {out['muw']}, μ2 = {out['mu2']}: s = {out['pd']:.3f} kPa at the step, falling "
+            f"to μ1 sk = {base:.3f} kPa at ls = {width:.2f} m"
+        )
+        required = True
+        hd = out["hd"]
+        method = "shape coefficients"
+    else:
+        out = snow_load.drift(snow, ground, step, values["balancedKpa"])
+        if out is None:
+            raise FeatureInputError(lc.not_covered("the drift with these inputs (W2 needed)"))
+        base = values["balancedKpa"]
+        surcharge = out["pd"]
+        width = out["w"]
+        required = out["required"]
+        hd = out["hd"]
+        method = "wind parameter"
+        if not required:
+            notes.append(
+                f"Clear height hc = {out['hc']:.2f} m against the balanced snow depth hb = "
+                f"{out['hb']:.2f} m: no drift needed"
+            )
+        else:
+            notes.append(
+                f"Leeward hd = {out['leeward']:.3f} m, windward {out['windward']:.3f} m; "
+                f"γ = {out['gamma']:.3f} kN/m³; hc = {out['hc']:.3f} m"
+            )
+    # The drift is a triangle of height `surcharge` over `width`, cut at the lower roof's end.
+    cut = min(width, lower)
+    end = surcharge * (1 - cut / width) if width > 0 else 0.0
+    force = (surcharge + end) / 2 * cut
+    centroid = cut * (surcharge + 2 * end) / (3 * (surcharge + end)) if surcharge + end > 0 else 0.0
+    if width > lower:
+        notes.append(
+            f"The drift width {width:.2f} m is longer than the lower roof ({lower:g} m): cut at "
+            f"its end, {end:.3f} kPa left there."
+        )
     return result(
         summary={
-            "triangularDriftExcessKnPerM": drift * values["driftWidthM"] / 2,
-            "peakTotalKpa": values["uniformRoofKpa"] + drift,
-            "driftCentroidFromParapetM": values["driftWidthM"] / 3,
-            "parapetHeightM": values["parapetHeightM"],
+            "driftRequired": required,
+            "method": method,
+            "driftHeightM": hd,
+            "driftWidthM": width,
+            "surchargeKpa": surcharge,
+            "peakTotalKpa": base + surcharge,
+            "driftForceKnPerM": force,
+            "driftCentroidFromStepM": centroid,
+            "truncated": width > lower,
         },
+        tables=[
+            table(
+                "Snow drift",
+                [("item", "Item"), ("value", "Value")],
+                [
+                    {"item": "Drift height hd [m]", "value": hd},
+                    {"item": "Drift width w [m]", "value": width},
+                    {"item": "Surcharge at the step [kPa]", "value": surcharge},
+                    {"item": "Uniform snow below [kPa]", "value": base},
+                    {"item": "Surcharge force [kN/m]", "value": force},
+                    {"item": "Centroid from the step [m]", "value": centroid},
+                ],
+            )
+        ],
         notes=[
-            "The drift excess is triangular across the specified width; the drift peak and width are engineer-entered inputs."
+            *notes,
+            f"Drift rule: {snow.sources.get('drift', '') if hasattr(snow, 'sources') else ''}",
         ],
     )
 
@@ -785,42 +1201,179 @@ def load_path_check(ctx: FeatureContext, values: dict) -> dict:
     )
 
 
+def _member_envelope(ctx: FeatureContext, member: str) -> tuple[list[dict], list[dict], int]:
+    """Per station of ``member``, the largest and least of each force over the project's
+    combinations (analysis results), with the governing combination; and the overall rows."""
+    from saengine.features.fem_common import require_results
+    from saengine.fem import result_tables as rt
+
+    out_dir, model_path = require_results(ctx)
+    combos = [
+        r for r in rt.table_index(out_dir, model_path)["results"] if r["group"] == "combination"
+    ]
+    if not combos:
+        raise FeatureInputError("The project has no load combinations with results.")
+    stations: dict[float, dict[str, dict]] = {}
+    for combo in combos:
+        try:
+            data = rt.result_table(out_dir, model_path, combo["key"], "members")
+        except ValueError:
+            continue
+        cols = [c["id"] if isinstance(c, dict) else c for c in data["columns"]]
+        for row in data["rows"]:
+            rec = dict(zip(cols, row, strict=False))
+            name = str(rec.get(cols[0]))
+            if name != member:
+                continue
+            station = float(rec.get(cols[1]) or 0.0)
+            vec = {c.split(" [")[0]: float(rec.get(c) or 0.0) for c in cols[2:]}
+            slot = stations.setdefault(station, {})
+            for comp, value in vec.items():
+                best = slot.setdefault(comp, {"max": None, "min": None})
+                if best["max"] is None or value > best["max"][0]:
+                    best["max"] = (value, combo["label"], vec)
+                if best["min"] is None or value < best["min"][0]:
+                    best["min"] = (value, combo["label"], vec)
+    if not stations:
+        raise FeatureInputError(f"No member '{member}' in the combinations' member forces.")
+    per_station = []
+    overall: dict[str, dict] = {}
+    for station in sorted(stations):
+        for comp, best in stations[station].items():
+            per_station.append(
+                {
+                    "station": station,
+                    "component": comp,
+                    "max": best["max"][0],
+                    "maxCombination": best["max"][1],
+                    "min": best["min"][0],
+                    "minCombination": best["min"][1],
+                    "reversal": best["max"][0] > 1e-9 and best["min"][0] < -1e-9,
+                }
+            )
+            o = overall.setdefault(comp, {"max": best["max"], "min": best["min"], "at": station})
+            if best["max"][0] > o["max"][0]:
+                o["max"], o["atMax"] = best["max"], station
+            if best["min"][0] < o["min"][0]:
+                o["min"], o["atMin"] = best["min"], station
+    rows = [
+        {
+            "component": comp,
+            "max": o["max"][0],
+            "maxCombination": o["max"][1],
+            "maxConcurrent": ", ".join(f"{k}={v:.2f}" for k, v in o["max"][2].items() if k != comp),
+            "min": o["min"][0],
+            "minCombination": o["min"][1],
+            "minConcurrent": ", ".join(f"{k}={v:.2f}" for k, v in o["min"][2].items() if k != comp),
+            "reversal": o["max"][0] > 1e-9 and o["min"][0] < -1e-9,
+        }
+        for comp, o in overall.items()
+    ]
+    return rows, per_station, len(combos)
+
+
 @feature(
     "planLoads.loadEnvelopeView",
     "Load Envelope View",
     part="floorPlan",
     fields=[
-        text("caseValues", "Case resultants (case:value kN, comma-separated)", "D:10,SD:4,L:8,Lr:2")
+        text("memberId", "Member (analysis results; blank: the values below)", ""),
+        text(
+            "caseValues",
+            "Case forces (case: P=..., M3=...; ...)",
+            "D: P=-200, M3=80; L: P=-100, M3=60; WX: P=40, M3=150",
+        ),
     ],
     requires_project=False,
 )
 def load_envelope_view(ctx: FeatureContext, values: dict) -> dict:
-    """Extract minimum and maximum from explicitly supplied case resultants."""
-    parsed = []
-    try:
-        for pair in values["caseValues"].split(","):
-            case, magnitude = pair.split(":", 1)
-            parsed.append({"case": case.strip(), "resultantKn": float(magnitude)})
-    except (ValueError, TypeError) as exc:
-        raise FeatureInputError(
-            "Enter comma-separated case:value pairs, such as D:10,L:8."
-        ) from exc
-    if not parsed:
-        raise FeatureInputError("Enter at least one case resultant.")
-    maximum, minimum = (
-        max(parsed, key=lambda r: r["resultantKn"]),
-        min(parsed, key=lambda r: r["resultantKn"]),
-    )
+    """The envelope of a member's forces over the load combinations: per force, the largest and
+    least value, the governing combination, the concurrent values of the other forces and
+    whether the sign reverses. From the analysis results of a member (per station, over the
+    project's combinations), or from entered forces per load case combined by the code pack's
+    strength combinations."""
+    from saengine.fem import combinations as fem_combos
+    from saengine.fem import load_checks as lc
+
+    member = values["memberId"].strip()
+    notes = []
+    per_station: list[dict] = []
+    if member:
+        if ctx.root is None:
+            raise FeatureInputError("Open a project with analysis results to use a member id.")
+        rows, per_station, count = _member_envelope(ctx, member)
+        source = f"analysis results of {member}, {count} combinations"
+    else:
+        try:
+            cases = lc.parse_case_values(values["caseValues"])
+        except ValueError as exc:
+            raise FeatureInputError(
+                "Enter the case forces as 'D: P=-200, M3=80; L: P=-100, M3=60'."
+            ) from exc
+        if not cases:
+            raise FeatureInputError("Enter the forces of one or more load cases.")
+        present = set(cases)
+        combos = fem_combos.strength_combinations(present)
+        used = {case for _, factors in combos for case in factors}
+        if not combos:
+            raise FeatureInputError("The code pack forms no strength combination of these cases.")
+        unused = sorted(present - used)
+        if unused:
+            notes.append(f"Case(s) {', '.join(unused)} are in no strength combination of the pack.")
+        rows = lc.envelope(cases, combos)
+        count = len(combos)
+        source = f"entered case forces, {count} strength combinations of the code pack"
+    reversals = [r["component"] for r in rows if r["reversal"]]
+    tables = [
+        table(
+            "Force envelope",
+            [
+                ("component", "Force"),
+                ("max", "Largest"),
+                ("maxCombination", "Governing"),
+                ("maxConcurrent", "Concurrent"),
+                ("min", "Least"),
+                ("minCombination", "Governing"),
+                ("minConcurrent", "Concurrent"),
+                ("reversal", "Sign reversal"),
+            ],
+            rows,
+        )
+    ]
+    if per_station:
+        tables.append(
+            table(
+                "Envelope per station",
+                [
+                    ("station", "Station", "m"),
+                    ("component", "Force"),
+                    ("max", "Largest"),
+                    ("maxCombination", "Governing"),
+                    ("min", "Least"),
+                    ("minCombination", "Governing"),
+                    ("reversal", "Sign reversal"),
+                ],
+                per_station,
+            )
+        )
+    by = {r["component"]: r for r in rows}
+    main = by.get("M3") or (rows[0] if rows else None)
     return result(
         summary={
-            "maximumCase": maximum["case"],
-            "maximumKn": maximum["resultantKn"],
-            "minimumCase": minimum["case"],
-            "minimumKn": minimum["resultantKn"],
+            "combinations": count,
+            "component": main["component"] if main else "",
+            "maximum": main["max"] if main else None,
+            "maximumCombination": main["maxCombination"] if main else "",
+            "minimum": main["min"] if main else None,
+            "minimumCombination": main["minCombination"] if main else "",
+            "signReversals": len(reversals),
+            "source": source,
         },
-        tables=[
-            table(
-                "Load case envelope", [("case", "Case"), ("resultantKn", "Resultant", "kN")], parsed
-            )
+        tables=tables,
+        notes=[
+            *notes,
+            "Forces in kN and kNm as entered or as the result tables give them. A sign reversal "
+            "(largest above zero, least below) asks for reinforcement or checks on both faces."
+            + (f" Reversing: {', '.join(reversals)}." if reversals else ""),
         ],
     )

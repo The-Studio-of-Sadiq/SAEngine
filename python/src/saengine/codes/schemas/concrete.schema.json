@@ -651,6 +651,141 @@
       "title": "PrestressIntegrity",
       "type": "object"
     },
+    "PrestressLayout": {
+      "additionalProperties": false,
+      "description": "Automatic tendon layout defaults and average precompression upper limit.",
+      "properties": {
+        "maxPrecompression": {
+          "default": 2.1,
+          "description": "Maximum recommended average precompression P_e / (b h) [MPa].",
+          "exclusiveMinimum": 0,
+          "title": "Maxprecompression",
+          "type": "number"
+        },
+        "bandWidth": {
+          "default": 1200.0,
+          "description": "Typical band width along column lines [mm].",
+          "exclusiveMinimum": 0,
+          "title": "Bandwidth",
+          "type": "number"
+        },
+        "bandWidthMin": {
+          "default": 1000.0,
+          "description": "Minimum band width [mm].",
+          "exclusiveMinimum": 0,
+          "title": "Bandwidthmin",
+          "type": "number"
+        },
+        "bandWidthMax": {
+          "default": 1500.0,
+          "description": "Maximum band width [mm].",
+          "exclusiveMinimum": 0,
+          "title": "Bandwidthmax",
+          "type": "number"
+        },
+        "ductDiameter": {
+          "default": 16.0,
+          "description": "Sheathing / duct diameter [mm].",
+          "exclusiveMinimum": 0,
+          "title": "Ductdiameter",
+          "type": "number"
+        },
+        "strandArea": {
+          "default": 98.7,
+          "description": "Area of one strand [mm²].",
+          "exclusiveMinimum": 0,
+          "title": "Strandarea",
+          "type": "number"
+        },
+        "fpu": {
+          "default": 1860.0,
+          "description": "Strand tensile strength fpu [MPa].",
+          "exclusiveMinimum": 0,
+          "title": "Fpu",
+          "type": "number"
+        },
+        "fpyShare": {
+          "default": 0.9,
+          "description": "Yield strength ratio fpy / fpu.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Fpyshare",
+          "type": "number"
+        },
+        "ep": {
+          "default": 195000.0,
+          "description": "Strand modulus Ep [MPa].",
+          "exclusiveMinimum": 0,
+          "title": "Ep",
+          "type": "number"
+        },
+        "jackingShare": {
+          "default": 0.75,
+          "description": "Default jacking ratio fpj / fpu.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Jackingshare",
+          "type": "number"
+        },
+        "wobble": {
+          "default": 0.0033,
+          "description": "Default wobble coefficient [1/m].",
+          "minimum": 0,
+          "title": "Wobble",
+          "type": "number"
+        },
+        "friction": {
+          "default": 0.07,
+          "description": "Default curvature friction.",
+          "minimum": 0,
+          "title": "Friction",
+          "type": "number"
+        },
+        "anchorSet": {
+          "default": 6.0,
+          "description": "Default anchor set draw-in [mm].",
+          "minimum": 0,
+          "title": "Anchorset",
+          "type": "number"
+        },
+        "defaultCover": {
+          "default": 25.0,
+          "description": "Default cover to tendon duct [mm].",
+          "exclusiveMinimum": 0,
+          "title": "Defaultcover",
+          "type": "number"
+        },
+        "defaultBalancedShare": {
+          "default": 80.0,
+          "description": "Default balanced share of self-weight [%].",
+          "exclusiveMinimum": 0,
+          "title": "Defaultbalancedshare",
+          "type": "number"
+        },
+        "defaultTargetPrecompression": {
+          "default": 1.4,
+          "description": "Default target average precompression [MPa].",
+          "exclusiveMinimum": 0,
+          "title": "Defaulttargetprecompression",
+          "type": "number"
+        },
+        "twoEndLength": {
+          "default": 30000.0,
+          "description": "Tendon length above which both ends are stressed [mm].",
+          "exclusiveMinimum": 0,
+          "title": "Twoendlength",
+          "type": "number"
+        },
+        "note": {
+          "default": "",
+          "description": "Why the values are what they are.",
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "title": "PrestressLayout",
+      "type": "object"
+    },
     "PrestressLimits": {
       "additionalProperties": false,
       "description": "Prestressed concrete (the pack's prestressed chapter; the default pack's clauses are in\n``concrete.sources.prestress``): stress limits as\nmultiples of f'ci, f'c or √f'c [MPa], the stress in unbonded tendons at nominal strength,\nthe bonded reinforcement, precompression and tendon spacing, and punching with\nprestress.",
@@ -1069,6 +1204,28 @@
           ],
           "default": null
         },
+        "timeStep": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PrestressTimeStep"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "layout": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PrestressLayout"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "tensionForm": {
           "default": "root",
           "description": "'root': the tension limits (transferTension, transferTensionEnds, tensionClassU, tensionClassT, tensionTwoWay, bondedPositiveTension) are k √f'ci or k √f'c; 'absolute': they are stresses [MPa].",
@@ -1146,6 +1303,133 @@
         "losses"
       ],
       "title": "PrestressRelaxation",
+      "type": "object"
+    },
+    "PrestressTimeStep": {
+      "additionalProperties": false,
+      "description": "Time-step AAEM prestress loss parameters (strand relaxation model and stepping).",
+      "properties": {
+        "method": {
+          "default": "logarithmic",
+          "description": "Intrinsic relaxation formula: 'logarithmic' or 'powerExponential'.",
+          "enum": [
+            "logarithmic",
+            "powerExponential"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "divisorLow": {
+          "default": 45.0,
+          "description": "Logarithmic denominator for low-relaxation strand.",
+          "exclusiveMinimum": 0,
+          "title": "Divisorlow",
+          "type": "number"
+        },
+        "divisorNormal": {
+          "default": 10.0,
+          "description": "Logarithmic denominator for normal-relaxation strand.",
+          "exclusiveMinimum": 0,
+          "title": "Divisornormal",
+          "type": "number"
+        },
+        "threshold": {
+          "default": 0.55,
+          "description": "Logarithmic fpi / fpy threshold below which relaxation is zero.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Threshold",
+          "type": "number"
+        },
+        "reductionFactor": {
+          "default": 0.8,
+          "description": "Interaction reduction factor on intrinsic relaxation for creep and shrinkage.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Reductionfactor",
+          "type": "number"
+        },
+        "class2Factor": {
+          "default": 0.66,
+          "description": "Low-relaxation coefficient for the 'powerExponential' formula.",
+          "exclusiveMinimum": 0,
+          "title": "Class2Factor",
+          "type": "number"
+        },
+        "class2Exp": {
+          "default": 9.1,
+          "description": "Low-relaxation stress exponent for the 'powerExponential' formula.",
+          "exclusiveMinimum": 0,
+          "title": "Class2Exp",
+          "type": "number"
+        },
+        "class2Rho1000": {
+          "default": 2.5,
+          "description": "Low-relaxation 1000-hour relaxation [%] at 0.7 fpu.",
+          "exclusiveMinimum": 0,
+          "title": "Class2Rho1000",
+          "type": "number"
+        },
+        "class1Factor": {
+          "default": 5.39,
+          "description": "Normal-relaxation coefficient for the 'powerExponential' formula.",
+          "exclusiveMinimum": 0,
+          "title": "Class1Factor",
+          "type": "number"
+        },
+        "class1Exp": {
+          "default": 6.7,
+          "description": "Normal-relaxation stress exponent for the 'powerExponential' formula.",
+          "exclusiveMinimum": 0,
+          "title": "Class1Exp",
+          "type": "number"
+        },
+        "class1Rho1000": {
+          "default": 8.0,
+          "description": "Normal-relaxation 1000-hour relaxation [%] at 0.7 fpu.",
+          "exclusiveMinimum": 0,
+          "title": "Class1Rho1000",
+          "type": "number"
+        },
+        "timeExpFactor": {
+          "default": 0.75,
+          "description": "Time exponent multiplier (1 - mu) for 'powerExponential'.",
+          "exclusiveMinimum": 0,
+          "title": "Timeexpfactor",
+          "type": "number"
+        },
+        "finalAgeDays": {
+          "default": 10950.0,
+          "description": "Final concrete age [days].",
+          "exclusiveMinimum": 0,
+          "title": "Finalagedays",
+          "type": "number"
+        },
+        "steps": {
+          "default": 30,
+          "description": "Number of log-spaced time steps.",
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Steps",
+          "type": "integer"
+        },
+        "reportAgesDays": {
+          "description": "Milestone concrete ages [days] reported in the loss table.",
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "title": "Reportagesdays",
+          "type": "array"
+        },
+        "note": {
+          "default": "",
+          "description": "Why the values are what they are.",
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "title": "PrestressTimeStep",
       "type": "object"
     },
     "PrestressTransferBonded": {

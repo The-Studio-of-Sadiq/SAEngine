@@ -237,27 +237,6 @@ def test_mep_coordination_penetrations_assign_firestop() -> None:
     assert res["summary"]["requiredRatingMinutes"] == 120
 
 
-def test_mep_coordination_penetrations_conflict_check() -> None:
-    # Opening at (0, 0) R=0.10 m, embed at (0.30, 0.40) R=0.12 m:
-    # center distance = 0.50 m, edge clearance = 0.50 - 0.10 - 0.12 = 0.28 m -> no conflict.
-    res = features.run(
-        "mepCoordinationPenetrations.conflictCheck",
-        None,
-        {
-            "openingXM": 0.0,
-            "openingYM": 0.0,
-            "openingRadiusM": 0.10,
-            "embedXM": 0.30,
-            "embedYM": 0.40,
-            "embedRadiusM": 0.12,
-        },
-    )
-    assert res["problems"] == []
-    assert res["summary"]["centerSeparationM"] == pytest.approx(0.50, rel=0.01)
-    assert res["summary"]["edgeClearanceM"] == pytest.approx(0.28, rel=0.01)
-    assert res["summary"]["conflict"] is False
-
-
 def test_mep_coordination_penetrations_core_hole() -> None:
     # Core OD = 100 + 2*25 = 150 mm; drill depth = 250 mm; area = pi * 150^2 / 4e6 = 0.01767 m2.
     res = features.run(

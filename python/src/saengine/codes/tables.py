@@ -1143,23 +1143,57 @@ class TimeHistoryTarget(BaseModel):
     )
 
 
+class WaveletMatching(BaseModel):
+    """T35: the wavelets of time-domain matching (``timeDomainWavelets``): tapered cosines
+    cos(ω' (t - tj + Δtj)) exp(-((t - tj + Δtj) / γj)²) with γj = ``durationFactor`` ×
+    fj^-``durationExponent`` [s] (fj in Hz); each iteration adds ``relaxation`` × the
+    wavelets' solution, the system regularised by ``regularisation`` × its largest diagonal
+    term."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    durationFactor: float = Field(gt=0)
+    durationExponent: float = Field(gt=0)
+    relaxation: float = Field(gt=0, le=1)
+    regularisation: float = Field(ge=0, lt=1)
+    note: str = ""
+
+
 class SpectralMatching(BaseModel):
     """P5: spectral matching of a record to the target (``fem.spectral_matching``), by method
     id: ``frequencyDomain`` (the Fourier amplitudes adjusted by the ratio of the target to the
-    record's spectrum, iterated, with a baseline correction). The record is matched from ``lowerShare`` × the lower to ``upperShare`` × the upper bound
+    record's spectrum, iterated, with a baseline correction) or ``timeDomainWavelets`` (T35:
+    wavelets added at the oscillators' peak times, ``wavelets``). The record is matched from ``lowerShare`` × the lower to ``upperShare`` × the upper bound
     of the procedure's period range on ``points`` periods, until every ordinate there is within
     ``tolerance`` of the target or after ``iterations``; ``baselineOrder``: the degree of the
     polynomial taken off the displacement."""
 
     model_config = ConfigDict(extra="forbid")
 
-    method: Literal["frequencyDomain"]
+    method: Literal["frequencyDomain", "timeDomainWavelets"]
     lowerShare: float = Field(default=0.8, gt=0, le=1)
     upperShare: float = Field(default=1.25, ge=1)
     tolerance: float = Field(default=0.1, gt=0, lt=1)
     iterations: int = Field(default=20, ge=1, le=200)
     points: int = Field(default=40, ge=8, le=200)
     baselineOrder: int = Field(default=3, ge=1, le=6)
+    wavelets: WaveletMatching | None = Field(
+        default=None, description="Time-domain matching's wavelets (none: not covered)."
+    )
+    note: str = ""
+
+
+class RecordSearch(BaseModel):
+    """T35: picking records from a flatfile the user imports (``fem.record_search``): each
+    candidate scaled by the factor that best fits its spectrum to the target over the period
+    range in log space, kept where that factor is from ``scaleMin`` to ``scaleMax``, at most
+    ``perEvent`` records from one earthquake, ranked by the mean squared log misfit."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    scaleMin: float = Field(gt=0)
+    scaleMax: float = Field(gt=0)
+    perEvent: int = Field(ge=1)
     note: str = ""
 
 
@@ -1210,6 +1244,7 @@ class TimeHistoryRules(BaseModel):
         "single or pair ratio).",
     )
     matching: SpectralMatching | None = None
+    search: RecordSearch | None = None
 
 
 # ── C1: the seismic hazard of the site from mapped spectral values (saengine.fem.spectral_hazard) ──
@@ -3734,6 +3769,93 @@ class PrestressCompression(_Group):
     spiralFytMax: Positive
 
 
+class PrestressTimeStep(_Group):
+    """Time-step AAEM prestress loss parameters (strand relaxation model and stepping)."""
+
+    method: Literal["logarithmic", "powerExponential"] = Field(
+        default="logarithmic",
+        description="Intrinsic relaxation formula: 'logarithmic' or 'powerExponential'.",
+    )
+    divisorLow: Positive = Field(
+        default=45.0, description="Logarithmic denominator for low-relaxation strand."
+    )
+    divisorNormal: Positive = Field(
+        default=10.0, description="Logarithmic denominator for normal-relaxation strand."
+    )
+    threshold: Share = Field(
+        default=0.55, description="Logarithmic fpi / fpy threshold below which relaxation is zero."
+    )
+    reductionFactor: Share = Field(
+        default=0.8,
+        description="Interaction reduction factor on intrinsic relaxation for creep and shrinkage.",
+    )
+    class2Factor: Positive = Field(
+        default=0.66,
+        description="Low-relaxation coefficient for the 'powerExponential' formula.",
+    )
+    class2Exp: Positive = Field(
+        default=9.1,
+        description="Low-relaxation stress exponent for the 'powerExponential' formula.",
+    )
+    class2Rho1000: Positive = Field(
+        default=2.5, description="Low-relaxation 1000-hour relaxation [%] at 0.7 fpu."
+    )
+    class1Factor: Positive = Field(
+        default=5.39,
+        description="Normal-relaxation coefficient for the 'powerExponential' formula.",
+    )
+    class1Exp: Positive = Field(
+        default=6.7,
+        description="Normal-relaxation stress exponent for the 'powerExponential' formula.",
+    )
+    class1Rho1000: Positive = Field(
+        default=8.0, description="Normal-relaxation 1000-hour relaxation [%] at 0.7 fpu."
+    )
+    timeExpFactor: Positive = Field(
+        default=0.75, description="Time exponent multiplier (1 - mu) for 'powerExponential'."
+    )
+    finalAgeDays: Positive = Field(default=10950.0, description="Final concrete age [days].")
+    steps: int = Field(default=30, ge=1, le=200, description="Number of log-spaced time steps.")
+    reportAgesDays: list[Positive] = Field(
+        default_factory=lambda: [28.0, 365.0, 10950.0],
+        description="Milestone concrete ages [days] reported in the loss table.",
+    )
+    note: str = Field(default="", description="Why the values are what they are.")
+
+
+class PrestressLayout(_Group):
+    """Automatic tendon layout defaults and average precompression upper limit."""
+
+    maxPrecompression: Positive = Field(
+        default=2.1, description="Maximum recommended average precompression P_e / (b h) [MPa]."
+    )
+    bandWidth: Positive = Field(
+        default=1200.0, description="Typical band width along column lines [mm]."
+    )
+    bandWidthMin: Positive = Field(default=1000.0, description="Minimum band width [mm].")
+    bandWidthMax: Positive = Field(default=1500.0, description="Maximum band width [mm].")
+    ductDiameter: Positive = Field(default=16.0, description="Sheathing / duct diameter [mm].")
+    strandArea: Positive = Field(default=98.7, description="Area of one strand [mm²].")
+    fpu: Positive = Field(default=1860.0, description="Strand tensile strength fpu [MPa].")
+    fpyShare: Share = Field(default=0.90, description="Yield strength ratio fpy / fpu.")
+    ep: Positive = Field(default=195000.0, description="Strand modulus Ep [MPa].")
+    jackingShare: Share = Field(default=0.75, description="Default jacking ratio fpj / fpu.")
+    wobble: float = Field(default=0.0033, ge=0, description="Default wobble coefficient [1/m].")
+    friction: float = Field(default=0.07, ge=0, description="Default curvature friction.")
+    anchorSet: float = Field(default=6.0, ge=0, description="Default anchor set draw-in [mm].")
+    defaultCover: Positive = Field(default=25.0, description="Default cover to tendon duct [mm].")
+    defaultBalancedShare: Positive = Field(
+        default=80.0, description="Default balanced share of self-weight [%]."
+    )
+    defaultTargetPrecompression: Positive = Field(
+        default=1.4, description="Default target average precompression [MPa]."
+    )
+    twoEndLength: Positive = Field(
+        default=30000.0, description="Tendon length above which both ends are stressed [mm]."
+    )
+    note: str = Field(default="", description="Why the values are what they are.")
+
+
 class PrestressLimits(_Group):
     """Prestressed concrete (the pack's prestressed chapter; the default pack's clauses are in
     ``concrete.sources.prestress``): stress limits as
@@ -3819,6 +3941,8 @@ class PrestressLimits(_Group):
     integrity: PrestressIntegrity | None = None
     anchorage: PrestressAnchorage | None = None
     compression: PrestressCompression | None = None
+    timeStep: PrestressTimeStep | None = None
+    layout: PrestressLayout | None = None
     # Alpha 9 C12: codes that give the tension limits as stresses (IS 1343) rather than k √f'c.
     tensionForm: Literal["root", "absolute"] = Field(
         default="root",
@@ -4512,6 +4636,93 @@ class SteelSlip(_Group):
     hsc: dict[str, Positive] = Field(description="Hole factor by hole type.")
 
 
+class SteelEndPlateSeismic(_Group):
+    """Seismic (prequalified) extended end-plate moment connections: the probable moment at the
+    column face Mf = Mpr + Vu Sh, Mpr = Cpr Ry Fy Z, Cpr = (Fy + Fu) / (2 Fy) <= ``cprMax``."""
+
+    phiDuctile: Phi = Field(description="φd of the ductile limit states (plate, column flange).")
+    phiNonDuctile: Phi = Field(description="φn of the non-ductile limit states (bolt rupture).")
+    cprMax: Positive = Field(description="Largest Cpr, the peak connection strength factor.")
+    stiffenerAngle: Positive = Field(
+        description="Stiffened plates: the stiffener's slope [degrees]; its length Lst = hst / "
+        "tan(this), and the hinge sits at Sh = Lst + tp from the column face."
+    )
+    stiffenerSlenderness: Positive = Field(
+        description="Stiffener local buckling: hst / ts <= this × √(E / Fys)."
+    )
+    limits: dict[str, dict[str, tuple[float, float]]] = Field(
+        description="Prequalification limits by configuration (extended4, extended4Stiffened, "
+        "extended8Stiffened): parameter (tp, bp, g, pfi, pfo, pb, d, tbf, bbf) -> [least, "
+        "largest] [mm]. A configuration not listed is not prequalified."
+    )
+
+
+class SteelTStub(_Group):
+    """The T-stub component method of bolted end plates and column bases (γM0, γM2, k2 and
+    the bolts are the limit state table's ``connections``): each bolt row's tension resistance
+    as the least of its components (the T-stubs of the end plate and the
+    column flange in modes 1-3, the column web and the beam web in tension), the rows' groups,
+    the compression components and the web panel; the moment resistance Mj,Rd = Σ hr Ftr,Rd,
+    the initial rotational stiffness and the joint's classification."""
+
+    gammaC: Positive = Field(description="Partial factor of the concrete (column bases).")
+    alphaCC: Positive = Field(description="Long-term factor of the concrete strength fcd.")
+    betaJ: Positive = Field(description="Joint material coefficient βj of the grout bed.")
+    bearingMax: Positive = Field(
+        description="Concrete bearing: √(Ac1 / Ac0) at most this (the spread under the plate)."
+    )
+    baseSpread: Positive = Field(
+        description="Additional bearing width c = tp √(fy / (this × fjd γM0))."
+    )
+    weldReduction: Positive = Field(
+        description="The distance m is taken to this × the fillet throat × √2 from the weld "
+        "(this × r from the root radius of a rolled column)."
+    )
+    nOverM: Positive = Field(description="n = emin, at most this × m (mode 2).")
+    pryingLength: Positive = Field(
+        description="Prying develops while the bolt length Lb <= Lb* = this × m³ As nb / "
+        "(Σleff,1 tf³)."
+    )
+    boltHead: Positive = Field(description="Bolt head height as a share of d (for Lb).")
+    boltNut: Positive = Field(description="Nut height as a share of d (for Lb).")
+    washer: float = Field(ge=0, description="Washer thickness under head and nut [mm] (for Lb).")
+    stiffenerAlpha: Positive = Field(
+        description="α of a bolt row next to a stiffener or the beam flange (leff,nc = α m), "
+        "the chart's least value (on the safe side)."
+    )
+    plasticRowLimit: Positive = Field(
+        description="A row whose Ftr,Rd exceeds this × Ft,Rd limits the rows below it to a "
+        "triangular distribution."
+    )
+    panelShare: Positive = Field(description="Web panel shear Vwp,Rd = this × fy Avc / (√3 γM0).")
+    stiffness: dict[str, Positive] = Field(
+        description="Stiffness coefficients: panel (0.38), webCompression (0.7), webTension "
+        "(0.7), flange (0.9), plate (0.9), bolts (1.6), basePlate (0.85) and "
+        "basePlateNoPrying (0.425), anchors (1.6) and anchorsNoPrying (2.0), concrete (k13 = Ec "
+        "√(beff leff) / (this E), 1.275)."
+    )
+    webStressLimit: Positive = Field(
+        description="kwc = 1 while the column's axial stress is at most this × fy, else 1.7 - "
+        "σ / fy."
+    )
+    stiffnessRatio: Positive = Field(
+        description="ψ of the stiffness ratio μ = (1.5 Mj,Ed / Mj,Rd)^ψ above 2/3 Mj,Rd."
+    )
+    rigidBraced: Positive = Field(description="Rigid joint: Sj,ini >= this × E Ib / Lb, braced.")
+    rigidUnbraced: Positive = Field(description="... and this × E Ib / Lb, unbraced.")
+    pinned: Positive = Field(description="Nominally pinned: Sj,ini <= this × E Ib / Lb.")
+    baseRigid: Positive = Field(
+        description="A column base is rigid when Sj,ini >= this × E Ic / Lc (unbraced frames)."
+    )
+    concreteModulus: Positive = Field(
+        description="Ec [MPa] of the foundation concrete (the base's stiffness)."
+    )
+    anchorLength: Positive = Field(
+        description="Anchor rod elongation length Lb = this × d + the grout, plate, washer and "
+        "half the nut."
+    )
+
+
 class SteelConnectionData(_Group):
     """Bolts, holes, edges and fillet welds of steel connections."""
 
@@ -4552,6 +4763,22 @@ class SteelConnectionData(_Group):
         description="Pp / (f'c A1 √(A2/A1)) on part of the concrete area ..."
     )
     concreteBearingMax: Positive = Field(description="... and Pp / (f'c A1) at most this.")
+    basePlateDepthFactor: Share = Field(
+        default=0.95,
+        description="Base plate cantilever m = (N - this × d) / 2 for I and rectangular HSS columns.",
+    )
+    basePlateFlangeFactor: Share = Field(
+        default=0.80,
+        description="Base plate cantilever n = (B - this × bf) / 2 for I columns.",
+    )
+    basePlateHssFactor: Share = Field(
+        default=0.95,
+        description="Base plate cantilever n = (B - this × b) / 2 for rectangular HSS columns.",
+    )
+    basePlateRoundFactor: Share = Field(
+        default=0.80,
+        description="Base plate cantilever m = n = (N - this × D) / 2 for round HSS columns.",
+    )
     methods: dict[str, str] = Field(
         default_factory=dict,
         description="Method ids where the code gives a requirement but no method (e.g. "
@@ -4561,6 +4788,21 @@ class SteelConnectionData(_Group):
         default_factory=dict,
         description="Alpha 9 C3: the clause references the connection notes are written with "
         "(the default pack's) -> this pack's references; empty: the notes as written.",
+    )
+    endPlateNoPrying: Positive | None = Field(
+        default=None,
+        description="Thick-plate (no prying) design of moment end plates by yield lines: φ Fyp "
+        "tp² Yp >= this × Mu (and the column flange); None: the yield-line plate checks are not "
+        "covered.",
+    )
+    endPlateSeismic: SteelEndPlateSeismic | None = Field(
+        default=None,
+        description="Seismic (prequalified) extended end plates; None: not covered.",
+    )
+    tStub: SteelTStub | None = Field(
+        default=None,
+        description="The T-stub component method (methods momentEndPlate / basePlateThickness "
+        "= tStub); None: not covered.",
     )
 
 
@@ -4835,6 +5077,28 @@ class SteelMemberMethods(_Group):
     )
 
 
+class SteelTapered(_Group):
+    """Web-tapered and haunched I-members (:mod:`saengine.design.steel.tapered`): each prismatic
+    piece is checked as a prismatic member with the effective lengths that give it the stepped
+    member's elastic buckling load (the elastic buckling load ratio method)."""
+
+    method: Literal["elasticBucklingRatio"] = Field(
+        default="elasticBucklingRatio",
+        description="elasticBucklingRatio: K L of each piece = π √(E I / Pcr), Pcr of the "
+        "whole stepped member; lateral-torsional buckling of each piece with its own section.",
+    )
+    taperRatioMax: Positive = Field(
+        description="γ = (d1 - d0) / d0 of the taper at most this (larger: flagged)."
+    )
+    taperRatioPerSlenderness: Positive = Field(
+        description="γ also at most this × L / d0 (L the tapered length, d0 the smaller depth)."
+    )
+    clauses: dict[str, str] = Field(
+        default_factory=dict,
+        description="References of the rows: ``method``, ``limits``.",
+    )
+
+
 class SteelTable(TableModel):
     phi: SteelPhi
     slenderness: SteelSlenderness
@@ -4862,6 +5126,9 @@ class SteelTable(TableModel):
     #: B31: None in a pack without the data: torsion, built-up, bar and tension field checks
     #: are not made (the member reports them as not covered by the pack).
     members: SteelMembers | None = None
+    #: Tapered and haunched members; None: they are checked piece by piece with the prismatic
+    #: effective lengths (flagged).
+    tapered: SteelTapered | None = None
 
 
 class StrutAndTie(_Group):
@@ -5357,6 +5624,19 @@ class JanbuRow(_Row):
     j: float = Field(ge=0, le=1)
 
 
+class PileGroupInteraction(_Group):
+    """Elastic pile-group interaction factor parameters (Randolph & Wroth / Poulos)."""
+
+    poissonRatio: float = Field(gt=0, lt=0.5, description="Default soil Poisson's ratio ν.")
+    homogeneityFactor: float = Field(
+        gt=0, le=1.0, description="Gibson soil homogeneity factor ρ = G(L/2)/G(L)."
+    )
+    rmFactor: Positive = Field(description="Magic radius factor in rm = this × L ρ (1 - ν).")
+    minRadiusRatio: Positive = Field(description="Minimum rm / r0 ratio so ln(rm/r0) > 0.")
+    baseEta: Positive = Field(description="Base radius factor η = rb / r0 (1.0 for uniform shaft).")
+    defaultPileModulus: Positive = Field(description="Fallback pile Young's modulus Ep [MPa].")
+
+
 class PileSettlement(_Group):
     """Settlement of single piles and pile groups."""
 
@@ -5374,6 +5654,10 @@ class PileSettlement(_Group):
     blockDepth: Share = Field(description="The group as a block at this × L below its head.")
     referenceStress: Positive = Field(description="σr [kPa] of the modulus number method.")
     modulus: list[JanbuRow]
+    interaction: PileGroupInteraction | None = Field(
+        default=None,
+        description="Elastic pile-group interaction factor parameters; empty: not covered.",
+    )
 
 
 #: ``[from, ratio, inclusive]``: the ratio of the last row whose bound the value reaches (at or
@@ -5612,6 +5896,37 @@ class PileEarthPressure(_Group):
     criticalDepth: Positive
 
 
+class PiledRaftRules(_Group):
+    """Piled raft (Poulos-Davis-Randolph) interaction and load-settlement parameters."""
+
+    defaultInteractionFactor: Share = Field(description="Default raft-pile interaction factor αrp.")
+    maxInteractionFactor: Share = Field(description="Upper cap on αrp.")
+    raftPoissonRatio: float = Field(
+        gt=0, lt=0.5, description="Soil Poisson's ratio νs for elastic raft stiffness Kr."
+    )
+    pileCapacityFactor: Positive = Field(
+        description="Group factor ηp on Σ Qult for PDR pile-group ultimate capacity."
+    )
+    raftBearingFs: Positive = Field(
+        description="Fallback bearing FS when deriving raft ultimate bearing from qa."
+    )
+    differentialRatioRigid: Share = Field(
+        description="Estimated Δs / s_avg for a stiff piled raft (Krs >= 1)."
+    )
+    differentialRatioFlexible: Share = Field(
+        description="Estimated Δs / s_avg for a flexible piled raft (Krs <= 0.01)."
+    )
+    targetShareMin: Share = Field(
+        description="Advisory lower bound of typical piled-raft pile load share."
+    )
+    targetShareMax: Share = Field(
+        description="Advisory upper bound of typical piled-raft pile load share."
+    )
+    loadTransferStiffnessFactor: Positive = Field(
+        description="Secant stiffness factor for load-transfer (t-z, q-z) pile springs vs linear elastic."
+    )
+
+
 class PileRules(_Group):
     """Deep foundation rules: the static method by id, its values, drilled shafts, the SPT
     relations and the settlement of piles."""
@@ -5629,6 +5944,9 @@ class PileRules(_Group):
     drilledShaft: DrilledShaft
     spt: dict[Literal["bored", "driven"], dict[Literal["clay", "sand", "silt"], SptRelation]]
     settlement: PileSettlement
+    piledRaft: PiledRaftRules | None = Field(
+        default=None, description="Piled raft (PDR) parameters; empty: not covered."
+    )
     detailing: PileDetailing | None = Field(
         default=None, description="Structural detailing; empty: not covered by the pack."
     )
@@ -7497,6 +7815,14 @@ class TimberBolts(_Group):
     bearing: list[TimberBoltBearing] = Field(min_length=1)
     diameterFactor: dict[str, Positive] = Field(description="Bolt diameter [mm] -> df.")
     spacing: TimberBoltSpacing
+    steelSideParallel: Positive | None = Field(
+        default=None,
+        description="Steel side plates: the permissible load along the grain × this; none: "
+        "steel side plates not covered.",
+    )
+    steelSidePerpendicular: Positive | None = Field(
+        default=None, description="Steel side plates: the load across the grain × this."
+    )
 
 
 class TimberConnectors(_Group):
@@ -7685,6 +8011,46 @@ class TimberDowels(_Group):
     spacingFull: Positive = Field(description="Spacing in a row for CΔ = 1, in diameters.")
     spacingMin: Positive = Field(description="Least spacing in a row, in diameters.")
     wetService: Positive = Field(description="CM of the lateral values in wet service.")
+    steelShare: Positive | None = Field(
+        default=None,
+        description="Steel side plates: Fe = this × Fu of the steel; none: not covered.",
+    )
+    groupGammaSteel: Positive | None = Field(
+        default=None,
+        description="Steel side plates: load/slip modulus γ = this × D^1.5 (lb/in, in.).",
+    )
+    screwFyb: list[tuple[Positive, Positive]] | None = Field(
+        default=None,
+        description="Wood screws: [[root diameter up to (mm), Fyb], ...]; none: screws not "
+        "covered.",
+    )
+    screwRootShare: Share | None = Field(
+        default=None, description="Wood screws: root diameter = this × D when not given."
+    )
+    screwMinPenetration: Positive | None = Field(
+        default=None, description="Wood screws: least penetration p, in diameters D."
+    )
+
+
+class TimberScrews(_Group):
+    """Wood screws and steel side plates under the permissible stress method: the yield limit
+    equations of dowel-type fasteners (``dowels``), the timber's specific gravity from its
+    density, and the screws' spacing in diameters."""
+
+    dowels: TimberDowels
+    units: str = Field(description="Unit of the dowels' stresses, e.g. psi.")
+    toMPa: Positive = Field(description="× this gives MPa.")
+    specificGravityPerDensity: Positive = Field(
+        description="G = this × the species' density [kg/m³]."
+    )
+    groupDensity: dict[str, Positive] = Field(
+        description="Density [kg/m³] by strength group, for a member without a species."
+    )
+    endTension: Positive = Field(description="End distance, member in tension, × D.")
+    endCompression: Positive = Field(description="End distance, member in compression, × D.")
+    spacing: Positive = Field(description="Spacing along the grain × D.")
+    edge: Positive = Field(description="Edge distance × D.")
+    rows: Positive = Field(description="Between rows across the grain × D.")
 
 
 class TimberReference(_Group):
@@ -7755,6 +8121,7 @@ class TimberTable(TableModel):
     nails: TimberNails
     bolts: TimberBolts
     connectors: TimberConnectors
+    screws: TimberScrews | None = None
     clauses: dict[str, str] = Field(default_factory=dict)
     # Alpha 9 C3b: the design method (``referenceDesign``: reference values and adjustment
     # factors, saengine.design.timber.reference) and its data. Alpha 9 C6: ``partialFactors``
@@ -8983,6 +9350,170 @@ class SiteClassification(_Clause):
     )
 
 
+class VsCorrelation(BaseModel):
+    """Power-law correlation for shear wave velocity Vs [m/s] from SPT blow count N."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    method: Literal["power"] = "power"
+    useN60: bool = Field(
+        default=False, description="True: use N60; False: use field N (Imai & Tonouchi 1982)."
+    )
+    coefficient: Positive = Field(description="Multiplier a in Vs = a * N^b [m/s].")
+    exponent: float = Field(description="Exponent b in Vs = a * N^b.")
+    minN: Positive = Field(
+        default=1.0, description="Minimum N clamped before applying correlation."
+    )
+    maxN: Positive = Field(
+        default=100.0, description="Maximum N clamped before applying correlation."
+    )
+    minVs: Positive = Field(default=60.0, description="Lower bound on correlated Vs [m/s].")
+    maxVs: Positive = Field(default=1200.0, description="Upper bound on correlated Vs [m/s].")
+    defaultBySoilType: dict[str, Positive] = Field(
+        default_factory=dict, description="Fallback Vs [m/s] by soilType when no SPT exists."
+    )
+    label: str = Field(default="", description="Correlation name for display and notes.")
+    note: str = Field(default="", description="Source and caveats of the correlation.")
+
+
+class DarendeliCurve(BaseModel):
+    """Darendeli (2001) hyperbolic modulus reduction and Masing damping parameters."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = "darendeli"
+    label: str = "Darendeli (2001)"
+    phi1: float
+    phi2: float
+    phi3: float
+    phi4: float
+    phi5: float
+    phi6: float
+    phi7: float
+    phi8: float
+    phi9: float
+    phi10: float
+    phi11: float
+    phi12: float
+    c1: tuple[float, float, float]
+    c2: tuple[float, float, float]
+    c3: tuple[float, float, float]
+    dampingExponent: float = 0.1
+    loadingFrequencyHz: Positive = 1.0
+    loadingCycles: Positive = 10.0
+    atmKpa: Positive = 101.325
+    defaultCohesivePi: float = 20.0
+    note: str = ""
+
+
+class VuceticDobryRow(BaseModel):
+    """One plasticity-index row of Vucetic & Dobry (1991) G/Gmax and damping [%] curves."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    pi: float
+    gRatio: list[float] = Field(min_length=2)
+    dampingPercent: list[float] = Field(min_length=2)
+
+
+class VuceticDobryCurve(BaseModel):
+    """Tabulated Vucetic & Dobry (1991) curves indexed by plasticity index PI."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = "vuceticDobry"
+    label: str = "Vucetic & Dobry (1991)"
+    strainsPercent: list[Positive] = Field(min_length=2)
+    curves: list[VuceticDobryRow] = Field(min_length=1)
+    defaultCohesivePi: float = 20.0
+    note: str = ""
+
+
+class SiteResponseCurves(BaseModel):
+    """Dynamic modulus reduction and damping curves offered for 1D site response."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    default: Literal["darendeli", "vuceticDobry"] = "darendeli"
+    darendeli: DarendeliCurve
+    vuceticDobry: VuceticDobryCurve
+
+
+class SiteResponseColumn(BaseModel):
+    """Discretisation, bedrock half-space and confining stress defaults for the soil column."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    maxSublayerThickness: Positive = Field(default=2.0, description="Max sublayer thickness [m].")
+    minSublayerThickness: Positive = Field(default=0.25, description="Min sublayer thickness [m].")
+    maxFrequencyHz: Positive = Field(default=25.0, description="Target max frequency [Hz].")
+    wavelengthPoints: Positive = Field(
+        default=4.0, description="h <= Vs / (wavelengthPoints * fmax)."
+    )
+    defaultBedrockVs: Positive = Field(
+        default=760.0, description="Default elastic bedrock Vs [m/s]."
+    )
+    defaultBedrockUnitWeight: Positive = Field(
+        default=22.0, description="Default elastic bedrock unit weight [kN/m^3]."
+    )
+    defaultBedrockDamping: Share = Field(default=0.01, description="Elastic bedrock damping ratio.")
+    k0Default: Positive = Field(default=0.5, description="Default lateral earth pressure ratio K0.")
+    sigmaMeanMin: Positive = Field(
+        default=10.0, description="Floor on mean effective stress [kPa]."
+    )
+
+
+class SiteResponseSolver(BaseModel):
+    """Equivalent-linear frequency-domain solver settings."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    complexModulusForm: Literal["exact", "kelvinVoigt"] = "exact"
+    effectiveStrainRatio: Share = Field(default=0.65, description="gamma_eff / gamma_max ratio.")
+    tolerance: Positive = Field(default=0.02, description="Relative change tolerance on G and xi.")
+    maxIterations: int = Field(default=15, ge=1, le=100)
+    minDamping: Share = 0.005
+    maxDamping: Share = 0.30
+    minModulusRatio: Share = 0.05
+    rockDamping: Share = 0.01
+    maxStrainLimitPct: Positive = Field(default=1.0, description="Peak strain check limit [%].")
+    spectrumDamping: Share = 0.05
+
+
+class SiteResponseSynthetic(BaseModel):
+    """Synthetic rock-outcrop accelerogram and spectral-matching parameters."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    count: int = Field(default=3, ge=1, le=11)
+    duration: Positive = 20.0
+    dt: Positive = 0.01
+    riseTime: Positive = 2.0
+    strongDuration: Positive = 12.0
+    decayTime: Positive = 6.0
+    seed: int = 20260101
+    matchLowPeriod: Positive = 0.05
+    matchHighPeriod: Positive = 4.0
+    matchTolerance: Positive = 0.05
+    matchIterations: int = Field(default=15, ge=1, le=50)
+    matchPoints: int = Field(default=40, ge=10, le=200)
+    baselineOrder: int = Field(default=3, ge=2, le=6)
+
+
+class SiteResponseRules(_Clause):
+    """Equivalent-linear 1D site response parameters for the code pack."""
+
+    method: Literal["equivalentLinear1D"] = "equivalentLinear1D"
+    rockSiteClass: str = "SA"
+    shortPeriodRange: tuple[float, float] = (0.1, 0.5)
+    longPeriodRange: tuple[float, float] = (0.5, 2.0)
+    vsCorrelation: VsCorrelation
+    column: SiteResponseColumn
+    solver: SiteResponseSolver
+    curves: SiteResponseCurves
+    synthetic: SiteResponseSynthetic
+
+
 class SiteInvestigationTable(TableModel):
     """Site investigation and soil chemistry: the number, spacing and depth of the borings, the
     identification of problem soils (organic, expansive, collapsible, dispersive, soft), the
@@ -9008,6 +9539,7 @@ class SiteInvestigationTable(TableModel):
     # D3: the code's liquefaction procedure and its site classification by the SPT.
     liquefaction: Liquefaction | None = None
     siteClassification: SiteClassification | None = None
+    siteResponse: SiteResponseRules | None = None
 
 
 # ─────────────────────────────────────── serviceability ───────────────────────────────────────
@@ -10605,6 +11137,49 @@ class TimeAnalysis(_Row):
     note: str = Field(default="")
 
 
+class ShoringCombination(_Row):
+    """A factored combination of the construction stages: ``dead`` × the dead load (the slab,
+    the formwork) + ``live`` × the construction live load."""
+
+    name: str
+    dead: Positive
+    live: float = Field(ge=0)
+
+
+class ShoringLive(_Row):
+    """The construction live load on the floor being cast: ``value`` [kPa]; or, with
+    ``shareOfSlab``, that share of the fresh slab's weight, kept between ``min`` and ``max``."""
+
+    value: float | None = Field(default=None, gt=0, description="Uniform load [kPa].")
+    shareOfSlab: float | None = Field(
+        default=None, gt=0, le=1, description="Share of the fresh slab's weight."
+    )
+    min: float | None = Field(default=None, gt=0, description="Least load [kPa].")
+    max: float | None = Field(default=None, gt=0, description="Largest load [kPa].")
+
+    @model_validator(mode="after")
+    def _one(self) -> ShoringLive:
+        if (self.value is None) == (self.shareOfSlab is None):
+            raise ValueError("give value or shareOfSlab")
+        return self
+
+
+class Shoring(_Row):
+    """T17: construction loads, shores and reshores of the floors of a multistorey concrete
+    building (:mod:`saengine.fem.shoring`): the loads the pack prescribes for the stages and
+    the scaling of a young slab's strength from its 28-day strength. ``flexureBlock`` k: the
+    flexural strength scales as (1 - k q / r) / (1 - k q) with q = ρ fy / f'c and r = f'c(t) /
+    f'c (from the stress block); ``shearExponent`` e: the shear strength (one-way and
+    punching) as r^e."""
+
+    live: ShoringLive
+    formwork: Positive = Field(description="Weight of the forms of a floor [kPa].")
+    combinations: list[ShoringCombination] = Field(min_length=1)
+    flexureBlock: Positive = Field(description="k of the young slab's flexural strength.")
+    shearExponent: Positive = Field(description="e of the young slab's shear strength.")
+    note: str = ""
+
+
 class ConcreteTimeTable(TableModel):
     """Time-dependent properties of concrete: creep, shrinkage, exposure, the strength gain for
     the modulus at the age of loading, and the lump values of the prestress losses."""
@@ -10625,6 +11200,10 @@ class ConcreteTimeTable(TableModel):
     )
     analysis: TimeAnalysis | None = Field(
         default=None, description="The shortening's analysis method (none: superposition)."
+    )
+    # T17: construction loads and shoring of the floors (none: not covered).
+    shoring: Shoring | None = Field(
+        default=None, description="Construction loads and shoring of the floors."
     )
 
 
@@ -10858,6 +11437,7 @@ class CompositeTable(TableModel):
     #: Alpha 9 C6: partial factors, connectors by PRd, Ecm, the least degree of connection,
     #: columns by χ (None: φ and the nominal strengths).
     partialFactors: CompositePartialFactors | None = None
+    compositeFire: CompositeFireRules | None = None
 
 
 # ─────────────────────── slab, wall, stair and composite methods (B33) ───────────────────────
@@ -12284,6 +12864,11 @@ class SnowDriftRule(BaseModel):
     widthMax: Positive
     minLength: float = Field(default=0.0, ge=0)
     windParameter: Positive | None = None
+    clearRatio: Positive | None = Field(
+        default=None,
+        description="T07a: no drift load where the clear height above the balanced snow hc is "
+        "less than this × the balanced snow depth hb; None: always a drift.",
+    )
 
 
 class SnowShapeDriftRule(BaseModel):
@@ -12435,9 +13020,11 @@ from saengine.codes.damper_tables import DampersTable  # P6: structures with dam
 from saengine.codes.excavation_tables import ExcavationSupportTable  # P1: staged excavations
 from saengine.codes.existing_tables import ExistingTable  # P4: existing buildings
 from saengine.codes.fabrication_tables import FabricationTable  # L10: steel fabrication
+from saengine.codes.fire_safety_tables import FireSafetyTable  # life safety (fire chapter)
 from saengine.codes.floor_spectra_tables import FloorSpectraTable  # L5: floor spectra
 from saengine.codes.hazard_tables import HazardLookupTable  # C22: online hazard lookup
 from saengine.codes.limit_state_tables import SteelLimitStateTable
+from saengine.codes.load_check_tables import LoadChecksTable  # T07a: load checks
 from saengine.codes.material_method_tables import (
     AluminiumTable,
     CompositePartialFactors,
@@ -12469,7 +13056,12 @@ from saengine.codes.stability_tables import (  # L4, L6: GMNIA and cables, CBFEM
     ConnectionFeTable,
     NonlinearStabilityTable,
 )
-from saengine.codes.steel_remainder_tables import ColdFormedTable, SteelFireTable  # C12
+from saengine.codes.steel_remainder_tables import (
+    ColdFormedTable,
+    CompositeFireRules,
+    SteelFireTable,
+)  # C12
+from saengine.codes.wall_surcharge_tables import WallSurchargesTable  # surcharges on walls
 
 for _model in (  # alpha 9 C6: the groups above are defined after the tables that hold them
     StabilityNotional,
@@ -12549,6 +13141,8 @@ TABLE_MODELS: dict[str, type[TableModel]] = {
     "windComfort": WindComfortTable,
     "nonBuilding": NonBuildingTable,
     "embeddedWalls": EmbeddedWallsTable,
+    # Live-load surcharges behind retaining walls (road, rail, compaction plant).
+    "wallSurcharges": WallSurchargesTable,
     # Alpha 9 C14: the bar bending schedule's standard.
     "barSchedule": BarScheduleTable,
     # Alpha 9 P1: staged excavations, their walls and supports.
@@ -12594,6 +13188,10 @@ TABLE_MODELS: dict[str, type[TableModel]] = {
     "pipingStress": PipingStressTable,
     # Alpha 9 L11: supports of the services for fabrication detailing (MEP LOD 400).
     "mepFabrication": MepFabricationTable,
+    # The life-safety checks of the fire protection chapter (classification, ratings, escape).
+    "fireSafety": FireSafetyTable,
+    # T07a: unit weights, diaphragms, ponding, rain, live load arrangements, projections.
+    "loadChecks": LoadChecksTable,
 }
 
 

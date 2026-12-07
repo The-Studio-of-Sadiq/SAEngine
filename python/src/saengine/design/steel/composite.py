@@ -2137,12 +2137,16 @@ def apply(
     lengths: Any,
     combinations: list[str],
     table: Any = None,
+    fire_ratings: dict[str, tuple[float, str]] | None = None,
+    aggregate: str = "siliceous",
 ) -> None:
     """Add the composite checks of a steel beam or column whose type sets ``composite`` to its
     design report ``entry`` (in place): ``"Composite: ..."`` rows, ``entry["composite"]`` (the
     summary and, for beams, the deflection data), notes; the steel-alone rows the composite
-    section replaces become advisories. Nothing when the type is not composite. A note instead
-    when the pack has no composite rules or the inputs cannot be checked."""
+    section replaces become advisories. When ``fire_ratings`` and the pack's ``compositeFire``
+    table are present, also adds composite fire checks (replacing any steel-alone fire rows).
+    Nothing when the type is not composite. A note instead when the pack has no composite rules
+    or the inputs cannot be checked."""
     composite = getattr(object_type, "composite", None)
     if composite is None:
         return
@@ -2194,6 +2198,81 @@ def apply(
         notes.append(f"composite action not checked: {error}")
         return
     found["checks"] += connection_rows(object_type, table)
+    if fire_ratings and getattr(table, "compositeFire", None) is not None:
+        from saengine.design.steel import fire as steel_fire
+        from saengine.design.steel.members import Steel
+
+        hours, why = fire_ratings.get(kind, (0.0, ""))
+        if hours > 0:
+            steel_obj = Steel.of(material)
+            concrete_obj = concrete_of(concrete_material, table, f"{kind} concrete")
+            fire_rows: list[dict[str, Any]] = []
+            if kind == "beam" and composite.type == "compositeBeam":
+                pos = next(
+                    (c for c in found["checks"] if c["name"] == "Composite: positive flexure"),
+                    None,
+                )
+                if pos is not None:
+                    geom = beam_geometry(
+                        shape,
+                        steel_obj.fy,
+                        steel_obj.e,
+                        composite,
+                        lengths.length * 1000.0,
+                        table,
+                    )
+                    fire_rows = steel_fire.composite_beam_rows(
+                        shape,
+                        steel_obj.fy,
+                        concrete_obj.fc,
+                        geom,
+                        float(pos["demand"]) * 1e6,
+                        pos.get("combination"),
+                        hours,
+                        why,
+                        composite_table=table,
+                    )
+            elif kind == "column" and composite.type == "compositeColumn":
+                comp_row = next(
+                    (
+                        c
+                        for c in found["checks"]
+                        if c["name"] == "Composite: compression (flexural buckling)"
+                    ),
+                    None,
+                )
+                fyr = float(composite.barFy) if composite.form == "encased" else 0.0
+                sec = column_section(shape, composite, fyr, table)
+                amb_dem = (
+                    float(comp_row["demand"]) * 1e3
+                    if comp_row is not None
+                    else max((float(np.max(st.P)) for st in stations), default=0.0)
+                )
+                amb_cap = (
+                    float(comp_row["capacity"]) * 1e3
+                    if comp_row is not None
+                    else float(found["summary"].get("phiPn", 0.0)) * 1e3
+                )
+                amb_comb = comp_row.get("combination") if comp_row is not None else None
+                fire_rows = steel_fire.composite_column_rows(
+                    shape,
+                    concrete_obj.fc,
+                    composite,
+                    sec,
+                    lengths,
+                    amb_dem,
+                    amb_cap,
+                    amb_comb,
+                    hours,
+                    why,
+                    aggregate=aggregate,
+                    composite_table=table,
+                )
+            if fire_rows:
+                for c in entry["checks"]:
+                    if str(c.get("name", "")).startswith("Fire:") and not c.get("flag"):
+                        _advisory(c, "the composite member's fire checks replace it")
+                found["checks"] += fire_rows
     entry["checks"] += found["checks"]
     entry["composite"] = {"type": composite.type, **found["summary"]}
     if "deflection" in found:

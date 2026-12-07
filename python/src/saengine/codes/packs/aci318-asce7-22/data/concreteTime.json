@@ -70,5 +70,29 @@
     "method": "ageAdjusted",
     "source": "SAEngine practice",
     "note": "The steel restrains the creep and shrinkage by the age-adjusted effective modulus."
+  },
+  "shoring": {
+    "$replace": true,
+    "live": {
+      "value": 2.4,
+      "source": "ACI 347R-14 Sec 4.2.2: at least 50 psf (2.4 kPa) of construction live load on the formwork (75 psf with motorized carts)"
+    },
+    "formwork": 0.5,
+    "combinations": [
+      {
+        "name": "1.4D",
+        "dead": 1.4,
+        "live": 0.0
+      },
+      {
+        "name": "1.2D + 1.6C",
+        "dead": 1.2,
+        "live": 1.6
+      }
+    ],
+    "flexureBlock": 0.588235,
+    "shearExponent": 0.5,
+    "source": "ACI 318-19 Sec 26.11.2.1: shores removed only when the structure with the remaining forming and shoring system can carry its weight and the loads placed on it, shown by analysis; ACI 347.2R-17 (shoring and reshoring of multistory buildings); ASCE 37-14 Sec 2.2.1 (1.4D, 1.2D + 1.6C)",
+    "note": "The loads are shared between the floors joined by shores as their stiffness (the simplified method of Grundy and Kabaila, 1963, in ACI 347.2R-17). Formwork 0.5 kPa (10 psf) when not known: SAEngine practice."
   }
 }

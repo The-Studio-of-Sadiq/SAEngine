@@ -21,7 +21,7 @@ codes was available when the pack was written.
 | Table | Code | What |
 | --- | --- | --- |
 | `zoneCoefficients` | ECP 201 Table 8.1 | ag = 0.10, 0.125, 0.15, 0.20, 0.25, 0.30 g (zones 1, 2, 3, 4, 5A, 5B) |
-| `locations` | ECP 201 Figure 8.1 | 14 towns with their zone; placeholder wind speeds |
+| `locations` | ECP 201 Figure 8.1 | 14 towns with their zone; ECP 201 Table 7-1 wind speeds as hourly means |
 | `occupancyCategories` | ECP 201 Table 8.9 | γI = 0.8, 1.0, 1.2, 1.4 |
 | `seismic` | ECP 201 Ch 8 | The EN 1998-1 design spectrum with ag γI, two spectrum types, soil classes A-D, β = 0.2, R, λ = 0.85, drift |
 | `combinations` | ECP 203 3.2.1 | 1.4D + 1.6L, 0.8(1.4D + 1.6L + 1.6W), 0.9D + 1.3W, 1.12D + αL + E, 0.9D + E |
@@ -31,7 +31,7 @@ codes was available when the pack was written.
 Spectrum type: the Type 2 values (the longer corner periods) are taken; override
 `seismic.spectrumType` to "1" where ECP 201 gives the Type 1 spectrum for the site.
 
-Not set by this version: ECP 201's wind (the parent's BS 6399-2 method with placeholder hourly
+Not set by this version: ECP 201's wind (the parent's BS 6399-2 method with ECP 201's speeds as hourly
 mean speeds) and live loads (the parent's BS 6399-1), the vertical component, the irregularity
 rules, ECP 203's punching, deflection, crack, cover and detailing values (the parent's BS 8110
 ones), ECP 205 steel (the parent's BS 5950-1).

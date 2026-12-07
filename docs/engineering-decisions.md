@@ -396,9 +396,11 @@ the default pack (BNBC 2020) has none of them, so its results do not change.
   types. A pack without `webOpenings` fails the beam with a "not covered" row (the gross-section
   checks alone would be unsafe).
 - **SAEngine practice, aluminium joints.** The joint is checked for the largest resultant end
-  force; fillet welds and the heat-affected zone take the whole force as shear (the criterion's
-  least favourable direction). The US Aluminum Design Manual is not built (planned feature): the
-  US pack does not cover aluminium.
+  force; under partial-factor rules fillet welds and the heat-affected zone take the whole
+  force as shear (the criterion's least favourable direction), and under LRFD buckling rules
+  bolted shear/bearing and fillet weld / HAZ shear use the pack's resistance factors. Welded
+  members under both methods apply the welded strengths over the whole cross-section (on the
+  safe side).
 - **SAEngine practice, glass.** Glass panels, floors, balustrades and fins are designed per type
   from their own size and actions (characteristic wind, snow, live load; balustrades the pack's
   barrier line load), on linear plate theory (Timoshenko's simply supported plate; no
@@ -408,8 +410,14 @@ the default pack (BNBC 2020) has none of them, so its results do not change.
   annealed glass (23.3 MPa) × the glass type and load duration factors: owner to check against
   the charts before release. Deflection limits span / 60 (US) or / 65 (EU), 25 or 50 mm, and the
   fins' Mcr × 1 / (2.0 or 1.5) are SAEngine practice.
-- **SAEngine practice, membranes.** Four-corner membranes and cable nets only (other boundaries,
-  masts inside the surface and cutting patterns are planned). Form found by force density, then
+- **SAEngine practice, membranes.** Four-corner membranes and cable nets only (other boundaries
+  and masts inside the surface are planned). Cutting patterns built 2026-12-02 (Design >
+  Tensile Membranes > Cutting Patterns, fem/cutting_patterns.py): seams along the net's warp
+  lines (not geodesics), each panel as many grid strips as fit the roll less the seams, flattened
+  by least squares on the lengths of its links and quad diagonals, turned warp along x and shrunk
+  by the pack's compensation (1 % warp, 1.5 % fill, practice for a PVC-coated polyester; the
+  fabric's biaxial test replaces them), a flattening distortion above 1 % flagged, 50 mm seams,
+  written as DXF. Form found by force density, then
   each pack case is analysed on the found form by dynamic relaxation with tension-only links at
   characteristic loads; the fabric's strip strength / 4 (short) or / 6 (long) and the cables'
   breaking force / 2.2 (both packs, after the TensiNet guide; not code values).
@@ -601,8 +609,7 @@ the default pack (BNBC 2020) has none of them, so its results do not change.
 - **BOQ.** Shear studs (number, from the type's spacing) and the steel deck (m², the slab's
   soffit) are a new group, "Composite" (SC), kept out of the structural steel's kg. A composite
   slab's concrete is the volume over and in the ribs; the deck replaces the soffit formwork.
-- **Planned.** The fire resistance of composite members (EN 1994-1-2, AISC 360 Appendix 4) stays
-  a planned feature; the US pack's composite slabs (ANSI/SDI C-2017) are not entered.
+- **Composite fire and US slabs.** The fire resistance of composite members (beams, columns and composite slabs) is built under `composite.compositeFire` in `fire.py`; the US pack's composite slabs (ANSI/SDI C-2017) are not entered.
 
 ## 2026-11-05: base isolators and supplemental dampers (alpha 9 track P6)
 
@@ -771,8 +778,20 @@ week (owner, 2026-11-05): the tests are written, not run.
     with fl/f'c at least the pack's minimum makes the member conforming in the m and hinge
     tables; the FRP force of a flexural laminate is reduced by ψf and the substrate's initial
     strain is taken as 0.
-- **Not built (placeholders kept or added):** masonry buildings (planned page "Assessment of
-  Existing Masonry Buildings"), steel members' minor-axis bending and shear, walls in the linear
+- **Built 2026-12-02 (T22): existing masonry piers** (fem/existing_masonry.py, the pack's
+  `existing.masonry`; Design > Existing Buildings > Masonry Pier Assessment, Masonry Walls
+  Assessment). Unreinforced piers by failure mode: the US pack and BNBC (SAEngine practice, no
+  BNBC method) by ASCE 41-17 Ch 11 (rocking and bed-joint sliding deformation-controlled with
+  expected strengths; toe crushing and diagonal tension force-controlled with the lower-bound
+  strengths and 0.9 P), the Eurocode pack by EN 1998-3 Annex C (flexure and shear on the
+  compressed length, mean strengths over CF) plus diagonal cracking (Turnšek and Čačovič, practice);
+  every strength × κ; drift limits by level; out-of-plane h/t (BNBC: 20, Part 6 Sec 7.4.2.5).
+  Confined piers (BNBC, Eurocodes): the masonry's strength over its length less the tie columns
+  plus the tie columns' concrete (BNBC Part 6 Sec 7.11.5.2); ASCE 41 has no confined masonry.
+  The linear procedure's m-factors are not applied (m = 1, on the safe side), and the run-based
+  button takes each pier's forces of its governing design combination, fixed at both ends.
+  Strengthening of masonry (jackets, FRP, ties) and the diaphragms' ties are not built.
+- **Not built (placeholders kept or added):** steel members' minor-axis bending and shear, walls in the linear
   procedure (they are assessed by the nonlinear procedure's fibre walls), base isolation as a
   retrofit (B37's isolators are designed as for a new building; P6 later).
 
@@ -952,8 +971,21 @@ New generic methods, chosen by id (no other pack sets them, so their results are
     safe side of the expected strength ASCE 7 allows); walls are not checked.
   - The Eurocodes pack checks the EN 1998-3 hinges at Significant Damage (EN 1998-1 gives no
     member deformation criteria for a new building).
-- **Not built (placeholder "Record Search and Wavelet Matching"):** searching open record
-  databases and time-domain wavelet matching. No third-party records are bundled.
+- **Built 2026-12-02 (T35): record search and wavelet matching.** Record search works offline
+  on a flatfile the user exports from a record database (fem/record_search.py; FEM Seismic >
+  Ground Motion > Record Search): filters by magnitude, distance, Vs30 and mechanism, each
+  candidate scaled by the factor of least mean squared log misfit over the suite's period
+  range, kept within the pack's `search` scale bounds and records per earthquake (SAEngine
+  practice: 0.25-4, two), ranked by that misfit, and the suite checked against the pack's
+  criterion. SAEngine still bundles and downloads no third-party records; the user gets the
+  picked records under the database's terms. Time-domain matching (`timeDomainWavelets`, the
+  pack's `matching.wavelets`: Al Atik and Abrahamson's tapered cosine wavelets, γ = 1.178
+  f^-0.93) solves the wavelet amplitudes by least squares with Tikhonov regularisation (0.1 ×
+  the largest diagonal term) and a relaxation of 0.7 (both practice, tuned so that synthetic
+  records converge in a few iterations; without the regularisation the dense wavelets of 40
+  periods made the iterations diverge). Chosen in Project Settings (Analysis, Time history:
+  matching method) or in FEM Seismic > Ground Motion > Spectrum Matching. BNBC gives no
+  matching, so its pack has no wavelets (not covered).
 - **Packs that extend the US or the Eurocodes pack:** the National Annex packs on the
   Eurocodes inherit its rules; the packs on the US pack (Saudi, Pakistan, Philippines,
   Indonesia, Myanmar, Canada, Mexico) replace its seismic table, so they show the time history
@@ -1309,7 +1341,7 @@ arithmetic, and every new part is behind a setting that is off by default.
   creep and shrinkage, Sec 2.7.3.1 comb. 2), US 1.2D + 1.0CS + 1.6L + 0.5Lr (ASCE 7-22 2.3.4),
   Eurocodes 1.35G + 1.0CS + 1.5Q + 0.75S (γSH = 1.0, SAEngine practice for the creep part); IS and
   the legacy packs give none (analysed, not designed for).
-- **Still planned:** construction loads and shoring of the partly built structure.
+- **Built 2026-12-02 (T17):** construction loads and shoring of the floors (`fem/shoring.py`, Design > Construction Stages > Shoring & Reshoring): the floors cast on shores and reshores, each load shared between the floors the shores join as their stiffness (Grundy and Kabaila 1963, ACI 347.2R), reshores snug; every floor checked at its age (the pack's strength gain; flexure by the stress block, shear in r^e) under the pack's construction combinations, the shores against their safe working load. The pack's `concreteTime.shoring` gives the construction live load, the forms, the combinations, k and e. Not built: shores as compression-only members of the staged FE model.
 
 ## 2026-11-04: staged excavation support and shoring (alpha 9 track P1)
 
@@ -1946,6 +1978,23 @@ defaults (`codes/generic/data`), named "generic default (SAEngine practice), not
   pack see the same results.
 - Where: `fem/pushover_target.py`, `fem/hinges.py`, `fem/acceptance.py`, the packs'
   `data/pushover.json` (values in their `VERIFY.md`).
+- **Walls with openings (built 2026-12-02).** They no longer stay elastic shells in the
+  pushover and the nonlinear time histories: an equivalent frame. Piers are the wall's lengths
+  between the openings that split it (as its design, `walls.pier_segments`), each a fibre wall
+  element per storey (boundary zones only at the wall's own ends). At each height the wall is
+  tied to the model, but its fixed base, a coupling beam spans each gap between two piers'
+  faces: the solid wall from the head of the opening below to the sill of the one above (at
+  most halfway to the next heights), placed at the tie level, rigid arms across the piers. Its
+  fibre section has the type's coupling beam longitudinal bars (else the wall's horizontal
+  bars) and each diagonal group as a bar of Asd·cos α at the group's centroid (the same yield
+  moment Asd·fy·sin α·ln); elastic shear G·(5/6)·A; a displacement-based element (a force-based
+  one, held by the floor, stopped converging once cracked). Hinges `rcCouplingBeam`: the US pack
+  by ASCE 41-17 Table 10-19 (ii) against the whole chord rotation (the table's a, b are
+  plastic: the safe side), conforming hoops from the diagonal hoops else the wall's vertical
+  bars; the Eurocodes pack by EN 1998-3 Eq A.1 as beams, with its diagonal term 1.25^(100·ρd)
+  now applied (ρd one group / (b·h)). The default pack has no hinges: its fibre strain
+  acceptance covers the piers and beams. A wall whose piers or coupling beams cannot have a
+  section stays shells with a note. SAEngine practice (the model), code values (the tables).
 
 ## 2026-11-04: the US loads pack (alpha 9, track C1)
 
@@ -2656,3 +2705,12 @@ Each is a pack value or method id, overridable in Code Values; the default pack 
   associativity, dynamic-block grips) SAEngine stores its own form in the drawing and says so;
   packages/cad-editor/COMMANDS.md lists each command's status. Revit parity is a separate round
   to be scoped with the owner.
+- **Sample Frame: S1 160 mm, S2 190 mm, B5 350x600 (2026-12-01, owner).** The cracked long-term
+  deflection check of FE slabs (#302) found S2 (150 mm, 7 m span) over l/480. The owner asked
+  for it to pass. At 175 mm S2 still failed (10.58 mm against 10.42 mm after the design
+  proposal); the stiffer slab also drew more torsion into B5 (section-size check 3.39 against
+  3.06) and pushed the mesh convergence check over 5 %. With S2 190 mm (type S190), B5 350x600
+  and S1 160 mm (type S160), every element passes after the design proposal and the mesh check
+  is met. At 150 mm, S1's bars at the 300 mm cap missed the FE crack-control spacing (298.9 mm at
+  the cracked-section fs of about 281 MPa, above 2/3 fy). Static base shear rises from 42.28 to
+  44.75 kN.

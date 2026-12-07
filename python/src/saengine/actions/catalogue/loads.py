@@ -230,6 +230,121 @@ def _beam_ids(view: ProjectView, beams: list[str] | None, storeys: Any) -> list[
     return ids
 
 
+def _beam_key(beam: dict[str, Any]) -> str:
+    return " ".join(sorted((P.key(beam.get("start")), P.key(beam.get("end")))))
+
+
+def _same_place(plan: dict[str, Any], member_id: str, source: str, target: str) -> str | None:
+    """The member at the place of ``member_id`` (on ``source``) on storey ``target``: a beam at
+    the same ends, or a column at the same point rising to it (floorPlanLoads.ts samePlace)."""
+    if source == target:
+        return member_id
+    for beam in P.members(plan, "beams"):
+        if beam.get("id") == member_id:
+            key = _beam_key(beam)
+            return next(
+                (
+                    b["id"]
+                    for b in P.members(plan, "beams")
+                    if b.get("story") == target and _beam_key(b) == key
+                ),
+                None,
+            )
+    for column in P.members(plan, "columns"):
+        if column.get("id") == member_id:
+            key = P.key(column.get("at"))
+            return next(
+                (
+                    c["id"]
+                    for c in P.members(plan, "columns")
+                    if c.get("top") == target and P.key(c.get("at")) == key
+                ),
+                None,
+            )
+    return None
+
+
+def _stored_on(
+    plan: dict[str, Any], member_id: str, story: str, this_only: bool
+) -> tuple[str, str]:
+    """(storey, member) a load entered on ``member_id`` of ``story`` is stored on, as the floor
+    plan's Loads panel stores it: on the master storey's member at the same place (a load on a
+    typical floor applies to its family), else as entered."""
+    master = P.master_of(plan, story)
+    if this_only or not master:
+        return story, member_id
+    on_master = _same_place(plan, member_id, story, master)
+    return (master, on_master) if on_master else (story, member_id)
+
+
+def _reversed(plan: dict[str, Any], beam_id: str, other: str) -> bool:
+    """Whether beam ``other`` runs the other way from ``beam_id`` (same place, ends swapped)."""
+    if beam_id == other:
+        return False
+    beams = {b.get("id"): b for b in P.members(plan, "beams")}
+    a, b = beams.get(beam_id), beams.get(other)
+    return (
+        a is not None
+        and b is not None
+        and P.key(a.get("start")) != P.key(b.get("start"))
+        and P.key(a.get("start")) == P.key(b.get("end"))
+    )
+
+
+def _beam_depth(view: ProjectView, plan: dict[str, Any], beam_id: str) -> float | None:
+    """Depth of a beam's section [mm], from its object type's profile."""
+    from saengine.actions.paths import OBJECTS
+
+    beam = next((b for b in P.members(plan, "beams") if b.get("id") == beam_id), None)
+    objects = view.read(OBJECTS, None) or {}
+    kind = next(
+        (o for o in objects.get("objects") or [] if beam and o.get("id") == beam.get("type")), None
+    )
+    profile = (kind or {}).get("profile") or {}
+    for key in ("yDim", "overallDepth", "depth"):
+        if isinstance(profile.get(key), int | float):
+            return float(profile[key])
+    if isinstance(profile.get("radius"), int | float):
+        return 2.0 * float(profile["radius"])
+    return None
+
+
+def _wall_height(view: ProjectView, plan: dict[str, Any], beam_id: str) -> float:
+    """A wall's height on ``beam_id`` [mm] (floorPlanLoads.ts wallHeightBasis): the storey height
+    above less the depth of the beam above it (else of this beam); a parapet on the top storey."""
+    from saengine.library.line_loads import PARAPET_HEIGHT
+
+    beam = next((b for b in P.members(plan, "beams") if b.get("id") == beam_id), None)
+    ids = P.story_ids(plan)
+    if beam is None or beam.get("story") not in ids or ids.index(beam["story"]) == len(ids) - 1:
+        return PARAPET_HEIGHT
+    index = ids.index(beam["story"])
+    levels = {s["id"]: float(s["elevation"]) for s in P.stories(plan)}
+    key = _beam_key(beam)
+    above = next(
+        (
+            b
+            for b in P.members(plan, "beams")
+            if b.get("story") == ids[index + 1] and _beam_key(b) == key
+        ),
+        None,
+    )
+    depth = _beam_depth(view, plan, above["id"]) if above else None
+    if depth is None:
+        depth = _beam_depth(view, plan, beam_id) or 0.0
+    height = levels[ids[index + 1]] - levels[beam["story"]] - depth
+    return float(round(height)) if height > 0 else PARAPET_HEIGHT
+
+
+def _entry(load: dict[str, Any], this_only: bool, note: str) -> dict[str, Any]:
+    """A member load as the Loads panel writes it: thisStoryOnly and note only when given."""
+    if this_only:
+        load["thisStoryOnly"] = True
+    if note:
+        load["note"] = note
+    return load
+
+
 class LineParams(Params):
     beams: list[str] | None = Field(default=None, description="Beam ids.")
     storeys: P.Storeys | None = Field(default=None, description="Or: every beam of these storeys.")
@@ -254,21 +369,25 @@ class LineParams(Params):
 def load_line_add(view: ProjectView, p: LineParams) -> ActionResult:
     _case(view, p.case)
     data = _loads(view)
+    plan = view.read(FLOOR_PLAN)
     created: list[str] = []
     taken: set[str] = set()
     for beam in _beams(view, _beam_ids(view, p.beams, p.storeys)):
+        story, member = _stored_on(plan, beam["id"], beam["story"], p.thisStoryOnly)
         load_id = _next_load_id(data, "LL", taken)
         data["loads"].append(
-            {
-                "id": load_id,
-                "kind": "line",
-                "story": beam["story"],
-                "member": beam["id"],
-                "case": p.case,
-                "value": p.value,
-                "thisStoryOnly": p.thisStoryOnly,
-                "note": p.note,
-            }
+            _entry(
+                {
+                    "id": load_id,
+                    "kind": "line",
+                    "story": story,
+                    "member": member,
+                    "case": p.case,
+                    "value": p.value,
+                },
+                p.thisStoryOnly,
+                p.note,
+            )
         )
         created.append(load_id)
     view.put(LOADS, data)
@@ -318,11 +437,13 @@ def load_point_add(view: ProjectView, p: PointParams) -> ActionResult:
                 "distance",
                 p.distance,
             )
+        distance = min(max(p.distance, 0.0), length)
     elif group == "columns":
         if p.distance is not None:
             refuse("A joint load on a column has no distance.", "distance", p.distance)
         story = p.story or member["top"]
         P.check_story(plan, story, "story")
+        distance = None
     else:
         refuse(
             f"{p.member} is a {group[:-1]}: point loads go on beams and columns.",
@@ -331,20 +452,21 @@ def load_point_add(view: ProjectView, p: PointParams) -> ActionResult:
         )
         raise AssertionError  # pragma: no cover
     data = _loads(view)
+    stored_story, stored = _stored_on(plan, p.member, story, p.thisStoryOnly)
+    if distance is not None and _reversed(plan, p.member, stored):
+        distance = length - distance  # from the start of the beam it is stored on
     load_id = _next_load_id(data, "PL", set())
     entry: dict[str, Any] = {
         "id": load_id,
         "kind": "point",
-        "story": story,
-        "member": p.member,
+        "story": stored_story,
+        "member": stored,
         "case": p.case,
         "value": p.value,
-        "thisStoryOnly": p.thisStoryOnly,
-        "note": p.note,
     }
-    if p.distance is not None:
-        entry["distance"] = p.distance
-    data["loads"].append(entry)
+    if distance is not None:
+        entry["distance"] = round(distance)
+    data["loads"].append(_entry(entry, p.thisStoryOnly, p.note))
     view.put(LOADS, data)
     return ActionResult(message=f"{fmt(p.value)} kN ({p.case}) on {p.member}.", created=[load_id])
 
@@ -361,6 +483,7 @@ class WallParams(Params):
     )
     openings: float = Field(default=0, description="Doors and windows, % of the wall's face.")
     skipRoof: bool = Field(default=False, description="Auto height: no parapet on the top storey.")
+    case: Case = Field(default="SD", description="Load case: SD (default) or another case.")
     thisStoryOnly: bool = False
 
 
@@ -389,34 +512,37 @@ def load_wall_add(view: ProjectView, p: WallParams) -> ActionResult:
             "wallType",
             wall_type,
         )
+    _case(view, p.case)
     auto = p.height is None
     plan = view.read(FLOOR_PLAN)
     created: list[str] = []
     taken: set[str] = set()
     for beam in _beams(view, _beam_ids(view, p.beams, p.storeys)):
-        height = p.height
-        if height is None:  # the storey height it was entered on (auto works it out per storey)
-            ids = P.story_ids(plan)
-            index = ids.index(beam["story"])
-            levels = {s["id"]: float(s["elevation"]) for s in P.stories(plan)}
-            upper = ids[index + 1] if index + 1 < len(ids) else None
-            height = (levels[upper] - levels[beam["story"]]) if upper else 1000.0
-        wall: dict[str, Any] = {"type": wall_type, "height": height, "openings": p.openings}
+        story, member = _stored_on(plan, beam["id"], beam["story"], p.thisStoryOnly)
+        # The height stored with an auto wall is the one of the beam it is stored on (the
+        # analysis works it out again on each beam and storey: line_loads.auto_height).
+        height = _wall_height(view, plan, member) if auto else p.height
+        wall: dict[str, Any] = {"type": wall_type, "height": height}
         if auto:
             wall["auto"] = True
-            wall["skipRoof"] = p.skipRoof
+            if p.skipRoof:
+                wall["skipRoof"] = True
+        if p.openings:
+            wall["openings"] = p.openings
         load_id = _next_load_id(data, "LL", taken)
         data["loads"].append(
-            {
-                "id": load_id,
-                "kind": "line",
-                "story": beam["story"],
-                "member": beam["id"],
-                "case": "SD",
-                "wall": wall,
-                "thisStoryOnly": p.thisStoryOnly,
-                "note": "",
-            }
+            _entry(
+                {
+                    "id": load_id,
+                    "kind": "line",
+                    "story": story,
+                    "member": member,
+                    "case": p.case,
+                    "wall": wall,
+                },
+                p.thisStoryOnly,
+                "",
+            )
         )
         created.append(load_id)
     view.put(LOADS, data)
@@ -436,6 +562,15 @@ class LoadSetParams(Params):
     value: float | None = Field(default=None, description="[kN/m or kN, down]")
     case: Case | None = Field(default=None, description="D, SD, L, Lr or a project pattern.")
     distance: float | None = Field(default=None, description="Point loads on beams [mm].")
+    height: float | None = Field(
+        default=None, gt=0, description="Wall loads: a fixed height [mm] on every storey."
+    )
+    auto: bool | None = Field(
+        default=None, description="Wall loads: true works the height out on each beam and storey."
+    )
+    openings: float | None = Field(
+        default=None, ge=0, lt=100, description="Wall loads: doors and windows, % of the face."
+    )
     thisStoryOnly: bool | None = None
     note: str | None = None
 
@@ -455,8 +590,16 @@ def load_set(view: ProjectView, p: LoadSetParams) -> ActionResult:
     fields = {
         k: v for k, v in given(p, "value", "case", "distance", "thisStoryOnly", "note").items()
     }
-    if not fields:
-        refuse("Give what to change (value, case, distance, thisStoryOnly or note).", "ids", p.ids)
+    wall_fields = given(p, "height", "auto", "openings")
+    if wall_fields.get("auto") is False:
+        refuse("Give a height to stop working it out per storey (height).", "auto", False)
+    if not fields and not wall_fields:
+        refuse(
+            "Give what to change (value, case, distance, height, auto, openings, thisStoryOnly "
+            "or note).",
+            "ids",
+            p.ids,
+        )
     if p.case is not None:
         _case(view, p.case)
     data = _loads(view)
@@ -474,10 +617,27 @@ def load_set(view: ProjectView, p: LoadSetParams) -> ActionResult:
                 "value",
                 p.value,
             )
+        if wall_fields and not load.get("wall"):
+            refuse(f"{load_id} is not a wall load.", next(iter(wall_fields)), None)
         for key, value in fields.items():
             if value is None:
                 refuse(f"{key} cannot be empty.", key, None)
             load[key] = value
+        if wall_fields:
+            # As the Loads panel (floorPlanLoads.ts updateLoad): a typed height fixes it on every
+            # storey; auto works it out on each again; openings change on their own.
+            wall = dict(load["wall"])
+            if wall_fields.get("height") is not None:
+                wall = {
+                    "type": wall["type"],
+                    "height": wall_fields["height"],
+                    **({"openings": wall["openings"]} if "openings" in wall else {}),
+                }
+            elif wall_fields.get("auto"):
+                wall["auto"] = True
+            if wall_fields.get("openings") is not None:
+                wall["openings"] = wall_fields["openings"]
+            load["wall"] = wall
     view.put(LOADS, data)
     return ActionResult(message=f"Changed {', '.join(p.ids)}: {', '.join(sorted(fields))}.")
 

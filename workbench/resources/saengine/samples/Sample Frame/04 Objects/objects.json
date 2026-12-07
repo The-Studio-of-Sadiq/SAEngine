@@ -90,11 +90,71 @@
 			}
 		},
 		{
-			"id": "S150",
-			"name": "Slab 150",
+			"id": "B350x600",
+			"name": "Beam 350x600",
+			"kind": "beam",
+			"material": "C24.1",
+			"profile": {
+				"shape": "rectangle",
+				"xDim": 350,
+				"yDim": 600
+			},
+			"reinforcement": {
+				"material": "B420DWR",
+				"cover": 40,
+				"longitudinal": [
+					{
+						"position": "top",
+						"count": 3,
+						"dia": 16
+					},
+					{
+						"position": "bottom",
+						"count": 4,
+						"dia": 16
+					}
+				],
+				"transverse": {
+					"type": "tie",
+					"dia": 10,
+					"spacing": 150,
+					"legs": 2
+				}
+			}
+		},
+		{
+			"id": "S160",
+			"name": "Slab 160",
 			"kind": "slab",
 			"material": "C24.1",
-			"thickness": 150,
+			"thickness": 160,
+			"reinforcement": {
+				"material": "B420DWR",
+				"cover": 20,
+				"bottomX": {
+					"dia": 10,
+					"spacing": 150
+				},
+				"bottomY": {
+					"dia": 10,
+					"spacing": 150
+				},
+				"topX": {
+					"dia": 10,
+					"spacing": 200
+				},
+				"topY": {
+					"dia": 10,
+					"spacing": 200
+				}
+			}
+		},
+		{
+			"id": "S190",
+			"name": "Slab 190",
+			"kind": "slab",
+			"material": "C24.1",
+			"thickness": 190,
 			"reinforcement": {
 				"material": "B420DWR",
 				"cover": 20,

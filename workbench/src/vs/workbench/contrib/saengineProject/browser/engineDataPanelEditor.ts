@@ -78,8 +78,11 @@ export class EngineDataPanelEditor extends EditorPane {
 	private filterText = '';
 	private busy = false;
 	private runSequence = 0;
+	/** Issue #406: the ticked rows of each checkable table (by `checkable.key`), kept between renders. */
+	private readonly checked = new Map<string, Set<string>>();
 
 	private runAction!: Action;
+	private cancelAction!: Action;
 	private exportCsvAction!: Action;
 
 	constructor(
@@ -125,6 +128,13 @@ export class EngineDataPanelEditor extends EditorPane {
 			ThemeIcon.asClassName(Codicon.play),
 			true,
 			() => this.runPanel()
+		));
+		this.cancelAction = this._register(new Action(
+			'saengine.dataPanel.cancel',
+			localize('dataPanel.cancel', "Cancel"),
+			ThemeIcon.asClassName(Codicon.debugStop),
+			false,
+			() => this.cancelRun()
 		));
 		this.exportCsvAction = this._register(new Action(
 			'saengine.dataPanel.exportCsv',
@@ -184,7 +194,35 @@ export class EngineDataPanelEditor extends EditorPane {
 			engineRequest: async <T = unknown>(method: string, params?: object) => {
 				return await this.commandService.executeCommand('saengine.engine.request', method, params ?? {}) as T;
 			},
+			checkedRows: (tableId: string) => [...(this.checked.get(tableId) ?? [])],
 		};
+	}
+
+	/** Issue #406: the descriptor's cancel; the run then answers (cancelled) as usual. */
+	private async cancelRun(): Promise<void> {
+		const d = this.descriptor;
+		if (!d?.cancel || !this.busy) {
+			return;
+		}
+		this.cancelAction.enabled = false;
+		this.frame.setStatus({ text: localize('dataPanel.cancelling', "Cancelling {0}...", d.title), busy: true });
+		try {
+			await d.cancel(this.createContext());
+		} catch (error) {
+			this.notificationService.error(error instanceof Error ? error.message : String(error));
+		}
+	}
+
+	/** The rows of the checkable tables that start ticked after a run. */
+	private resetChecked(result: IDataPanelResult): void {
+		this.checked.clear();
+		for (const table of result.tables) {
+			const checkable = table.checkable;
+			if (checkable) {
+				const ticked = table.rows.filter(row => checkable.checked ? checkable.checked(row) : true);
+				this.checked.set(table.id, new Set(ticked.map(row => String(row[checkable.key] ?? ''))));
+			}
+		}
 	}
 
 	private async loadInitial(descriptor: IEngineDataPanelDescriptor): Promise<void> {
@@ -242,7 +280,9 @@ export class EngineDataPanelEditor extends EditorPane {
 				async () => { await pa.run(this.createContext(), { ...this.values }, this.result); }
 			));
 		}
-		this.frame.setActions([this.runAction, this.exportCsvAction, this.frame.togglePropertiesAction], secondary);
+		this.cancelAction.enabled = this.busy && !!d?.cancel;
+		const primary = d?.cancel ? [this.runAction, this.cancelAction] : [this.runAction];
+		this.frame.setActions([...primary, this.exportCsvAction, this.frame.togglePropertiesAction], secondary);
 	}
 
 	async runPanel(): Promise<void> {
@@ -277,6 +317,7 @@ export class EngineDataPanelEditor extends EditorPane {
 				return;
 			}
 			this.result = result;
+			this.resetChecked(result);
 			if (result.updatedOptions) {
 				this.dynamicOptions = { ...this.dynamicOptions, ...result.updatedOptions };
 			}
@@ -305,6 +346,7 @@ export class EngineDataPanelEditor extends EditorPane {
 			}
 			const msg = error instanceof Error ? error.message : String(error);
 			this.result = { tables: [], problems: [msg] };
+			this.checked.clear();
 			this.frame.setStatus({ text: msg, severity: 'error' });
 		} finally {
 			if (seq === this.runSequence) {
@@ -315,6 +357,15 @@ export class EngineDataPanelEditor extends EditorPane {
 				this.render();
 			}
 		}
+	}
+
+	private checkedSet(tableId: string): Set<string> {
+		let set = this.checked.get(tableId);
+		if (!set) {
+			set = new Set();
+			this.checked.set(tableId, set);
+		}
+		return set;
 	}
 
 	private currentTable(): IDataPanelTable | undefined {
@@ -373,6 +424,9 @@ export class EngineDataPanelEditor extends EditorPane {
 			});
 			return;
 		}
+		// An empty state shown before (no project yet: a window restored before its project
+		// loaded) would stay over the form and take its clicks.
+		this.frame.setEmpty(undefined);
 
 		this.renderForm(d);
 
@@ -450,10 +504,12 @@ export class EngineDataPanelEditor extends EditorPane {
 		}
 
 		const submitWrap = append(form, $('.sa-dp-submit-wrap'));
+		// The Button widget is an <a>, which never submits the form: it runs the panel itself (a
+		// click, Enter or Space on it); Enter in a field still submits the form.
 		const submitBtn = this.fieldStore.add(new Button(submitWrap, { ...defaultButtonStyles, supportIcons: true }));
-		submitBtn.element.setAttribute('type', 'submit');
 		submitBtn.label = `$(play) ${descriptor.runLabel ?? localize('dataPanel.run', "Run / Recompute")}`;
 		submitBtn.enabled = !this.busy;
+		this.fieldStore.add(submitBtn.onDidClick(() => void this.runPanel()));
 	}
 
 	private renderField(form: HTMLElement, field: IDataPanelField, descriptor: IEngineDataPanelDescriptor): void {
@@ -602,6 +658,33 @@ export class EngineDataPanelEditor extends EditorPane {
 		const tbody = append(table, $<HTMLTableSectionElement>('tbody'));
 
 		const columns = active.columns;
+		const checkable = active.checkable;
+		const ticked = checkable ? this.checkedSet(active.id) : undefined;
+		const offset = checkable ? 1 : 0;
+		const rowBoxes: { box: HTMLInputElement; key: string }[] = [];
+		let allBox: HTMLInputElement | undefined;
+		const syncAllBox = () => {
+			if (allBox && ticked) {
+				allBox.checked = rowBoxes.length > 0 && rowBoxes.every(r => ticked.has(r.key));
+				allBox.indeterminate = !allBox.checked && rowBoxes.some(r => ticked.has(r.key));
+			}
+		};
+		if (checkable && ticked) {
+			const th = append(headRow, $<HTMLTableCellElement>('th.sa-dp-check', { scope: 'col' }));
+			const label = checkable.label ?? localize('dataPanel.tickAll', "Tick all rows");
+			const box = allBox = append(th, $<HTMLInputElement>('input', { type: 'checkbox', title: label, 'aria-label': label }));
+			this.bodyStore.add(addDisposableListener(box, EventType.CHANGE, () => {
+				for (const r of rowBoxes) {
+					r.box.checked = box.checked;
+					if (box.checked) {
+						ticked.add(r.key);
+					} else {
+						ticked.delete(r.key);
+					}
+				}
+				syncAllBox();
+			}));
+		}
 		columns.forEach((col, colIndex) => {
 			const th = append(headRow, $<HTMLTableCellElement>(`th${col.align === 'right' || col.type === 'number' ? '.right' : ''}`, {
 				scope: 'col',
@@ -620,8 +703,8 @@ export class EngineDataPanelEditor extends EditorPane {
 				const colType = col.type ?? 'string';
 				const domRows = Array.from(tbody.rows);
 				domRows.sort((a, b) => {
-					const ca = a.cells[colIndex];
-					const cb = b.cells[colIndex];
+					const ca = a.cells[colIndex + offset];
+					const cb = b.cells[colIndex + offset];
 					const va = ca?.dataset.sortValue ?? ca?.textContent?.trim() ?? '';
 					const vb = cb?.dataset.sortValue ?? cb?.textContent?.trim() ?? '';
 					if (colType === 'number') {
@@ -649,6 +732,30 @@ export class EngineDataPanelEditor extends EditorPane {
 		for (const row of active.rows) {
 			const tr = append(tbody, $<HTMLTableRowElement>(`tr${row === this.selectedRow ? '.selected' : ''}`));
 			const parts: string[] = [];
+			if (checkable && ticked) {
+				const key = String(row[checkable.key] ?? '');
+				const td = append(tr, $<HTMLTableCellElement>('td.sa-dp-check'));
+				const box = append(td, $<HTMLInputElement>('input', {
+					type: 'checkbox',
+					'aria-label': localize('dataPanel.tickRow', "Tick {0}", key),
+				}));
+				box.checked = ticked.has(key);
+				rowBoxes.push({ box, key });
+				this.bodyStore.add(addDisposableListener(box, EventType.CLICK, e => e.stopPropagation()));
+				this.bodyStore.add(addDisposableListener(box, EventType.CHANGE, () => {
+					if (box.checked) {
+						ticked.add(key);
+					} else {
+						ticked.delete(key);
+					}
+					for (const other of rowBoxes) {
+						if (other.key === key) {
+							other.box.checked = box.checked; // rows that share a key tick together
+						}
+					}
+					syncAllBox();
+				}));
+			}
 			for (const col of columns) {
 				const raw = row[col.key];
 				const formatted = formatCell(raw);
@@ -672,6 +779,8 @@ export class EngineDataPanelEditor extends EditorPane {
 				this.renderProperties();
 			}));
 		}
+
+		syncAllBox();
 
 		const applyFilter = () => {
 			const needle = this.filterText.trim().toLowerCase();

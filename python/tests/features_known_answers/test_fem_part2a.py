@@ -404,21 +404,6 @@ def test_fem_design_seismic_detailing_confinement_zones() -> None:
     assert res["summary"]["confinementLengthMm"] == pytest.approx(700.0, rel=0.01)
 
 
-def test_fem_design_seismic_detailing_coupling_beam() -> None:
-    # ln/h = 1200/800 = 1.5 < 2.0; d = 740 mm; vu = 800e3 / (300*740) = 3.6036 MPa > 0.33*sqrt(28) = 1.7462 -> True
-    # alpha = atan2(800 - 120, 1200) = atan2(680, 1200) -> sin(alpha) = 680 / hypot(1200, 680) = 0.4930
-    # Avd = 800e3 / (2 * 0.85 * 420 * 0.4930) = 2272.22 mm2
-    res = features.run(
-        "femDesignSeismicDetailing.couplingBeam",
-        None,
-        {"clearSpanMm": 1200.0, "depthMm": 800.0, "widthMm": 300.0, "shearVuKn": 800.0},
-    )
-    assert res["problems"] == []
-    assert res["summary"]["aspectRatio"] == pytest.approx(1.5, rel=0.01)
-    assert res["summary"]["diagonalBarsRequired"] is True
-    assert res["summary"]["avdPerGroupMm2"] == pytest.approx(2272.22, rel=0.01)
-
-
 def test_fem_design_seismic_detailing_crosstie_spacing() -> None:
     # s_vert = min(360/3, 6*25, 150) = 120.0 mm; legs = ceil(700 / 200) + 1 = 4 + 1 = 5
     res = features.run(

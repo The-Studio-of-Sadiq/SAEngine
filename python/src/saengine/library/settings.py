@@ -32,6 +32,7 @@ from saengine.library.special_structures import (  # noqa: F401 - alpha 9 L9, th
     Bridge,
     BridgeBearing,
     BridgeRating,
+    BridgeStages,
     Chimney,
     CoolingTower,
     GirderPrestress,
@@ -1301,9 +1302,10 @@ class Pushover(_Model):
     fibreWalls: bool = Field(
         default=True,
         title="Fibre walls",
-        description="Reinforced concrete walls without openings become fibre wall elements "
-        "that crack and yield (one per storey, tied to the floors by rigid arms); off: walls "
-        "stay elastic shells.",
+        description="Reinforced concrete walls become fibre wall elements that crack and yield "
+        "(one per storey, tied to the floors by rigid arms); walls with openings become fibre "
+        "piers between the openings and fibre coupling beams over them; off: walls stay "
+        "elastic shells.",
     )
     targetDrift: float = Field(
         default=2.0,
@@ -1322,8 +1324,8 @@ class NonlinearHistory(_Model):
     fibreWalls: bool = Field(
         default=True,
         title="Fibre walls",
-        description="Reinforced concrete walls without openings become fibre wall elements "
-        "(as in the pushover); off: walls stay elastic shells.",
+        description="Reinforced concrete walls become fibre wall elements, walls with openings "
+        "fibre piers and coupling beams (as in the pushover); off: walls stay elastic shells.",
     )
     damping: float | None = Field(
         default=None,
@@ -2176,6 +2178,36 @@ class FloorSpectra(_Model):
     )
 
 
+class PrestressOptions(_Model):
+    """Post-tensioned slab long-term loss method and time-dependent inputs."""
+
+    lossMethod: Literal["lump", "timeStep"] = Field(
+        default="lump",
+        title="Long-term loss method",
+        description="How long-term prestress losses are computed when a tendon group leaves longTermLoss empty: lump sum from the code pack or step-by-step age-adjusted effective modulus (AAEM).",
+        json_schema_extra=_labels(["Lump sum (code pack)", "Time-step (AAEM)"]),
+    )
+    relativeHumidity: float = Field(
+        default=75.0,
+        ge=20.0,
+        le=100.0,
+        title="Relative humidity",
+        description="Ambient relative humidity [%] for time-step creep and shrinkage losses.",
+    )
+    volumeSurfaceRatio: float = Field(
+        default=100.0,
+        gt=0.0,
+        title="Volume / surface ratio",
+        description="Volume-to-surface ratio V/S [mm] of the slab for time-step creep and shrinkage losses.",
+    )
+    relaxationClass: Literal["low", "normal"] = Field(
+        default="low",
+        title="Strand relaxation class",
+        description="Prestressing strand relaxation class for time-step losses.",
+        json_schema_extra=_labels(["Low relaxation", "Normal relaxation"]),
+    )
+
+
 class Analysis(_Model):
     """How the analysis model (Part 8) represents the building."""
 
@@ -2547,13 +2579,14 @@ class Analysis(_Model):
         "records.",
         json_schema_extra=_labels(["By the code pack", "Amplitude scaling", "Spectral matching"]),
     )
-    timeHistoryMatching: Literal["pack", "frequencyDomain"] = Field(
+    timeHistoryMatching: Literal["pack", "frequencyDomain", "timeDomainWavelets"] = Field(
         default="pack",
         title="Time history: matching method",
-        description="The spectral matching method: the code pack's, or matching in the "
-        "frequency domain (the Fourier amplitudes adjusted by the ratio of the target to the "
-        "record's spectrum, with a baseline correction).",
-        json_schema_extra=_labels(["By the code pack", "Frequency domain"]),
+        description="The spectral matching method: the code pack's, matching in the frequency "
+        "domain (the Fourier amplitudes adjusted by the ratio of the target to the record's "
+        "spectrum, with a baseline correction), or in the time domain (wavelets added where "
+        "the oscillators peak; the code pack's wavelets).",
+        json_schema_extra=_labels(["By the code pack", "Frequency domain", "Time-domain wavelets"]),
     )
     seismicOrthogonal: Literal["auto", "always", "never"] = Field(
         default="auto",
@@ -2660,6 +2693,11 @@ class Analysis(_Model):
     settlement: Settlement = Field(default_factory=Settlement, title="Support settlement")
     timeDependent: TimeDependent = Field(
         default_factory=TimeDependent, title="Creep, shrinkage and column shortening"
+    )
+    prestress: PrestressOptions = Field(
+        default_factory=PrestressOptions,
+        title="Post-tensioned slabs",
+        description="Long-term loss method (lump sum or time-step AAEM) and time-dependent inputs for post-tensioned slabs.",
     )
     fireResistance: FireResistance = Field(
         default_factory=FireResistance,

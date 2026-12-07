@@ -50,6 +50,43 @@
       ],
       "title": "MembraneCase",
       "type": "object"
+    },
+    "MembraneCutting": {
+      "additionalProperties": false,
+      "description": "Alpha 9 L7: cutting patterns of a fabric membrane (:mod:`saengine.fem.cutting_patterns`): the\npanels flattened with the edge lengths kept as well as they can be, then shrunk by the\ncompensation (the fabric's strain under the prestress) along warp and fill; a panel whose\nflattening changes a length by more than ``distortionLimit`` is flagged; ``seamWidth``\n[mm] is added along the seams.",
+      "properties": {
+        "compensationWarp": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Compensationwarp",
+          "type": "number"
+        },
+        "compensationFill": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Compensationfill",
+          "type": "number"
+        },
+        "distortionLimit": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Distortionlimit",
+          "type": "number"
+        },
+        "seamWidth": {
+          "exclusiveMinimum": 0,
+          "title": "Seamwidth",
+          "type": "number"
+        }
+      },
+      "required": [
+        "compensationWarp",
+        "compensationFill",
+        "distortionLimit",
+        "seamWidth"
+      ],
+      "title": "MembraneCutting",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -124,6 +161,18 @@
       "minimum": 0,
       "title": "Deflectionlimit",
       "type": "number"
+    },
+    "cutting": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MembraneCutting"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The fabric's cutting patterns (none: not covered)."
     }
   },
   "required": [

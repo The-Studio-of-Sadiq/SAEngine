@@ -849,17 +849,6 @@ def test_mep_electrical_earthing_touch_voltage() -> None:
 # ── MEP Lighting (mep_lighting.py: 24) ──────────────────────────────────────────────────────────
 
 
-def test_mep_lighting_daylight_factor() -> None:
-    # 250 / 10000 * 100 = 2.5%.
-    res = features.run(
-        "mepLighting.daylightFactor",
-        None,
-        {"indoorLux": 250, "exteriorLux": 10000},
-    )
-    assert res["problems"] == []
-    assert res["summary"]["daylightFactorPercent"] == pytest.approx(2.5, rel=0.01)
-
-
 def test_mep_lighting_daylight_sensors() -> None:
     # (400 - 160) / 400 = 0.60 -> 0.60 * 500 = 300 W.
     res = features.run(

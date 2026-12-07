@@ -18,8 +18,15 @@
   "clauses": {
     "code": "SAEngine practice (TensiNet guide, ASCE 55-16)",
     "formFinding": "force density method (Schek 1974)",
+    "cutting": "SAEngine practice after the TensiNet guide Ch 6 (patterning): compensation 1 % warp and 1.5 % fill (typical of a PVC-coated polyester fabric; replace them by the fabric's biaxial test), flattening distortion at most 1 %, seam allowance 50 mm",
     "fabric": "TensiNet guide Ch 7 (stress factors), SAEngine practice",
     "cables": "SAEngine practice (minimum breaking force / 2.2)",
     "wrinkling": "SAEngine practice"
+  },
+  "cutting": {
+    "compensationWarp": 0.01,
+    "compensationFill": 0.015,
+    "distortionLimit": 0.01,
+    "seamWidth": 50
   }
 }

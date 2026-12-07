@@ -7,8 +7,8 @@ lists. Everything the pack does not set is the base pack's (`aci318-asce7-22`).
 
 | # | Path | Value | Clause | What | Confidence |
 | --- | --- | --- | --- | --- | --- |
-| R1 | locations.*.zone | Tehran, Karaj, Tabriz, Bandar Abbas 1; Mashhad, Shiraz, Qom, Kermanshah, Kerman, Rasht 2; Isfahan, Ahvaz, Yazd, Zahedan 3 | Standard 2800 Appendix 1 | The towns' relative seismic hazard | Uncertain |
-| R2 | locations.*.windSpeed | 40 m/s | INBC Part 6 | Basic wind speed | Placeholder (replace from INBC Part 6; the base pack's ASCE 7 method takes a 3-second gust) |
+| R1 | locations.*.zone | Tehran, Karaj, Tabriz, Kerman 1; Bandar Abbas, Mashhad, Shiraz, Qom, Kermanshah, Rasht, Zahedan 2; Isfahan, Ahvaz, Yazd 3 | Standard 2800 Appendix 1 | Seismic zone of each town | Check (researched 2026-12-02: Bandar Abbas 1 → 2, Kerman 2 → 1, Zahedan 3 → 2) |
+| R2 | locations.*.windSpeed | Mashhad, Shiraz, Kermanshah 48.1; Tehran, Qom, Bandar Abbas, Rasht 53.4; Karaj, Tabriz, Isfahan, Ahvaz, Yazd 58.7; Kerman, Zahedan 69.4 m/s | INBC Part 6 (1398) Table 6-10-1: 90, 100, 110, 130 km/h | Basic wind speed (ultimate 3 s gust) | Check (hourly mean x 1.52 for the gust, x √1.6 for the base pack's 1.0W: SAEngine practice) |
 | R3 | zoneCoefficients.zones | 0.35, 0.30, 0.25, 0.20 | Standard 2800 Table 2-1 | Design base acceleration A | Sure |
 | R4 | seismic.siteClasses (zones 1-2) | T0 / Ts / S0 / S: I 0.1 / 0.4 / 1.0 / 1.5; II 0.1 / 0.5 / 1.0 / 1.5; III 0.15 / 0.7 / 1.1 / 1.75; IV 0.15 / 1.0 / 1.1 / 1.75 | Standard 2800 Table 2-2 | Soil parameters, very high and high hazard | Check |
 | R5 | seismic.siteClasses (zones 3-4) | as R4 but IVL S0 1.3, S 2.25 | Standard 2800 Table 2-2 | Soil parameters, moderate and low hazard | Uncertain (IVL) |

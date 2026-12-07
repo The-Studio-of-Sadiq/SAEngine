@@ -2,6 +2,7 @@
 
 - :mod:`saengine.soil.profile`: stresses, SPT corrections and layer parameters of a borehole;
 - :mod:`saengine.soil.site_class`: the code pack's site class from the SPT;
+- :mod:`saengine.soil.site_response`: equivalent-linear 1D site response;
 - :mod:`saengine.soil.bearing`: allowable bearing pressure of spread footings;
 - :mod:`saengine.soil.settlement`: immediate and consolidation settlement;
 - :mod:`saengine.soil.liquefaction`: SPT liquefaction screening (Idriss & Boulanger 2014);
@@ -15,12 +16,14 @@ The data model is :mod:`saengine.library.soil`.
 
 from saengine.soil.importer import export_soil, import_soil, soil_template
 from saengine.soil.report import allowable_bearing, footing_settlement, soil_report
+from saengine.soil.site_response import run_site_response
 
 __all__ = [
     "allowable_bearing",
     "export_soil",
     "footing_settlement",
     "import_soil",
+    "run_site_response",
     "soil_report",
     "soil_template",
 ]

@@ -124,6 +124,8 @@
     "piles.settlement.blockDepth": "BNBC 2020 Part 6 Sec 3.10.5, long term settlement for pile group (p. 769): a solid foundation at 2/3 of the pile length",
     "piles.settlement.modulus": "BNBC 2020 Part 6 Eqs 6.3.40-6.3.41 and Table 6.3.14 (pp. 769-770); the lower M of each range is used. Eq 6.3.40 prints ln((σ1'/σ0')^j), which is zero for j = 0; read as the j = 0 form S = H/M ln(σ1'/σ0'), and Eq 6.3.41 as the j > 0 form S = H/(M j) [(σ1'/σr)^j - (σ0'/σr)^j] (2H/M for j = 0.5). For a clay with j > 0 the larger of the two is taken",
     "piles.settlement.limits": "BNBC 2020 Part 6 Sec 3.10.5 (p. 766) refers to the shallow foundations' limits as 'Table 6.3.7', an evident misprint for Table 6.3.8 (Table 6.3.7 is the presumptive bearing values); Table 6.3.8 is used",
+    "piles.settlement.interaction": "SAEngine practice (Randolph & Wroth 1978, Poulos & Davis 1980): elastic interaction factors α(s) = ln(rm/s)/ln(rm/r0) with rm = 2.5 L ρ (1 - ν), ν = 0.3, ρ = 0.75 (no interaction factors in the code)",
+    "piles.piledRaft": "SAEngine practice (Randolph 1994, Poulos 2001, ISSMGE Combined Pile-Raft Foundation Guideline 2013): PDR stiffness and tri-linear load-settlement with αrp = 1 - ln(rc/r0)/ln(rm/r0) (default 0.8), differential ratios 0.25-0.50 (not in the code)",
     "piles.detailing.bored": "BNBC 2020 Part 6 Secs 3.10.4.1-3.10.4.2 and 3.10.4.9 (pp. 761-766): f'c >= 21 MPa, shafts in 50 mm steps from 400 mm; fy >= 420 MPa, longitudinal steel >= 0.5 % of Ac for Ac <= 0.5 m2, 0.375 % for 0.5-1 m2, 0.25 % above, bars >= 16 mm for diameters >= 600 mm, at least 6 bars, hoops not closer than 100 mm, cover >= 75 mm, cement 350 kg/m3 dry and 400 kg/m3 submerged, w/c 0.45, Table 6.3.12 mixes (pp. 765-766)",
     "piles.detailing.bored.guidance": "BNBC 2020 Part 6 Table 6.3.11 (p. 764): build-ability guidance for piles in compression only, fy 420 MPa, reinforced at least 3 m below the cut-off (note c)",
     "piles.detailing.bored.casingExtra": "BNBC 2020 Part 6 Sec 3.10.4.9 (p. 763): reinforce compression piles 2 m below the temporary casing; Table 6.3.11 note (c) (p. 764) prints 1 m. The more conservative 2 m is used",
@@ -1223,7 +1225,27 @@
           ],
           "j": 0.0
         }
-      ]
+      ],
+      "interaction": {
+        "poissonRatio": 0.3,
+        "homogeneityFactor": 0.75,
+        "rmFactor": 2.5,
+        "minRadiusRatio": 2.0,
+        "baseEta": 1.0,
+        "defaultPileModulus": 25000.0
+      }
+    },
+    "piledRaft": {
+      "defaultInteractionFactor": 0.8,
+      "maxInteractionFactor": 0.8,
+      "raftPoissonRatio": 0.3,
+      "pileCapacityFactor": 1.0,
+      "raftBearingFs": 3.0,
+      "differentialRatioRigid": 0.25,
+      "differentialRatioFlexible": 0.5,
+      "targetShareMin": 0.2,
+      "targetShareMax": 0.8,
+      "loadTransferStiffnessFactor": 0.85
     },
     "detailing": {
       "bored": {

@@ -10,7 +10,9 @@
     "shearYielding": 0.9623,
     "shearRupture": 0.7698,
     "plateFlexure": 1.0,
-    "compression": 1.0
+    "compression": 1.0,
+    "basePlateBending": 0.9,
+    "endPlateYielding": 0.9
   },
   "connections": {
     "holes": {
@@ -53,7 +55,52 @@
     },
     "edgeOverRolled": 1.3,
     "edgeOverSheared": 1.3,
-    "minSpacing": 2.5
+    "minSpacing": 2.5,
+    "basePlateDepthFactor": 0.95,
+    "basePlateFlangeFactor": 0.8,
+    "basePlateHssFactor": 0.95,
+    "basePlateRoundFactor": 0.8,
+    "methods": {
+      "basePlateThickness": "tStub",
+      "momentEndPlate": "tStub"
+    },
+    "tStub": {
+      "gammaC": 1.5,
+      "alphaCC": 1.0,
+      "betaJ": 0.6667,
+      "bearingMax": 3.0,
+      "baseSpread": 3.0,
+      "weldReduction": 0.8,
+      "nOverM": 1.25,
+      "pryingLength": 8.8,
+      "boltHead": 0.625,
+      "boltNut": 0.8,
+      "washer": 4.0,
+      "stiffenerAlpha": 4.45,
+      "plasticRowLimit": 1.9,
+      "panelShare": 0.9,
+      "stiffness": {
+        "panel": 0.38,
+        "webCompression": 0.7,
+        "webTension": 0.7,
+        "flange": 0.9,
+        "plate": 0.9,
+        "bolts": 1.6,
+        "basePlate": 0.85,
+        "basePlateNoPrying": 0.425,
+        "anchors": 1.6,
+        "anchorsNoPrying": 2.0,
+        "concrete": 1.275
+      },
+      "webStressLimit": 0.7,
+      "stiffnessRatio": 2.7,
+      "rigidBraced": 8.0,
+      "rigidUnbraced": 25.0,
+      "pinned": 0.5,
+      "baseRigid": 30.0,
+      "concreteModulus": 31000.0,
+      "anchorLength": 8.0
+    }
   },
   "sources": {
     "holes": "EN 1090-2 Table 11: normal round holes d + 1 (M12, M14), d + 2 (M16-M24), d + 3 (M27 and above)",
@@ -75,7 +122,9 @@
     "filletMax": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
     "concreteBearing": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
     "anchorRods": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
-    "methods": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
+    "methods": "EN 1993-1-8 Sec 6.2 and 6.3 (the component method): column bases (6.2.5, 6.2.6.9-6.2.6.12, 6.2.8, 6.3.4) and bolted end-plate moment connections (6.2.6, 6.2.7, 6.3) by equivalent T-stubs (basePlateThickness, momentEndPlate: tStub); the remaining methods inherited",
+    "basePlateThickness": "EN 1993-1-8 6.2.5, 6.2.8 and 6.3.4 (column bases: fjd = βj α fcd, c = tp √(fy / (3 fjd γM0)), the compression and tension T-stubs, Table 6.7 lever arms, Table 6.12 stiffness)",
+    "momentEndPlate": "EN 1993-1-8 6.2.6, 6.2.7.2 and 6.3 (bolted end plates: T-stubs Tables 6.2, 6.4, 6.6, the bolt-row groups, 1.9 Ft,Rd, Mj,Rd Eq 6.25, Sj,ini Eq 6.27, Table 6.11)",
     "bracing": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
     "ponding": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
     "members": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
@@ -85,7 +134,11 @@
     "builtUp": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
     "componentK": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
     "bars": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
-    "tensionField": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)"
+    "tensionField": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
+    "tapered": "SAEngine practice, not a Eurocode rule: EN 1993-1-1 gives no simple tapered member method (6.3.4, the general method, needs the elastic critical load factor of the whole member); each piece is checked by 6.3.1-6.3.3 with the buckling length giving it the stepped member's elastic critical force Ncr (the elastic buckling load ratio of AISC Design Guide 25, 2nd ed., Sec 5); taper limits gamma <= 6.0 and <= 0.268 L / d0 after AISC LRFD 1999 Appendix F3.1",
+    "tStub": "EN 1993-1-8 Table 6.2 (T-stubs, n <= 1.25 m, Lb* = 8.8 m³ As nb / Σleff tf³), 6.2.5(7) (βj = 2/3), EN 1992-1-1 6.7 (α <= 3, γC 1.5, αcc 1.0), 6.2.5 Eq 6.5 (c), Fig 6.8 / 6.2.6.5 (0.8 a√2, 0.8 r), 6.2.7.2(9) (1.9 Ft,Rd), 6.2.6.1 (0.9), Table 6.11 (0.38, 0.7, 0.9, 1.6), Table 6.11 bases (0.85 / 0.425, 1.6 / 2.0, Ec / 1.275 E), 6.3.1(6) (ψ = 2.7); SAEngine practice: α = 4.45 next to a flange or stiffener (the least value of Fig 6.11, on the safe side), the bolt head 0.625 d, nut 0.8 d and 4 mm washers for Lb, anchor Lb = 8 d + plate + washer + nut/2 (6.2.6.12 with the grout taken in the 8 d), Ec = 31 000 MPa (C25/30)",
+    "tStubClassification": "EN 1993-1-8 5.2.2.5 (rigid: Sj,ini >= 8 E Ib / Lb braced, 25 E Ib / Lb unbraced; nominally pinned <= 0.5 E Ib / Lb; column bases rigid at 30 E Ic / Lc)",
+    "endPlateSeismic": "Not used by this pack: end-plate moment connections are designed by the component method (momentEndPlate: tStub), and seismic end plates are reported not covered (EN 1998-1 6.5.5 gives no prequalified end-plate values)"
   },
   "members": {
     "clauses": {
@@ -106,6 +159,15 @@
       "tensionField": "",
       "stiffeners": "",
       "barShear": ""
+    }
+  },
+  "tapered": {
+    "method": "elasticBucklingRatio",
+    "taperRatioMax": 6.0,
+    "taperRatioPerSlenderness": 0.268,
+    "clauses": {
+      "method": "SAEngine practice (tapered members: the elastic buckling load ratio; EN 1993-1-1 6.3.1-6.3.3 per piece)",
+      "limits": "SAEngine practice (taper limits)"
     }
   }
 }

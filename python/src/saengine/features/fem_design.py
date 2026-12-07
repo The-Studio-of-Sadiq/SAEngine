@@ -18,7 +18,9 @@ from saengine.features import (
     feature,
     number,
     result,
+    select,
     table,
+    text,
 )
 from saengine.features.fem_common import (
     concrete_rebar_defaults,
@@ -922,4 +924,167 @@ def base_pressure_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str
             )
         ],
         notes=["Compares peak vertical base reaction divided by footing footprint against qa."],
+    )
+
+
+@feature(
+    "design.purlinsGirts",
+    "Purlins & Girts",
+    part="fem",
+    fields=[
+        select(
+            "role",
+            "Member role",
+            [("purlin", "Roof purlin"), ("girt", "Wall girt")],
+            "purlin",
+        ),
+        select(
+            "profile",
+            "Section shape",
+            [("Z", "Lipped Z"), ("C", "Lipped C")],
+            "Z",
+        ),
+        number("depthMm", "Overall depth", 200.0, unit="mm", min=50.0, max=600.0),
+        number("flangeMm", "Flange width", 75.0, unit="mm", min=20.0, max=250.0),
+        number("lipMm", "Lip depth", 20.0, unit="mm", min=5.0, max=80.0),
+        number("thicknessMm", "Thickness", 2.0, unit="mm", min=0.6, max=12.0),
+        number("radiusMm", "Inside bend radius", 3.0, unit="mm", min=0.0, max=20.0),
+        number("fyMpa", "Steel yield strength fy", 350.0, unit="MPa", min=150.0, max=700.0),
+        number("spanM", "Bay span", 6.0, unit="m", min=1.0, max=20.0),
+        number("spacingM", "Spacing", 1.5, unit="m", min=0.3, max=6.0),
+        number("spans", "Number of spans", 2.0, min=1.0, max=20.0),
+        select(
+            "continuity",
+            "Continuity",
+            [
+                ("lapped", "Lapped over frames"),
+                ("continuous", "Continuous"),
+                ("simple", "Simple spans"),
+            ],
+            "lapped",
+        ),
+        number("lapLengthMm", "Total lap length", 600.0, unit="mm", min=0.0, max=3000.0),
+        select(
+            "restraint",
+            "Sheeting restraint",
+            [
+                ("throughFastened", "Through-fastened sheeting"),
+                ("standingSeam", "Standing-seam sheeting"),
+                ("none", "Unrestrained"),
+            ],
+            "throughFastened",
+        ),
+        select(
+            "sagRods",
+            "Sag rod lines per span",
+            [("0", "0"), ("1", "1"), ("2", "2")],
+            "1",
+        ),
+        number("deadKpa", "Roof dead load (excl. self-weight)", 0.5, unit="kPa", min=0.0),
+        number("liveKpa", "Roof live / snow load", 0.6, unit="kPa", min=0.0),
+        number("windDownKpa", "Wind pressure (downward / inward)", 0.0, unit="kPa", min=0.0),
+        number("windUpliftKpa", "Wind uplift (suction)", 1.0, unit="kPa", min=0.0),
+        number("bearingLengthMm", "Support bearing length", 100.0, unit="mm", min=10.0, max=400.0),
+        number(
+            "deflectionDivisor",
+            "Deflection limit L / ...",
+            0.0,
+            min=0.0,
+            help="0 uses the active code pack's default divisor.",
+        ),
+        number("lines", "Number of lines (BOQ)", 10.0, min=1.0),
+        text("mark", "Schedule mark", "P1"),
+    ],
+    requires_project=False,
+)
+def purlins_girts(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
+    """Check cold-formed C/Z purlins and girts for gravity, uplift, laps, web crippling, shear and deflection."""
+    from saengine.design.steel import cold_formed
+    from saengine.design.steel.members import Steel, SteelDesignError
+    from saengine.design.steel.properties import lipped
+
+    shape = lipped(
+        str(values["profile"]),
+        float(values["depthMm"]),
+        float(values["flangeMm"]),
+        float(values["lipMm"]),
+        float(values["thicknessMm"]),
+        float(values["radiusMm"]),
+    )
+    steel = Steel(float(values["fyMpa"]), float(values["fyMpa"]))
+    inputs = cold_formed.PurlinInputs(
+        span_m=float(values["spanM"]),
+        spacing_m=float(values["spacingM"]),
+        spans=max(round(float(values["spans"])), 1),
+        continuity=str(values["continuity"]),  # type: ignore[arg-type]
+        lap_length_mm=float(values["lapLengthMm"]),
+        restraint=str(values["restraint"]),  # type: ignore[arg-type]
+        sag_rods=int(values["sagRods"]),
+        dead_kpa=float(values["deadKpa"]),
+        live_kpa=float(values["liveKpa"]),
+        wind_down_kpa=float(values["windDownKpa"]),
+        wind_uplift_kpa=float(values["windUpliftKpa"]),
+        bearing_length_mm=float(values["bearingLengthMm"]),
+        deflection_limit=float(values["deflectionDivisor"]) or None,
+        role=str(values["role"]),  # type: ignore[arg-type]
+        lines=max(round(float(values["lines"])), 1),
+        mark=str(values["mark"] or "P1"),
+    )
+    with in_force(ctx.root):
+        try:
+            res = cold_formed.check_purlin(shape, steel, inputs)
+        except SteelDesignError as exc:
+            return result(summary={"covered": False}, tables=[], problems=[str(exc)])
+    check_rows = [
+        {
+            "name": str(c.get("name", "")),
+            "demand": float(c.get("demand", 0.0) or 0.0),
+            "capacity": float(c.get("capacity", 0.0) or 0.0),
+            "unit": str(c.get("unit", "")),
+            "utilisation": float(c.get("utilisation", 0.0) or 0.0),
+            "combination": str(c.get("combination") or "-"),
+            "ok": bool(c.get("ok", True)),
+            "clause": str(c.get("clause") or ""),
+            "note": str(c.get("note") or ""),
+        }
+        for c in res["checks"]
+    ]
+    sched = res["schedule"]
+    return result(
+        summary=res["summary"],
+        tables=[
+            table(
+                "Purlin / girt design checks",
+                [
+                    ("name", "Check"),
+                    ("demand", "Demand"),
+                    ("capacity", "Capacity"),
+                    ("unit", "Unit"),
+                    ("utilisation", "DCR"),
+                    ("combination", "Combination"),
+                    ("ok", "OK"),
+                    ("clause", "Clause"),
+                    ("note", "Note"),
+                ],
+                check_rows,
+            ),
+            table(
+                "Purlin / girt schedule",
+                [
+                    ("mark", "Mark"),
+                    ("section", "Section"),
+                    ("continuity", "Continuity"),
+                    ("spans", "Spans"),
+                    ("spanM", "Span", "m"),
+                    ("lapsPerLine", "Laps/line"),
+                    ("lapLengthMm", "Lap", "mm"),
+                    ("lines", "Lines"),
+                    ("unitMassKgPerM", "Unit mass", "kg/m"),
+                    ("lengthPerLineM", "Length/line", "m"),
+                    ("totalMassKg", "Total mass", "kg"),
+                ],
+                [sched],
+            ),
+        ],
+        notes=res.get("notes", []),
     )

@@ -138,22 +138,6 @@ def test_settings_code_libraries_tendon_types() -> None:
     assert res["summary"]["jackingForceKn"] == pytest.approx(98.7 * 1.86 * 0.8, rel=0.01)
 
 
-def test_settings_code_libraries_weld_types() -> None:
-    # Leg w = 8.0 mm -> throat te = 0.7071 * 8 = 5.6568 mm.
-    # Fexx = 500 MPa -> Rn/mm = 0.60 * 500 * 5.6568 / 1000 = 1.69704 kN/mm.
-    # Default pack steel.phi["weld"] = 0.75 -> design phi*Rn = 0.75 * 1.69704 = 1.27278 kN/mm.
-    throat = 0.7071 * 8.0
-    phi_rn = 0.75 * 0.60 * 500.0 * throat / 1000.0
-    res = features.run(
-        "settingsCodeLibraries.weldTypes",
-        None,
-        {"electrodeFexxMpa": 500.0, "legSizeMm": 8.0},
-    )
-    assert res["problems"] == []
-    assert res["summary"]["throatMm"] == pytest.approx(throat, rel=0.01)
-    assert res["summary"]["designStrengthKnPerMm"] == pytest.approx(phi_rn, rel=0.01)
-
-
 # ── Settings Code Localisation (settings_code_localisation.py: 6) ───────────────────────────────
 
 
@@ -388,18 +372,6 @@ def test_settings_cv_anchorage_headed_bars() -> None:
     assert res["summary"]["headedDevelopmentMm"] == pytest.approx(304.0, rel=0.01)
 
 
-def test_settings_cv_anchorage_hook_extension() -> None:
-    # db = 20 mm -> 90 deg ext = 12*20 = 240 mm, 135 deg ext = max(75, 6*20) = 120 mm.
-    res = features.run(
-        "settingsCodeValuesAnchorage.hookExtension",
-        None,
-        {"barMm": 20.0},
-    )
-    assert res["problems"] == []
-    assert res["summary"]["ext90Mm"] == pytest.approx(240.0, rel=0.01)
-    assert res["summary"]["ext135Mm"] == pytest.approx(120.0, rel=0.01)
-
-
 def test_settings_cv_anchorage_hook_geometry() -> None:
     # db = 12 mm (<= 25 -> bend_d = 6*12 = 72 mm), 135 deg -> tail = max(75, 6*12) = 75 mm.
     res = features.run(
@@ -411,18 +383,6 @@ def test_settings_cv_anchorage_hook_geometry() -> None:
     assert res["summary"]["angleDeg"] == 135
     assert res["summary"]["insideBendDiaMm"] == pytest.approx(72.0, rel=0.01)
     assert res["summary"]["tailExtensionMm"] == pytest.approx(75.0, rel=0.01)
-
-
-def test_settings_cv_anchorage_lap_length() -> None:
-    # Class B -> 1.3 * 800 = 1040 mm.
-    res = features.run(
-        "settingsCodeValuesAnchorage.lapLength",
-        None,
-        {"ldMm": 800.0, "lapClass": "classB"},
-    )
-    assert res["problems"] == []
-    assert res["summary"]["multiplier"] == pytest.approx(1.3, rel=0.01)
-    assert res["summary"]["lapLengthMm"] == pytest.approx(1040.0, rel=0.01)
 
 
 def test_settings_cv_anchorage_modify_factor() -> None:

@@ -112,6 +112,7 @@
       "rcColumn": "ASCE 41-17 Table 10-8, Eq 10-3",
       "rcWall": "ASCE 41-17 Table 10-19",
       "rcWallShear": "ASCE 41-17 Table 10-20",
+      "rcCouplingBeam": "ASCE 41-17 Table 10-19 (coupling beams)",
       "steelBeam": "ASCE 41-17 Table 9-7.1, Eq 9-1",
       "steelColumn": "ASCE 41-17 Table 9-7.1, Eq 9-2",
       "steelBrace": "ASCE 41-17 Table 9-7.1"
@@ -176,6 +177,98 @@
           {"match": {"boundary": "unconfined"}, "at": {"axialStress": 0.25, "shearStress": 4}, "a": 0.003, "b": 0.005, "c": 0.25, "limits": {"IO": 0.001, "LS": 0.003, "CP": 0.005}},
           {"match": {"boundary": "unconfined"}, "at": {"axialStress": 0.25, "shearStress": 6}, "a": 0.002, "b": 0.004, "c": 0.2, "limits": {"IO": 0.001, "LS": 0.002, "CP": 0.004}}
         ]
+      },
+      "rcCouplingBeam": {
+        "model": "table",
+        "deformation": "chordRotation",
+        "variables": [
+          "shearStress"
+        ],
+        "source": "ASCE 41-17 Table 10-19 (coupling beams controlled by flexure)",
+        "rows": [
+          {
+            "match": {
+              "reinforcement": "conventional",
+              "conforming": "C"
+            },
+            "at": {
+              "shearStress": 3
+            },
+            "a": 0.025,
+            "b": 0.05,
+            "c": 0.75,
+            "limits": {
+              "IO": 0.01,
+              "LS": 0.025,
+              "CP": 0.05
+            }
+          },
+          {
+            "match": {
+              "reinforcement": "conventional",
+              "conforming": "C"
+            },
+            "at": {
+              "shearStress": 6
+            },
+            "a": 0.02,
+            "b": 0.04,
+            "c": 0.5,
+            "limits": {
+              "IO": 0.005,
+              "LS": 0.02,
+              "CP": 0.04
+            }
+          },
+          {
+            "match": {
+              "reinforcement": "conventional",
+              "conforming": "NC"
+            },
+            "at": {
+              "shearStress": 3
+            },
+            "a": 0.02,
+            "b": 0.035,
+            "c": 0.5,
+            "limits": {
+              "IO": 0.006,
+              "LS": 0.02,
+              "CP": 0.035
+            }
+          },
+          {
+            "match": {
+              "reinforcement": "conventional",
+              "conforming": "NC"
+            },
+            "at": {
+              "shearStress": 6
+            },
+            "a": 0.01,
+            "b": 0.025,
+            "c": 0.25,
+            "limits": {
+              "IO": 0.005,
+              "LS": 0.01,
+              "CP": 0.025
+            }
+          },
+          {
+            "match": {
+              "reinforcement": "diagonal"
+            },
+            "a": 0.03,
+            "b": 0.05,
+            "c": 0.8,
+            "limits": {
+              "IO": 0.006,
+              "LS": 0.03,
+              "CP": 0.05
+            }
+          }
+        ],
+        "note": "The whole chord rotation of the end is checked against the table's values (the table's a and b are plastic: the elastic part counted, the safe side; SAEngine practice). Conforming transverse bars: the hoops of the diagonal bars, else the wall's vertical web bars, at most d/3 apart and carrying 3/4 of the shear (the beams' rule)."
       },
       "rcWallShear": {
         "model": "table",

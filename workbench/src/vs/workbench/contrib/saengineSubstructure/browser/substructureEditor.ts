@@ -41,7 +41,6 @@ import { appendPropertyHeading, appendPropertyNote, appendPropertyRow, EditorFra
 import { RibbonSegmentedModel } from '../../saengineRibbon/browser/ribbonControls.js';
 import { convertTableCells, convertTextNodes } from '../../saengineProject/browser/displayUnitsTable.js';
 import { displayUnit } from '../../../services/saengineProject/common/displayUnits.js';
-import { appendPlannedFeatureChip } from '../../saengineProject/browser/plannedFeatureEditor.js';
 import { fieldPlaceholder, fieldUnitLabel, formatField, formatNumber, IFieldSpec, parseField } from '../../saengineSoil/browser/soilDocument.js';
 import {
 	addPiles, applyPileLayout, applyProposal, capPileType, connectGradeBeams, DEFAULT_SPACING_FACTOR, deletePiles, formatSpacings, foundationOf, gridLines, IPile, intersectionsInBox, makePileCap, MIN_SPACING_FACTOR, movePiles, newPileGrid, parseSpacings, PILE_GROUPS, pileAt, pileCaps, pilesInBox, placePileGroup, refitCap, setCapPileType, snapPoint, tied, formatPileBars, formatPileTies, minimumMesh, parsePileBars, parsePileTies, carriedAlready, checkStateText, otherChecks, otherChecksText, otherResults, checkSubstructure, documentSignatures, defaultFoundingLevel, EMPTY_CONTEXT, formatMesh, formatUtilisation, foundationCenter, foundationOutlines, foundationSize, foundationTypeLabel, FOUNDATION_TYPES, FoundationType, governingCheck, IColumnBase, IFoundation, IFoundationResult, IPileType, ISiteContext, ISiteTexts,
@@ -94,9 +93,6 @@ type ReportState = 'idle' | 'computing' | 'ok' | 'missing' | 'error';
 const SITE_PARTS: readonly (readonly [keyof ISiteTexts, string])[] = [
 	['bim', 'bim'], ['objects', 'objects'], ['floorPlan', 'floorPlan'], ['settings', 'settings'], ['soil', 'soil'], ['materials', 'materials'],
 ];
-
-/** Planned pile features shown as chips under the pile types (registered in the contribution). */
-const PLANNED_PILE_FEATURES = ['substructure.piledRaft', 'substructure.pileGroupInteraction'];
 
 const MM = localize('sub.unit.mm', "mm");
 const M = localize('sub.unit.m', "m");
@@ -208,6 +204,49 @@ export class SubstructureEditor extends EditorPane {
 	private checkedSiteVersion = 0;
 	private proposal: ISizingProposal | undefined;
 	private raftQuantity: 'pressure' | 'settlement' = 'pressure';
+	private readonly groupIntState = {
+		capId: '',
+		borehole: '',
+		nx: 3,
+		ny: 3,
+		spacingMm: 1800,
+		diameterMm: 600,
+		lengthM: 18,
+		totalLoadKn: 4500,
+		mxKnm: 0,
+		myKnm: 0,
+		soilModulusMpa: 30,
+		capStiffness: 'rigid' as 'rigid' | 'flexible',
+		pileModulusMpa: 25000,
+	};
+	private groupIntResult: Record<string, unknown> | undefined;
+	private groupIntBusy = false;
+	private groupIntError: string | undefined;
+	private groupIntSection: HTMLElement | undefined;
+
+	private readonly piledRaftState = {
+		raftId: '',
+		borehole: '',
+		raftBM: 12,
+		raftLM: 15,
+		raftThicknessMm: 800,
+		foundingDepthM: 2.0,
+		totalLoadKn: 18000,
+		nx: 4,
+		ny: 4,
+		spacingMm: 3000,
+		diameterMm: 600,
+		lengthM: 18,
+		soilModulusMpa: 30,
+		concreteFcMpa: 30,
+		springModel: 'loadTransfer' as 'loadTransfer' | 'elastic',
+		targetPileSharePct: 60,
+	};
+	private piledRaftResult: Record<string, unknown> | undefined;
+	private piledRaftBusy = false;
+	private piledRaftError: string | undefined;
+	private piledRaftSection: HTMLElement | undefined;
+
 	private readonly busy = new Set<string>();
 	private actionsKey: string | undefined;
 	private lastSize = '';
@@ -1935,6 +1974,8 @@ export class SubstructureEditor extends EditorPane {
 		append(header, $('span.sub-view-subtitle', undefined, localize('sub.dataSubtitle', "Sizes in mm, levels and positions in m; click a row to edit the rest in Properties.")));
 		this.renderFoundationTable(document);
 		this.renderPileTypeTable(document);
+		this.renderPileGroupInteractionSection(document);
+		this.renderPiledRaftSection(document);
 		this.renderPileDetailTable(document);
 		this.renderLoadTestTable(document);
 		this.renderPileTable(document);
@@ -2286,11 +2327,362 @@ export class SubstructureEditor extends EditorPane {
 		if (!document.pileTypes.length) {
 			append(append(body, $('tr')), $('td.sub-muted', { colspan: String(columns.length) }, localize('sub.noPileTypes', "None yet. A pile cap adds a 500 mm bored pile type to start with.")));
 		}
-		// What is checked for lateral load now, next to what is planned (walkthrough 3, SM-7).
-		append(section, $('p.sub-muted', undefined, localize('sub.lateralChecked', "Lateral load on piles is checked by the code pack's rules: the head deflection with the pile a long beam on the soil springs (Hetényi, the line modulus from the soil report), the group ratio of in-line piles, the pile section under the head moment and the axial load, unbraced piles as columns and lateral load tests. Not checked yet (planned): the lateral soil failure (Broms) and a p-y spring analysis, with piled rafts and the group settlement by interaction factors:")));
-		const planned = append(section, $('.sub-planned'));
-		for (const id of PLANNED_PILE_FEATURES) {
-			this.viewDisposables.add(appendPlannedFeatureChip(planned, id, this.commandService));
+		append(section, $('p.sub-muted', undefined, localize('sub.lateralChecked', "Lateral load on piles is checked by the code pack's rules: the head deflection with the pile a long beam on the soil springs (Hetényi, the line modulus from the soil report), the group ratio of in-line piles, the pile section under the head moment and the axial load, unbraced piles as columns and lateral load tests.")));
+	}
+
+	/** Opens the Data view, scrolls to Pile Group Interaction Factors and computes. */
+	async runPileGroupInteraction(): Promise<void> {
+		this.flush();
+		this.view = 'data';
+		this.render();
+		this.groupIntSection?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+		await this.computePileGroupInteraction();
+	}
+
+	/** Opens the Data view, scrolls to Piled Raft (PDR) and computes. */
+	async runPiledRaft(): Promise<void> {
+		this.flush();
+		this.view = 'data';
+		this.render();
+		this.piledRaftSection?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+		await this.computePiledRaft();
+	}
+
+	private calcNumberInput(parent: HTMLElement, label: string, value: number, onChange: (v: number) => void, step = 'any'): void {
+		const box = append(parent, $('.sub-calc-field'));
+		append(box, $('span.sub-calc-label', undefined, label));
+		const input = append(box, $<HTMLInputElement>('input.sub-input.number', { type: 'number', step, value: String(value), 'aria-label': label }));
+		this.viewDisposables.add(addDisposableListener(input, EventType.INPUT, () => {
+			const parsed = Number(input.value);
+			if (Number.isFinite(parsed)) {
+				onChange(parsed);
+			}
+		}));
+	}
+
+	private calcSelectInput(parent: HTMLElement, label: string, options: readonly { value: string; label: string }[], value: string, onChange: (v: string) => void): void {
+		const box = append(parent, $('.sub-calc-field'));
+		append(box, $('span.sub-calc-label', undefined, label));
+		const select = append(box, $<HTMLSelectElement>('select.sub-select', { 'aria-label': label }));
+		for (const opt of options) {
+			const el = append(select, $<HTMLOptionElement>('option', { value: opt.value }, opt.label));
+			el.selected = opt.value === value;
+		}
+		this.viewDisposables.add(addDisposableListener(select, EventType.CHANGE, () => onChange(select.value)));
+	}
+
+	private calcMetrics(parent: HTMLElement, items: readonly { label: string; value: string; status?: 'ok' | 'fail' }[]): void {
+		const row = append(parent, $('.sub-calc-metrics'));
+		for (const item of items) {
+			const card = append(row, $('.sub-calc-metric'));
+			append(card, $('span.sub-calc-metric-label', undefined, item.label));
+			append(card, $(`span.sub-calc-metric-value${item.status ? `.${item.status}` : ''}`, undefined, item.value));
+		}
+	}
+
+	private boreholeOptions(): { value: string; label: string }[] {
+		const list = this.context.boreholes.map(b => ({ value: b.id, label: b.id }));
+		return [{ value: '', label: localize('sub.calc.autoBh', "Auto / First borehole") }, ...list];
+	}
+
+	private selectedPileCapPositionsM(document: ISubstructure): number[][] | undefined {
+		if (!this.groupIntState.capId) {
+			return undefined;
+		}
+		const cap = document.foundations.find(f => f.id === this.groupIntState.capId && f.type === 'pileCap');
+		if (!cap?.piles?.length) {
+			return undefined;
+		}
+		const pileById = new Map(document.piles.map(p => [p.id, p]));
+		const coords: number[][] = [];
+		for (const pid of cap.piles) {
+			const pile = pileById.get(pid);
+			if (pile) {
+				coords.push([pile.position[0] / 1000, pile.position[1] / 1000]);
+			}
+		}
+		return coords.length ? coords : undefined;
+	}
+
+	private async computePileGroupInteraction(): Promise<void> {
+		const root = this.projectRoot?.fsPath;
+		if (!root || !this.document) {
+			return;
+		}
+		this.groupIntBusy = true;
+		this.groupIntError = undefined;
+		this.render();
+		try {
+			const positionsM = this.selectedPileCapPositionsM(this.document);
+			const res = await this.commandService.executeCommand<Record<string, unknown>>(
+				'saengine.engine.request',
+				'substructure/pileGroupInteraction',
+				{
+					projectRoot: root,
+					borehole: this.groupIntState.borehole || undefined,
+					nx: Math.max(1, Math.round(this.groupIntState.nx)),
+					ny: Math.max(1, Math.round(this.groupIntState.ny)),
+					spacingMm: this.groupIntState.spacingMm,
+					diameterMm: this.groupIntState.diameterMm,
+					lengthM: this.groupIntState.lengthM,
+					totalLoadKn: this.groupIntState.totalLoadKn,
+					mxKnm: this.groupIntState.mxKnm,
+					myKnm: this.groupIntState.myKnm,
+					soilModulusMpa: this.groupIntState.soilModulusMpa,
+					capStiffness: this.groupIntState.capStiffness,
+					pileModulusMpa: this.groupIntState.pileModulusMpa,
+					structureType: this.document.design?.structureType ?? 'rcc',
+					...(positionsM ? { positionsM } : {}),
+				},
+			);
+			this.groupIntResult = res ?? undefined;
+		} catch (e) {
+			this.groupIntError = e instanceof Error ? e.message : String(e);
+		} finally {
+			this.groupIntBusy = false;
+			this.render();
+		}
+	}
+
+	private async computePiledRaft(): Promise<void> {
+		const root = this.projectRoot?.fsPath;
+		if (!root || !this.document) {
+			return;
+		}
+		this.piledRaftBusy = true;
+		this.piledRaftError = undefined;
+		this.render();
+		try {
+			const res = await this.commandService.executeCommand<Record<string, unknown>>(
+				'saengine.engine.request',
+				'substructure/piledRaft',
+				{
+					projectRoot: root,
+					borehole: this.piledRaftState.borehole || undefined,
+					raftBM: this.piledRaftState.raftBM,
+					raftLM: this.piledRaftState.raftLM,
+					raftThicknessMm: this.piledRaftState.raftThicknessMm,
+					foundingDepthM: this.piledRaftState.foundingDepthM,
+					totalLoadKn: this.piledRaftState.totalLoadKn,
+					nx: Math.max(1, Math.round(this.piledRaftState.nx)),
+					ny: Math.max(1, Math.round(this.piledRaftState.ny)),
+					spacingMm: this.piledRaftState.spacingMm,
+					diameterMm: this.piledRaftState.diameterMm,
+					lengthM: this.piledRaftState.lengthM,
+					soilModulusMpa: this.piledRaftState.soilModulusMpa,
+					concreteFcMpa: this.piledRaftState.concreteFcMpa,
+					springModel: this.piledRaftState.springModel,
+					targetPileSharePct: this.piledRaftState.targetPileSharePct,
+					structureType: this.document.design?.structureType ?? 'rcc',
+				},
+			);
+			this.piledRaftResult = res ?? undefined;
+		} catch (e) {
+			this.piledRaftError = e instanceof Error ? e.message : String(e);
+		} finally {
+			this.piledRaftBusy = false;
+			this.render();
+		}
+	}
+
+	private renderPileGroupInteractionSection(document: ISubstructure): void {
+		const caps = document.foundations.filter(f => f.type === 'pileCap');
+		const section = this.section(
+			localize('sub.groupIntHeading', "Pile group settlement by interaction factors"),
+			this.groupIntState.capId ? (caps.find(c => c.id === this.groupIntState.capId)?.piles?.length ?? 0) : Math.max(1, Math.round(this.groupIntState.nx)) * Math.max(1, Math.round(this.groupIntState.ny)),
+			{
+				label: this.groupIntBusy ? localize('sub.groupInt.computing', "Computing…") : localize('sub.computeInteraction', "Compute Interaction Factors"),
+				run: () => { void this.computePileGroupInteraction(); },
+			},
+		);
+		this.groupIntSection = section;
+
+		const grid = append(section, $('.sub-calc-grid'));
+		const capOpts = [
+			{ value: '', label: localize('sub.calc.customGrid', "Custom grid") },
+			...caps.map(c => ({ value: c.id, label: `${c.id} (${c.piles?.length ?? 0} piles)` })),
+		];
+		this.calcSelectInput(grid, localize('sub.calc.pileGroupSource', "Pile layout"), capOpts, this.groupIntState.capId, v => {
+			this.groupIntState.capId = v;
+			const cap = caps.find(c => c.id === v);
+			if (cap) {
+				const pt = capPileType(cap, document);
+				if (pt) {
+					this.groupIntState.diameterMm = pt.diameter;
+					this.groupIntState.lengthM = pt.length / 1000;
+				}
+			}
+			this.render();
+		});
+		this.calcSelectInput(grid, localize('sub.calc.capStiffness', "Cap stiffness"), [
+			{ value: 'rigid', label: localize('sub.calc.rigidCap', "Rigid") },
+			{ value: 'flexible', label: localize('sub.calc.flexibleCap', "Flexible") },
+		], this.groupIntState.capStiffness, v => { this.groupIntState.capStiffness = v === 'flexible' ? 'flexible' : 'rigid'; });
+		this.calcNumberInput(grid, localize('sub.calc.soilEs', "Soil modulus Es (MPa)"), this.groupIntState.soilModulusMpa, v => { this.groupIntState.soilModulusMpa = v; });
+		this.calcNumberInput(grid, localize('sub.calc.totalLoad', "Total load (kN)"), this.groupIntState.totalLoadKn, v => { this.groupIntState.totalLoadKn = v; });
+		if (!this.groupIntState.capId) {
+			this.calcNumberInput(grid, localize('sub.calc.nx', "Piles X (nx)"), this.groupIntState.nx, v => { this.groupIntState.nx = v; }, '1');
+			this.calcNumberInput(grid, localize('sub.calc.ny', "Piles Y (ny)"), this.groupIntState.ny, v => { this.groupIntState.ny = v; }, '1');
+			this.calcNumberInput(grid, localize('sub.calc.spacingMm', "Spacing (mm)"), this.groupIntState.spacingMm, v => { this.groupIntState.spacingMm = v; });
+		}
+		this.calcNumberInput(grid, localize('sub.calc.diameterMm', "Diameter (mm)"), this.groupIntState.diameterMm, v => { this.groupIntState.diameterMm = v; });
+		this.calcNumberInput(grid, localize('sub.calc.lengthM', "Pile length (m)"), this.groupIntState.lengthM, v => { this.groupIntState.lengthM = v; });
+		this.calcNumberInput(grid, localize('sub.calc.mxKnm', "Moment Mx (kN·m)"), this.groupIntState.mxKnm, v => { this.groupIntState.mxKnm = v; });
+		this.calcNumberInput(grid, localize('sub.calc.myKnm', "Moment My (kN·m)"), this.groupIntState.myKnm, v => { this.groupIntState.myKnm = v; });
+		this.calcSelectInput(grid, localize('sub.calc.borehole', "Borehole"), this.boreholeOptions(), this.groupIntState.borehole, v => { this.groupIntState.borehole = v; });
+
+		if (this.groupIntError) {
+			append(section, $('p.sub-note.error', undefined, this.groupIntError));
+		}
+		const res = this.groupIntResult;
+		if (!res) {
+			append(section, $('p.sub-muted', undefined, localize('sub.groupIntHint', "Computes Randolph-Wroth single-pile stiffness, logarithmic interaction factors α(s), per-pile settlements and rigid/flexible cap load sharing.")));
+			return;
+		}
+		const problems = Array.isArray(res.problems) ? res.problems.map(String) : [];
+		for (const p of problems) {
+			append(section, $('p.sub-note.error', undefined, p));
+		}
+		const share = (res.loadShare ?? {}) as Record<string, number>;
+		const ok = res.ok !== false;
+		if (typeof res.maxSettlementMm === 'number') {
+			this.calcMetrics(section, [
+				{ label: localize('sub.calc.maxSettle', "Max settlement"), value: `${formatNumber(res.maxSettlementMm, 2)} mm`, status: ok ? 'ok' : 'fail' },
+				{ label: localize('sub.calc.diffSettle', "Differential"), value: `${formatNumber(Number(res.differentialMm ?? 0), 2)} mm` },
+				{ label: localize('sub.calc.tilt', "Cap tilt / δ/L"), value: `${formatNumber(Number(res.capTiltPerMille ?? 0), 3)} ‰` },
+				{ label: localize('sub.calc.rs', "Group ratio Rs"), value: formatNumber(Number(res.settlementRatioRs ?? 1), 3) },
+				{ label: localize('sub.calc.eff', "Efficiency ηw"), value: formatNumber(Number(res.groupEfficiency ?? 1), 3) },
+				{ label: localize('sub.calc.cornerCentre', "Corner / centre load"), value: typeof share.cornerToCentreRatio === 'number' ? formatNumber(share.cornerToCentreRatio, 2) : '—' },
+			]);
+		}
+		const checks = Array.isArray(res.checks) ? (res.checks as readonly ISubstructureCheck[]) : [];
+		if (checks.length) {
+			this.appendCheckTable(section, checks, () => '');
+		}
+		const pileRows = Array.isArray(res.piles) ? (res.piles as readonly Record<string, unknown>[]) : [];
+		if (pileRows.length) {
+			const table = append(append(section, $('.sub-table-scroll')), $('table.sub-table.sub-result-table'));
+			this.tableHead(table, [
+				{ label: localize('sub.pile', "Pile"), width: 56 },
+				{ label: localize('sub.calc.role', "Role"), width: 80 },
+				{ label: 'X', unit: M, numeric: true, width: 64 },
+				{ label: 'Y', unit: M, numeric: true, width: 64 },
+				{ label: localize('sub.calc.pileLoad', "Load"), unit: localize('sub.unit.kn', "kN"), numeric: true, width: 84 },
+				{ label: localize('sub.calc.sharePct', "Share"), unit: '%', numeric: true, width: 72 },
+				{ label: localize('sub.calc.settlement', "Settlement"), unit: MM, numeric: true, width: 88 },
+			]);
+			const tbody = append(table, $('tbody'));
+			for (const pr of pileRows) {
+				const tr = append(tbody, $('tr'));
+				append(tr, $('td', undefined, String(pr.id ?? '')));
+				append(tr, $('td', undefined, String(pr.role ?? '')));
+				append(tr, $('td.number', undefined, formatNumber(Number(pr.xM ?? 0), 2)));
+				append(tr, $('td.number', undefined, formatNumber(Number(pr.yM ?? 0), 2)));
+				append(tr, $('td.number', undefined, formatNumber(Number(pr.loadKn ?? 0), 1)));
+				append(tr, $('td.number', undefined, formatNumber(Number(pr.sharePct ?? 0), 1)));
+				append(tr, $('td.number', undefined, formatNumber(Number(pr.settlementMm ?? 0), 2)));
+			}
+		}
+		for (const note of Array.isArray(res.notes) ? res.notes.map(String) : []) {
+			append(section, $('p.sub-note', undefined, note));
+		}
+	}
+
+	private renderPiledRaftSection(document: ISubstructure): void {
+		const rafts = document.foundations.filter(f => f.type === 'raft');
+		const section = this.section(
+			localize('sub.piledRaftHeading', "Piled raft (Poulos-Davis-Randolph)"),
+			Math.max(1, Math.round(this.piledRaftState.nx)) * Math.max(1, Math.round(this.piledRaftState.ny)),
+			{
+				label: this.piledRaftBusy ? localize('sub.piledRaft.computing', "Computing…") : localize('sub.computePiledRaft', "Compute Piled Raft"),
+				run: () => { void this.computePiledRaft(); },
+			},
+		);
+		this.piledRaftSection = section;
+
+		const grid = append(section, $('.sub-calc-grid'));
+		const raftOpts = [
+			{ value: '', label: localize('sub.calc.customRaft', "Custom raft") },
+			...rafts.map(r => ({ value: r.id, label: r.id })),
+		];
+		this.calcSelectInput(grid, localize('sub.calc.raftSource', "Raft"), raftOpts, this.piledRaftState.raftId, v => {
+			this.piledRaftState.raftId = v;
+			const raft = rafts.find(r => r.id === v);
+			if (raft?.outline?.length) {
+				const xs = raft.outline.map(p => p[0]);
+				const ys = raft.outline.map(p => p[1]);
+				this.piledRaftState.raftBM = Math.max(1, Number(((Math.max(...xs) - Math.min(...xs)) / 1000).toFixed(2)));
+				this.piledRaftState.raftLM = Math.max(1, Number(((Math.max(...ys) - Math.min(...ys)) / 1000).toFixed(2)));
+			}
+			if (raft?.thickness) {
+				this.piledRaftState.raftThicknessMm = raft.thickness;
+			}
+			this.render();
+		});
+		this.calcSelectInput(grid, localize('sub.calc.springModel', "Pile spring model"), [
+			{ value: 'loadTransfer', label: localize('sub.calc.loadTransfer', "Load-transfer (t-z, q-z)") },
+			{ value: 'elastic', label: localize('sub.calc.elasticSpring', "Linear elastic (Randolph-Wroth)") },
+		], this.piledRaftState.springModel, v => { this.piledRaftState.springModel = v === 'elastic' ? 'elastic' : 'loadTransfer'; });
+		this.calcNumberInput(grid, localize('sub.calc.targetShare', "Target pile share (%)"), this.piledRaftState.targetPileSharePct, v => { this.piledRaftState.targetPileSharePct = v; });
+		this.calcNumberInput(grid, localize('sub.calc.soilEs', "Soil modulus Es (MPa)"), this.piledRaftState.soilModulusMpa, v => { this.piledRaftState.soilModulusMpa = v; });
+		this.calcNumberInput(grid, localize('sub.calc.raftB', "Raft width B (m)"), this.piledRaftState.raftBM, v => { this.piledRaftState.raftBM = v; });
+		this.calcNumberInput(grid, localize('sub.calc.raftL', "Raft length L (m)"), this.piledRaftState.raftLM, v => { this.piledRaftState.raftLM = v; });
+		this.calcNumberInput(grid, localize('sub.calc.raftThick', "Raft thickness (mm)"), this.piledRaftState.raftThicknessMm, v => { this.piledRaftState.raftThicknessMm = v; });
+		this.calcNumberInput(grid, localize('sub.calc.totalLoad', "Total load (kN)"), this.piledRaftState.totalLoadKn, v => { this.piledRaftState.totalLoadKn = v; });
+		this.calcNumberInput(grid, localize('sub.calc.nx', "Piles X (nx)"), this.piledRaftState.nx, v => { this.piledRaftState.nx = v; }, '1');
+		this.calcNumberInput(grid, localize('sub.calc.ny', "Piles Y (ny)"), this.piledRaftState.ny, v => { this.piledRaftState.ny = v; }, '1');
+		this.calcNumberInput(grid, localize('sub.piledRaft.spacingMm', "Pile spacing (mm)"), this.piledRaftState.spacingMm, v => { this.piledRaftState.spacingMm = v; });
+		this.calcNumberInput(grid, localize('sub.piledRaft.diameterMm', "Pile diameter (mm)"), this.piledRaftState.diameterMm, v => { this.piledRaftState.diameterMm = v; });
+		this.calcNumberInput(grid, localize('sub.calc.lengthM', "Pile length (m)"), this.piledRaftState.lengthM, v => { this.piledRaftState.lengthM = v; });
+		this.calcSelectInput(grid, localize('sub.calc.borehole', "Borehole"), this.boreholeOptions(), this.piledRaftState.borehole, v => { this.piledRaftState.borehole = v; });
+
+		if (this.piledRaftError) {
+			append(section, $('p.sub-note.error', undefined, this.piledRaftError));
+		}
+		const res = this.piledRaftResult;
+		if (!res) {
+			append(section, $('p.sub-muted', undefined, localize('sub.piledRaftHint', "Combines raft stiffness Kr, pile group stiffness Kp and raft-pile interaction αrp into a tri-linear PDR load-settlement check.")));
+			return;
+		}
+		const problems = Array.isArray(res.problems) ? res.problems.map(String) : [];
+		for (const p of problems) {
+			append(section, $('p.sub-note.error', undefined, p));
+		}
+		const ok = res.ok !== false;
+		if (typeof res.settlementMm === 'number') {
+			this.calcMetrics(section, [
+				{ label: localize('sub.calc.pileShare', "Pile load share"), value: `${formatNumber(Number(res.pileSharePct ?? 0), 1)}%` },
+				{ label: localize('sub.calc.raftShare', "Raft load share"), value: `${formatNumber(Number(res.raftSharePct ?? 0), 1)}%` },
+				{ label: localize('sub.calc.settlement', "Settlement"), value: `${formatNumber(res.settlementMm, 2)} mm`, status: ok ? 'ok' : 'fail' },
+				{ label: localize('sub.piledRaft.diffSettle', "Differential est."), value: `${formatNumber(Number(res.differentialMm ?? 0), 2)} mm` },
+				{ label: localize('sub.calc.avgPileLoad', "Mean pile load"), value: `${formatNumber(Number(res.avgPileLoadKn ?? 0), 1)} kN` },
+				{ label: localize('sub.calc.raftPressure', "Raft contact"), value: `${formatNumber(Number(res.raftContactPressureKpa ?? 0), 1)} kPa` },
+				{ label: localize('sub.calc.kpr', "Stiffness Kpr"), value: `${formatNumber(Number(res.kprKnPerM ?? 0), 0)} kN/m` },
+				{ label: localize('sub.calc.stage', "PDR stage"), value: String(res.stage ?? 'elastic') },
+			]);
+		}
+		const checks = Array.isArray(res.checks) ? (res.checks as readonly ISubstructureCheck[]) : [];
+		if (checks.length) {
+			this.appendCheckTable(section, checks, () => '');
+		}
+		const curve = Array.isArray(res.curve) ? (res.curve as readonly Record<string, unknown>[]) : [];
+		if (curve.length) {
+			const table = append(append(section, $('.sub-table-scroll')), $('table.sub-table.sub-result-table'));
+			this.tableHead(table, [
+				{ label: localize('sub.calc.curveStage', "Tri-linear stage"), width: 180 },
+				{ label: localize('sub.calc.curveLoad', "Total load"), unit: localize('sub.unit.kn', "kN"), numeric: true, width: 100 },
+				{ label: localize('sub.calc.settlement', "Settlement"), unit: MM, numeric: true, width: 100 },
+			]);
+			const tbody = append(table, $('tbody'));
+			for (const pt of curve) {
+				const tr = append(tbody, $('tr'));
+				append(tr, $('td', undefined, String(pt.stage ?? '')));
+				append(tr, $('td.number', undefined, formatNumber(Number(pt.loadKn ?? 0), 1)));
+				append(tr, $('td.number', undefined, formatNumber(Number(pt.settlementMm ?? 0), 2)));
+			}
+		}
+		for (const note of Array.isArray(res.notes) ? res.notes.map(String) : []) {
+			append(section, $('p.sub-note', undefined, note));
 		}
 	}
 

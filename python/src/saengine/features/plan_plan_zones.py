@@ -15,7 +15,7 @@ from saengine.features import (
     table,
     text,
 )
-from saengine.features.plan_common import export_csv, plan_data, profile
+from saengine.features.plan_common import export_csv, member_rows, plan_data, profile
 
 
 def _slabs(ctx: FeatureContext, story: str | None = None) -> list[dict]:
@@ -53,6 +53,40 @@ def _poly_area(pts: list[tuple[float, float]]) -> float:
     )
 
 
+def _cross(a: tuple[float, float], b: tuple[float, float], c: tuple[float, float]) -> float:
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+
+def _segments_intersect(a, b, c, d) -> bool:
+    eps = 1e-9
+    ab_c, ab_d, cd_a, cd_b = _cross(a, b, c), _cross(a, b, d), _cross(c, d, a), _cross(c, d, b)
+    return ab_c * ab_d < -eps and cd_a * cd_b < -eps
+
+
+def _slab_polygons(plan: dict, story: str) -> list[tuple[str, list[tuple[float, float]], dict]]:
+    from saengine.features.plan_common import point_xy
+
+    out = []
+    for slab in plan.get("slabs", []):
+        if slab.get("story") != story:
+            continue
+        try:
+            corners = [point_xy(plan, p) for p in slab["boundary"]]
+        except (KeyError, TypeError, ValueError):
+            continue
+        if len(corners) >= 3:
+            out.append((slab["id"], corners, slab))
+    return out
+
+
+def _use_row(use: str):
+    from saengine.codes import context as code_context
+
+    pack = code_context.current()
+    uses = pack.table("areaLoads").uses if pack.has("areaLoads") else {}
+    return uses.get(use), sorted(uses)
+
+
 @feature(
     "planPlanZones.createZone",
     "Create Zone",
@@ -61,21 +95,116 @@ def _poly_area(pts: list[tuple[float, float]]) -> float:
         text("name", "Zone name", "Office area"),
         text("storey", "Storey id", "L1"),
         text("boundaryMm", "Boundary x,y mm", "0,0;6000,0;6000,5000;0,5000"),
+        text("use", "Occupancy (area load use; blank: none)", "office"),
+        number("pressureKpa", "Custom live load (0: the occupancy's)", 0, unit="kPa", min=0),
     ],
 )
 def create_zone(ctx: FeatureContext, values: dict) -> dict:
-    """Calculate polygon area and validate a proposed plan load-zone boundary."""
+    """Check a load zone before it is drawn: a simple polygon (no self-intersection, repeated or
+    closing points dropped, turned counter-clockwise) with its area, perimeter and centroid;
+    how much of it lies on the storey's slabs and which slabs it overlaps; and the occupancy's
+    loads from the code pack (live load, concentrated load, whether it may be reduced). The
+    model is not changed: the zone is applied by the slabs' area loads."""
+    from shapely.geometry import Polygon
+
     plan = plan_data(ctx)
     pts = _polygon(values["boundaryMm"])
     if values["storey"] not in {s["id"] for s in plan["stories"]}:
         raise FeatureInputError("Storey id was not found.")
+    clean = []
+    for point in pts:
+        if not clean or math.dist(point, clean[-1]) >= 0.1:
+            clean.append(point)
+    if len(clean) > 1 and math.dist(clean[0], clean[-1]) < 0.1:
+        clean.pop()
+    if len(clean) < 3:
+        raise FeatureInputError("A zone boundary needs at least three distinct vertices.")
+    n = len(clean)
+    for i in range(n):
+        for j in range(i + 1, n):
+            if j in {i, (i + 1) % n} or i == (j + 1) % n:
+                continue
+            if _segments_intersect(clean[i], clean[(i + 1) % n], clean[j], clean[(j + 1) % n]):
+                raise FeatureInputError("Zone boundary self-intersects; use a simple polygon.")
+    cross = [
+        clean[i][0] * clean[(i + 1) % n][1] - clean[(i + 1) % n][0] * clean[i][1] for i in range(n)
+    ]
+    twice = sum(cross)
+    if abs(twice) < 20_000:
+        raise FeatureInputError("Zone area must be at least 0.01 m².")
+    cx = sum((clean[i][0] + clean[(i + 1) % n][0]) * cross[i] for i in range(n)) / (3 * twice)
+    cy = sum((clean[i][1] + clean[(i + 1) % n][1]) * cross[i] for i in range(n)) / (3 * twice)
+    if twice < 0:
+        clean.reverse()
+    area = abs(twice) / 2e6
+    perimeter = sum(math.dist(clean[i], clean[(i + 1) % n]) for i in range(n)) / 1000
+    zone = Polygon(clean)
+    overlaps = []
+    covered = 0.0
+    for sid, corners, _slab in _slab_polygons(plan, values["storey"]):
+        shared = zone.intersection(Polygon(corners).buffer(0)).area / 1e6
+        if shared > 1e-6:
+            covered += shared
+            overlaps.append({"slab": sid, "sharedM2": shared, "shareOfZone": shared / area})
+    notes, problems = [], []
+    coverage = min(covered / area, 1.0)
+    if not overlaps:
+        problems.append(f"The zone lies on no slab of {values['storey']}.")
+    elif coverage < 0.999:
+        notes.append(f"{(1 - coverage) * 100:.1f} % of the zone is off the storey's slabs.")
+    use = values["use"].strip()
+    live = concentrated = None
+    reducible = None
+    if use:
+        row, known = _use_row(use)
+        if row is None:
+            raise FeatureInputError(
+                f"'{use}' is not a use of the code pack's area loads: "
+                + ", ".join(known[:15])
+                + " ..."
+            )
+        live, concentrated = float(row.live), getattr(row, "concentrated", None)
+        reducible = bool(getattr(row, "reducible", True))
+        notes.append(f"{use}: {getattr(row, 'source', '')}")
+    pressure = values["pressureKpa"] or live
+    if values["pressureKpa"] and live is not None and values["pressureKpa"] < live:
+        problems.append(
+            f"The custom live load {values['pressureKpa']:g} kPa is below the code minimum "
+            f"{live:g} kPa for {use}."
+        )
     return result(
         summary={
             "zoneName": values["name"],
             "storey": values["storey"],
-            "areaM2": _poly_area(pts),
-            "boundaryVertices": len(pts),
-        }
+            "areaM2": area,
+            "perimeterM": perimeter,
+            "centroidXMm": cx,
+            "centroidYMm": cy,
+            "winding": "CCW",
+            "boundaryVertices": len(clean),
+            "simplePolygonPass": True,
+            "slabCoverage": coverage,
+            "slabsOverlapped": len(overlaps),
+            "liveKpa": pressure,
+            "concentratedKn": None if concentrated is None else float(concentrated),
+            "reducible": reducible,
+            "liveResultantKn": None if pressure is None else pressure * area,
+        },
+        tables=[
+            table(
+                "Slabs under the zone",
+                [("slab", "Slab"), ("sharedM2", "Shared area", "m²"), ("shareOfZone", "Share")],
+                overlaps,
+            )
+        ],
+        notes=[
+            *notes,
+            (
+                "A check: the zone is not written to the model. Apply it by giving the slabs under "
+                "it an area load of this use (Slab Load, Settings > Area loads)."
+            ),
+        ],
+        problems=problems,
     )
 
 
@@ -451,55 +580,160 @@ def load_summary(ctx: FeatureContext, values: dict) -> dict:
     )
 
 
+def _project_zones(ctx: FeatureContext, storey: str) -> list[dict]:
+    """The project's load zones: its slabs grouped by their area load (the floor or roof load of
+    the settings where a slab names none), with the area load's use and live load."""
+    plan = plan_data(ctx)
+    settings = ctx.settings()
+    loads = {a.id: a for a in settings.areaLoads}
+    stories = sorted(plan.get("stories", []), key=lambda s: float(s.get("elevation", 0)))
+    top = stories[-1]["id"] if stories else None
+    areas = {r["id"]: r["areaM2"] for r in member_rows(plan) if r["category"] == "slab"}
+    zones: dict[str, dict] = {}
+    for slab in plan.get("slabs", []):
+        if storey and slab.get("story") != storey:
+            continue
+        load_id = slab.get("areaLoad") or (
+            settings.roofLoad if slab.get("story") == top else settings.floorLoad
+        )
+        load = loads.get(load_id)
+        if load is None:
+            continue
+        zone = zones.setdefault(
+            load_id,
+            {
+                "name": f"{load_id} ({load.name})",
+                "use": load.use,
+                "liveKpa": float(load.live),
+                "areaM2": 0.0,
+                "slabs": 0,
+            },
+        )
+        zone["areaM2"] += areas.get(slab["id"], 0.0)
+        zone["slabs"] += 1
+    return [z for z in zones.values() if z["areaM2"] > 0]
+
+
 @feature(
     "planPlanZones.compareZones",
     "Compare Zones",
     part="floorPlan",
     fields=[
+        select(
+            "source",
+            "Zones from",
+            [("project", "The project's slabs by area load"), ("entered", "Entered records")],
+            "entered",
+        ),
+        text("storey", "Storey id (project; blank: all)", ""),
         text(
             "zonesJson",
-            "Zone records JSON",
-            '[{"name":"A","areaM2":100,"liveKpa":3},{"name":"B","areaM2":80,"liveKpa":4}]',
-        )
+            "Zone records JSON (entered)",
+            '[{"name":"A","areaM2":90,"liveKpa":2.4,"use":"office"},'
+            '{"name":"B","areaM2":60,"liveKpa":3.83}]',
+        ),
     ],
+    requires_project=False,
 )
 def compare_zones(ctx: FeatureContext, values: dict) -> dict:
-    """Compare entered zone areas, pressures and resultant live loads."""
-    try:
-        zones = json.loads(values["zonesJson"])
-    except ValueError as exc:
-        raise FeatureInputError("Zone comparison input must be valid JSON.") from exc
-    if not isinstance(zones, list):
-        raise FeatureInputError("Zone comparison must be a JSON array.")
-    out = []
+    """Compare load zones: each zone's live load against the code pack's minimum for its use,
+    its resultant, the differences from the first (reference) zone and the area-weighted mean
+    pressure. Zones are the project's slabs grouped by their area load, or entered records."""
+    from saengine.codes import context as code_context
+
+    if values["source"] == "project":
+        if ctx.root is None:
+            raise FeatureInputError("Open a project to compare its zones, or enter records.")
+        zones = _project_zones(ctx, values["storey"].strip())
+        if len(zones) < 2:
+            raise FeatureInputError("The project has fewer than two load zones to compare.")
+    else:
+        try:
+            zones = json.loads(values["zonesJson"])
+        except ValueError as exc:
+            raise FeatureInputError("Zone comparison input must be valid JSON.") from exc
+        if not isinstance(zones, list):
+            raise FeatureInputError("Zone comparison must be a JSON array.")
+        if len(zones) < 2:
+            raise FeatureInputError("Enter at least two zones to compare.")
+    pack = code_context.current()
+    uses = pack.table("areaLoads").uses if pack.has("areaLoads") else {}
+    out, problems = [], []
     for z in zones:
-        area, load = float(z.get("areaM2", 0)), float(z.get("liveKpa", 0))
+        if not isinstance(z, dict):
+            raise FeatureInputError("Each zone record must be a JSON object.")
+        try:
+            area, load = float(z["areaM2"]), float(z["liveKpa"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise FeatureInputError(
+                "Each zone requires numeric areaM2 and liveKpa values."
+            ) from exc
+        if not math.isfinite(area) or not math.isfinite(load) or area <= 0 or load < 0:
+            raise FeatureInputError(
+                "Zone areas must be positive and pressures must be non-negative finite values."
+            )
+        use = str(z.get("use") or "")
+        minimum = float(uses[use].live) if use in uses else None
+        status = "no use" if not use else ("unknown use" if minimum is None else "OK")
+        if minimum is not None and load < minimum - 1e-9:
+            status = "BELOW MINIMUM"
+            problems.append(f"{z.get('name', '')}: {load:g} kPa below {minimum:g} kPa for {use}")
         out.append(
             {
                 "name": z.get("name", ""),
+                "use": use,
                 "areaM2": area,
                 "liveKpa": load,
+                "minimumKpa": minimum,
+                "status": status,
                 "liveResultantKn": area * load,
             }
         )
+    reference = out[0]
+    for row in out:
+        row["deltaPressurePct"] = (
+            (row["liveKpa"] - reference["liveKpa"]) / reference["liveKpa"] * 100
+            if reference["liveKpa"]
+            else None
+        )
+        row["deltaResultantPct"] = (
+            (row["liveResultantKn"] - reference["liveResultantKn"])
+            / reference["liveResultantKn"]
+            * 100
+            if reference["liveResultantKn"]
+            else None
+        )
+    total_area = sum(r["areaM2"] for r in out)
+    total_force = sum(r["liveResultantKn"] for r in out)
     return result(
         summary={
             "zones": len(out),
-            "areaDifferenceM2": max((r["areaM2"] for r in out), default=0)
-            - min((r["areaM2"] for r in out), default=0),
+            "totalAreaM2": total_area,
+            "areaDifferenceM2": max(r["areaM2"] for r in out) - min(r["areaM2"] for r in out),
+            "totalResultantKn": total_force,
+            "areaWeightedMeanKpa": total_force / total_area,
+            "belowMinimum": sum(r["status"] == "BELOW MINIMUM" for r in out),
+            "referenceZone": reference["name"],
         },
         tables=[
             table(
                 "Zone load comparison",
                 [
                     ("name", "Zone"),
+                    ("use", "Use"),
                     ("areaM2", "Area", "m²"),
-                    ("liveKpa", "Live pressure", "kPa"),
+                    ("liveKpa", "Live load", "kPa"),
+                    ("minimumKpa", "Code minimum", "kPa"),
+                    ("status", "Status"),
                     ("liveResultantKn", "Live resultant", "kN"),
+                    ("deltaPressurePct", "Δ load vs reference", "%"),
+                    ("deltaResultantPct", "Δ resultant vs reference", "%"),
                 ],
                 out,
             )
         ],
+        notes=["The code minimum is the code pack's live load for the zone's use (Area loads)."],
+        problems=problems,
     )
 
 

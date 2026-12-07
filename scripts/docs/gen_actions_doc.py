@@ -39,8 +39,9 @@ SECTIONS = [
     ("Materials and object types", ("material.", "type.")),
     ("Members", ("columns.", "beams.", "slabs.", "walls.", "member.", "members.")),
     ("Drafting", ("drafting.",)),
-    ("Loads", ("load.",)),
-    ("Foundations", ("foundations.", "footing.")),
+    ("Loads", ("load.", "combination.")),
+    ("Foundations", ("foundations.", "footing.", "pile.")),
+    ("Building model additions", ("opening.", "stair.", "member.inclined.", "tendon.")),
     ("Analysis model", ("release.", "spring.")),
     ("Run and export", ("run.", "design.", "export.")),
     ("Undo", ("edit.",)),
@@ -98,15 +99,18 @@ The order the assistant follows (`actions.help` returns it too):
 """
 
 
-def _type(prop: dict[str, Any], defs: dict[str, Any]) -> str:
+def _type(prop: dict[str, Any], defs: dict[str, Any], sort: bool = False) -> str:
     if "$ref" in prop:
         return prop["$ref"].rsplit("/", 1)[-1]
     if "enum" in prop:
-        return " or ".join(json.dumps(v) for v in prop["enum"])
+        values = sorted(prop["enum"], key=str) if sort else prop["enum"]
+        return " or ".join(json.dumps(v) for v in values)
     if "const" in prop:
         return json.dumps(prop["const"])
     if "anyOf" in prop:
-        parts = [_type(p, defs) for p in prop["anyOf"]]
+        # Sorted: a Literal made optional (Literal[...] | None) comes back from typing's cache
+        # in the order of the first equal Literal made in the process, so it varies.
+        parts = [_type(p, defs, sort=True) for p in prop["anyOf"]]
         return " or ".join(p for p in parts if p != "null") + (
             " or null" if "null" in parts else ""
         )
@@ -157,10 +161,14 @@ def action_section(info: Any) -> str:
 
 
 def _section_of(name: str) -> str:
-    for title, prefixes in SECTIONS:
-        if any(name == p or (p.endswith(".") and name.startswith(p)) for p in prefixes):
-            return title
-    return "Other"
+    """The section of the longest prefix ``name`` has (member.inclined. before member.)."""
+    found = [
+        (len(p), title)
+        for title, prefixes in SECTIONS
+        for p in prefixes
+        if name == p or (p.endswith(".") and name.startswith(p))
+    ]
+    return max(found)[1] if found else "Other"
 
 
 def generate() -> str:

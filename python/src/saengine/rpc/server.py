@@ -147,6 +147,9 @@ Methods:
   force?, dwg?}`` -> the generate answer with ``issued`` (in a worker thread);
   ``drawings/dwg`` ``{projectRoot, sheets?}`` -> ``{written, folder, problems}`` (dxf2dwg)
 - ``soil/report`` ``{soilText, settingsText?, projectRoot?}`` -> everything computed from the soil report
+- ``soil/siteResponse`` ``{soilText, settingsText?, projectRoot?, borehole?, curveSet?,
+  bedrockVs?, bedrockUnitWeight?, motionSource?, maxIterations?, syntheticCount?}`` ->
+  equivalent-linear 1D site response spectra, amplification and profiles
 - ``soil/allowableBearing`` ``{soilText, settingsText?, x, y, foundingLevel, b, l,
   projectRoot?}`` -> qa [kPa]
   of a footing (lengths in mm)
@@ -681,7 +684,9 @@ def create_server() -> JsonRPCServer:
     @server.feature("architecture/check")
     def _architecture_check(params: Any) -> dict[str, Any]:
         args = _plain(params)
-        return handlers.architecture_check(args["architectureText"], args.get("floorPlanText"))
+        return handlers.architecture_check(
+            args["architectureText"], args.get("floorPlanText"), args.get("objectsText")
+        )
 
     @server.feature("architecture/ramps")
     def _architecture_ramps(params: Any) -> dict[str, Any]:
@@ -1068,6 +1073,27 @@ def create_server() -> JsonRPCServer:
         return await _soil_report_worker(params)
 
     @_in_worker
+    def _soil_site_response_worker(params: Any) -> dict[str, Any]:
+        args = _plain(params)
+        return handlers.soil_site_response(
+            args["soilText"],
+            args.get("settingsText"),
+            project_root=args.get("projectRoot"),
+            borehole=args.get("borehole"),
+            curve_set=args.get("curveSet"),
+            bedrock_vs=args.get("bedrockVs"),
+            bedrock_unit_weight=args.get("bedrockUnitWeight"),
+            motion_source=args.get("motionSource") or "auto",
+            max_iterations=args.get("maxIterations"),
+            synthetic_count=args.get("syntheticCount"),
+        )
+
+    @server.feature("soil/siteResponse")
+    async def _soil_site_response(params: Any) -> dict[str, Any]:
+        _import_soil()
+        return await _soil_site_response_worker(params)
+
+    @_in_worker
     def _soil_allowable_bearing_worker(params: Any) -> dict[str, Any]:
         args = _plain(params)
         return handlers.allowable_bearing(
@@ -1228,6 +1254,42 @@ def create_server() -> JsonRPCServer:
     def _connection_fe(params: Any) -> dict[str, Any]:
         args = _plain(params)
         return handlers.connection_fe(args["outDir"], args["projectPath"], args.get("member"))
+
+    @server.feature("design/ptProposeLayout")
+    @_in_worker
+    def _pt_propose_layout(params: Any) -> dict[str, Any]:
+        args = _plain(params)
+        return handlers.pt_propose_layout(
+            args["projectPath"],
+            args["slabId"],
+            float(args.get("balancedShare", 80.0)),
+            args.get("targetPrecompression", 1.4),
+            float(args.get("cover", 25.0)),
+            str(args.get("bandedDirection", "auto")),
+        )
+
+    @server.feature("design/ptApplyLayout")
+    @_in_worker
+    def _pt_apply_layout(params: Any) -> dict[str, Any]:
+        args = _plain(params)
+        return handlers.pt_apply_layout(
+            args["projectPath"],
+            args["slabId"],
+            list(args.get("tendons") or []),
+            bool(args.get("replaceExisting", True)),
+        )
+
+    @server.feature("design/ptUpdateSettings")
+    @_in_worker
+    def _pt_update_settings(params: Any) -> dict[str, Any]:
+        args = _plain(params)
+        return handlers.pt_update_settings(
+            args["projectPath"],
+            args.get("lossMethod"),
+            args.get("relativeHumidity"),
+            args.get("volumeSurfaceRatio"),
+            args.get("relaxationClass"),
+        )
 
     @server.feature("fem/storyResponse")
     @_in_worker
@@ -1469,6 +1531,12 @@ def create_server() -> JsonRPCServer:
     def _fire_report(params: Any) -> dict[str, Any]:
         args = _plain(params)
         return handlers.fire_report(args["projectRoot"], args.get("mepText"))
+
+    @server.feature("mep/fireChapter")
+    @_in_worker
+    def _fire_chapter(params: Any) -> dict[str, Any]:
+        args = _plain(params)
+        return handlers.fire_chapter(args["projectRoot"])
 
     @server.feature("mep/fireProposals")
     def _fire_proposals(params: Any) -> dict[str, Any]:
@@ -2364,6 +2432,79 @@ def _register_u6d(server: JsonRPCServer) -> None:
                 bg_m=float(args.get("bgM") or 2.4),
                 lg_m=float(args.get("lgM") or 2.4),
                 modulus_mpa=float(args.get("modulusMpa") or 25000.0),
+            )
+
+        return await _in_worker(run)(params)
+
+    @server.feature("substructure/pileGroupInteraction")
+    async def _substructure_pile_group_interaction(params: Any) -> dict[str, Any]:
+        _import_substructure()
+
+        def run(p: Any) -> dict[str, Any]:
+            args = _plain(p)
+            return handlers.substructure_pile_group_interaction(
+                args["projectRoot"],
+                borehole=args.get("borehole"),
+                kind=str(args.get("kind") or "bored"),
+                diameter_mm=float(args.get("diameterMm") or 600.0),
+                length_m=float(args.get("lengthM") or 18.0),
+                head_depth_m=float(
+                    args.get("headDepthM") if args.get("headDepthM") is not None else 1.5
+                ),
+                nx=int(args.get("nx") or 3),
+                ny=int(args.get("ny") or 3),
+                spacing_mm=float(args.get("spacingMm") or 1800.0),
+                total_load_kn=float(
+                    args.get("totalLoadKn") if args.get("totalLoadKn") is not None else 4500.0
+                ),
+                mx_knm=float(args.get("mxKnm") or 0.0),
+                my_knm=float(args.get("myKnm") or 0.0),
+                soil_modulus_mpa=float(args.get("soilModulusMpa") or 30.0),
+                cap_stiffness=str(args.get("capStiffness") or "rigid"),
+                pile_modulus_mpa=float(args.get("pileModulusMpa") or 25000.0),
+                structure_type=str(args.get("structureType") or "rcc"),
+                positions_m=args.get("positionsM"),
+            )
+
+        return await _in_worker(run)(params)
+
+    @server.feature("substructure/piledRaft")
+    async def _substructure_piled_raft(params: Any) -> dict[str, Any]:
+        _import_substructure()
+
+        def run(p: Any) -> dict[str, Any]:
+            args = _plain(p)
+            return handlers.substructure_piled_raft(
+                args["projectRoot"],
+                borehole=args.get("borehole"),
+                raft_b_m=float(args.get("raftBM") or 12.0),
+                raft_l_m=float(args.get("raftLM") or 15.0),
+                raft_thickness_mm=float(args.get("raftThicknessMm") or 800.0),
+                founding_depth_m=float(
+                    args.get("foundingDepthM") if args.get("foundingDepthM") is not None else 2.0
+                ),
+                total_load_kn=float(
+                    args.get("totalLoadKn") if args.get("totalLoadKn") is not None else 18000.0
+                ),
+                kind=str(args.get("kind") or "bored"),
+                diameter_mm=float(args.get("diameterMm") or 600.0),
+                length_m=float(args.get("lengthM") or 18.0),
+                nx=int(args.get("nx") or 4),
+                ny=int(args.get("ny") or 4),
+                spacing_mm=float(args.get("spacingMm") or 3000.0),
+                soil_modulus_mpa=float(args.get("soilModulusMpa") or 30.0),
+                concrete_fc_mpa=float(args.get("concreteFcMpa") or 30.0),
+                spring_model=str(args.get("springModel") or "loadTransfer"),
+                target_pile_share_pct=float(
+                    args.get("targetPileSharePct")
+                    if args.get("targetPileSharePct") is not None
+                    else 60.0
+                ),
+                raft_qa_kpa=args.get("raftQaKpa"),
+                pile_qa_kn=args.get("pileQaKn"),
+                pile_qult_kn=args.get("pileQultKn"),
+                structure_type=str(args.get("structureType") or "rcc"),
+                positions_m=args.get("positionsM"),
             )
 
         return await _in_worker(run)(params)

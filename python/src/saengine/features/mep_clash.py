@@ -6,6 +6,7 @@ from saengine.features import (
     FeatureInputError,
     checkbox,
     feature,
+    link,
     number,
     result,
     select,
@@ -249,45 +250,7 @@ def resolve_selected(ctx, values):
     )
 
 
-@feature(
-    "mepClash.clashReport",
-    "Clash Report",
-    part="mep",
-    fields=[text("name", "Report name", "clash-report")],
-    requires_project=True,
-)
-def clash_report(ctx, values):
-    mep = _mep(ctx)
-    issues = mep.coordination.issues if mep.coordination else []
-    open_count = sum(i.status not in ("resolved", "closed") for i in issues)
-    out = ctx.path("11 Exports")
-    path = None
-    if ctx.root and out:
-        out.mkdir(parents=True, exist_ok=True)
-        path = str(out / f"{values['name']}.md")
-        (out / f"{values['name']}.md").write_text(
-            f"# Clash Report\n\nOpen clashes: {open_count}\nTotal issues: {len(issues)}\n",
-            encoding="utf-8",
-        )
-    return result(
-        summary={
-            "name": values["name"],
-            "open": open_count,
-            "total": len(issues),
-            "output": path or "Project root unavailable",
-        },
-        tables=[
-            table(
-                "Clash report",
-                [("metric", "Metric"), ("value", "Value")],
-                [
-                    {"metric": "Open", "value": open_count},
-                    {"metric": "Total", "value": len(issues)},
-                ],
-            )
-        ],
-        notes=[f"Report written to {path}" if path else "Project root unavailable"],
-    )
+link("mepClash.clashReport", "Clash Report", part="mep", to="bim3dInterference.clashReport")
 
 
 @feature(

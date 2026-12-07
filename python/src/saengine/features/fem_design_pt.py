@@ -11,6 +11,7 @@ force after each loss and the fibre stresses against the pack's limits.
 
 from __future__ import annotations
 
+import json
 import math
 from html import escape
 from pathlib import Path
@@ -21,9 +22,11 @@ import numpy as np
 from saengine.features import (
     FeatureContext,
     FeatureInputError,
+    checkbox,
     feature,
     number,
     result,
+    select,
     table,
     text,
 )
@@ -37,7 +40,11 @@ _TENDON = text(
 )
 
 
-def _designs(ctx: FeatureContext, which: str) -> tuple[list[dict[str, Any]], list[str], Any]:
+def _designs(
+    ctx: FeatureContext,
+    which: str,
+    overrides: dict[str, Any] | None = None,
+) -> tuple[list[dict[str, Any]], list[str], Any]:
     """The designs of the tendon groups (all, or those of ``which``: a group or slab id) and
     their notes, under the project's code pack; and the pack's prestress limits."""
     from saengine.design import check as design_check
@@ -54,6 +61,11 @@ def _designs(ctx: FeatureContext, which: str) -> tuple[list[dict[str, Any]], lis
     _, types = load_objects(ctx)
     _, mats = load_materials(ctx)
     settings = load_settings(ctx)
+    if overrides and settings is not None:
+        pt_opts = settings.analysis.prestress.model_copy(update=overrides)
+        settings = settings.model_copy(
+            update={"analysis": settings.analysis.model_copy(update={"prestress": pt_opts})}
+        )
     with in_force(ctx.root, settings) as problems:
         try:
             limits = prestress.limits()
@@ -367,17 +379,201 @@ def tendon_layout(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]
 
 
 @feature(
+    "design.proposeTendonLayout",
+    "Propose Tendon Layout",
+    part="fem",
+    fields=[
+        text(
+            "slab",
+            "Slab id (empty: first slab)",
+            "",
+            help="Id of the slab element to propose tendons for; empty: the first slab in 6 BIM.",
+        ),
+        number(
+            "balancedShare",
+            "Balanced share of the self-weight",
+            80,
+            unit="%",
+            min=0,
+            max=150,
+            help="Share of the slab self-weight balanced by each tendon line.",
+        ),
+        number(
+            "targetPrecompression",
+            "Target precompression",
+            1.4,
+            unit="MPa",
+            min=0,
+            max=10,
+            help="Minimum target average precompression P_e / (b h) [MPa].",
+        ),
+        number(
+            "cover",
+            "Cover to the tendons",
+            25,
+            unit="mm",
+            min=10,
+            max=150,
+            help="Clear cover to the outer tendon duct [mm]; inner layer shifts by one duct diameter.",
+        ),
+        select(
+            "bandedDirection",
+            "Banded direction",
+            [("auto", "Automatic (longer span)"), ("X", "Along X"), ("Y", "Along Y")],
+            "auto",
+            help="Which direction places banded tendons along the column lines (the other is distributed).",
+        ),
+        checkbox(
+            "apply",
+            "Write tendon groups into 6 BIM",
+            False,
+            help="When checked, replaces this slab's tendon groups in 06 BIM/bim.json with the proposed layout.",
+        ),
+    ],
+    help="Proposes banded and distributed tendon groups, parabolic profiles and strand counts from "
+    "the slab panel and column grid, checking average precompression against the code pack's limits.",
+)
+def propose_tendon_layout_feature(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
+    """Automatic PT tendon layout proposal for a slab, optionally written to 06 BIM/bim.json."""
+    from saengine.design import check as design_check
+    from saengine.design import prestress
+    from saengine.library.bim import AreaElement, SlabElement
+    from saengine.report.clauses import in_force
+
+    bim = load_bim(ctx)
+    if bim is None:
+        raise FeatureInputError("Open a project with a building model (6 BIM) first.")
+    _, types = load_objects(ctx)
+    _, mats = load_materials(ctx)
+    settings = load_settings(ctx)
+    slab_id = str(values.get("slab") or "").strip()
+    if not slab_id:
+        first_slab = next(
+            (e for e in bim.elements if isinstance(e, (SlabElement, AreaElement))),
+            None,
+        )
+        if first_slab is None:
+            raise FeatureInputError("No slab elements found in the building model (6 BIM).")
+        slab_id = first_slab.id
+    with in_force(ctx.root, settings) as problems:
+        try:
+            proposal = design_check.propose_slab_tendon_layout(
+                bim,
+                types,
+                mats,
+                settings,
+                slab_id,
+                balanced_share=float(values.get("balancedShare", 80.0)),
+                target_precompression=float(values.get("targetPrecompression", 1.4)),
+                cover=float(values.get("cover", 25.0)),
+                banded_direction=str(values.get("bandedDirection") or "auto"),
+            )
+        except (TypeError, ValueError) as error:
+            raise FeatureInputError(str(error)) from None
+    written = False
+    if bool(values.get("apply")) and ctx.root is not None:
+        updated = prestress.apply_tendon_layout(bim, slab_id, proposal.tendons)
+        data = updated.model_dump(mode="json", by_alias=True, exclude_none=True)
+        (ctx.root / "06 BIM/bim.json").write_text(
+            json.dumps(data, indent="\t", ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        written = True
+    payload = proposal.to_dict()
+    return result(
+        summary={
+            "slab": payload["slabId"],
+            "bandedDirection": payload["bandedDirection"],
+            "groups": payload["groups"],
+            "totalStrands": payload["totalStrands"],
+            "ok": payload["ok"],
+            "written": written,
+        },
+        tables=[
+            table(
+                "Proposed tendon layout per span",
+                [
+                    ("group", "Group"),
+                    ("layout", "Layout"),
+                    ("direction", "Dir"),
+                    ("stripWidth", "Strip width", "mm"),
+                    ("spanIndex", "Span"),
+                    ("length", "L", "m"),
+                    ("drape", "Drape a", "mm"),
+                    ("wBal", "w balanced", "kN/m"),
+                    ("forceReq", "P req", "kN"),
+                    ("forceEff", "P eff", "kN"),
+                    ("strands", "Strands"),
+                    ("precompression", "fpc", "MPa"),
+                    ("ok", "OK"),
+                    ("note", "Check"),
+                ],
+                payload["spans"],
+            )
+        ],
+        notes=[*problems, *payload["notes"]],
+    )
+
+
+@feature(
     "design.ptLosses",
     "PT Losses",
     part="fem",
-    fields=[_TENDON],
+    fields=[
+        _TENDON,
+        select(
+            "lossMethod",
+            "Long-term loss method",
+            [
+                ("project", "From project settings"),
+                ("lump", "Lump sum"),
+                ("timeStep", "Time-step (AAEM)"),
+            ],
+            "project",
+            help="Which long-term loss method to highlight (time-step results are shown alongside lump sum).",
+        ),
+        number(
+            "relativeHumidity",
+            "Relative humidity (time-step)",
+            75,
+            unit="%",
+            min=20,
+            max=100,
+            help="Ambient relative humidity [%] used in the time-step AAEM table.",
+        ),
+        number(
+            "volumeSurfaceRatio",
+            "Volume / surface ratio (time-step)",
+            100,
+            unit="mm",
+            min=10,
+            max=2000,
+            help="Volume-to-surface ratio V/S [mm] used in the time-step AAEM table.",
+        ),
+        select(
+            "relaxationClass",
+            "Strand relaxation class",
+            [("low", "Low relaxation"), ("normal", "Normal relaxation")],
+            "low",
+            help="Strand relaxation class used in the time-step AAEM table.",
+        ),
+    ],
     help="Prestress losses of each tendon group: friction and wobble, anchor set, elastic "
-    "shortening, creep, shrinkage and relaxation (or the long-term loss entered).",
+    "shortening, lump creep/shrinkage/relaxation and step-by-step AAEM losses over time.",
 )
 def pt_losses(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """The losses of each group and its force along the strip."""
-    rows, notes, _ = _designs(ctx, str(values.get("tendon") or "").strip())
-    summary_rows, station_rows = [], []
+    overrides: dict[str, Any] = {}
+    method = str(values.get("lossMethod") or "project")
+    if method in ("lump", "timeStep"):
+        overrides["lossMethod"] = method
+    if values.get("relativeHumidity") is not None:
+        overrides["relativeHumidity"] = float(values["relativeHumidity"])
+    if values.get("volumeSurfaceRatio") is not None:
+        overrides["volumeSurfaceRatio"] = float(values["volumeSurfaceRatio"])
+    if values.get("relaxationClass") in ("low", "normal"):
+        overrides["relaxationClass"] = str(values["relaxationClass"])
+    rows, notes, _ = _designs(ctx, str(values.get("tendon") or "").strip(), overrides or None)
+    summary_rows, ts_rows, station_rows = [], [], []
     for r in rows:
         t, design = r["tendon"], r["design"]
         f = design.forces
@@ -388,6 +584,7 @@ def pt_losses(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
         initial = float(np.mean(f.initial)) / aps
         effective = float(np.mean(f.effective)) / aps
         lt = design.losses
+        ts = design.time_step
         summary_rows.append(
             {
                 "tendon": t.id,
@@ -408,6 +605,21 @@ def pt_losses(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
                 "meanAfterSet": round(after_set),
             }
         )
+        if ts is not None:
+            lump_tot = round(lt.total, 1) if lt else None
+            for pt in ts.milestones:
+                ts_rows.append(
+                    {
+                        "tendon": t.id,
+                        "age": pt.label,
+                        "creep": round(pt.creep, 1),
+                        "shrinkage": round(pt.shrinkage, 1),
+                        "relaxation": round(pt.relaxation, 1),
+                        "total": round(pt.total, 1),
+                        "lump": lump_tot,
+                        "diff": round(pt.total - lt.total, 1) if lt else None,
+                    }
+                )
         station_rows += _station_rows(
             r,
             [
@@ -429,15 +641,29 @@ def pt_losses(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
                     ("anchorSet", "Anchor set at the live end", "MPa"),
                     ("setLength", "Set length", "m"),
                     ("elastic", "Elastic shortening", "MPa"),
-                    ("creep", "Creep", "MPa"),
-                    ("shrinkage", "Shrinkage", "MPa"),
-                    ("relaxation", "Relaxation", "MPa"),
-                    ("longTerm", "Long-term total", "MPa"),
+                    ("creep", "Creep (lump)", "MPa"),
+                    ("shrinkage", "Shrinkage (lump)", "MPa"),
+                    ("relaxation", "Relaxation (lump)", "MPa"),
+                    ("longTerm", "Long-term used", "MPa"),
                     ("fpi", "Mean after transfer", "MPa"),
                     ("fpe", "Mean effective fse", "MPa"),
                     ("total", "Total loss", "%"),
                 ],
                 summary_rows,
+            ),
+            table(
+                "Time-step long-term losses (AAEM) vs lump sum",
+                [
+                    ("tendon", "Group"),
+                    ("age", "Age"),
+                    ("creep", "Creep", "MPa"),
+                    ("shrinkage", "Shrinkage", "MPa"),
+                    ("relaxation", "Relaxation", "MPa"),
+                    ("total", "Time-step total", "MPa"),
+                    ("lump", "Lump total", "MPa"),
+                    ("diff", "Time-step - lump", "MPa"),
+                ],
+                ts_rows,
             ),
             table(
                 "Force along the tendon",
@@ -455,8 +681,8 @@ def pt_losses(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
         notes=[
             (
                 "Friction P = Pj e^-(K x + μ α); the anchor set mirrors the friction near the live end "
-                "over the set length; elastic shortening 0.5 (Ep / Eci) fcp; creep, shrinkage and "
-                "relaxation by the code pack (empty when the long-term loss is entered)."
+                "over the set length; elastic shortening 0.5 (Ep / Eci) fcp; lump and time-step AAEM "
+                "creep, shrinkage and relaxation by the code pack (empty when longTermLoss is entered)."
             ),
             *_row_notes(rows, notes)[:12],
         ],

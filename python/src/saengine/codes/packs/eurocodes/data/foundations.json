@@ -71,6 +71,8 @@
     "piles.settlement.blockDepth": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
     "piles.settlement.modulus": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
     "piles.settlement.limits": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
+    "piles.settlement.interaction": "SAEngine practice (Randolph & Wroth 1978, Poulos & Davis 1980): elastic interaction factors α(s) = ln(rm/s)/ln(rm/r0) with rm = 2.5 L ρ (1 - ν), ν = 0.3, ρ = 0.75 (EN 1997-1 gives no closed-form interaction factor)",
+    "piles.piledRaft": "SAEngine practice (Randolph 1994, Poulos 2001, ISSMGE Combined Pile-Raft Foundation Guideline 2013): PDR stiffness and tri-linear load-settlement with αrp = 1 - ln(rc/r0)/ln(rm/r0) (default 0.8), differential ratios 0.25-0.50 (EN 1997-1 gives no PDR formula)",
     "piles.detailing.bored": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
     "piles.detailing.bored.guidance": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
     "piles.detailing.bored.casingExtra": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)",
@@ -232,6 +234,30 @@
   },
   "machine": {
     "note": "SAEngine practice: the value of the pack this one extends, kept where the Eurocodes give no value or the pack does not enter one yet (see VERIFY.md)"
+  },
+  "piles": {
+    "settlement": {
+      "interaction": {
+        "poissonRatio": 0.3,
+        "homogeneityFactor": 0.75,
+        "rmFactor": 2.5,
+        "minRadiusRatio": 2.0,
+        "baseEta": 1.0,
+        "defaultPileModulus": 25000.0
+      }
+    },
+    "piledRaft": {
+      "defaultInteractionFactor": 0.8,
+      "maxInteractionFactor": 0.8,
+      "raftPoissonRatio": 0.3,
+      "pileCapacityFactor": 1.0,
+      "raftBearingFs": 3.0,
+      "differentialRatioRigid": 0.25,
+      "differentialRatioFlexible": 0.5,
+      "targetShareMin": 0.2,
+      "targetShareMax": 0.8,
+      "loadTransferStiffnessFactor": 0.85
+    }
   },
   "clauses": {
     "subgradeModulus": ""

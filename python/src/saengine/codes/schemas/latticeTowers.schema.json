@@ -52,6 +52,39 @@
       "title": "AnnexBForm",
       "type": "object"
     },
+    "IceCombination": {
+      "additionalProperties": false,
+      "description": "A strength combination with ice: factors on the dead load, the ice weight and the wind on\nthe iced tower.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "dead": {
+          "exclusiveMinimum": 0,
+          "title": "Dead",
+          "type": "number"
+        },
+        "ice": {
+          "exclusiveMinimum": 0,
+          "title": "Ice",
+          "type": "number"
+        },
+        "wind": {
+          "minimum": 0,
+          "title": "Wind",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "dead",
+        "ice",
+        "wind"
+      ],
+      "title": "IceCombination",
+      "type": "object"
+    },
     "Quadratic": {
       "additionalProperties": false,
       "description": "a ε² + b ε + c.",
@@ -75,6 +108,60 @@
         "c"
       ],
       "title": "Quadratic",
+      "type": "object"
+    },
+    "TowerIce": {
+      "additionalProperties": false,
+      "description": "Batch Y: radial ice on lattice towers. The design thickness at height z is tz = factor t\nmin((z / zref)^p, cap) of the site's nominal thickness t; the ice weighs density × π tz (w +\ntz) per metre of each member (w its width) and widens it by 2 tz for the wind, which blows at\nthe concurrent speed given with the ice.",
+      "properties": {
+        "density": {
+          "description": "Ice density [kg/m³].",
+          "exclusiveMinimum": 0,
+          "title": "Density",
+          "type": "number"
+        },
+        "thicknessFactor": {
+          "description": "Design thickness / the nominal thickness.",
+          "exclusiveMinimum": 0,
+          "title": "Thicknessfactor",
+          "type": "number"
+        },
+        "heightRef": {
+          "description": "zref of the height factor [m].",
+          "exclusiveMinimum": 0,
+          "title": "Heightref",
+          "type": "number"
+        },
+        "heightExponent": {
+          "description": "p of the height factor.",
+          "minimum": 0,
+          "title": "Heightexponent",
+          "type": "number"
+        },
+        "heightCap": {
+          "description": "The height factor at most this.",
+          "exclusiveMinimum": 0,
+          "title": "Heightcap",
+          "type": "number"
+        },
+        "combinations": {
+          "items": {
+            "$ref": "#/$defs/IceCombination"
+          },
+          "minItems": 1,
+          "title": "Combinations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "density",
+        "thicknessFactor",
+        "heightRef",
+        "heightExponent",
+        "heightCap",
+        "combinations"
+      ],
+      "title": "TowerIce",
       "type": "object"
     },
     "TowerLengths": {
@@ -217,6 +304,18 @@
       "maximum": 1,
       "title": "Antennashielding",
       "type": "number"
+    },
+    "ice": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TowerIce"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Ice on the tower (batch Y)."
     }
   },
   "required": [

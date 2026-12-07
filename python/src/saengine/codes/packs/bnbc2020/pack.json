@@ -8,6 +8,8 @@
   "verified": "2026-11-09",
   "extends": null,
   "covers": [
+    "fireSafety",
+    "loadChecks",
     "locations",
     "zoneCoefficients",
     "occupancyCategories",
@@ -64,6 +66,7 @@
     "windComfort",
     "nonBuilding",
     "embeddedWalls",
+    "wallSurcharges",
     "barSchedule",
     "excavationSupport",
     "existing",
@@ -86,6 +89,12 @@
     }
   ],
   "clauses": {
+    "loadChecks": [
+      "BNBC 2020 Part 6 Sec 2.1, 2.2.4 Table 6.2.1, 2.3.14.1, 2.4.1, 2.6.2, 6.1.12.2, 10.16.1: unit weights, diaphragm flexibility, roof projection, rain, pattern live load and ponding"
+    ],
+    "fireSafety": [
+      "BNBC 2020 Part 3 Chapters 1-2 and Part 4 Chapter 3: classification, construction, means of escape and fire-fighting access"
+    ],
     "fabrication": [
       "BNBC 2020 gives no shop drawing conventions: AWS A2.4 weld symbols (Part 6 Chapter 10 is AISC 360-05 based) and SAEngine practice drilling allowances for the shop drawings and NC files"
     ],

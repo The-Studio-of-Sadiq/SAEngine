@@ -6,12 +6,13 @@ import math
 from typing import Any
 
 from saengine.design import steel_connections
-from saengine.design.timber import connections as timber_conn
 from saengine.drawings import detailing
 from saengine.features import (
     FeatureContext,
+    FeatureInputError,
     checkbox,
     feature,
+    link,
     number,
     result,
     select,
@@ -26,54 +27,12 @@ def _resolve_bolt_grade(grade: str) -> str:
     return {"A325": "A325N", "A490": "A490N"}.get(grade, grade)
 
 
-@feature(
+link(
     "femDesignConnections.momentConnection",
     "Moment Connection",
     part="fem",
-    fields=[
-        number("momentKnm", "Factored beam moment Mu", 180.0, unit="kN·m", min=1.0),
-        number("beamDepthMm", "Beam depth d", 400.0, unit="mm", min=100.0),
-        number("plateThicknessMm", "Flange plate thickness tp", 16.0, unit="mm", min=6.0),
-        number("plateWidthMm", "Flange plate width bp", 200.0, unit="mm", min=60.0),
-    ],
-    requires_project=False,
+    to="bimAdditionsConnections.momentConnection",
 )
-def moment_connection(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Compute flange-plate moment couple force and check gross/net plate tension yielding."""
-    fy, _fu = steel_defaults(ctx)
-    lever = (values["beamDepthMm"] + values["plateThicknessMm"]) / 1000.0
-    puf_kn = values["momentKnm"] / lever
-    ag = values["plateWidthMm"] * values["plateThicknessMm"]
-    phi_tn_yield = 0.90 * fy * ag / 1000.0
-    rows = [
-        {
-            "flangeForceKn": puf_kn,
-            "plateYieldCapKn": phi_tn_yield,
-            "utilisation": puf_kn / phi_tn_yield,
-            "ok": puf_kn <= phi_tn_yield,
-        }
-    ]
-    return result(
-        summary={
-            "flangeForceKn": puf_kn,
-            "plateCapacityKn": phi_tn_yield,
-            "utilisation": puf_kn / phi_tn_yield,
-            "ok": puf_kn <= phi_tn_yield,
-        },
-        tables=[
-            table(
-                "Bolted flange-plate moment connection",
-                [
-                    ("flangeForceKn", "Puf", "kN"),
-                    ("plateYieldCapKn", "φTn", "kN"),
-                    ("utilisation", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows,
-            )
-        ],
-        notes=["Flange couple force Puf = Mu / (d + tp)."],
-    )
 
 
 @feature(
@@ -132,50 +91,12 @@ def shear_connection(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
     )
 
 
-@feature(
+link(
     "femDesignConnections.spliceConnection",
     "Splice Connection",
     part="fem",
-    fields=[
-        number("axialKn", "Splice axial force Pu", 600.0, unit="kN"),
-        number("momentKnm", "Splice moment Mu", 80.0, unit="kN·m"),
-        number("sectionDepthMm", "Member depth d", 350.0, unit="mm", min=100.0),
-        number(
-            "flangePlateAreaMm2", "Single flange splice plate area", 2400.0, unit="mm²", min=100.0
-        ),
-    ],
-    requires_project=False,
+    to="bimAdditionsConnections.spliceConnection",
 )
-def splice_connection(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Check flange cover-plate axial + moment force transfer at a column or beam splice."""
-    fy, _ = steel_defaults(ctx)
-    p_flange = abs(values["axialKn"]) * 0.4 + abs(values["momentKnm"]) * 1000.0 / max(
-        values["sectionDepthMm"] - 15.0, 50.0
-    )
-    cap_kn = 0.90 * fy * values["flangePlateAreaMm2"] / 1000.0
-    dcr = p_flange / cap_kn
-    rows = [{"flangeDemandKn": p_flange, "plateCapKn": cap_kn, "dcr": dcr, "ok": dcr <= 1.0}]
-    return result(
-        summary={
-            "flangeDemandKn": p_flange,
-            "plateCapacityKn": cap_kn,
-            "utilisation": dcr,
-            "passes": dcr <= 1.0,
-        },
-        tables=[
-            table(
-                "Cover-plate splice check",
-                [
-                    ("flangeDemandKn", "Demand", "kN"),
-                    ("plateCapKn", "φTn", "kN"),
-                    ("dcr", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows,
-            )
-        ],
-        notes=["Flange splice carries bending couple plus tributary axial load share."],
-    )
 
 
 @feature(
@@ -605,54 +526,12 @@ def connection_schedule(ctx: FeatureContext, values: dict[str, Any]) -> dict[str
     )
 
 
-@feature(
+link(
     "femDesignConnections.anchorBolt",
     "Anchor Bolt",
     part="fem",
-    fields=[
-        number("tensionDemandKn", "Factored anchor tension Nu", 65.0, unit="kN", min=0.0),
-        number("embedmentMm", "Effective embedment hef", 200.0, unit="mm", min=50.0),
-        number("boltDiameterMm", "Anchor diameter da", 20.0, unit="mm", min=10.0),
-    ],
-    requires_project=False,
+    to="foundationsSpecial.anchorBolts",
 )
-def anchor_bolt(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Check cast-in anchor bolt steel tension and concrete breakout cone capacity."""
-    fc, _ = concrete_rebar_defaults(ctx)
-    hef, da = values["embedmentMm"], values["boltDiameterMm"]
-    nb_kn = 0.70 * 10.0 * math.sqrt(fc) * (hef**1.5) / 1000.0
-    ns_kn = 0.75 * 580.0 * (0.75 * math.pi * da**2 / 4.0) / 1000.0
-    gov = min(nb_kn, ns_kn)
-    rows = [
-        {
-            "concreteBreakoutKn": nb_kn,
-            "steelTensionKn": ns_kn,
-            "governingCapKn": gov,
-            "dcr": values["tensionDemandKn"] / gov,
-            "ok": values["tensionDemandKn"] <= gov,
-        }
-    ]
-    return result(
-        summary={
-            "breakoutCapKn": nb_kn,
-            "steelCapKn": ns_kn,
-            "utilisation": values["tensionDemandKn"] / gov,
-        },
-        tables=[
-            table(
-                "Concrete anchor bolt tension check",
-                [
-                    ("concreteBreakoutKn", "φNcb", "kN"),
-                    ("steelTensionKn", "φNsa", "kN"),
-                    ("governingCapKn", "φNn", "kN"),
-                    ("dcr", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows,
-            )
-        ],
-        notes=["Evaluates both concrete cone breakout (hef^1.5) and anchor rod steel tension."],
-    )
 
 
 @feature(
@@ -739,39 +618,7 @@ def rebar_development(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, 
     )
 
 
-@feature(
-    "femDesignConnections.shearKey",
-    "Shear Key",
-    part="fem",
-    fields=[
-        number("shearKn", "Joint shear Vu", 120.0, unit="kN", min=0.0),
-        number("keyAreaMm2", "Shear key root area", 30000.0, unit="mm²", min=1000.0),
-        number("muFriction", "Interface friction μ", 0.6, min=0.2, max=1.4),
-    ],
-    requires_project=False,
-)
-def shear_key(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Design precast concrete panel joint shear key bearing and shear-friction resistance."""
-    fc, _ = concrete_rebar_defaults(ctx)
-    v_cap_kn = 0.75 * min(0.20 * fc * values["keyAreaMm2"], 5.5 * values["keyAreaMm2"]) / 1000.0
-    dcr = values["shearKn"] / max(v_cap_kn, 1e-6)
-    rows = [{"demandKn": values["shearKn"], "capacityKn": v_cap_kn, "dcr": dcr, "ok": dcr <= 1.0}]
-    return result(
-        summary={"shearKeyCapacityKn": v_cap_kn, "utilisation": dcr, "passes": dcr <= 1.0},
-        tables=[
-            table(
-                "Precast panel shear key check",
-                [
-                    ("demandKn", "Vu", "kN"),
-                    ("capacityKn", "φVn", "kN"),
-                    ("dcr", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows,
-            )
-        ],
-        notes=["Checks keyed concrete interface shear transfer cap."],
-    )
+link("femDesignConnections.shearKey", "Shear Key", part="fem", to="objWalls.shearKey")
 
 
 @feature(
@@ -779,41 +626,173 @@ def shear_key(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     "Dowelled Joint",
     part="fem",
     fields=[
-        number("dowelDiaMm", "Dowel/bolt diameter d", 16.0, unit="mm", min=6.0, max=30.0),
-        number("memberThicknessMm", "Timber thickness t1", 90.0, unit="mm", min=25.0),
-        number("timberDensityKgM3", "Characteristic density ρk", 420.0, unit="kg/m³", min=250.0),
+        select(
+            "config",
+            "Joint",
+            [
+                ("timberDouble", "Timber-timber, double shear"),
+                ("timberSingle", "Timber-timber, single shear"),
+                ("steelCentral", "Steel plate in the middle, double shear"),
+                ("steelOuter", "Steel plates outside, double shear"),
+                ("steelSingle", "Steel plate, single shear"),
+            ],
+            "timberDouble",
+        ),
+        select(
+            "fastener",
+            "Fastener",
+            [
+                ("bolt", "Bolt"),
+                ("dowel", "Dowel"),
+                ("nailPredrilled", "Nail, pre-drilled"),
+                ("nail", "Nail, not pre-drilled"),
+            ],
+            "bolt",
+        ),
+        number("dowelDiaMm", "Diameter d", 12.0, unit="mm", min=2.0, max=30.0),
+        number("fuMpa", "Fastener tensile strength fu,k", 400.0, unit="MPa", min=200.0),
+        number("t1Mm", "Side member (or timber) thickness t1", 45.0, unit="mm", min=10.0),
+        number("t2Mm", "Central member thickness t2", 90.0, unit="mm", min=0.0),
+        number("plateMm", "Steel plate thickness", 0.0, unit="mm", min=0.0),
+        number("rhoK1", "Characteristic density ρk (t1)", 350.0, unit="kg/m³", min=200.0),
+        number("rhoK2", "Characteristic density ρk (t2)", 350.0, unit="kg/m³", min=200.0),
+        number("rhoM", "Mean density ρm", 420.0, unit="kg/m³", min=200.0),
+        number("alpha1", "Load to grain angle (t1)", 0.0, unit="°", min=0.0, max=90.0),
+        number("alpha2", "Load to grain angle (t2)", 0.0, unit="°", min=0.0, max=90.0),
+        select(
+            "wood",
+            "Wood",
+            [("softwood", "Softwood"), ("lvl", "LVL"), ("hardwood", "Hardwood")],
+            "softwood",
+        ),
+        select("kind", "Timber", [("solid", "Solid"), ("glulam", "Glued laminated")], "solid"),
+        select("serviceClass", "Service class", [("1", "1"), ("2", "2"), ("3", "3")], "1"),
+        select(
+            "duration",
+            "Load duration",
+            [
+                ("permanent", "Permanent"),
+                ("long", "Long term"),
+                ("medium", "Medium term"),
+                ("short", "Short term"),
+                ("instantaneous", "Instantaneous"),
+            ],
+            "medium",
+        ),
+        number("nRow", "Fasteners in a row along the grain", 1.0, min=1.0),
+        number("rows", "Rows", 1.0, min=1.0),
+        number("a1Mm", "Spacing a1 in the row", 0.0, unit="mm", min=0.0),
+        number("a2Mm", "Spacing a2 between rows", 0.0, unit="mm", min=0.0),
+        number("a3Mm", "End distance a3", 0.0, unit="mm", min=0.0),
+        number("a4Mm", "Edge distance a4", 0.0, unit="mm", min=0.0),
+        checkbox("endLoaded", "Loaded end (force towards the end)", True),
+        checkbox("edgeLoaded", "Loaded edge (force towards the edge)", False),
+        number("faxKn", "Withdrawal capacity Fax,Rk", 0.0, unit="kN", min=0.0),
+        number("fEdKn", "Design force FEd on the joint", 6.5, unit="kN", min=0.0),
     ],
+    help="Dowel-type timber joints by the yield limit equations of the code pack: embedment, "
+    "yield moment, every failure mode per shear plane, the effective number in a row, the "
+    "design resistance against FEd, the slip moduli for the analysis model and the least "
+    "spacings and end and edge distances (0: not given, not checked).",
     requires_project=False,
 )
 def dowelled_joint(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Compute Johansen yield-theory timber dowel embedment and single-shear capacity."""
-    # Johansen f_h,0,k = 0.082 * (1 - 0.01*d) * rho_k [MPa]
-    d, t, rho = values["dowelDiaMm"], values["memberThicknessMm"], values["timberDensityKgM3"]
-    fhk = 0.082 * (1.0 - 0.01 * d) * rho
-    myk = 0.3 * 500.0 * (d**2.6)
-    rk_kn = min(fhk * t * d, math.sqrt(2.0 * myk * fhk * d)) / 1000.0
-    rows = [
-        {
-            "embedmentMpa": fhk,
-            "yieldMomentNmm": myk,
-            "charShearCapKn": rk_kn,
-            "timberModuleLoaded": hasattr(timber_conn, "__name__"),
-        }
+    """Dowel-type timber joint by the pack's ``timber.limitState.joints``."""
+    from saengine.design.timber import dowel_joints
+
+    try:
+        r = dowel_joints.check(
+            config=values["config"],
+            fastener=values["fastener"],
+            d=values["dowelDiaMm"],
+            fu=values["fuMpa"],
+            t1=values["t1Mm"],
+            t2=values["t2Mm"],
+            rho_k1=values["rhoK1"],
+            rho_k2=values["rhoK2"],
+            rho_m=values["rhoM"],
+            alpha1=values["alpha1"],
+            alpha2=values["alpha2"],
+            wood=values["wood"],
+            kind=values["kind"],
+            service_class=values["serviceClass"],
+            duration=values["duration"],
+            n_row=int(values["nRow"]),
+            rows=int(values["rows"]),
+            a1=values["a1Mm"],
+            fax=values["faxKn"] * 1000.0,
+            plate=values["plateMm"],
+            f_ed=values["fEdKn"] * 1000.0,
+            a2=values.get("a2Mm", 0.0),
+            a3=values.get("a3Mm", 0.0),
+            a4=values.get("a4Mm", 0.0),
+            end_loaded=bool(values.get("endLoaded", True)),
+            edge_loaded=bool(values.get("edgeLoaded", False)),
+        )
+    except ValueError as error:
+        raise FeatureInputError(str(error)) from error
+    t = dowel_joints.limit_state.table()
+    clause = str(t.clauses.get("joints", "")) if t is not None else ""
+    mode_rows = [
+        {"mode": k, "capacityKn": v / 1000.0, "governs": "yes" if k == r.governing else ""}
+        for k, v in r.modes.items()
     ]
+    u = r.utilisation
+    spacing_ok = all(c["ok"] for c in r.spacing)
+    status = "" if u is None else ("OK" if u <= 1.0 else "FAIL")
+    if not spacing_ok:
+        status = "FAIL"
     return result(
-        summary={"embedmentStrengthMpa": fhk, "dowelShearCapacityKn": rk_kn},
+        summary={
+            "governingMode": r.governing,
+            "fvRkKn": r.fvrk / 1000.0,
+            "fvRdKn": r.fvrd / 1000.0,
+            "utilisation": u,
+            "status": status,
+            "kserKnPerMm": r.kser / 1000.0,
+            "spacingChecks": len(r.spacing),
+            "spacingFails": sum(1 for c in r.spacing if not c["ok"]),
+        },
         tables=[
             table(
-                "Johansen dowelled timber joint capacity",
+                "Failure modes per shear plane, per fastener",
+                [("mode", "Mode", ""), ("capacityKn", "Fv,Rk", "kN"), ("governs", "Governs", "")],
+                mode_rows,
+            ),
+            table(
+                "Joint",
+                [("item", "Item", ""), ("value", "Value", ""), ("unit", "Unit", "")],
                 [
-                    ("embedmentMpa", "fh,k", "MPa"),
-                    ("yieldMomentNmm", "My,Rk", "N·mm"),
-                    ("charShearCapKn", "Fv,Rk/plane", "kN"),
+                    {"item": "fh,1,k", "value": r.fh1, "unit": "MPa"},
+                    {"item": "fh,2,k", "value": r.fh2, "unit": "MPa"},
+                    {"item": "My,Rk", "value": r.my / 1000.0, "unit": "kN·mm"},
+                    {"item": "nef", "value": r.nef, "unit": ""},
+                    {"item": "Fv,Rd (joint)", "value": r.fvrd / 1000.0, "unit": "kN"},
+                    {"item": "Kser per plane", "value": r.kser / 1000.0, "unit": "kN/mm"},
+                    {"item": "Ku per plane", "value": r.ku / 1000.0, "unit": "kN/mm"},
+                    {"item": "Kser,fin per plane", "value": r.kser_fin / 1000.0, "unit": "kN/mm"},
                 ],
-                rows,
-            )
+            ),
+            table(
+                "Spacings and end and edge distances",
+                [
+                    ("check", "Check", ""),
+                    ("required", "Least", "mm"),
+                    ("provided", "Given", "mm"),
+                    ("status", "Status", ""),
+                ],
+                [
+                    {
+                        "check": c["name"],
+                        "required": c["required"],
+                        "provided": c["provided"],
+                        "status": "OK" if c["ok"] else "FAIL",
+                    }
+                    for c in r.spacing
+                ],
+            ),
         ],
-        notes=["Evaluated using Johansen European yield equations for timber dowel connections."],
+        notes=[*([f"Clauses: {clause}."] if clause else []), *r.notes],
     )
 
 

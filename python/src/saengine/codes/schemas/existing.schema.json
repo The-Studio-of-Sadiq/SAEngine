@@ -1183,6 +1183,414 @@
       "title": "MFactorComponent",
       "type": "object"
     },
+    "MasonryAssessment": {
+      "additionalProperties": false,
+      "description": "Existing masonry buildings (:mod:`saengine.fem.existing_masonry`): the piers' strength by\nmode, their drift limits, confined masonry, and the walls' slenderness out of plane.",
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Clause (and page) of this row.",
+          "title": "Source"
+        },
+        "strengths": {
+          "discriminator": {
+            "mapping": {
+              "meanOverCf": "#/$defs/MasonryMeanOverCf",
+              "strengthModes": "#/$defs/MasonryStrengthModes"
+            },
+            "propertyName": "method"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/MasonryStrengthModes"
+            },
+            {
+              "$ref": "#/$defs/MasonryMeanOverCf"
+            }
+          ],
+          "title": "Strengths"
+        },
+        "diagonalCracking": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MasonryDiagonalCracking"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "confined": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MasonryConfined"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "drift": {
+          "additionalProperties": {
+            "$ref": "#/$defs/MasonryDrift"
+          },
+          "description": "By mode: rocking, sliding (strengthModes); flexure, shear (meanOverCf).",
+          "title": "Drift",
+          "type": "object"
+        },
+        "outOfPlane": {
+          "items": {
+            "$ref": "#/$defs/MasonryOutOfPlaneBand"
+          },
+          "minItems": 1,
+          "title": "Outofplane",
+          "type": "array"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "strengths",
+        "outOfPlane"
+      ],
+      "title": "MasonryAssessment",
+      "type": "object"
+    },
+    "MasonryConfined": {
+      "additionalProperties": false,
+      "description": "A confined masonry pier's shear as the sum of the masonry's (the unreinforced modes over\nthe masonry's length, the tie columns' depth taken off) and the tie columns' concrete at\n``concreteShear`` √f'c [MPa] over their width × depth; their bars not counted.",
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Clause (and page) of this row.",
+          "title": "Source"
+        },
+        "concreteShear": {
+          "exclusiveMinimum": 0,
+          "title": "Concreteshear",
+          "type": "number"
+        }
+      },
+      "required": [
+        "concreteShear"
+      ],
+      "title": "MasonryConfined",
+      "type": "object"
+    },
+    "MasonryDiagonalCracking": {
+      "additionalProperties": false,
+      "description": "Diagonal cracking of a URM pier (Turnšek and Čačovič): L t (``factor`` τ0d / b) √(1 + σ0\n/ (``factor`` τ0d)), b = heff / L kept in ``shape``; τ0d the tested τ0 over CF.",
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Clause (and page) of this row.",
+          "title": "Source"
+        },
+        "factor": {
+          "exclusiveMinimum": 0,
+          "title": "Factor",
+          "type": "number"
+        },
+        "shape": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            }
+          ],
+          "title": "Shape",
+          "type": "array"
+        }
+      },
+      "required": [
+        "factor",
+        "shape"
+      ],
+      "title": "MasonryDiagonalCracking",
+      "type": "object"
+    },
+    "MasonryDrift": {
+      "additionalProperties": false,
+      "description": "Drift limits of a deformation-controlled mode by performance level (the ids of the\ntable's ``linear.levels``; a level left out has no drift limit), times the pier's ``aspect``:\nnone, heff / L (\"height\") or the shear span H0 / L (\"shearSpan\").",
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Clause (and page) of this row.",
+          "title": "Source"
+        },
+        "limits": {
+          "additionalProperties": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "title": "Limits",
+          "type": "object"
+        },
+        "aspect": {
+          "default": "none",
+          "enum": [
+            "none",
+            "height",
+            "shearSpan"
+          ],
+          "title": "Aspect",
+          "type": "string"
+        },
+        "unscaled": {
+          "description": "Levels whose limit is not times the aspect.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Unscaled",
+          "type": "array"
+        }
+      },
+      "required": [
+        "limits"
+      ],
+      "title": "MasonryDrift",
+      "type": "object"
+    },
+    "MasonryMeanOverCf": {
+      "additionalProperties": false,
+      "description": "URM pier strengths from mean strengths over CF (method ``meanOverCf``, EN 1998-3 Annex C\ntype; D length, H0 shear span, ν = N / (D t fd), fd = fm / CF): flexure (D N / 2 H0)\n(1 - ``flexureFactor`` ν); shear (sliding) fvd D' t, fvd = fvm0 + ``frictionShare`` N / (D'\nt) ≤ ``shearCap`` fm, D' the compressed length 3 (D / 2 - e); ``brittleFactor``: the\npartial factor of the brittle diagonal cracking (its τ0 / CF over it).",
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Clause (and page) of this row.",
+          "title": "Source"
+        },
+        "method": {
+          "const": "meanOverCf",
+          "title": "Method",
+          "type": "string"
+        },
+        "flexureFactor": {
+          "exclusiveMinimum": 0,
+          "title": "Flexurefactor",
+          "type": "number"
+        },
+        "frictionShare": {
+          "exclusiveMinimum": 0,
+          "title": "Frictionshare",
+          "type": "number"
+        },
+        "shearCap": {
+          "exclusiveMinimum": 0,
+          "title": "Shearcap",
+          "type": "number"
+        },
+        "brittleFactor": {
+          "minimum": 1.0,
+          "title": "Brittlefactor",
+          "type": "number"
+        }
+      },
+      "required": [
+        "method",
+        "flexureFactor",
+        "frictionShare",
+        "shearCap",
+        "brittleFactor"
+      ],
+      "title": "MasonryMeanOverCf",
+      "type": "object"
+    },
+    "MasonryOutOfPlaneBand": {
+      "additionalProperties": false,
+      "description": "The largest h / t of URM walls out of plane up to a hazard (``upTo``: the 1-s spectral\nacceleration in g; None: any), by the wall's place: one-storey building, first storey,\ntop storey, other storeys.",
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Clause (and page) of this row.",
+          "title": "Source"
+        },
+        "upTo": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Upto"
+        },
+        "single": {
+          "exclusiveMinimum": 0,
+          "title": "Single",
+          "type": "number"
+        },
+        "first": {
+          "exclusiveMinimum": 0,
+          "title": "First",
+          "type": "number"
+        },
+        "top": {
+          "exclusiveMinimum": 0,
+          "title": "Top",
+          "type": "number"
+        },
+        "other": {
+          "exclusiveMinimum": 0,
+          "title": "Other",
+          "type": "number"
+        }
+      },
+      "required": [
+        "single",
+        "first",
+        "top",
+        "other"
+      ],
+      "title": "MasonryOutOfPlaneBand",
+      "type": "object"
+    },
+    "MasonryStrengthModes": {
+      "additionalProperties": false,
+      "description": "URM pier strengths by mode (method ``strengthModes``, ASCE 41 type; L pier length,\nheff effective height, An = L t, fa = P / An, α 0.5 cantilever or 1 fixed-fixed):\nrocking ``rocking`` α P L / heff; bed-joint sliding vme An with vme = ``slidingShare``\n(``slidingTest`` vte + P / An) / ``slidingDivisor``; toe crushing α P L / heff (1 - fa /\n(``toeCrushing`` fm)); diagonal tension fdt An β √(1 + fa / fdt), β = L / heff kept in\n``diagonalBeta``. Rocking and sliding are deformation-controlled (expected strengths), toe\ncrushing and diagonal tension force-controlled (lower-bound: expected × ``lowerBound``).",
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Clause (and page) of this row.",
+          "title": "Source"
+        },
+        "method": {
+          "const": "strengthModes",
+          "title": "Method",
+          "type": "string"
+        },
+        "rocking": {
+          "exclusiveMinimum": 0,
+          "title": "Rocking",
+          "type": "number"
+        },
+        "slidingTest": {
+          "exclusiveMinimum": 0,
+          "title": "Slidingtest",
+          "type": "number"
+        },
+        "slidingShare": {
+          "exclusiveMinimum": 0,
+          "title": "Slidingshare",
+          "type": "number"
+        },
+        "slidingDivisor": {
+          "exclusiveMinimum": 0,
+          "title": "Slidingdivisor",
+          "type": "number"
+        },
+        "toeCrushing": {
+          "exclusiveMinimum": 0,
+          "title": "Toecrushing",
+          "type": "number"
+        },
+        "diagonalBeta": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            }
+          ],
+          "title": "Diagonalbeta",
+          "type": "array"
+        },
+        "lowerBound": {
+          "description": "Lower-bound over expected strength of the masonry.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Lowerbound",
+          "type": "number"
+        }
+      },
+      "required": [
+        "method",
+        "rocking",
+        "slidingTest",
+        "slidingShare",
+        "slidingDivisor",
+        "toeCrushing",
+        "diagonalBeta",
+        "lowerBound"
+      ],
+      "title": "MasonryStrengthModes",
+      "type": "object"
+    },
     "NonlinearAssessment": {
       "additionalProperties": false,
       "description": "What the assessment changes in the pushover hinges (``pushover.hinges``).",
@@ -1761,6 +2169,17 @@
       "description": "Short clause references the results cite, by key, without the code's name (e.g. 'Part 6 Sec 2.5.7.3'); read by saengine.codes.context.cite. A key the pack does not give is not cited.",
       "title": "Clauses",
       "type": "object"
+    },
+    "masonry": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MasonryAssessment"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "knowledge": {
       "items": {

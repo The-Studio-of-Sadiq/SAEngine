@@ -1986,7 +1986,9 @@
         "ratio": 12.0,
         "perpendicular": 28
       }
-    ]
+    ],
+    "steelSideParallel": 1.25,
+    "steelSidePerpendicular": 1.0
   },
   "connectors": {
     "ringMinMain": 57.0,
@@ -2011,6 +2013,95 @@
     ],
     "dowelEndTension": 1.0,
     "dowelEndCompression": 0.75
+  },
+  "screws": {
+    "dowels": {
+      "smallDiameter": 6.35,
+      "parallel": 11200.0,
+      "perpendicular": 6100.0,
+      "perpendicularExponent": 1.45,
+      "small": 16600.0,
+      "smallExponent": 1.84,
+      "boltFyb": 45000.0,
+      "nailFyb": [
+        [
+          3.61,
+          100000.0
+        ],
+        [
+          4.5,
+          90000.0
+        ],
+        [
+          6.0,
+          80000.0
+        ],
+        [
+          6.94,
+          70000.0
+        ]
+      ],
+      "rdLarge": {
+        "I": 4.0,
+        "II": 3.6,
+        "III": 3.2
+      },
+      "kTheta": 0.25,
+      "rdSmall": [
+        4.32,
+        2.2,
+        10.0
+      ],
+      "groupGamma": 180000.0,
+      "endFull": {
+        "tensionSoftwood": 7.0,
+        "tensionHardwood": 5.0,
+        "compression": 4.0
+      },
+      "endMin": {
+        "tensionSoftwood": 3.5,
+        "tensionHardwood": 2.5,
+        "compression": 2.0
+      },
+      "spacingFull": 4.0,
+      "spacingMin": 3.0,
+      "wetService": 0.7,
+      "steelShare": 1.5,
+      "groupGammaSteel": 270000.0,
+      "screwFyb": [
+        [
+          2.6,
+          100000.0
+        ],
+        [
+          3.3,
+          90000.0
+        ],
+        [
+          4.0,
+          80000.0
+        ],
+        [
+          9.0,
+          70000.0
+        ]
+      ],
+      "screwRootShare": 0.72,
+      "screwMinPenetration": 6.0
+    },
+    "units": "psi",
+    "toMPa": 0.00689476,
+    "specificGravityPerDensity": 0.00089,
+    "groupDensity": {
+      "A": 750.0,
+      "B": 600.0,
+      "C": 450.0
+    },
+    "endTension": 15.0,
+    "endCompression": 10.0,
+    "spacing": 10.0,
+    "edge": 5.0,
+    "rows": 5.0
   },
   "clauses": {
     "chapter": "Part 6 Chapter 11",
@@ -2046,7 +2137,10 @@
     "fastenerDuration": "Part 6 Sec 11.5.3.2.3",
     "rings": "Part 6 Sec 11.10.1",
     "dowels": "Part 6 Sec 11.10.2, Figure 6.11.9",
-    "holding": "Part 6 Sec 11.18"
+    "holding": "Part 6 Sec 11.18",
+    "screws": "SAEngine practice (the code gives no wood screw values)",
+    "screwSpacing": "SAEngine practice (screw spacing)",
+    "steelSidePlates": "SAEngine practice (steel side plates)"
   },
   "sources": {
     "groups": "BNBC 2020 Part 6 Sec 11.5.1, Table 6.11.9 (gazette part 2 p. 296): inside values; outside and wet 5/6 and 2/3 of them (note 1). Group A shear along the grain is printed 15, an evident misprint for 1.5: the conservative 1.5 is used.",
@@ -2065,7 +2159,8 @@
     "concentratedNearSupport": "BNBC 2020 Part 6 Sec 11.6.6.7.3(c), Table 6.11.12 (p. 301): reduction factor of concentrated loads at 1.5D or less (printed LSD), 2D, 2.5D and 3D or more from the support, interpolated; read as the share of the load removed",
     "deflection": "BNBC 2020 Part 6 Sec 11.6.6.9 (p. 304): span/360 supporting brittle finishes, span/240 otherwise, cantilevers 1/150 of the free length; 11.6.6.9.2: twice the dead load for the long-term effect on E",
     "nails": "BNBC 2020 Part 6 Sec 11.7 (pp. 308-310), Tables 6.11.2-6.11.3 (pp. 290-291, permissible lateral strength in double shear, printed in N x 10^2, here in N), Table 6.11.14 (p. 309, multiples of the shank diameter n); the 3.55 mm values also hold for 4 mm x 100 mm nails (Table 6.11.2 note); Sec 11.8.3.2 (p. 316): clenched nails 20% more",
-    "bolts": "BNBC 2020 Part 6 Sec 11.9 (pp. 317-322), Table 6.11.16 (p. 319, percentages of the compressive stress by t'/d3; the parallel column ends at 10), Table 6.11.17 (p. 319), Eqs 6.11.19-6.11.21 (p. 322): P = fcp a lambda1, R = fcn a lambda2 df, F = P R/(P sin^2 + R cos^2); single shear half the double shear load (11.9.2.2)",
-    "connectors": "BNBC 2020 Part 6 Sec 11.10.1-11.10.2 (pp. 322-323): split rings (main 57 mm, side 38 mm, loaded edge at least D, end at least 1.75 D); disc dowels (25-35 mm thick, 50-150 mm across, diameter 3.25-3.5 x thickness, edge 12-20 mm, end at least d in tension and 0.75 d in compression); Figure 6.11.9: pi d^2/4 s = d t/2 c"
+    "bolts": "BNBC 2020 Part 6 Sec 11.9 (pp. 317-322), Table 6.11.16 (p. 319, percentages of the compressive stress by t'/d3; the parallel column ends at 10), Table 6.11.17 (p. 319), Eqs 6.11.19-6.11.21 (p. 322): P = fcp a lambda1, R = fcn a lambda2 df, F = P R/(P sin^2 + R cos^2); single shear half the double shear load (11.9.2.2); steel side plates (steelSideParallel 1.25, steelSidePerpendicular 1.0): SAEngine practice, not BNBC (the code's bolt tables are for wooden side plates): the bolt load along the grain +25 %, across the grain unchanged, the rule of the bolt tables of the Indian timber code (IS 883) and the former US timber specification for steel side plates",
+    "connectors": "BNBC 2020 Part 6 Sec 11.10.1-11.10.2 (pp. 322-323): split rings (main 57 mm, side 38 mm, loaded edge at least D, end at least 1.75 D); disc dowels (25-35 mm thick, 50-150 mm across, diameter 3.25-3.5 x thickness, edge 12-20 mm, end at least d in tension and 0.75 d in compression); Figure 6.11.9: pi d^2/4 s = d t/2 c",
+    "screws": "SAEngine practice, not BNBC (BNBC 2020 Part 6 Chapter 11 gives no wood screw values): the yield limit equations of dowel-type fasteners of NDS 2018 Sec 12.3 (Tables 12.3.1A, 12.3.3, 12.3.3B: Fe = 11200 G (parallel), 6100 G^1.45/sqrt(D) (perpendicular), 16600 G^1.84 below 6.35 mm; Rd; steel side plates Fe = 1.5 Fu), wood screws by their root diameter (0.72 D when not given) with Fyb by root diameter (NDS Table 12L footnotes), the penetration p at least 6 D (NDS 12.1.5.6) as the main member's bearing length; the timber's G = 0.00089 x the species' density (oven-dry mass over the volume at about 12 % moisture), by strength group 750 / 600 / 450 kg/m3 without a species; the value is used as the permissible load, times K2; spacing in shank diameters: end 15 D (tension) / 10 D (compression), along the grain 10 D, edge 5 D, rows 5 D, after the code's nail spacing (Table 6.11.14)"
   }
 }
