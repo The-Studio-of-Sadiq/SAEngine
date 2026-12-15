@@ -15,8 +15,8 @@ authors:
   - name: "The Studio of Sadiq"
     email: publicrelations@thestudioofsadiq.tech
     website: "https://thestudioofsadiq.tech"
-version: "0.0.53"
-date-released: 2026-11-30
+version: "0.0.54"
+date-released: 2026-12-14
 license: AGPL-3.0-only
 repository-code: "https://github.com/The-Studio-of-Sadiq/SAEngine"
 url: "https://thestudioofsadiq.tech/SAEngine/"

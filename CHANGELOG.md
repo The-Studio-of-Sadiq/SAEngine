@@ -4,6 +4,43 @@ What changed in each release, for engineers. Each release's full notes and setup
 [Releases](https://github.com/The-Studio-of-Sadiq/SAEngine/releases). SAEngine is alpha:
 check every result independently.
 
+## Alpha 5 — 0.0.54 (14 Dec 2026)
+
+- **New engineering (first versions, to be checked independently):**
+  - steel connections, end plates (4ES/8ES, seismic), the Eurocode component method,
+    cold-formed members, tapered members, aluminium with heat-affected zones (#437, #441);
+  - timber joints and screws, composite members in fire (#437, #439, #441, #442);
+  - site response, piled rafts with a load share consistent with the combined stiffness, pile
+    group interaction, post-tensioning tendon layout and time-step losses (#436, #438);
+  - shoring, existing masonry, ground-motion record search, cutting patterns, walls with
+    openings (#440);
+  - shell buckling, bridge construction stages, ice on towers (#439).
+- **Fire chapter:** life-safety checks (occupant load, exits, travel distance) from the code
+  pack (#439, #442).
+- **Code packs:** National Annexes of the Eurocodes, and a corrected UK combination (#439,
+  #442); researched town values in the country packs; least f'c and greatest fy checked
+  against the standards' texts (#295); wall surcharges and 12 load and zone checks read from
+  the pack (#443, #444).
+- **Ribbon:** duplicate buttons run the one built feature (#443).
+- **Editing through shared actions, with undo:** floor-plan CAD and bulk edits, typical
+  floors, the Loads panel, load combinations, piles and pile caps, member stiffness modifiers
+  and design overwrites, the MEP and BOQ editors and the forms (#280).
+- **Autosave** is on by default, and the status bar says so (#434).
+- **Architecture and 3D view:** rooms close along walls and the floor plan's walls; a ground
+  plane with the grid lines and labels; walls by kind, dog-legged stairs as designed, railings
+  and slabs on grade.
+- **Design fixes:** Size Steel Members runs on projects, and the data panels' Run button runs
+  (#406); cantilevers and beams on beams are not held to frame-beam rules; a wall across a
+  combined footing gets its transverse strip.
+- **Sample Frame:** S1 160 mm, S2 190 mm and B5 350x600, so every element passes, the
+  long-term slab deflection included.
+- **Manual:** tutorial 5, a complete building (Dhaka Residence G+5).
+- **Docs:** the research paper (doi:10.5281/zenodo.24914698) and
+  [docs/decisions_needed.md](docs/decisions_needed.md), the engineering choices for expert
+  review.
+- The demonstration videos moved out of the repository: they are assets of the
+  [Pre-Alpha 10 release](https://github.com/The-Studio-of-Sadiq/SAEngine/releases/tag/Pre-Alpha-v10).
+
 ## Alpha 4 — 0.0.53 (30 Nov 2026)
 
 - **Large buildings:** the design step's memory stays flat as storeys are added (#407).
@@ -96,8 +133,9 @@ The last pre-alpha. From here on releases are alpha.
   (GitHub Copilot sign-in or your own API key) creates a whole building from one prompt, runs it,
   designs it and writes the report, through the same 59 actions as the command line
   (`saengine action`) and scripts. Every change shows as a change set to accept or undo, every run
-  asks first, and the AI is refused what the engineer would be refused. See the video in
-  [videos/](videos/).
+  asks first, and the AI is refused what the engineer would be refused. See the video among
+  the assets of the
+  [Pre-Alpha 10 release](https://github.com/The-Studio-of-Sadiq/SAEngine/releases/tag/Pre-Alpha-v10).
 - **Shared actions:** `saengine action list|describe|run|batch`, the RPC and SDK 1.1.0.
 - **Speed:** a 10-storey Run All down from 7.2 to 2.7 minutes (alpha 10, wave 1).
 - **A clearer window:** the stage bar (Site & Soil › Model › Loads › Analysis › Design › Drawings ·
