@@ -76,7 +76,7 @@ def excavation_report(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, 
             table(
                 "Excavation checks",
                 [("id", "ID"), ("depthMm", "Depth", "mm"), ("support", "Support"), ("ok", "OK")],
-                rows or [{"id": "-", "depthMm": 0.0, "support": "None defined", "ok": True}],
+                rows,
             )
         ],
         notes=[f"Report written to {out_path}"],
@@ -146,17 +146,7 @@ def pile_report(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
                     ("qaKn", "Qa", "kN"),
                     ("taKn", "Ta", "kN"),
                 ],
-                rows
-                or [
-                    {
-                        "id": "-",
-                        "kind": "None defined",
-                        "diaMm": 0.0,
-                        "lenM": 0.0,
-                        "qaKn": 0.0,
-                        "taKn": 0.0,
-                    }
-                ],
+                rows,
             )
         ],
         notes=[f"Pile report written to {out_path}"],
@@ -200,7 +190,7 @@ def retaining_report(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
             table(
                 "Retaining wall checks",
                 [("id", "Wall"), ("ok", "Pass"), ("util", "Max utilisation")],
-                rows or [{"id": "-", "ok": True, "util": 0.0}],
+                rows,
             )
         ],
         notes=[f"Report written to {out_path}"],

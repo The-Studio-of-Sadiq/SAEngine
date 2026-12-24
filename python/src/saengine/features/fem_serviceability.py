@@ -15,6 +15,7 @@ from saengine.features import (
     number,
     result,
     select,
+    story_results,
     table,
     text,
 )
@@ -29,9 +30,7 @@ from saengine.fem import (
     combinations,
     concrete_time,
     result_tables,
-    serviceability,
     settlement,
-    story_response,
 )
 from saengine.fem import (
     floor_vibration as fem_floor_vibration,
@@ -492,7 +491,7 @@ def creep_shrinkage(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, An
 def storey_drift_ratio(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Compute inter-storey drift ratio per level from 08 FEM/model.results and flag governing value."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
+    resp = story_results.view(out_dir, model_path)
     rows = []
     peak = 0.0
     gov = "-"
@@ -517,7 +516,7 @@ def storey_drift_ratio(ctx: FeatureContext, values: dict[str, Any]) -> dict[str,
             table(
                 "Storey drift ratios",
                 [("case", "Case"), ("level", "Storey"), ("driftRatio", "Drift Ratio")],
-                rows[:40],
+                rows,
             )
         ],
         notes=["Highlights the maximum inter-storey drift ratio across all solved cases."],
@@ -534,7 +533,7 @@ def storey_drift_ratio(ctx: FeatureContext, values: dict[str, Any]) -> dict[str,
 def inter_storey_drift(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Report relative horizontal displacement δ_i - δ_{i-1} [mm] between consecutive floors."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
+    resp = story_results.view(out_dir, model_path)
     filt = values["caseFilter"].strip().lower()
     rows = []
     for c in resp.get("cases", []):
@@ -566,7 +565,7 @@ def inter_storey_drift(ctx: FeatureContext, values: dict[str, Any]) -> dict[str,
                     ("deltaXMm", "ΔX", "mm"),
                     ("deltaYMm", "ΔY", "mm"),
                 ],
-                rows[:40],
+                rows,
             )
         ],
         notes=["Relative floor-to-floor drift Δ_i = u_i - u_{i-1}."],
@@ -581,43 +580,22 @@ def inter_storey_drift(ctx: FeatureContext, values: dict[str, Any]) -> dict[str,
     requires_project=True,
 )
 def sway_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Assess global roof sway sensitivity and code serviceability limits."""
+    """The sway of the roof due to wind under the service combinations, against the code's limit."""
     out_dir, model_path = require_results(ctx)
-    settings = load_settings(ctx)
-    with in_force(ctx.root):
-        sway = serviceability.sway_basis()
-        lim, basis = serviceability.storey_drift_limit(0.6)
-    resp = story_response.story_response(out_dir, model_path)
-    cases = resp.get("cases", [])
-    max_roof = max(
-        (
-            max(
-                abs(float((c.get("levels") or [{}])[-1].get("maxUxMm", 0.0))),
-                abs(float((c.get("levels") or [{}])[-1].get("maxUyMm", 0.0))),
-            )
-            for c in cases
-        ),
-        default=0.0,
-    )
-    rows = [
-        {"parameter": "Sway limit basis", "value": sway[2] if sway else "H/400 - H/500"},
-        {"parameter": "Peak roof sway [mm]", "value": f"{max_roof:.2f}"},
-        {"parameter": "Service drift limit", "value": f"{lim:g} ({basis})"},
-    ]
+    found, notes = story_results.wind_service(story_results.view(out_dir, model_path))
+    rows = [r for r in found if r["check"] == "Roof sway"]
+    if not rows:
+        raise FeatureInputError("The code in force sets no limit on the sway of the roof.")
+    top = story_results.worst(rows)
     return result(
         summary={
-            "maxRoofSwayMm": max_roof,
-            "serviceDriftLimit": lim,
-            "group": str(getattr(settings.seismic, "system", "rcSmf")),
+            "maxSwayRatio": top["demand"],
+            "limit": top["limit"],
+            "utilisation": top["utilisation"],
+            "passes": all(r["ok"] for r in rows),
         },
-        tables=[
-            table(
-                "Global sway sensitivity check",
-                [("parameter", "Criterion"), ("value", "Value")],
-                rows,
-            )
-        ],
-        notes=["Evaluated using saengine.fem.serviceability and solved roof displacements."],
+        tables=[table("Roof sway", story_results.WIND_SERVICE_COLUMNS[1:], rows)],
+        notes=notes,
     )
 
 
@@ -631,9 +609,9 @@ def sway_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
 def horizontal_displacement(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """List absolute lateral displacement Ux, Uy [mm] at every floor level."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
+    resp = story_results.view(out_dir, model_path)
     rows = []
-    for c in resp.get("cases", [])[:8]:
+    for c in resp["cases"]:
         for lv in c.get("levels", []):
             rows.append(
                 {
@@ -658,7 +636,7 @@ def horizontal_displacement(ctx: FeatureContext, values: dict[str, Any]) -> dict
                     ("uxMm", "Ux", "mm"),
                     ("uyMm", "Uy", "mm"),
                 ],
-                rows[:45],
+                rows,
             )
         ],
         notes=["Peak absolute floor translations from 08 FEM/model.results."],
@@ -670,42 +648,29 @@ def horizontal_displacement(ctx: FeatureContext, values: dict[str, Any]) -> dict
     "Wind Drift",
     part="fem",
     fields=[
-        number("limitDenominator", "Wind sway denominator H / N", 500.0, min=100.0, max=1000.0)
+        number(
+            "limitDenominator", "Own limit h / N (0 = the code's limit)", 0.0, min=0.0, max=1000.0
+        )
     ],
     requires_project=True,
 )
 def wind_drift(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Check serviceability wind-load drift against H/N criterion."""
+    """The wind drift of every storey under the service combinations, against the code's limit."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
-    w_cases = [c for c in resp.get("cases", []) if str(c.get("label", "")).upper().startswith("W")]
-    if not w_cases:
-        raise FeatureInputError("No wind analysis results found in 08 FEM/model.results.")
-    allow = 1.0 / values["limitDenominator"]
-    rows = []
-    worst = 0.0
-    for c in w_cases:
-        for lv in c.get("levels", []):
-            dr = max(abs(float(lv.get("driftX", 0.0))), abs(float(lv.get("driftY", 0.0))))
-            worst = max(worst, dr)
-            rows.append(
-                {
-                    "case": str(c.get("label", "")),
-                    "level": str(lv.get("name", "")),
-                    "windDrift": dr,
-                    "ok": dr <= allow,
-                }
-            )
+    found, notes = story_results.wind_service(
+        story_results.view(out_dir, model_path), values["limitDenominator"]
+    )
+    rows = [r for r in found if r["check"] == "Storey drift"]
+    top = story_results.worst(rows)
     return result(
-        summary={"maxWindDrift": worst, "allowable": allow, "passes": worst <= allow},
-        tables=[
-            table(
-                "Wind serviceability drift check",
-                [("case", "Case"), ("level", "Level"), ("windDrift", "Drift"), ("ok", "OK")],
-                rows[:40],
-            )
-        ],
-        notes=[f"Limit = 1 / {values['limitDenominator']:.0f}."],
+        summary={
+            "maxDrift": top["demand"],
+            "limit": top["limit"],
+            "worstStorey": f"{top['storey']}, {top['direction']}",
+            "passes": all(r["ok"] for r in rows),
+        },
+        tables=[table("Wind drift per storey", story_results.WIND_SERVICE_COLUMNS[1:], rows)],
+        notes=notes,
     )
 
 
@@ -879,47 +844,18 @@ def settlement_influence(ctx: FeatureContext, values: dict[str, Any]) -> dict[st
     requires_project=True,
 )
 def limit_check_table(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Compile storey drift, sway, and serviceability demands against allowable limits."""
+    """Every lateral service check of the building with its limit: storey drift and roof sway."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
-    with in_force(ctx.root):
-        lim, basis = serviceability.storey_drift_limit(0.6)
-    rows = []
-    for c in resp.get("cases", []):
-        peak_dr = max(
-            (
-                max(abs(float(lv.get("driftX", 0.0))), abs(float(lv.get("driftY", 0.0))))
-                for lv in c.get("levels", [])
-            ),
-            default=0.0,
-        )
-        rows.append(
-            {
-                "check": f"Drift ({c.get('label')})",
-                "demand": peak_dr,
-                "limit": lim,
-                "ratio": peak_dr / lim,
-                "ok": peak_dr <= lim,
-            }
-        )
-    if not rows:
-        raise FeatureInputError("Run the analysis first.")
+    rows, notes = story_results.wind_service(story_results.view(out_dir, model_path))
     return result(
-        summary={"checks": len(rows), "basis": basis, "allPass": all(r["ok"] for r in rows)},
-        tables=[
-            table(
-                "Serviceability limit check summary",
-                [
-                    ("check", "Check"),
-                    ("demand", "Demand"),
-                    ("limit", "Limit"),
-                    ("ratio", "Ratio"),
-                    ("ok", "OK"),
-                ],
-                rows,
-            )
-        ],
-        notes=[f"Allowable service drift basis: {basis}."],
+        summary={
+            "checks": len(rows),
+            "failing": sum(not r["ok"] for r in rows),
+            "maxUtilisation": story_results.worst(rows)["utilisation"],
+            "allPass": all(r["ok"] for r in rows),
+        },
+        tables=[table("Lateral service checks", story_results.WIND_SERVICE_COLUMNS, rows)],
+        notes=[*notes, "The seismic drift is checked in Storey Drift (Seismic)."],
     )
 
 
@@ -983,8 +919,7 @@ def long_term_factors(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, 
     "Acceptance Review",
     part="fem",
     fields=[
-        text("reviewer", "Reviewer initials / name", "Lead Structural Engineer"),
-        number("driftLimit", "Allowable inter-storey drift ratio", 0.005, min=0.001, max=0.05),
+        text("reviewer", "Reviewer's name", ""),
         select(
             "decision",
             "Disposition",
@@ -998,62 +933,62 @@ def long_term_factors(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, 
     requires_project=True,
 )
 def acceptance_review(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Verify story drift ratios against limit and log serviceability QA sign-off."""
+    """Record a reviewer's decision on the lateral service checks of the last analysis."""
     import json
     from datetime import datetime
 
+    reviewer = values["reviewer"].strip()
+    if not reviewer:
+        raise FeatureInputError("Type the reviewer's name: the record is signed with it.")
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
-    cases = resp.get("cases", [])
-    peak_drift = 0.0
-    for c in cases:
-        for st_row in c.get("storeys", []):
-            peak_drift = max(
-                peak_drift,
-                abs(float(st_row.get("driftX", 0.0) or 0.0)),
-                abs(float(st_row.get("driftY", 0.0) or 0.0)),
-                abs(float(st_row.get("drift", 0.0) or 0.0)),
-            )
-    within_limit = peak_drift <= float(values["driftLimit"])
+    checks, notes = story_results.wind_service(story_results.view(out_dir, model_path))
+    top = story_results.worst(checks)
+    failing = sum(not r["ok"] for r in checks)
+    if failing and values["decision"] == "Accepted":
+        raise FeatureInputError(
+            f"{failing} of {len(checks)} service checks fail: choose Conditional or Revise Required."
+        )
     row = {
-        "reviewer": values["reviewer"].strip() or "Reviewer",
+        "reviewer": reviewer,
         "date": datetime.now(UTC).isoformat(timespec="seconds"),
-        "casesReviewed": len(cases),
-        "peakDrift": round(peak_drift, 5),
-        "driftLimit": float(values["driftLimit"]),
-        "withinLimit": within_limit,
+        "checks": len(checks),
+        "failing": failing,
+        "governing": f"{top['check']}, {top['storey']}, {top['combination']}",
+        "utilisation": top["utilisation"],
         "decision": values["decision"],
     }
     export_fem_file(ctx, "serviceability-acceptance.json", json.dumps(row, indent=2) + "\n")
     path = export_fem_file(
         ctx,
         "serviceability-acceptance.md",
-        f"# Serviceability Acceptance\n\n- Reviewer: {row['reviewer']}\n- Date: {row['date']}\n- Cases: {row['casesReviewed']}\n- Peak Drift: {row['peakDrift']:.5f} (limit {row['driftLimit']:.5f}, pass={within_limit})\n- Decision: {row['decision']}\n",
+        "# Serviceability Acceptance\n\n"
+        f"- Reviewer: {row['reviewer']}\n- Date: {row['date']}\n"
+        f"- Checks: {row['checks']}, failing: {row['failing']}\n"
+        f"- Governing: {row['governing']} (utilisation {row['utilisation']})\n"
+        f"- Decision: {row['decision']}\n",
     )
     return result(
         summary={
-            "reviewer": row["reviewer"],
-            "casesReviewed": row["casesReviewed"],
-            "peakDrift": row["peakDrift"],
-            "withinLimit": within_limit,
+            "decision": row["decision"],
+            "checks": row["checks"],
+            "failing": failing,
             "logPath": str(path),
         },
         tables=[
             table(
-                "Serviceability QA sign-off",
+                "Serviceability sign-off",
                 [
                     ("reviewer", "Reviewer"),
-                    ("casesReviewed", "Cases"),
-                    ("peakDrift", "Peak Drift"),
-                    ("withinLimit", "Pass"),
+                    ("checks", "Checks"),
+                    ("failing", "Failing"),
+                    ("governing", "Governing check"),
+                    ("utilisation", "Utilisation"),
                     ("decision", "Decision"),
                 ],
                 [row],
             )
         ],
-        notes=[
-            f"Acceptance verified against drift <= {row['driftLimit']:.4f} and written to {path}."
-        ],
+        notes=notes,
     )
 
 
@@ -1067,7 +1002,7 @@ def acceptance_review(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, 
 def serviceability_report(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Export formatted Markdown serviceability summary report from 08 FEM/model.results."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
+    resp = story_results.view(out_dir, model_path)
     lines = [
         "# FEM Serviceability Verification Report",
         "",

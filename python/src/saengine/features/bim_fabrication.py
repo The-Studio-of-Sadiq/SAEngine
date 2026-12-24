@@ -253,7 +253,7 @@ def precast_panels(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
                     ("heightM", "Height [m]", "m"),
                     ("thicknessMm", "Thickness [mm]", "mm"),
                 ],
-                rows[:100],
+                rows,
             )
         ],
         notes=[f"Export: {path}"],

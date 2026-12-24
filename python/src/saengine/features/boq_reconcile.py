@@ -83,7 +83,7 @@ def compare_models(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
                     ("liveQty", "Live BIM"),
                     ("delta", "Delta"),
                 ],
-                rows[:45],
+                rows,
             )
         ],
         notes=["Compares 10 BOQ/boq.json item-by-item against live model measurement."],
@@ -136,7 +136,7 @@ def quantity_variances(ctx: FeatureContext, values: dict[str, Any]) -> dict[str,
                     ("varPct", "Var", "%"),
                     ("flagged", "Flagged"),
                 ],
-                rows[:45],
+                rows,
             )
         ],
         notes=[f"Flags items where breakdown discrepancy exceeds {values['tolerancePct']:g}%."],
@@ -451,7 +451,7 @@ def lock_quantities(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, An
                     ("unit", "Unit"),
                     ("lockHash", "SHA-256 lock"),
                 ],
-                rows[:40],
+                rows,
             )
         ],
         notes=["Tamper-evident hash verifies certified quantities have not shifted."],

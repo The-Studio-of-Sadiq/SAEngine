@@ -13,6 +13,7 @@ from saengine.features import (
     number,
     result,
     select,
+    story_results,
     table,
 )
 from saengine.features.fem_common import (
@@ -30,7 +31,6 @@ from saengine.fem import (
     loads,
     local_pressures,
     peak_velocity_pressure,
-    story_response,
     wind_comfort,
 )
 from saengine.report.clauses import in_force
@@ -292,10 +292,8 @@ def internal_pressure(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, 
 def wind_story_forces(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Report analyzed wind storey forces and cumulative shears from 08 FEM/model.results."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
-    wind_list = [
-        c for c in resp.get("cases", []) if str(c.get("label", "")).upper().startswith("W")
-    ]
+    resp = story_results.view(out_dir, model_path)
+    wind_list = [c for c in resp.get("cases", []) if story_results.is_wind(c)]
     if not wind_list:
         raise FeatureInputError("No wind case results found in 08 FEM/model.results.")
     rows = []
@@ -320,7 +318,7 @@ def wind_story_forces(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, 
                     ("shearXKn", "Vx", "kN"),
                     ("shearYKn", "Vy", "kN"),
                 ],
-                rows[:40],
+                rows,
             )
         ],
         notes=["Extracted from 08 FEM/model.results."],
@@ -331,52 +329,26 @@ def wind_story_forces(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, 
     "femWind.driftCheck",
     "Drift Check",
     part="fem",
-    fields=[
-        number("swayRatioDenominator", "Service sway limit H / N", 400.0, min=100.0, max=1000.0)
-    ],
+    fields=[],
     requires_project=True,
 )
 def drift_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Check analyzed wind roof sway and inter-storey drift against serviceability limits."""
+    """The governing storey drift and roof sway of the wind per service combination."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
-    wind_list = [
-        c for c in resp.get("cases", []) if str(c.get("label", "")).upper().startswith("W")
-    ]
-    if not wind_list:
-        raise FeatureInputError("No wind displacement results found in 08 FEM/model.results.")
-    allow = 1.0 / values["swayRatioDenominator"]
-    rows = []
-    worst = 0.0
-    for c in wind_list:
-        for lv in c.get("levels", []):
-            dr = max(abs(float(lv.get("driftX", 0.0))), abs(float(lv.get("driftY", 0.0))))
-            worst = max(worst, dr)
-            rows.append(
-                {
-                    "case": str(c.get("label", "")),
-                    "level": str(lv.get("name", "")),
-                    "drift": dr,
-                    "limit": allow,
-                    "ok": dr <= allow,
-                }
-            )
+    found, notes = story_results.wind_service(story_results.view(out_dir, model_path))
+    governing: dict[tuple[str, str], dict[str, Any]] = {}
+    for row in found:
+        key = (row["check"], row["combination"])
+        governing[key] = story_results.worst([row, governing.get(key, row)])
+    rows = list(governing.values())
     return result(
-        summary={"maxWindDrift": worst, "allowable": allow, "passes": worst <= allow},
-        tables=[
-            table(
-                "Wind serviceability drift check",
-                [
-                    ("case", "Case"),
-                    ("level", "Level"),
-                    ("drift", "Drift"),
-                    ("limit", "Limit"),
-                    ("ok", "OK"),
-                ],
-                rows[:40],
-            )
-        ],
-        notes=[f"Serviceability drift checked against H/{values['swayRatioDenominator']:.0f}."],
+        summary={
+            "maxUtilisation": story_results.worst(rows)["utilisation"],
+            "checks": len(found),
+            "passes": all(r["ok"] for r in found),
+        },
+        tables=[table("Governing wind drift and sway", story_results.WIND_SERVICE_COLUMNS, rows)],
+        notes=[*notes, "Wind Drift (Serviceability) lists every storey."],
     )
 
 
@@ -788,16 +760,14 @@ def vortex_shedding(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, An
 def storey_force_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Compare analyzed storey wind forces against base reaction equilibrium."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
-    wind_list = [
-        c for c in resp.get("cases", []) if str(c.get("label", "")).upper().startswith("W")
-    ]
+    resp = story_results.view(out_dir, model_path)
+    wind_list = [c for c in resp.get("cases", []) if story_results.is_wind(c)]
     if not wind_list:
         raise FeatureInputError("No wind case results found in 08 FEM/model.results.")
     rows = []
     for c in wind_list:
         br = c.get("baseReaction") or {}
-        top_lv = (c.get("levels") or [{}])[-1]
+        top_lv = (c.get("levels"))[-1]
         rows.append(
             {
                 "case": str(c.get("label", "")),
@@ -836,10 +806,8 @@ def storey_force_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str,
 def base_moment_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Verify total wind overturning moment at foundation level against gravity restoring moment."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
-    wind_list = [
-        c for c in resp.get("cases", []) if str(c.get("label", "")).upper().startswith("W")
-    ]
+    resp = story_results.view(out_dir, model_path)
+    wind_list = [c for c in resp.get("cases", []) if story_results.is_wind(c)]
     if not wind_list:
         raise FeatureInputError("No wind overturning results found in 08 FEM/model.results.")
     rows = []

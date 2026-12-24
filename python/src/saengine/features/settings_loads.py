@@ -24,6 +24,7 @@ from saengine.features.settings_common import (
     parse_csv_rows,
     safe_table,
 )
+from saengine.fem import loads as wind_loads
 from saengine.fem import notional_loads, pattern_live, snow_load
 from saengine.library.settings import (
     LoadCombination,
@@ -840,51 +841,30 @@ def wind_pressure_cases(ctx: FeatureContext, values: dict[str, Any]) -> dict[str
     b = values["planWidthM"]
     d = values["planDepthM"]
     with in_force(ctx.root, st):
-        pack = active_pack(ctx, st)
-        wind_tbl = safe_table(pack, "wind")
-        design_cases = list(getattr(wind_tbl, "designCases", None) or [])
-    rows = []
-    for dc in design_cases:
-        rows.append(
-            {
-                "id": getattr(dc, "id", "-"),
-                "label": getattr(dc, "label", "-"),
-                "wxFactor": getattr(dc, "wx", 1.0),
-                "wyFactor": getattr(dc, "wy", 0.0),
-                "eccentricityRatio": getattr(dc, "eccentricity", 0.0),
-            }
-        )
-    if not rows:
-        rows = [
-            {
-                "id": "Case1-X",
-                "label": "Full wind +X",
-                "wxFactor": 1.0,
-                "wyFactor": 0.0,
-                "eccentricityRatio": 0.0,
-            },
-            {
-                "id": "Case1-Y",
-                "label": "Full wind +Y",
-                "wxFactor": 0.0,
-                "wyFactor": 1.0,
-                "eccentricityRatio": 0.0,
-            },
-            {
-                "id": "Case2-X",
-                "label": "0.75 wind X + torsion",
-                "wxFactor": 0.75,
-                "wyFactor": 0.0,
-                "eccentricityRatio": 0.15,
-            },
-            {
-                "id": "Case3",
-                "label": "0.75 (WX + WY)",
-                "wxFactor": 0.75,
-                "wyFactor": 0.75,
-                "eccentricityRatio": 0.0,
-            },
-        ]
+        cases = wind_loads.wind_design_cases()
+    rows = [
+        {"id": "1", "label": "Full wind on each axis", "share": 1.0, "other": 0.0, "ecc": 0.0},
+    ]
+    if cases is not None:
+        torsion = cases.eccentricity or 0.0
+        for number_, label, share, other, ecc in (
+            ("2", "One axis with torsion", cases.partial, 0.0, torsion),
+            ("3", "Both axes together", cases.simultaneous, cases.simultaneous, 0.0),
+            (
+                "4",
+                "Both axes with torsion",
+                cases.simultaneousTorsional,
+                cases.simultaneousTorsional,
+                torsion,
+            ),
+        ):
+            if share is not None:
+                rows.append(
+                    {"id": number_, "label": label, "share": share, "other": other, "ecc": ecc}
+                )
+    for row in rows:
+        row["eccXM"] = row["ecc"] * b
+        row["eccYM"] = row["ecc"] * d
     return result(
         summary={
             "designCaseCount": len(rows),
@@ -897,16 +877,18 @@ def wind_pressure_cases(ctx: FeatureContext, values: dict[str, Any]) -> dict[str
                 [
                     ("id", "Case"),
                     ("label", "Description"),
-                    ("wxFactor", "WX share"),
-                    ("wyFactor", "WY share"),
-                    ("eccentricityRatio", "e/B"),
+                    ("share", "Share of the wind"),
+                    ("other", "Share of the other axis"),
+                    ("ecc", "e / B"),
+                    ("eccXM", "e, wind on B", "m"),
+                    ("eccYM", "e, wind on D", "m"),
                 ],
                 rows,
             )
         ],
-        notes=[
-            "Wind design load cases extracted from the active code pack's wind.designCases table."
-        ],
+        notes=["The cases the load combinations use, from the code in force."]
+        if cases is not None
+        else ["The code in force sets no torsional or simultaneous cases: Case 1 only."],
     )
 
 
@@ -1092,11 +1074,7 @@ def accidental_loads(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
         pack = active_pack(ctx, st)
         flood_tbl = safe_table(pack, "flood")
         expl = getattr(flood_tbl, "explosion", None) if flood_tbl else None
-        pack_blast = (
-            float(getattr(expl, "pressure", values["internalBlastKpa"]))
-            if expl
-            else values["internalBlastKpa"]
-        )
+        least = float(expl.minPressure) if expl else None
     rows = [
         {"scenario": "Kinetic impact energy", "value": ke_kj, "unit": "kJ"},
         {"scenario": "Equivalent static impact force", "value": f_equiv_kn, "unit": "kN"},
@@ -1105,7 +1083,7 @@ def accidental_loads(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
             "value": values["internalBlastKpa"],
             "unit": "kPa",
         },
-        {"scenario": "Code pack explosion reference", "value": pack_blast, "unit": "kPa"},
+        {"scenario": "Least design pressure of the code", "value": least, "unit": "kPa"},
     ]
     return result(
         summary={

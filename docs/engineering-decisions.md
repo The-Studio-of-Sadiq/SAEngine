@@ -2714,3 +2714,14 @@ Each is a pack value or method id, overridable in Code Values; the default pack 
   is met. At 150 mm, S1's bars at the 300 mm cap missed the FE crack-control spacing (298.9 mm at
   the cracked-section fs of about 281 MPa, above 2/3 fy). Static base shear rises from 42.28 to
   44.75 kN.
+- **Tool windows never stand in for a check (2026-12-24).** A window shows what the last run
+  checked, or says that nothing was checked. No row reads OK unless a demand was compared with a
+  limit. One reader per kind of result: `features/design_results.py` for the member and foundation
+  checks, `features/story_results.py` for the storey results (it alone converts units).
+- **Lateral service checks (2026-12-24).** Wind drift and roof sway are judged under the service
+  combinations and limits of the code in force only. An engineer may enter a stricter limit in Wind
+  Drift. The unfactored wind cases are listed, not judged. Seismic drift is judged as the design
+  drift Cd·δ/I with torsion.
+- **Sign-offs need a typed name (2026-12-24).** Review windows have no default reviewer, and
+  "Accepted" is refused while a check fails.
+- **All tools stay visible in the ribbon (2026-12-24, owner).** Tools are not moved behind search.

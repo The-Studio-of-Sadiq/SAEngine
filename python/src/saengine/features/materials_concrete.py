@@ -348,17 +348,16 @@ def exposure_classes(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
                         "limit": req_cover,
                         "ok": cov_ok,
                     },
-                    {"parameter": "Max w/c ratio", "provided": max_wc, "limit": max_wc, "ok": True},
-                    {
-                        "parameter": "Min cement [kg/m3]",
-                        "provided": min_cem,
-                        "limit": min_cem,
-                        "ok": True,
-                    },
                 ],
             )
         ],
-        notes=[f"Environment: {desc}."],
+        notes=[
+            f"Environment: {desc}.",
+            (
+                f"For the mix: w/c at most {max_wc:g} and at least {min_cem:g} kg/m³ of cement (check them "
+                "in the mix design)."
+            ),
+        ],
     )
 
 

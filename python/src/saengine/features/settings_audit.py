@@ -994,7 +994,7 @@ def config_drift_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str,
             table(
                 f"Configuration drift vs {source}",
                 [("section", "Section"), ("drifted", "Differs")],
-                rows or [{"section": "all", "drifted": False}],
+                rows,
             )
         ],
         notes=[f"Compared live settings against {source}."],

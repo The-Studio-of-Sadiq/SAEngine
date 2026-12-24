@@ -34,6 +34,7 @@ import { IEditorOpenContext } from '../../../common/editor.js';
 import { IEditorGroup } from '../../../services/editor/common/editorGroupsService.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { ISaengineActionsService } from '../../../services/saengineProject/common/saengineActions.js';
+import { ISaengineModelSelectionService, MemberGroup } from '../../../services/saengineProject/common/modelSelection.js';
 import { ISaengineProjectService } from '../../../services/saengineProject/common/saengineProject.js';
 import { appendPropertyHeading, appendPropertyNote, appendPropertyRow, EditorFrame } from './editorFrame.js';
 import { EngineDataPanelInput } from './engineDataPanelInput.js';
@@ -42,6 +43,9 @@ import {
 	DataPanelValues,
 	formatCell,
 	getEngineDataPanel,
+	IDataPanelAction,
+	IDataPanelApplied,
+	IDataPanelBinding,
 	IDataPanelContext,
 	IDataPanelField,
 	IDataPanelFieldOption,
@@ -53,7 +57,13 @@ import {
 } from './engineDataPanelRegistry.js';
 
 const collator = safeIntl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+/** More rows than this make the window slow; the table then says how many there are. */
+const MAX_DRAWN_ROWS = 5000;
+
 let uniqueControlId = 0;
+
+/** This panel in the shared selection, so it ignores its own changes. */
+const SELECTION_SOURCE = 'dataPanel';
 
 /**
  * Reusable EditorFrame-based results & data panel editor shared by U3 feature panels: renders
@@ -73,14 +83,23 @@ export class EngineDataPanelEditor extends EditorPane {
 	private values: DataPanelValues = {};
 	private dynamicOptions: { [key: string]: readonly IDataPanelFieldOption[] } = {};
 	private result: IDataPanelResult | undefined;
+	/** What the main action of the shown result changed in the model. */
+	private applied: IDataPanelApplied | undefined;
 	private activeTableId: string | undefined;
 	private selectedRow: DataPanelRow | undefined;
 	private filterText = '';
 	private busy = false;
 	private runSequence = 0;
+	/** What the model filled in, and the fields the engineer typed over (never replaced). */
+	private binding: IDataPanelBinding | undefined;
+	private readonly typed = new Set<string>();
+	private bindSequence = 0;
+	/** The inputs changed since the results shown were worked out. */
+	private outdated = false;
 	/** Issue #406: the ticked rows of each checkable table (by `checkable.key`), kept between renders. */
 	private readonly checked = new Map<string, Set<string>>();
 
+	private outdatedBanner: HTMLElement | undefined;
 	private runAction!: Action;
 	private cancelAction!: Action;
 	private exportCsvAction!: Action;
@@ -99,13 +118,19 @@ export class EngineDataPanelEditor extends EditorPane {
 		@IFileDialogService private readonly fileDialogService: IFileDialogService,
 		@IFileService private readonly fileService: IFileService,
 		@IOpenerService private readonly openerService: IOpenerService,
+		@ISaengineModelSelectionService private readonly selectionService: ISaengineModelSelectionService,
 	) {
 		super(EngineDataPanelEditor.ID, group, telemetryService, themeService, storageService);
 		this._register(this.projectService.onDidChangeProject(() => {
-			if (this.descriptor?.autoRun !== false && this.input) {
+			if (this.input && this.descriptor && this.runsByItself(this.descriptor)) {
 				void this.runPanel();
 			} else {
 				this.render();
+			}
+		}));
+		this._register(this.selectionService.onDidChangeSelection(({ source }) => {
+			if (source !== SELECTION_SOURCE && this.input && this.descriptor?.bind) {
+				void this.followSelection(this.descriptor);
 			}
 		}));
 	}
@@ -154,20 +179,194 @@ export class EngineDataPanelEditor extends EditorPane {
 			this.values = {};
 			this.dynamicOptions = {};
 			this.result = undefined;
+			this.applied = undefined;
+			this.busy = false;
+			this.runSequence++;
 			this.activeTableId = undefined;
 			this.selectedRow = undefined;
 			this.filterText = '';
+			this.binding = undefined;
+			this.typed.clear();
+			this.outdated = false;
 			for (const field of descriptor?.fields ?? []) {
 				this.values[field.key] = field.defaultValue;
 			}
 		}
 		this.updateChrome();
 		this.render();
-		if (descriptor?.loadInitial) {
+		if (descriptor) {
+			// Not awaited: the window is open (its ribbon tabs, its tab) while the engine works.
+			void this.fillAndRun(descriptor, input);
+		}
+	}
+
+	private async fillAndRun(descriptor: IEngineDataPanelDescriptor, input: EngineDataPanelInput): Promise<void> {
+		if (descriptor.loadInitial) {
 			await this.loadInitial(descriptor);
 		}
-		if (descriptor?.autoRun !== false && !this.result) {
+		if (descriptor.bind) {
+			await this.bindModel(descriptor);
+		}
+		// The open's token ends with the open: what counts is whether the window still shows this.
+		if (this.input !== input || this.descriptor !== descriptor) {
+			return;
+		}
+		if ((!this.result || this.outdated) && this.runsByItself(descriptor)) {
 			await this.runPanel();
+		}
+	}
+
+	/**
+	 * Whether a panel may run without its Run button. One that may write files or change the
+	 * project never does, nor one whose engine has not said (its values could not be read).
+	 */
+	private runsByItself(descriptor: IEngineDataPanelDescriptor): boolean {
+		if (descriptor.autoRun === false) {
+			return false;
+		}
+		return !descriptor.bind || !this.projectService.project || this.binding?.writes === false;
+	}
+
+	/** Another member was selected: its values, and its results when working them out only reads. */
+	private async followSelection(descriptor: IEngineDataPanelDescriptor): Promise<void> {
+		await this.bindModel(descriptor);
+		if (this.outdated && this.descriptor === descriptor && this.runsByItself(descriptor)) {
+			await this.runPanel();
+		}
+	}
+
+	/** Fills the inputs the open model knows for the selection; typed values stay. */
+	private async bindModel(descriptor: IEngineDataPanelDescriptor): Promise<void> {
+		if (!descriptor.bind || !this.projectService.project) {
+			return;
+		}
+		const seq = ++this.bindSequence;
+		let binding: IDataPanelBinding | undefined;
+		try {
+			binding = await descriptor.bind(this.createContext(), this.selectionService.selection);
+		} catch {
+			return; // the inputs keep their values; the run itself reports an engine that is down
+		}
+		if (seq !== this.bindSequence || this.descriptor !== descriptor || !binding) {
+			return;
+		}
+		let changed = false;
+		for (const field of descriptor.fields ?? []) {
+			const { key } = field;
+			if (this.typed.has(key)) {
+				continue;
+			}
+			const known = binding.values[key];
+			// A value of the member selected before goes back to the default, never lingers.
+			const next = known ?? (this.binding?.values[key] !== undefined ? field.defaultValue : this.values[key]);
+			if (next !== undefined && next !== this.values[key]) {
+				this.values[key] = next;
+				changed = true;
+			}
+		}
+		this.binding = binding;
+		this.outdated = this.outdated || (changed && !!this.result);
+		this.render();
+	}
+
+	/** Selects the member a result row is about, so the plan, the 3D view and Properties show it. */
+	private async selectRowMember(row: DataPanelRow): Promise<void> {
+		const project = this.projectService.project;
+		const words = Object.values(row).filter((v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 64);
+		if (!project || !words.length) {
+			return;
+		}
+		try {
+			const found = await this.createContext().engineRequest<{ group: MemberGroup; id: string } | null>('features/locate', { projectRoot: project.root.fsPath, ids: words });
+			if (found && this.selectedRow === row) {
+				this.selectionService.setSelection({ kind: 'member', group: found.group, id: found.id }, SELECTION_SOURCE);
+			}
+		} catch {
+			// Following the selection is a convenience: the row's details are shown either way.
+		}
+	}
+
+	/** Which member the inputs are of, or how to have them filled in. */
+	private renderSubject(): void {
+		const binding = this.binding;
+		if (!binding?.usesSelection) {
+			return;
+		}
+		const bar = append(this.host, $('.sa-dp-subject'));
+		append(bar, $(ThemeIcon.asCSSSelector(binding.subject ? Codicon.target : Codicon.inspect)));
+		const { subject } = binding;
+		if (subject) {
+			append(bar, $('strong', undefined, subject.id));
+			append(bar, $('span.detail', undefined, [subject.type, subject.story].filter(Boolean).join(' · ')));
+			const filled = Object.keys(binding.values).filter(key => !this.typed.has(key)).length;
+			append(bar, $('span.detail', undefined, filled
+				? filled === 1
+					? localize('dataPanel.filledOne', "1 input from the model")
+					: localize('dataPanel.filled', "{0} inputs from the model", filled)
+				: localize('dataPanel.noneFilled', "this member has none of the inputs of this window")));
+		} else {
+			append(bar, $('span', undefined, localize('dataPanel.selectMember', "Select a member in the floor plan, the 3D view or the Model Explorer to fill in its values.")));
+		}
+		const open = (label: string, part: string) => {
+			const button = append(bar, $<HTMLButtonElement>('button.sa-dp-link', { type: 'button' }, label));
+			this.fieldStore.add(addDisposableListener(button, EventType.CLICK, () => this.openPart(part)));
+		};
+		append(bar, $('span.spacer'));
+		open(localize('dataPanel.showPlan', "Show in Floor Plan"), 'floorPlan');
+		open(localize('dataPanel.show3d', "Show in 3D"), 'bim');
+		for (const note of binding.notes ?? []) {
+			append(this.host, $('.sa-dp-bind-note', { role: 'status' }, note));
+		}
+	}
+
+	private openPart(part: string): void {
+		const project = this.projectService.project;
+		const target = this.projectService.parts.find(p => p.id === part);
+		const resource = project && target?.mainFile ? URI.joinPath(project.root, target.folder, target.mainFile) : undefined;
+		if (resource) {
+			void this.editorService.openEditor({ resource });
+		}
+	}
+
+	/** Under a field: where the model's value is from, or a way back to it after typing. */
+	private renderSource(wrap: HTMLElement, field: IDataPanelField): (() => void) | undefined {
+		const known = this.binding?.values[field.key];
+		if (known === undefined) {
+			return undefined;
+		}
+		const line = append(wrap, $('.sa-dp-source'));
+		const update = () => {
+			clearNode(line);
+			const typed = this.typed.has(field.key);
+			line.classList.toggle('typed', typed);
+			if (typed) {
+				const back = append(line, $<HTMLButtonElement>('button.sa-dp-link', { type: 'button' }, localize('dataPanel.useModel', "Use {0} from the model", String(known))));
+				back.addEventListener('click', () => {
+					this.typed.delete(field.key);
+					this.values[field.key] = known;
+					this.outdated = !!this.result;
+					this.render();
+				}, { once: true });
+			} else {
+				const source = this.binding?.sources[field.key] ?? '';
+				line.textContent = source;
+				line.title = source;
+			}
+		};
+		update();
+		return update;
+	}
+
+	/** The engineer typed a value: it stays, and the results shown are of the old one. */
+	private fieldTyped(key: string, updateSource: (() => void) | undefined): void {
+		const first = !this.typed.has(key);
+		this.typed.add(key);
+		if (first) {
+			updateSource?.();
+		}
+		if (this.result && !this.outdated) {
+			this.outdated = true;
+			this.outdatedBanner?.classList.remove('hidden');
 		}
 	}
 
@@ -276,8 +475,8 @@ export class EngineDataPanelEditor extends EditorPane {
 				`saengine.dataPanel.dyn.${pa.id}`,
 				pa.label,
 				pa.icon ? ThemeIcon.asClassName(pa.icon) : undefined,
-				!this.busy,
-				async () => { await pa.run(this.createContext(), { ...this.values }, this.result); }
+				!this.busy && !this.outdated && !this.applied,
+				async () => { await this.runPrimary(pa, this.result!); }
 			));
 		}
 		this.cancelAction.enabled = this.busy && !!d?.cancel;
@@ -317,6 +516,8 @@ export class EngineDataPanelEditor extends EditorPane {
 				return;
 			}
 			this.result = result;
+			this.applied = undefined;
+			this.outdated = false;
 			this.resetChecked(result);
 			if (result.updatedOptions) {
 				this.dynamicOptions = { ...this.dynamicOptions, ...result.updatedOptions };
@@ -428,11 +629,13 @@ export class EngineDataPanelEditor extends EditorPane {
 		// loaded) would stay over the form and take its clicks.
 		this.frame.setEmpty(undefined);
 
+		this.renderSubject();
 		this.renderForm(d);
 
 		const res = this.result;
+		this.outdatedBanner = undefined;
 		if (!res) {
-			if (d.autoRun === false) {
+			if (d.autoRun === false || this.binding?.writes) {
 				append(this.host, $('.sa-dp-banner', undefined, localize('dataPanel.readyHint', "Review options above and click \"{0}\" to compute.", d.runLabel ?? localize('dataPanel.run', "Run / Recompute"))));
 			}
 			return;
@@ -454,6 +657,9 @@ export class EngineDataPanelEditor extends EditorPane {
 		} else {
 			this.frame.setEmpty(undefined);
 		}
+
+		this.outdatedBanner = append(this.host, $(`.sa-dp-banner.outdated${this.outdated ? '' : '.hidden'}`, { role: 'status' },
+			localize('dataPanel.outdated', "The inputs changed. Press \"{0}\" to update the results below.", d.runLabel ?? localize('dataPanel.run', "Run / Recompute"))));
 
 		if (res.metrics?.length) {
 			const strip = append(this.host, $('.sa-dp-metrics'));
@@ -483,9 +689,76 @@ export class EngineDataPanelEditor extends EditorPane {
 			}
 		}
 
+		const { primaryAction } = res;
+		if (primaryAction) {
+			// Beside the result it is about, not only in the ribbon.
+			const bar = append(this.host, $('.sa-dp-apply'));
+			const button = this.bodyStore.add(new Button(bar, { ...defaultButtonStyles, supportIcons: true }));
+			button.label = primaryAction.icon ? `$(${primaryAction.icon.id}) ${primaryAction.label}` : primaryAction.label;
+			button.enabled = !this.busy && !this.outdated && !this.applied;
+			this.bodyStore.add(button.onDidClick(() => this.runPrimary(primaryAction, res)));
+			if (this.applied) {
+				this.renderApplied(bar, this.applied);
+			}
+		}
+
 		if (res.tables.length) {
 			this.renderTables(res);
 		}
+
+		if (res.notes?.length) {
+			const notes = append(this.host, $('ul.sa-dp-notes', { 'aria-label': localize('dataPanel.notesHeading', "Notes") }));
+			for (const note of res.notes) {
+				append(notes, $('li', undefined, note));
+			}
+		}
+	}
+
+	/** The window's main action: what it changed stays on the page, with its Undo, until the next run. */
+	private async runPrimary(action: IDataPanelAction, result: IDataPanelResult): Promise<void> {
+		if (this.busy || this.applied) {
+			return;
+		}
+		const sequence = this.runSequence;
+		this.busy = true;
+		this.updateChrome();
+		this.render();
+		try {
+			const applied = await action.run(this.createContext(), { ...this.values }, result);
+			if (applied && sequence === this.runSequence) {
+				this.applied = applied;
+			}
+		} catch (error) {
+			this.notificationService.error(error);
+		} finally {
+			if (sequence === this.runSequence) {
+				this.busy = false;
+				this.updateChrome();
+				this.render();
+			}
+		}
+	}
+
+	private renderApplied(bar: HTMLElement, applied: IDataPanelApplied): void {
+		append(bar, $('span.sa-dp-applied', { role: 'status' }, applied.message));
+		const { undo } = applied;
+		if (!undo) {
+			return;
+		}
+		const button = this.bodyStore.add(new Button(bar, { ...defaultButtonStyles, secondary: true, supportIcons: true }));
+		button.label = `$(${Codicon.discard.id}) ${localize('dataPanel.undo', "Undo")}`;
+		this.bodyStore.add(button.onDidClick(async () => {
+			button.enabled = false;
+			if (await undo()) {
+				if (this.applied === applied) {
+					this.applied = undefined;
+					this.updateChrome();
+					this.render();
+				}
+			} else {
+				this.notificationService.warn(localize('dataPanel.undoChanged', "Not undone: the model was edited after this change. Use Undo in the window of that edit first."));
+			}
+		}));
 	}
 
 	private renderForm(descriptor: IEngineDataPanelDescriptor): void {
@@ -523,6 +796,7 @@ export class EngineDataPanelEditor extends EditorPane {
 			append(wrap, $('label', { for: inputId, title: field.help ?? '' }, field.label));
 			this.fieldStore.add(addDisposableListener(cb, EventType.CHANGE, () => {
 				this.values[field.key] = cb.checked;
+				this.fieldTyped(field.key, undefined);
 				this.render();
 			}));
 			return;
@@ -544,6 +818,7 @@ export class EngineDataPanelEditor extends EditorPane {
 			}
 			this.fieldStore.add(addDisposableListener(sel, EventType.CHANGE, () => {
 				this.values[field.key] = sel.value;
+				this.fieldTyped(field.key, undefined);
 				this.render();
 			}));
 			return;
@@ -563,10 +838,12 @@ export class EngineDataPanelEditor extends EditorPane {
 			if (field.max !== undefined) {
 				inp.max = String(field.max);
 			}
+			const updateSource = this.renderSource(wrap, field);
 			this.fieldStore.add(addDisposableListener(inp, EventType.INPUT, () => {
 				const parsed = Number(inp.value);
 				if (Number.isFinite(parsed)) {
 					this.values[field.key] = parsed;
+					this.fieldTyped(field.key, updateSource);
 				}
 			}));
 			return;
@@ -581,8 +858,10 @@ export class EngineDataPanelEditor extends EditorPane {
 		}));
 		inp.autocapitalize = 'none';
 		inp.spellcheck = false;
+		const updateSource = this.renderSource(wrap, field);
 		this.fieldStore.add(addDisposableListener(inp, EventType.INPUT, () => {
 			this.values[field.key] = inp.value;
+			this.fieldTyped(field.key, updateSource);
 		}));
 
 		if (field.type === 'file' || field.type === 'folder') {
@@ -646,6 +925,10 @@ export class EngineDataPanelEditor extends EditorPane {
 		if (!active.rows.length) {
 			append(this.host, $('.sa-dp-banner', undefined, active.emptyMessage ?? localize('dataPanel.emptyTable', "No rows in this view.")));
 			return;
+		}
+
+		if (active.rows.length > MAX_DRAWN_ROWS) {
+			append(this.host, $('.sa-dp-banner', undefined, localize('dataPanel.manyRows', "The first {0} of {1} rows are shown. Export CSV has them all.", MAX_DRAWN_ROWS, active.rows.length)));
 		}
 
 		const statusLive = append(this.host, $('.visually-hidden', { role: 'status', 'aria-live': 'polite' }));
@@ -729,7 +1012,7 @@ export class EngineDataPanelEditor extends EditorPane {
 		});
 
 		const rowElements: { tr: HTMLTableRowElement; searchable: string }[] = [];
-		for (const row of active.rows) {
+		for (const row of active.rows.slice(0, MAX_DRAWN_ROWS)) {
 			const tr = append(tbody, $<HTMLTableRowElement>(`tr${row === this.selectedRow ? '.selected' : ''}`));
 			const parts: string[] = [];
 			if (checkable && ticked) {
@@ -777,6 +1060,7 @@ export class EngineDataPanelEditor extends EditorPane {
 				tr.classList.add('selected');
 				this.selectedRow = row;
 				this.renderProperties();
+				void this.selectRowMember(row);
 			}));
 		}
 
@@ -814,13 +1098,6 @@ export class EngineDataPanelEditor extends EditorPane {
 				appendPropertyRow(container, label, formatCell(val), tone === 'fail');
 			}
 		}
-		const notes = this.result?.notes ?? [];
-		if (notes.length) {
-			appendPropertyHeading(container, localize('dataPanel.notesHeading', "Notes"));
-			for (const note of notes) {
-				appendPropertyNote(container, note);
-			}
-		}
 		const problems = this.result?.problems ?? [];
 		if (problems.length) {
 			appendPropertyHeading(container, localize('dataPanel.problemsHeading', "Problems"));
@@ -828,8 +1105,8 @@ export class EngineDataPanelEditor extends EditorPane {
 				appendPropertyRow(container, localize('dataPanel.issueLabel', "Issue"), p, true);
 			}
 		}
-		if (!this.selectedRow && !notes.length && !problems.length) {
-			appendPropertyNote(container, localize('dataPanel.propsEmpty', "Select a row to inspect all attributes and engineering notes."));
+		if (!this.selectedRow && !problems.length) {
+			appendPropertyNote(container, localize('dataPanel.propsEmpty', "Select a row to inspect all its attributes."));
 		}
 	}
 }

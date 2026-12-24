@@ -51,7 +51,7 @@ def hinge_order(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
             table(
                 "Pushover yield progression steps",
                 [("step", "Step"), ("dispMm", "Δ", "mm"), ("shearKn", "V", "kN")],
-                rows[:40],
+                rows,
             )
         ],
         notes=["Tracks stiffness transitions along the pushover step sequence."],
@@ -173,7 +173,7 @@ def track_hinges(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
             table(
                 "Tracked plastic hinges",
                 [("hinge", "Hinge"), ("element", "Element"), ("component", "Component")],
-                rows or [{"hinge": "None", "element": "-", "component": "-"}],
+                rows,
             )
         ],
         notes=["Monitors chord rotation history of the chosen hinge location."],

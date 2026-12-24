@@ -277,7 +277,7 @@ def merge_nodes(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
             table(
                 "Coincident node pairs",
                 [("nodeA", "Node A"), ("nodeB", "Node B"), ("distanceMm", "Distance", "mm")],
-                pairs[:40] or [{"nodeA": 0, "nodeB": 0, "distanceMm": 0.0}],
+                pairs[:40],
             )
         ],
         notes=["Checks Euclidean distance against modeling tolerance."],
@@ -1064,7 +1064,7 @@ def duplicate_nodes(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, An
             table(
                 "Duplicate nodes",
                 [("nodeId", "Duplicate ID"), ("coincidentWith", "Existing ID")],
-                dups[:40] or [{"nodeId": 0, "coincidentWith": 0}],
+                dups[:40],
             )
         ],
         notes=["Uses spatial grid quantization at the specified tolerance."],

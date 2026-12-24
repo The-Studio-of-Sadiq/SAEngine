@@ -16,6 +16,7 @@ from saengine.features import (
     number,
     result,
     select,
+    story_results,
     table,
     text,
 )
@@ -40,7 +41,6 @@ from saengine.fem import (
     seismic_regularity,
     spectral_hazard,
     spectral_matching,
-    story_response,
     torsional_effects,
 )
 from saengine.report.clauses import in_force
@@ -315,11 +315,11 @@ def direction_combination(ctx: FeatureContext, values: dict[str, Any]) -> dict[s
 def base_shear(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Report analyzed seismic base shear per case and direction from 08 FEM/model.results."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
+    resp = story_results.view(out_dir, model_path)
     rows = []
     for c in resp.get("cases", []):
         lbl = str(c.get("label", ""))
-        if not any(tag in lbl.upper() for tag in ("EX", "EY", "RS", "SPEC")):
+        if not story_results.is_seismic(c):
             continue
         br = c.get("baseReaction") or {}
         vx, vy = float(br.get("fxKn", 0.0)), float(br.get("fyKn", 0.0))
@@ -340,8 +340,49 @@ def base_shear(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
                 rows,
             )
         ],
-        notes=["Extracted from 08 FEM/model.results via story_response."],
+        notes=["Extracted from 08 FEM/model.results ."],
     )
+
+
+def _design_drifts(ctx: FeatureContext) -> tuple[list[dict[str, Any]], str]:
+    """The design drifts (Cd·δ/I with torsion) of every storey and direction as the analysis
+    checked them, and where the limit comes from. The elastic drifts alone are not judged."""
+    out_dir, _model_path = require_results(ctx)
+    summary = seismic_design.load_summary(out_dir) or {}
+    rows = [
+        {
+            "direction": d["direction"],
+            "storey": f"{d['bottom']:g} to {d['top']:g} m",
+            "heightM": d["height"],
+            "elasticMm": round(1e3 * (d["elasticDrift"] + d["torsionDrift"]), 2),
+            "designMm": round(1e3 * d["designDrift"], 2),
+            "driftPercent": round(100 * d["ratio"], 3),
+            "limitPercent": round(100 * d["allowableRatio"], 3),
+            "utilisation": round(d["ratio"] / d["allowableRatio"], 3),
+            "ok": bool(d["ok"]),
+        }
+        for d in summary.get("drift") or []
+    ]
+    if not rows:
+        raise FeatureInputError(
+            "The last analysis has no seismic drift check: run the analysis with the seismic "
+            "load on (Project Settings, Seismic)."
+        )
+    label = (summary.get("driftRow") or {}).get("label")
+    return rows, f"Limit: {label}." if label else ""
+
+
+_DRIFT_COLUMNS = [
+    ("direction", "Direction"),
+    ("storey", "Storey"),
+    ("heightM", "Height", "m"),
+    ("elasticMm", "Elastic drift", "mm"),
+    ("designMm", "Design drift", "mm"),
+    ("driftPercent", "Drift", "%"),
+    ("limitPercent", "Limit", "%"),
+    ("utilisation", "Utilisation"),
+    ("ok", "OK"),
+]
 
 
 @feature(
@@ -352,62 +393,19 @@ def base_shear(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     requires_project=True,
 )
 def storey_drift(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Check analyzed seismic inter-storey drift ratios against code pack allowable limits."""
-    out_dir, model_path = require_results(ctx)
-    settings = load_settings(ctx)
-    with in_force(ctx.root):
-        lim_info = seismic_design.settings_drift_limit(settings)
-        summary = seismic_design.load_summary(out_dir)
-    allow = float(lim_info.get("allowable") or 0.02) if isinstance(lim_info, dict) else 0.02
-    resp = story_response.story_response(out_dir, model_path)
-    rows = []
-    max_drift = 0.0
-    for c in resp.get("cases", []):
-        if not any(tag in str(c.get("label", "")).upper() for tag in ("EX", "EY", "RS")):
-            continue
-        for lv in c.get("levels", []):
-            dr = max(abs(float(lv.get("driftX", 0.0))), abs(float(lv.get("driftY", 0.0))))
-            max_drift = max(max_drift, dr)
-            rows.append(
-                {
-                    "case": c.get("label"),
-                    "level": lv.get("name"),
-                    "driftRatio": dr,
-                    "limit": allow,
-                    "ok": dr <= allow,
-                }
-            )
-    if not rows and summary:
-        raw_rows = seismic_design.drift_rows(summary)
-        rows = [
-            {
-                "case": r[0],
-                "level": r[1],
-                "driftRatio": float(r[2]) if len(r) > 2 else 0.0,
-                "limit": allow,
-                "ok": True,
-            }
-            for r in raw_rows
-        ]
-    if not rows:
-        raise FeatureInputError("No seismic storey drift results found in 08 FEM/model.results.")
+    """The seismic design drift of every storey, with the allowable drift of the code."""
+    rows, limit = _design_drifts(ctx)
+    worst = max(rows, key=lambda r: r["utilisation"])
     return result(
-        summary={"maxDriftRatio": max_drift, "allowableRatio": allow, "passes": max_drift <= allow},
-        tables=[
-            table(
-                "Seismic inter-storey drift check",
-                [
-                    ("case", "Case"),
-                    ("level", "Storey"),
-                    ("driftRatio", "Drift"),
-                    ("limit", "Limit"),
-                    ("ok", "OK"),
-                ],
-                rows[:40],
-            )
-        ],
+        summary={
+            "maxDriftPercent": worst["driftPercent"],
+            "limitPercent": worst["limitPercent"],
+            "worstStorey": f"{worst['storey']}, {worst['direction']}",
+            "passes": all(r["ok"] for r in rows),
+        },
+        tables=[table("Seismic storey drift", _DRIFT_COLUMNS, rows)],
         notes=[
-            "Compares peak elastic/amplified inter-storey drift against active code pack limit."
+            n for n in ("Design drift is the elastic drift with torsion, times Cd / I.", limit) if n
         ],
     )
 
@@ -617,9 +615,9 @@ def period_estimate(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, An
     t_modal = None
     try:
         out_dir, model_path = require_results(ctx)
-        resp = story_response.story_response(out_dir, model_path)
-        if resp.get("modal"):
-            t_modal = float(resp["modal"][0].get("period", 0.0))
+        resp = story_results.view(out_dir, model_path)
+        if resp["modes"]:
+            t_modal = float(resp["modes"][0].get("period", 0.0))
     except FeatureInputError:
         pass
     rows = [
@@ -983,53 +981,22 @@ def motion_scaling(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
     requires_project=True,
 )
 def drift_limit_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Verify analyzed inter-storey drifts against amplified code drift limits."""
-    out_dir, model_path = require_results(ctx)
-    settings = load_settings(ctx)
-    with in_force(ctx.root):
-        lim = seismic_design.settings_drift_limit(settings)
-    allow = float(lim.get("allowable") or 0.02) if isinstance(lim, dict) else 0.02
-    resp = story_response.story_response(out_dir, model_path)
-    rows = []
-    worst = 0.0
-    for c in resp.get("cases", []):
-        if not any(tag in str(c.get("label", "")).upper() for tag in ("EX", "EY", "RS")):
-            continue
-        for lv in c.get("levels", []):
-            dr = max(abs(float(lv.get("driftX", 0.0))), abs(float(lv.get("driftY", 0.0))))
-            worst = max(worst, dr)
-            rows.append(
-                {
-                    "case": str(c.get("label", "")),
-                    "level": str(lv.get("name", "")),
-                    "drift": dr,
-                    "utilisation": dr / allow,
-                    "ok": dr <= allow,
-                }
-            )
-    if not rows:
-        raise FeatureInputError("Run the analysis first.")
+    """The governing storey of each direction against the allowable seismic drift."""
+    drifts, limit = _design_drifts(ctx)
+    worst: dict[str, dict[str, Any]] = {}
+    for row in drifts:
+        if row["utilisation"] >= worst.get(row["direction"], row)["utilisation"]:
+            worst[row["direction"]] = row
+    rows = list(worst.values())
     return result(
         summary={
-            "maxDrift": worst,
-            "allowable": allow,
-            "utilisation": worst / allow,
-            "ok": worst <= allow,
+            "utilisation": max(r["utilisation"] for r in rows),
+            "storeysChecked": len(drifts),
+            "storeysFailing": sum(not r["ok"] for r in drifts),
+            "ok": all(r["ok"] for r in drifts),
         },
-        tables=[
-            table(
-                "Allowable seismic drift verification",
-                [
-                    ("case", "Case"),
-                    ("level", "Level"),
-                    ("drift", "Drift"),
-                    ("utilisation", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows[:40],
-            )
-        ],
-        notes=["Checks design inter-storey drift ratios against active code pack limits."],
+        tables=[table("Governing storey per direction", _DRIFT_COLUMNS, rows)],
+        notes=[n for n in ("Storey Drift lists every storey.", limit) if n],
     )
 
 
@@ -1166,12 +1133,8 @@ def seismic_report(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
     out_dir, model_path = require_results(ctx)
     settings = load_settings(ctx)
     sc, z_val, _, r_fac, imp, _ = site_params(settings)
-    resp = story_response.story_response(out_dir, model_path)
-    seis_cases = [
-        c
-        for c in resp.get("cases", [])
-        if any(k in str(c.get("label", "")).upper() for k in ("EX", "EY", "RS"))
-    ]
+    resp = story_results.view(out_dir, model_path)
+    seis_cases = [c for c in resp.get("cases", []) if story_results.is_seismic(c)]
     lines = [
         "# Seismic Analysis Summary Report",
         "",
@@ -1196,7 +1159,7 @@ def seismic_report(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
             table(
                 "Seismic case base reactions",
                 [("case", "Case"), ("vxKn", "Vx", "kN"), ("vyKn", "Vy", "kN")],
-                rows or [{"case": "None", "vxKn": 0.0, "vyKn": 0.0}],
+                rows,
             )
         ],
         notes=[f"Report exported to {report_path}"],

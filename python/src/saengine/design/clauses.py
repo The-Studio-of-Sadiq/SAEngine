@@ -83,6 +83,14 @@ def text(group: str, key: str) -> str:
     return (table.clauses.get(group) or {}).get(key, "")
 
 
+def clause_keys() -> list[tuple[str, str]]:
+    """Every (group, key) with a clause in the pack in force, sorted."""
+    table = _table()
+    if table is None:
+        return []
+    return sorted((group, key) for group, found in table.clauses.items() for key in found or {})
+
+
 def clause(group: str, key: str) -> str:
     """The clause of ``key`` in ``group`` after the name of the code it comes from ("<code>
     <clause>"): as :func:`saengine.codes.context.cite`, a group a pack inherits keeps the name

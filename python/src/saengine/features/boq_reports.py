@@ -126,7 +126,7 @@ def cost_breakdown(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
                     ("rate", "Rate"),
                     ("amount", "Amount"),
                 ],
-                rows[:50],
+                rows,
             )
         ],
         notes=["Shows unit conversion-adjusted extended amounts for every priced bill line."],

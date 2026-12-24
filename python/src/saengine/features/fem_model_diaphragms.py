@@ -97,7 +97,7 @@ def assign_nodes(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
             table(
                 "Diaphragm node assignments by level",
                 [("elevationM", "Elevation", "m"), ("nodeCount", "Nodes")],
-                rows or [{"elevationM": 0.0, "nodeCount": 0}],
+                rows,
             )
         ],
         notes=["Nodes above base elevation grouped by floor level."],
@@ -420,7 +420,7 @@ def remove_spring(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]
             table(
                 "Model spring elements",
                 [("id", "Element"), ("name", "Name"), ("type", "Type")],
-                rows or [{"id": 0, "name": "None", "type": "-"}],
+                rows,
             )
         ],
         notes=["Lists ZeroLength and SSI spring elements present in 08 FEM/model.osmodel."],
@@ -560,7 +560,7 @@ def remove_link(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
             table(
                 "Model constraint links",
                 [("index", "#"), ("type", "Constraint Type"), ("master", "Master Node")],
-                rows or [{"index": 0, "type": "None", "master": "-"}],
+                rows,
             )
         ],
         notes=["Lists rigidDiaphragm, rigidLink, and equalDOF constraints in the model."],

@@ -147,7 +147,7 @@ def auto_hinge(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
             table(
                 "Auto-assigned member plastic hinges",
                 [("name", "Hinge"), ("component", "Component"), ("elementId", "Element")],
-                rows or [{"name": "None", "component": "-", "elementId": "-"}],
+                rows,
             )
         ],
         notes=["Assigned via saengine.fem.hinges.assign."],
@@ -635,7 +635,7 @@ def hinge_labels(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
             table(
                 "Model hinge label registry",
                 [("label", "Label"), ("component", "Component")],
-                rows or [{"label": "None", "component": "-"}],
+                rows,
             )
         ],
         notes=["Unique identifiers map 3D view markers to rotation history tables."],
@@ -876,7 +876,7 @@ def export_hinge_data(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, 
             table(
                 "Exported hinge definitions",
                 [("name", "Name"), ("component", "Component"), ("element", "Element")],
-                data[:25] or [{"name": "None", "component": "-", "element": "-"}],
+                data[:25],
             )
         ],
         notes=[f"Hinge data exported to {path}"],

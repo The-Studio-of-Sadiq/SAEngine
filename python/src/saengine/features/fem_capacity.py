@@ -69,7 +69,7 @@ def capacity_curve(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
                     ("dispMm", "Roof Δ", "mm"),
                     ("baseShearKn", "Base Shear V", "kN"),
                 ],
-                rows[:50],
+                rows,
             )
         ],
         notes=["Extracted from PushoverResults in 08 FEM/model.results."],
@@ -353,7 +353,7 @@ def hinge_schedule(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
             table(
                 "Plastic hinge schedule",
                 [("hinge", "Hinge"), ("component", "Component"), ("element", "Element")],
-                rows or [{"hinge": "None", "component": "-", "element": "-"}],
+                rows,
             )
         ],
         notes=["Hinges assigned via saengine.fem.hinges.assign."],
@@ -387,7 +387,7 @@ def demand_curve(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
             table(
                 "Capacity spectrum in ADRS coordinates",
                 [("step", "Step"), ("sdMm", "Sd", "mm"), ("saG", "Sa", "g")],
-                rows[:40],
+                rows,
             )
         ],
         notes=["Converts base shear V to spectral acceleration Sa = V / (M* g)."],
@@ -585,7 +585,7 @@ def plastic_hinge_count(ctx: FeatureContext, values: dict[str, Any]) -> dict[str
             table(
                 "Plastic hinges by component type",
                 [("component", "Component"), ("count", "Count")],
-                rows or [{"component": "None", "count": 0}],
+                rows,
             )
         ],
         notes=["Counts plastic hinge monitors assigned to fibre frame/wall elements."],

@@ -4,6 +4,26 @@ What changed in each release, for engineers. Each release's full notes and setup
 [Releases](https://github.com/The-Studio-of-Sadiq/SAEngine/releases). SAEngine is alpha:
 check every result independently.
 
+## Unreleased
+
+- **Fixed: tool windows that showed passes nobody had checked.** Ribbon windows of Design, Code
+  Checks, Charts, Seismic, Wind, Serviceability and Dynamics read results under names the engine
+  does not use. They showed empty tables, stand-in rows marked OK or, in Storey Drift, the storey
+  height as the drift. They now read the design report and the storey results of the last run,
+  and refuse when there is nothing to show. The Design window, the results view and the report
+  were not affected. **Alpha 2 to Alpha 5 have this fault: do not rely on those ribbon windows
+  there.**
+- **Wind drift, sway and the limit table** use the service combinations and limits of the code in
+  force; before, each window had its own limit and judged the unfactored wind.
+- **Foundation windows** (footing, pile cap, base pressure) show the checks of 9 Substructure.
+- **Tools follow the selection:** select a member on the plan and the open tool takes its id, type
+  and section, says where each value came from and works out the result. Tools that write files
+  wait for Run.
+- **Apply and Undo beside the result:** Rebar Design puts the proposed bars into the object types
+  and takes them back.
+- **The ribbon keeps its window's tabs** when a tool opens, and changes at once while a long
+  calculation runs. Tables show every row.
+
 ## Alpha 5 — 0.0.54 (14 Dec 2026)
 
 - **New engineering (first versions, to be checked independently):**

@@ -63,8 +63,9 @@ def wall_modifiers(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
     )
     with in_force(ctx.root):
         pack_cracked = code_context.pack_table("concrete").crackedStiffness
-        wall_def = float(getattr(pack_cracked, "wallCracked", 0.35))
-        wall_uncr = float(getattr(pack_cracked, "wallUncracked", 0.70))
+        wall_def = float(pack_cracked.wall)
+        # The column factor when the pack has no own one (as the analysis takes it).
+        wall_uncr = float(pack_cracked.wallUncracked or pack_cracked.column)
     target = wall_uncr if values["state"] == "uncracked" else wall_def
     rows = [
         {"factor": "Membrane f11, f22, f12", "entered": mod.membrane, "packDefault": target},
@@ -662,16 +663,23 @@ def cover_clash(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Detect reinforcement definitions whose cover falls below minimum threshold or exceeds half thickness."""
     lib, _ = objects_or_default(ctx)
     rows = []
+    unchecked: list[str] = []
     clashes = 0
     for obj in lib.objects:
         reinf = getattr(obj, "reinforcement", None)
         if reinf is None:
             continue
         cov = float(reinf.cover)
-        half_dim = float(getattr(obj, "thickness", 400.0)) / 2.0
         prof = getattr(obj, "profile", None)
         if isinstance(prof, o.RectangleProfile):
             half_dim = min(prof.xDim, prof.yDim) / 2.0
+        elif getattr(obj, "thickness", None):
+            half_dim = float(obj.thickness) / 2.0
+        elif getattr(prof, "radius", None):
+            half_dim = float(prof.radius)
+        else:
+            unchecked.append(obj.id)
+            continue
         ok = values["minRequiredMm"] <= cov < half_dim
         if not ok:
             clashes += 1
@@ -693,7 +701,10 @@ def cover_clash(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
                 rows,
             )
         ],
-        notes=["Flags covers below minimum or encroaching past section centreline."],
+        notes=[
+            "Flags covers below minimum or encroaching past section centreline.",
+            *([f"Not checked (no single depth): {', '.join(unchecked)}."] if unchecked else []),
+        ],
     )
 
 

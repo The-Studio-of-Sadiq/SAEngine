@@ -861,7 +861,7 @@ def region_report(ctx: FeatureContext, v: dict[str, Any]) -> dict[str, Any]:
                     ("utilisation", "Util"),
                     ("ok", "Pass"),
                 ],
-                rows[:40],
+                rows,
             )
         ],
     )

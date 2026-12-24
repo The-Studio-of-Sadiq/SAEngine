@@ -2746,7 +2746,7 @@ def link_database(ctx: FeatureContext, values: dict) -> dict:
             table(
                 "Database preview",
                 [(key, key) for key in (rows[0].keys() if rows else [])],
-                rows[:50],
+                rows,
             )
         ],
     )

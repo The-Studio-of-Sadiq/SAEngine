@@ -15,6 +15,7 @@ from saengine.features import (
     number,
     result,
     select,
+    story_results,
     table,
 )
 from saengine.features.fem_common import (
@@ -31,7 +32,6 @@ from saengine.fem import (
     result_tables,
     second_order,
     seismic_design,
-    story_response,
 )
 from saengine.report.clauses import in_force
 
@@ -46,8 +46,8 @@ from saengine.report.clauses import in_force
 def mode_shapes(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """List analyzed modal periods, frequencies, and dominant mode shape coordinates."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
-    modal = resp.get("modal", [])
+    resp = story_results.view(out_dir, model_path)
+    modal = resp["modes"]
     if not modal:
         raise FeatureInputError("No modal results found in 08 FEM/model.results.")
     rows = [
@@ -57,7 +57,6 @@ def mode_shapes(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
             "freqHz": 1.0 / max(float(r.get("period") or 1e-6), 1e-6),
             "ux": r.get("ux", 0.0),
             "uy": r.get("uy", 0.0),
-            "rz": r.get("rz", 0.0),
         }
         for r in modal
     ]
@@ -76,7 +75,6 @@ def mode_shapes(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
                     ("freqHz", "f", "Hz"),
                     ("ux", "UX"),
                     ("uy", "UY"),
-                    ("rz", "RZ"),
                 ],
                 rows,
             )
@@ -95,8 +93,8 @@ def mode_shapes(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
 def frequencies(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Tabulate circular frequencies ω, cyclic frequencies f [Hz], and periods T [s]."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
-    modal = resp.get("modal", [])
+    resp = story_results.view(out_dir, model_path)
+    modal = resp["modes"]
     if not modal:
         raise FeatureInputError("No modal frequency results found in 08 FEM/model.results.")
     rows = []
@@ -134,8 +132,8 @@ def frequencies(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
 def mass_participation(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Report modal effective mass participation factors and cumulative sums."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
-    modal = resp.get("modal", [])
+    resp = story_results.view(out_dir, model_path)
+    modal = resp["modes"]
     if not modal:
         raise FeatureInputError("No modal participation results found in 08 FEM/model.results.")
     scale = 100.0 if max((float(r.get("ux", 0.0)) for r in modal), default=0.0) <= 1.05 else 1.0
@@ -240,7 +238,7 @@ def damping_ratios(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
 def base_reaction(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Report dynamic/seismic base shear reactions from 08 FEM/model.results."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
+    resp = story_results.view(out_dir, model_path)
     rows = []
     for c in resp.get("cases", []):
         br = c.get("baseReaction") or {}
@@ -379,13 +377,13 @@ def modal_combination(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, 
 def direction_results(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Separate analyzed response spectrum and seismic results by X and Y excitation direction."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
+    resp = story_results.view(out_dir, model_path)
     rows = []
     for c in resp.get("cases", []):
         lbl = str(c.get("label", ""))
-        if any(k in lbl.upper() for k in ("EX", "EY", "RS")):
+        if story_results.is_seismic(c):
             br = c.get("baseReaction") or {}
-            direction = "X" if "X" in lbl.upper() else ("Y" if "Y" in lbl.upper() else "XY")
+            direction = c["code"][1:2].upper()
             rows.append(
                 {
                     "case": lbl,
@@ -768,7 +766,7 @@ def record_selection(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
 def response_envelope(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Extract peak positive/negative dynamic response envelopes across solved cases."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
+    resp = story_results.view(out_dir, model_path)
     cases = resp.get("cases", [])
     if not cases:
         raise FeatureInputError("Run the analysis first.")
@@ -802,8 +800,8 @@ def response_envelope(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, 
 def peak_acceleration(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Estimate peak floor acceleration (PFA) profile across storeys from modal results."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
-    levels = (resp.get("cases") or [{}])[0].get("levels", [])
+    resp = story_results.view(out_dir, model_path)
+    levels = (resp.get("cases"))[0].get("levels", [])
     if not levels:
         raise FeatureInputError("No storey levels found in 08 FEM/model.results.")
     h_max = max((float(lv.get("z", 0.0)) for lv in levels), default=1.0) or 1.0

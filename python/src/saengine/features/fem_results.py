@@ -12,6 +12,7 @@ from saengine.features import (
     number,
     result,
     select,
+    story_results,
     table,
     text,
 )
@@ -20,7 +21,7 @@ from saengine.features.fem_common import (
     format_json,
     require_results,
 )
-from saengine.fem import result_tables, story_response
+from saengine.fem import result_tables
 
 
 def _read_table(
@@ -228,7 +229,7 @@ def load_case_picker(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
 def deformed_scale(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Compute an appropriate 3D visual magnification scale factor from peak model deflection."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
+    resp = story_results.view(out_dir, model_path)
     max_mm = (
         max(
             (
@@ -336,8 +337,8 @@ def shell_stresses(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
 def mode_animation(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Generate harmonic phase keyframes sin(ωt) for animating a solved vibration mode."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
-    modal = resp.get("modal", [])
+    resp = story_results.view(out_dir, model_path)
+    modal = resp["modes"]
     if not modal:
         raise FeatureInputError("No modal analysis results found in 08 FEM/model.results.")
     idx = min(int(values["mode"]) - 1, len(modal) - 1)
@@ -364,30 +365,33 @@ def mode_animation(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
     "results.deflectionAnimation",
     "Deflection Animation",
     part="fem",
-    fields=[number("frames", "Ramp frames", 10, min=2, max=40)],
+    fields=[
+        text("caseCode", "Load case code", "EX"),
+        number("frames", "Ramp frames", 10, min=2, max=40),
+    ],
     requires_project=True,
 )
 def deflection_animation(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Generate monotonic load-ramp keyframes from undeformed to solved peak deflection."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
-    cases = resp.get("cases", [])
-    if not cases:
-        raise FeatureInputError("Run the analysis first.")
-    peak_ux = max(
-        (abs(float(lv.get("maxUxMm", 0.0))) for lv in cases[0].get("levels", [])), default=0.0
-    )
+    resp = story_results.view(out_dir, model_path)
+    case = story_results.find(resp["cases"], values["caseCode"])
+    peak_ux = max(abs(lv.get(key, 0.0)) for lv in case["levels"] for key in ("maxUxMm", "maxUyMm"))
     n_f = int(values["frames"])
     rows = [
         {"frame": k, "loadFactor": k / n_f, "roofDispMm": peak_ux * (k / n_f)}
         for k in range(n_f + 1)
     ]
     return result(
-        summary={"case": str(cases[0].get("label", "")), "peakDispMm": peak_ux, "frames": n_f + 1},
+        summary={"case": case["label"], "peakDispMm": peak_ux, "frames": n_f + 1},
         tables=[
             table(
                 "Deflection ramp animation frames",
-                [("frame", "Frame"), ("loadFactor", "Scale"), ("roofDispMm", "Peak Ux", "mm")],
+                [
+                    ("frame", "Frame"),
+                    ("loadFactor", "Scale"),
+                    ("roofDispMm", "Peak displacement", "mm"),
+                ],
                 rows,
             )
         ],
@@ -432,7 +436,7 @@ def probe_results(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]
 def cut_section_results(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Integrate storey shears and overturning moments across a horizontal section cut."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
+    resp = story_results.view(out_dir, model_path)
     z_cut = values["cutElevationM"]
     rows = []
     for c in resp.get("cases", []):

@@ -424,7 +424,7 @@ def mesh_groups(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
             table(
                 "Element mesh groups",
                 [("group", "Element Group"), ("count", "Count")],
-                rows or [{"group": "None", "count": 0}],
+                rows,
             )
         ],
         notes=["Groups elements by formulation or BIM structural category."],
@@ -804,7 +804,7 @@ def duplicate_elements(ctx: FeatureContext, values: dict[str, Any]) -> dict[str,
             table(
                 "Duplicate elements",
                 [("elementId", "Element"), ("duplicateOf", "Matches"), ("type", "Type")],
-                dups[:50] or [{"elementId": 0, "duplicateOf": 0, "type": "None"}],
+                dups[:50],
             )
         ],
         notes=["Overlapping elements double local stiffness and distort force distributions."],

@@ -249,7 +249,7 @@ def export_quantities(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, 
                     ("areaM2", "Area", "m²"),
                     ("volumeM3", "Volume", "m³"),
                 ],
-                rows[:30],
+                rows,
             )
         ],
     )

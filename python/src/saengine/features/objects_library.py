@@ -902,7 +902,7 @@ def type_consistency(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
             table(
                 "BIM instance type consistency",
                 [("elementId", "Element"), ("kind", "Kind"), ("type", "Type"), ("ok", "Valid")],
-                rows[:40],
+                rows,
             )
         ],
         notes=["Checks every BIM element for missing type IDs or element-kind mismatches."],

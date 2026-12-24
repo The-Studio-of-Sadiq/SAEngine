@@ -137,7 +137,7 @@ def item_codes(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
                     ("description", "Description"),
                     ("ok", "Matches"),
                 ],
-                rows[:50],
+                rows,
             )
         ],
         notes=[
@@ -543,7 +543,7 @@ def indent_items(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
                     ("qty", "Quantity"),
                     ("unit", "Unit"),
                 ],
-                rows[:60],
+                rows,
             )
         ],
         notes=["Displays 3-level WBS rollup: Group -> Bill Item -> BIM Element breakdown."],
@@ -858,7 +858,7 @@ def revision_mark(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]
                     ("revision", "Revision"),
                     ("pending", "Pending review"),
                 ],
-                rows[:50],
+                rows,
             )
         ],
         notes=[

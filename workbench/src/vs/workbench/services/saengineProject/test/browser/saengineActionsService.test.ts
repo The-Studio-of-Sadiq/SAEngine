@@ -34,7 +34,7 @@ suite('SAEngine - Actions service', () => {
 		const window = await openProject();
 		const all = await window.service.listActions();
 		assert.ok(all.some(a => a.name === 'grid.set' && a.kind === 'edit' && a.paramsSchema.properties?.x));
-		assert.deepStrictEqual((await window.service.listActions('run')).map(a => a.name), ['run.all']);
+		assert.deepStrictEqual((await window.service.listActions('run')).map(a => a.name), ['run.all', 'columns.resize']);
 		assert.strictEqual((await window.service.describe('storeys.set'))?.summary, 'Set the storeys by their heights.');
 		assert.strictEqual(await window.service.describe('nope'), undefined);
 		assert.strictEqual(await window.service.needsWrite([{ action: 'grid.set' }]), false);
@@ -121,10 +121,34 @@ suite('SAEngine - Actions service', () => {
 		assert.deepStrictEqual(JSON.parse(await readText(window, DESIGN_SUMMARY)).checked, 4);
 	});
 
+	test('undo: what a run wrote goes back in the text and on disk, with the file not open before', async () => {
+		const window = await openProject();
+		await writeText(window, FLOOR_PLAN_FILE, { ...emptyPlan, columns: [{ id: 'C1', type: 'C400' }] });
+		const before = await readText(window, FLOOR_PLAN_FILE);
+		const outcome = await window.service.run([{ action: 'columns.resize', params: { type: 'C500' } }], { apply: true, undoable: true });
+		assert.deepStrictEqual([outcome.ok, outcome.ran, outcome.applied], [true, true, [FLOOR_PLAN_FILE]]);
+		assert.strictEqual(JSON.parse(await readText(window, FLOOR_PLAN_FILE)).columns[0].type, 'C500');
+
+		assert.strictEqual(await window.service.undo(outcome), true);
+		const plan = window.textModels.models.get(joinPath(window.root, ...FLOOR_PLAN_FILE.split('/')))!;
+		assert.strictEqual(plan.getValue(), before);
+		assert.strictEqual(await readText(window, FLOOR_PLAN_FILE), before);
+		assert.strictEqual(await window.service.undo(outcome), false);
+	});
+
+	test('undo: refused, and nothing changed, when the file was edited since', async () => {
+		const window = await openProject();
+		const outcome = await window.service.run([{ action: 'grid.set', params: { x: [6000], y: [5000] } }], { apply: true });
+		const plan = window.textModels.models.get(joinPath(window.root, ...FLOOR_PLAN_FILE.split('/')))!;
+		plan.pushEditOperations([], [{ range: plan.getFullModelRange(), text: '{}' }], () => null);
+		assert.strictEqual(await window.service.undo(outcome), false);
+		assert.strictEqual(plan.getValue(), '{}');
+	});
+
 	test('writes decides which batches run on disk, not the action names', async () => {
 		const window = await openProject();
 		const all = await window.service.listActions();
-		assert.deepStrictEqual(all.filter(a => a.writes).map(a => a.name), ['project.create', 'run.all']);
+		assert.deepStrictEqual(all.filter(a => a.writes).map(a => a.name), ['project.create', 'run.all', 'columns.resize']);
 		assert.strictEqual(await window.service.needsWrite([{ action: 'project.create', params: { name: 'Plot' } }]), true);
 		// An engine before the flag: its run actions and project.create write.
 		const old = readCatalogue([{ name: 'project.create', kind: 'edit' }, { name: 'run.step', kind: 'run' }, { name: 'grid.set', kind: 'edit' }]);

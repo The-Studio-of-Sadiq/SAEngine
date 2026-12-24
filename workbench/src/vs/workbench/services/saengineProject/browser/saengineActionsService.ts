@@ -24,7 +24,7 @@ import { IHostService } from '../../host/browser/host.js';
 import { IPathService } from '../../path/common/pathService.js';
 import { ITextFileService } from '../../textfile/common/textfiles.js';
 import { ACTIONS_APPLY_COMMAND, ACTIONS_CANCEL_COMMAND, ACTIONS_LIST_COMMAND, ACTIONS_RUN_COMMAND, ActionKind, IActionInfo, IActionStep, IActionsOutcome, IActionsRunOptions, IActionsRunRequest, ISaengineActionsService, minimalEdit, PROJECT_CREATE_ACTION, readBatchResult, readCatalogue, stepNames, stepNeedsWrite } from '../common/saengineActions.js';
-import { DEFAULT_PROJECTS_FOLDER, ISaengineProjectService, projectFolderName } from '../common/saengineProject.js';
+import { DEFAULT_PROJECTS_FOLDER, ISaengineProjectService, partById, projectFolderName } from '../common/saengineProject.js';
 
 /**
  * Applies new texts to text models as ONE undo step over every file (Ctrl+Z in any of them, or
@@ -65,6 +65,8 @@ export class SaengineActionsService extends Disposable implements ISaengineActio
 	private catalogue: Promise<readonly IActionInfo[]> | undefined;
 	/** The models the service changed, kept so their undo stack and unsaved text stay. */
 	private readonly references = new ResourceMap<IReference<IResolvedTextEditorModel>>();
+	/** The models each batch changed, as it left them. */
+	private readonly changedBy = new WeakMap<IActionsOutcome, readonly { readonly model: ITextModel; readonly version: number }[]>();
 
 	constructor(
 		@ISaengineProjectService private readonly projectService: ISaengineProjectService,
@@ -112,7 +114,7 @@ export class SaengineActionsService extends Disposable implements ISaengineActio
 			return { ok: false, results, changes: {}, failedStep: 0, written: [], cancelled: true, ran: false, applied: [] };
 		}
 		if (write && options.apply) {
-			const outcome = await this.runWritten(root.folder, steps, token);
+			const outcome = await this.runWritten(root.folder, steps, options, token);
 			if (root.created && outcome.ok) {
 				// The new project opens in this window, as the New Project wizard opens it.
 				await this.hostService.openWindow([{ folderUri: root.folder }], { forceReuseWindow: true });
@@ -135,7 +137,51 @@ export class SaengineActionsService extends Disposable implements ISaengineActio
 			return { ...result, ran: false, applied: [] };
 		}
 		const applied = await this.applyChanges(root, result.changes);
-		return { ...result, ran: false, applied };
+		return this.remember(root, { ...result, ran: false, applied });
+	}
+
+	async undo(outcome: IActionsOutcome): Promise<boolean> {
+		const changed = this.changedBy.get(outcome);
+		if (!changed?.length || changed.some(({ model, version }) => model.isDisposed() || !model.canUndo() || model.getAlternativeVersionId() !== version)) {
+			return false;
+		}
+		this.changedBy.delete(outcome);
+		for (const { model, version } of changed) {
+			// The files of one undo step go back together with the first of them.
+			if (model.getAlternativeVersionId() === version) {
+				await model.undo();
+			}
+		}
+		if (outcome.ran) {
+			// The run wrote the files, so the files go back too.
+			for (const { model } of changed) {
+				await this.textFileService.save(model.uri);
+			}
+		}
+		return true;
+	}
+
+	/** Keeps what `outcome` changed for {@link undo}; not when a changed file has no text to go back to. */
+	private remember(root: URI, outcome: IActionsOutcome): IActionsOutcome {
+		const models = outcome.applied.map(path => this.textFileService.files.get(joinPath(root, ...path.split('/')))?.textEditorModel);
+		const whole = Object.keys(outcome.changes).every(path => outcome.applied.includes(insideProject(path)?.join('/') ?? ''));
+		if (whole && models.every(model => !!model)) {
+			this.changedBy.set(outcome, models.map(model => ({ model, version: model.getAlternativeVersionId() })));
+		}
+		return outcome;
+	}
+
+	/** Opens the files of the steps' parts, so what a run step writes to them can be undone. */
+	private async openPartFiles(root: URI, steps: readonly IActionStep[]): Promise<void> {
+		for (const step of steps) {
+			for (const id of (await this.describe(step.action))?.parts ?? []) {
+				const part = partById(id);
+				const resource = part?.mainFile ? joinPath(root, part.folder, part.mainFile) : undefined;
+				if (resource && await this.fileService.exists(resource)) {
+					await this.model(resource);
+				}
+			}
+		}
 	}
 
 	/**
@@ -220,7 +266,7 @@ export class SaengineActionsService extends Disposable implements ISaengineActio
 	 * All does), the engine runs and writes, and the files it changed are read again. Cancel on
 	 * the progress (or `token`) stops it before its next step (`actions/cancel`).
 	 */
-	private async runWritten(root: URI, steps: readonly IActionStep[], token: CancellationToken): Promise<IActionsOutcome> {
+	private async runWritten(root: URI, steps: readonly IActionStep[], options: IActionsRunOptions, token: CancellationToken): Promise<IActionsOutcome> {
 		const stop = new CancellationTokenSource(token);
 		let running = false;
 		const listener = stop.token.onCancellationRequested(() => {
@@ -234,18 +280,21 @@ export class SaengineActionsService extends Disposable implements ISaengineActio
 				location: ProgressLocation.Notification,
 				title: localize('actions.running', "Running {0}", stepNames(steps)),
 				cancellable: localize('actions.stop', "Stop"),
-			}, () => this.writeAndRun(root, steps, stop.token, () => running = true), () => stop.cancel());
+			}, () => this.writeAndRun(root, steps, options, stop.token, () => running = true), () => stop.cancel());
 		} finally {
 			listener.dispose();
 			stop.dispose();
 		}
 	}
 
-	private async writeAndRun(root: URI, steps: readonly IActionStep[], token: CancellationToken, started: () => void): Promise<IActionsOutcome> {
+	private async writeAndRun(root: URI, steps: readonly IActionStep[], options: IActionsRunOptions, token: CancellationToken, started: () => void): Promise<IActionsOutcome> {
 		await this.saveProject(root);
 		if (token.isCancellationRequested) {
 			const results = [{ ok: false, message: localize('actions.stoppedBefore', "Stopped before it started: nothing was run."), created: [], warnings: [], problems: [], written: [] }];
 			return { ok: false, results, changes: {}, failedStep: 0, written: [], cancelled: true, ran: false, applied: [] };
+		}
+		if (options.undoable) {
+			await this.openPartFiles(root, steps);
 		}
 		started();
 		const request: IActionsRunRequest = { projectRoot: root.fsPath, steps, write: true };
@@ -261,7 +310,7 @@ export class SaengineActionsService extends Disposable implements ISaengineActio
 				applied.push(segments.join('/'));
 			}
 		}
-		return { ...result, ran: true, applied };
+		return this.remember(root, { ...result, ran: true, applied });
 	}
 
 	private async saveProject(root: URI): Promise<void> {

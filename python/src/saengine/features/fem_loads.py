@@ -13,6 +13,7 @@ from saengine.features import (
     number,
     result,
     select,
+    story_results,
     table,
     text,
 )
@@ -30,7 +31,7 @@ from saengine.features.fem_common import (
 from saengine.fem import combinations as fem_combos
 from saengine.fem import loads as fem_loads
 from saengine.fem import notional_loads as fem_notional
-from saengine.fem import result_tables, snow_load, story_response, thermal
+from saengine.fem import result_tables, snow_load, thermal
 from saengine.report.clauses import in_force
 
 
@@ -311,7 +312,7 @@ def self_weight(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
                     ("volumeM3", "Volume", "m³"),
                     ("weightKn", "Weight", "kN"),
                 ],
-                rows[:500],
+                rows,
             )
         ],
         notes=sorted(set(notes), key=notes.index),
@@ -1120,13 +1121,9 @@ def storey_load_assign(ctx: FeatureContext, values: dict[str, Any]) -> dict[str,
 def total_load_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Compare total applied nodal/element load against sum of support reactions in 08 FEM/model.results."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
-    code = values["caseCode"].strip().upper()
-    case = next(
-        (c for c in resp.get("cases", []) if str(c.get("label", "")).upper().startswith(code)), None
-    )
-    if case is None:
-        raise FeatureInputError(f"Case {code!r} not found in 08 FEM/model.results.")
+    resp = story_results.view(out_dir, model_path)
+    case = story_results.find(resp["cases"], values["caseCode"])
+    code = case["code"]
     base = case.get("baseReaction") or {}
     rx, ry, rz = (
         float(base.get("fxKn", 0.0)),
@@ -1160,39 +1157,58 @@ def total_load_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
     requires_project=True,
 )
 def load_balance(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Check force balance across all solved static load cases in 08 FEM/model.results."""
+    """The lateral loads applied to the storeys against the base reactions, per static case."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
     rows = []
-    for c in resp.get("cases", []):
-        if c.get("group") != "case":
+    for case in story_results.view(out_dir, model_path)["cases"]:
+        reaction = case["baseReaction"]
+        if case["kind"] != "static" or not reaction:
             continue
-        b = c.get("baseReaction") or {}
+        applied = [
+            sum(level.get(key, 0.0) for level in case["levels"]) for key in ("forceXKn", "forceYKn")
+        ]
+        # Loads act on the storeys, reactions on the base: together they are zero.
+        gap = max(abs(applied[0] + reaction["fxKn"]), abs(applied[1] + reaction["fyKn"]))
+        size = max(map(abs, applied))
+        lateral = size > 1e-3
         rows.append(
             {
-                "case": str(c.get("label", "")),
-                "vxKn": float(b.get("fxKn", 0.0)),
-                "vyKn": float(b.get("fyKn", 0.0)),
-                "vzKn": float(b.get("fzKn", 0.0)),
+                "case": case["label"],
+                "appliedXKn": applied[0],
+                "appliedYKn": applied[1],
+                "rxKn": reaction["fxKn"],
+                "ryKn": reaction["fyKn"],
+                "rzKn": reaction["fzKn"],
+                "imbalancePct": 100.0 * gap / size if lateral else None,
+                "ok": 100.0 * gap / size <= values["tolerancePct"] if lateral else None,
             }
         )
     if not rows:
         raise FeatureInputError("No static case reactions available in 08 FEM/model.results.")
+    checked = [r for r in rows if r["ok"] is not None]
     return result(
-        summary={"casesChecked": len(rows), "tolerancePct": values["tolerancePct"]},
+        summary={
+            "casesChecked": len(checked),
+            "outOfBalance": sum(not r["ok"] for r in checked),
+            "tolerancePct": values["tolerancePct"],
+        },
         tables=[
             table(
-                "Global reaction balance per case",
+                "Applied loads and base reactions",
                 [
                     ("case", "Case"),
-                    ("vxKn", "Rx", "kN"),
-                    ("vyKn", "Ry", "kN"),
-                    ("vzKn", "Rz", "kN"),
+                    ("appliedXKn", "Applied X", "kN"),
+                    ("appliedYKn", "Applied Y", "kN"),
+                    ("rxKn", "Rx", "kN"),
+                    ("ryKn", "Ry", "kN"),
+                    ("rzKn", "Rz", "kN"),
+                    ("imbalancePct", "Imbalance", "%"),
+                    ("ok", "OK"),
                 ],
                 rows,
             )
         ],
-        notes=["Confirms orthogonal reaction components match expected load directions."],
+        notes=["Checks the cases with lateral load; the vertical reactions are listed only."],
     )
 
 

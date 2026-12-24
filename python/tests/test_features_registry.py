@@ -62,11 +62,16 @@ def sample_copy(tmp_path_factory: pytest.TempPathFactory) -> str:
     return str(target)
 
 
+# The features run in shards, so that separate pytest processes can share them (-k "shard0-", ...).
+SHARDS = 6
+
+
 @pytest.mark.parametrize("root_kind", ["none", "sample"])
-def test_every_feature_runs_with_its_defaults(root_kind: str, sample_copy: str) -> None:
+@pytest.mark.parametrize("shard", range(SHARDS), ids=lambda n: f"shard{n}")
+def test_every_feature_runs_with_its_defaults(shard: int, root_kind: str, sample_copy: str) -> None:
     root = None if root_kind == "none" else sample_copy
     failures = []
-    for item in features.describe():
+    for item in features.describe()[shard::SHARDS]:
         try:
             out = features.run(item["id"], root, {})
         except Exception as error:  # noqa: BLE001 - every failure is reported together

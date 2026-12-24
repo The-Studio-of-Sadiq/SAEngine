@@ -8,6 +8,7 @@ from typing import Any
 from saengine.codes import context as code_context
 from saengine.features import (
     FeatureContext,
+    FeatureInputError,
     feature,
     number,
     result,
@@ -535,7 +536,12 @@ def pga_value(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
         seis = safe_table(pack, "seismic")
         pga_factor = float(getattr(seis, "pgaFactor", 2.0 / 3.0) or (2.0 / 3.0))
         z_raw = d.get("Z")
-        z_val = float(getattr(z_raw, "sds", z_raw) or 0.2) if z_raw is not None else 0.2
+    if z_raw is None and values["pgaOverrideG"] <= 0:
+        raise FeatureInputError(
+            "The project has no seismic zone coefficient: set the site in Project Settings, or "
+            "type a PGA."
+        )
+    z_val = None if z_raw is None else float(getattr(z_raw, "sds", z_raw))
     design_pga = values["pgaOverrideG"] if values["pgaOverrideG"] > 0 else z_val * pga_factor
     rows = [
         {"metric": "Zone / hazard coefficient Z", "value": z_val, "unit": "g"},

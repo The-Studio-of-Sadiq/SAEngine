@@ -66,6 +66,7 @@ export const FAKE_CATALOGUE: readonly IFakeAction[] = [
 	{ name: 'load.area.set', kind: 'edit', summary: 'Area loads per storey: SD, L, Lr [kPa].', parts: ['floorPlan'], params: { SD: { type: 'number' }, L: { type: 'number' } } },
 	{ name: 'foundations.generate', kind: 'edit', summary: 'Footings under the columns, sized.', parts: ['floorPlan'], params: {} },
 	{ name: 'run.all', kind: 'run', summary: 'Run All: analysis, design, report.', parts: [], params: {} },
+	{ name: 'columns.resize', kind: 'run', summary: 'New sizes for the columns, written by the engine.', parts: ['floorPlan'], params: { type: { type: 'string' } } },
 	{ name: 'results.summary', kind: 'query', summary: 'The last run: checked, passed, failed.', parts: [], params: {} },
 ];
 
@@ -236,6 +237,11 @@ export class FakeEngine {
 				put(DESIGN_SUMMARY, { checked, passed: checked - 1, failed: 1, governing: 'B3' });
 				return ok(`Run All done: ${checked} members checked, 1 fails (B3).`);
 			}
+			case 'columns.resize': {
+				const plan = await read(FLOOR_PLAN_FILE);
+				put(FLOOR_PLAN_FILE, { ...plan, columns: (plan.columns as Json[]).map(c => ({ ...c, type: p.type })) });
+				return ok('Resized.');
+			}
 			case 'results.summary': {
 				const summary = await read(DESIGN_SUMMARY);
 				return ok('The last run.', [], summary);
@@ -319,7 +325,11 @@ export class FakeTextFiles extends mock<ITextFileService>() {
 				files.reloaded.push(resource.path);
 				files.reloading = true;
 				try {
-					model.setValue((await files.fileService.readFile(resource)).value.toString());
+					// As the real one: an edit of the text, so Undo goes back over it.
+					const text = (await files.fileService.readFile(resource)).value.toString();
+					model.pushStackElement();
+					model.pushEditOperations([], [{ range: model.getFullModelRange(), text }], () => null);
+					model.pushStackElement();
 				} finally {
 					files.reloading = false;
 				}

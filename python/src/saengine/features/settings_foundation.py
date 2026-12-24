@@ -155,19 +155,12 @@ def ground_water_default(ctx: FeatureContext, values: dict[str, Any]) -> dict[st
     requires_project=False,
 )
 def footing_defaults(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Validate default pad footing geometry, effective depth, and cover against active pack."""
-    st = load_settings(ctx)
-    with in_force(ctx.root, st):
-        pack = active_pack(ctx, st)
-        ft = safe_table(pack, "foundations")
-        sh = getattr(ft, "shallow", None) if ft else None
-        pack_cover = float(getattr(sh, "soilCover", 75.0) or 75.0)
+    """The effective depth of a pad footing from its thickness, bottom cover and bars."""
     d_eff = values["minThicknessMm"] - values["bottomCoverMm"] - 1.5 * values["barDiaMm"]
     return result(
         summary={
             "minThicknessMm": values["minThicknessMm"],
             "effectiveDepthMm": d_eff,
-            "packSoilCoverMm": pack_cover,
         },
         tables=[
             table(
@@ -177,7 +170,6 @@ def footing_defaults(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
                     {"parameter": "Minimum thickness", "value": values["minThicknessMm"]},
                     {"parameter": "Bottom cover", "value": values["bottomCoverMm"]},
                     {"parameter": "Average effective depth d", "value": d_eff},
-                    {"parameter": "Code pack soil cover", "value": pack_cover},
                 ],
             )
         ],

@@ -80,7 +80,7 @@ def pressure_contours(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, 
             table(
                 "Facade Cp contour distribution",
                 [("elevationM", "z", "m"), ("face", "Face"), ("cp", "Cp")],
-                rows[:30],
+                rows,
             )
         ],
         notes=["Requires solved OpenFOAM pressure patches in 08 FEM/cfd-wind/results.json."],
@@ -292,7 +292,7 @@ def peak_pressures(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
                     ("qKpa", "q(z)", "kPa"),
                     ("peakKpa", "p_peak", "kPa"),
                 ],
-                rows[:30],
+                rows,
             )
         ],
         notes=["Evaluated with saengine.fem.cfd_wind.loads.design_pressure."],

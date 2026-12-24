@@ -327,7 +327,7 @@ def sync_library(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
                     ("inDefaults", "Default"),
                     ("status", "Status"),
                 ],
-                rows[:25],
+                rows,
             )
         ],
         notes=["Compares 03 Materials/materials.json against SAEngine default material grades."],

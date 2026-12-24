@@ -16,11 +16,12 @@ from saengine.features import (
     number,
     result,
     select,
+    story_results,
     table,
     text,
 )
 from saengine.features.fem_common import export_fem_file, require_results
-from saengine.fem import result_tables, story_response
+from saengine.fem import result_tables
 
 
 def _collect_member_series(
@@ -171,11 +172,11 @@ def extrema_type(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
 def update_envelope(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Recompute storey response envelopes after analysis result updates."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
+    resp = story_results.view(out_dir, model_path)
     cases = resp.get("cases", [])
     rows = []
     for c in cases[:20]:
-        top = (c.get("levels") or [{}])[-1]
+        top = (c.get("levels"))[-1]
         rows.append(
             {
                 "case": str(c.get("label", "")),
@@ -335,7 +336,7 @@ def scale_factor(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
 def envelope_plot(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Generate min/max storey displacement envelope curves with governing cases."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
+    resp = story_results.view(out_dir, model_path)
     cases = resp.get("cases", [])
     if not cases:
         raise FeatureInputError("Run the analysis first.")
@@ -465,7 +466,7 @@ def export_envelope(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, An
                     ("minM3", "Min M3", "kN·m"),
                     ("gov", "Governing"),
                 ],
-                rows[:30],
+                rows,
             )
         ],
         notes=[f"Envelope table written to {path}"],
@@ -523,10 +524,10 @@ def filter_components(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, 
 def node_filter(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Restrict storey displacement envelope to levels at or above a target elevation."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
+    resp = story_results.view(out_dir, model_path)
     z_min = values["minElevM"]
     rows = []
-    for c in resp.get("cases", [])[:8]:
+    for c in resp["cases"]:
         for lv in c.get("levels", []):
             if float(lv.get("z", 0.0)) >= z_min:
                 rows.append(
@@ -548,7 +549,7 @@ def node_filter(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
                     ("elevM", "Elev", "m"),
                     ("uxMm", "Ux", "mm"),
                 ],
-                rows[:40],
+                rows,
             )
         ],
         notes=["Filters nodal displacement envelope results by elevation band."],
@@ -577,7 +578,7 @@ def threshold_filter(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
             table(
                 f"Members with |M3| >= {thr:g} kN·m",
                 [("member", "Member"), ("peakAbsM3", "|M3|max", "kN·m")],
-                rows[:40] or [{"member": "None", "peakAbsM3": 0.0}],
+                rows,
             )
         ],
         notes=["Suppresses lightly loaded secondary members from envelope review."],
@@ -606,7 +607,7 @@ def member_selector(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, An
             table(
                 "Selected member envelope",
                 [("member", "Member"), ("maxM3", "Max M3", "kN·m"), ("minM3", "Min M3", "kN·m")],
-                rows[:40],
+                rows,
             )
         ],
         notes=["Subsets member force envelopes by structural group prefix."],

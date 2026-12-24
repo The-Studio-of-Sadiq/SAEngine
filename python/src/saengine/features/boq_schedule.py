@@ -681,7 +681,7 @@ def payment_curve(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]
                     ("payDate", "Payment date"),
                     ("cumPayment", "Cumulative"),
                 ],
-                rows[:25],
+                rows,
             )
         ],
         notes=[
@@ -934,7 +934,7 @@ def plant_allocation(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
                     ("days", "Days"),
                     ("plantHours", "Est. hours", "hr"),
                 ],
-                rows[:30],
+                rows,
             )
         ],
         notes=["Maps activity categories to primary mechanical plant requirements."],

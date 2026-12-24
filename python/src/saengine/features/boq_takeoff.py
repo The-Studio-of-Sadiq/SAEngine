@@ -255,7 +255,7 @@ def takeoff_audit(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]
                     ("diff", "Diff"),
                     ("ok", "OK"),
                 ],
-                rows[:40],
+                rows,
             )
         ],
         notes=[
@@ -315,7 +315,7 @@ def unit_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
                     ("allowed", "Expected"),
                     ("ok", "Valid"),
                 ],
-                rows[:40],
+                rows,
             )
         ],
         notes=["Compares each item's measurement unit against standard trade-group units."],
@@ -976,7 +976,7 @@ def takeoff_summary(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, An
                     ("qty", "Qty"),
                     ("unit", "Unit"),
                 ],
-                rows[:50],
+                rows,
             )
         ],
         notes=["Combines 3D BIM model quantities with 2D PDF takeoff sheets when present."],
