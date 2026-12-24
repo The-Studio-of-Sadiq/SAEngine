@@ -19486,7 +19486,15 @@
   "part": "fem",
   "help": "Verify bar anchorage and cutoff checks across analyzed structural members.",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "memberId",
+    "label": "Member",
+    "type": "text",
+    "default": "",
+    "help": "Empty: every member, the most utilised first."
+   }
+  ]
  },
  {
   "id": "design.barSelection",
@@ -19494,21 +19502,29 @@
   "part": "fem",
   "help": "Select practical reinforcing bar diameters and counts satisfying member design checks.",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "typeId",
+    "label": "Object type",
+    "type": "text",
+    "default": "",
+    "help": "Empty: every designed type."
+   }
+  ]
  },
  {
   "id": "design.basePressureCheck",
   "title": "Base Pressure Check",
   "part": "fem",
-  "help": "Check soil bearing pressures under column base reactions from 08 FEM/model.results.",
+  "help": "Soil pressure under each foundation's own size, with overturning, sliding and eccentricity.",
   "requiresProject": true,
   "fields": [
    {
-    "key": "allowableBearingKpa",
-    "label": "Allowable soil bearing qa [kPa]",
-    "type": "number",
-    "default": 150.0,
-    "min": 10.0
+    "key": "foundationId",
+    "label": "Foundation",
+    "type": "text",
+    "default": "",
+    "help": "Empty: every one, the most utilised first."
    }
   ]
  },
@@ -19518,7 +19534,15 @@
   "part": "fem",
   "help": "Check beam sagging and hogging flexural capacities against envelope moments.",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "memberId",
+    "label": "Beam",
+    "type": "text",
+    "default": "",
+    "help": "Empty: every member, the most utilised first."
+   }
+  ]
  },
  {
   "id": "design.beamShearCheck",
@@ -19526,7 +19550,15 @@
   "part": "fem",
   "help": "Check beam shear strength and stirrup limits across all beam stations.",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "memberId",
+    "label": "Beam",
+    "type": "text",
+    "default": "",
+    "help": "Empty: every member, the most utilised first."
+   }
+  ]
  },
  {
   "id": "design.beamTorsionCheck",
@@ -19534,7 +19566,15 @@
   "part": "fem",
   "help": "Check combined shear and torsion interaction in beams.",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "memberId",
+    "label": "Beam",
+    "type": "text",
+    "default": "",
+    "help": "Empty: every member, the most utilised first."
+   }
+  ]
  },
  {
   "id": "design.biaxialBending",
@@ -19542,7 +19582,15 @@
   "part": "fem",
   "help": "Check columns under combined axial force and biaxial bending (P-M2-M3 interaction).",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "memberId",
+    "label": "Column",
+    "type": "text",
+    "default": "",
+    "help": "Empty: every member, the most utilised first."
+   }
+  ]
  },
  {
   "id": "design.bucklingLength",
@@ -19588,7 +19636,15 @@
   "part": "fem",
   "help": "Check column axial compression/tension capacity against design combinations.",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "memberId",
+    "label": "Column",
+    "type": "text",
+    "default": "",
+    "help": "Empty: every member, the most utilised first."
+   }
+  ]
  },
  {
   "id": "design.crackControlCheck",
@@ -19596,7 +19652,15 @@
   "part": "fem",
   "help": "Verify bar spacing and service steel stress for crack control in slabs and beams.",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "memberId",
+    "label": "Member",
+    "type": "text",
+    "default": "",
+    "help": "Empty: every member, the most utilised first."
+   }
+  ]
  },
  {
   "id": "design.crackWidths",
@@ -19722,7 +19786,15 @@
   "part": "fem",
   "help": "Verify beam deflection checks from analyzed member demands.",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "memberId",
+    "label": "Member",
+    "type": "text",
+    "default": "",
+    "help": "Empty: every member, the most utilised first."
+   }
+  ]
  },
  {
   "id": "design.developmentLength",
@@ -19758,9 +19830,17 @@
   "id": "design.footingDesign",
   "title": "Footing Design",
   "part": "fem",
-  "help": "Size and check footings from 08 FEM/model.results support reactions.",
+  "help": "Every design check of the footings under the reactions of the analysis.",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "foundationId",
+    "label": "Foundation",
+    "type": "text",
+    "default": "",
+    "help": "Empty: every one, the most utilised first."
+   }
+  ]
  },
  {
   "id": "design.masonryPierAssessment",
@@ -20049,9 +20129,17 @@
   "id": "design.pileCapCheck",
   "title": "Pile Cap Check",
   "part": "fem",
-  "help": "Check pile cap shear, bending, and strut action from 08 FEM/model.results reactions.",
+  "help": "Every design check of the pile caps under the reactions of the analysis.",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "foundationId",
+    "label": "Foundation",
+    "type": "text",
+    "default": "",
+    "help": "Empty: every one, the most utilised first."
+   }
+  ]
  },
  {
   "id": "design.proposeTendonLayout",
@@ -20234,7 +20322,15 @@
   "part": "fem",
   "help": "Check slab-column punching shear perimeter and shear stud requirements.",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "memberId",
+    "label": "Slab",
+    "type": "text",
+    "default": "",
+    "help": "Empty: every member, the most utilised first."
+   }
+  ]
  },
  {
   "id": "design.purlinsGirts",
@@ -20478,9 +20574,17 @@
   "id": "design.rebarDesign",
   "title": "Rebar Design",
   "part": "fem",
-  "help": "Design longitudinal reinforcement proposals for all RC object types from 08 FEM/model.results.",
+  "help": "Propose reinforcement for the RC object types from the design run, and apply it.",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "typeId",
+    "label": "Object type",
+    "type": "text",
+    "default": "",
+    "help": "Empty: every designed type."
+   }
+  ]
  },
  {
   "id": "design.shearDesign",
@@ -20488,7 +20592,15 @@
   "part": "fem",
   "help": "Check and design transverse shear reinforcement across all analyzed members.",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "memberId",
+    "label": "Member",
+    "type": "text",
+    "default": "",
+    "help": "Empty: every member, the most utilised first."
+   }
+  ]
  },
  {
   "id": "design.shoringReshoring",
@@ -20661,7 +20773,15 @@
   "part": "fem",
   "help": "Check slab reinforcement capacity against Wood-Armer design moments.",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "memberId",
+    "label": "Slab",
+    "type": "text",
+    "default": "",
+    "help": "Empty: every member, the most utilised first."
+   }
+  ]
  },
  {
   "id": "design.slendernessCheck",
@@ -20669,7 +20789,15 @@
   "part": "fem",
   "help": "Assess column slenderness k·lu/r and second-order moment magnification checks.",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "memberId",
+    "label": "Column",
+    "type": "text",
+    "default": "",
+    "help": "Empty: every member, the most utilised first."
+   }
+  ]
  },
  {
   "id": "design.tendonLayout",
@@ -20702,7 +20830,15 @@
   "part": "fem",
   "help": "Check beam threshold torsion and closed-stirrup / longitudinal torsion steel requirements.",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "memberId",
+    "label": "Member",
+    "type": "text",
+    "default": "",
+    "help": "Empty: every member, the most utilised first."
+   }
+  ]
  },
  {
   "id": "docCalc.auditFormulas",
@@ -44597,7 +44733,14 @@
   "part": "fem",
   "help": "Pair storey displacement [mm] with storey shear [kN] on primary and secondary chart axes.",
   "requiresProject": true,
-  "fields": []
+  "fields": [
+   {
+    "key": "caseCode",
+    "label": "Load case code",
+    "type": "text",
+    "default": "EX"
+   }
+  ]
  },
  {
   "id": "femCharts.exportChart",
@@ -45788,7 +45931,7 @@
   "fields": [
    {
     "key": "memberId",
-    "label": "Member ID (blank = first)",
+    "label": "Member (blank = most utilised)",
     "type": "text",
     "default": ""
    }
@@ -45803,7 +45946,7 @@
   "fields": [
    {
     "key": "memberId",
-    "label": "Member ID (blank = first)",
+    "label": "Member (blank = most utilised)",
     "type": "text",
     "default": ""
    }
@@ -45818,7 +45961,7 @@
   "fields": [
    {
     "key": "memberId",
-    "label": "Member ID (blank = first)",
+    "label": "Member (blank = most utilised)",
     "type": "text",
     "default": ""
    }
@@ -46053,13 +46196,13 @@
     "key": "reviewer",
     "label": "Reviewer name",
     "type": "text",
-    "default": "Senior Reviewer"
+    "default": ""
    },
    {
     "key": "comment",
     "label": "Review note",
     "type": "text",
-    "default": "Verified governing column interaction and beam shear checks."
+    "default": ""
    },
    {
     "key": "status",
@@ -47799,7 +47942,7 @@
   "id": "femDesignOptimisation.applyDesign",
   "title": "Apply Design",
   "part": "fem",
-  "help": "Generate an apply-ready optimised proposal patch in 08 FEM/exports/optimised-proposal.json.",
+  "help": "Apply the proposed reinforcement to the object types (also saved as a file).",
   "requiresProject": true,
   "fields": []
  },
@@ -50833,7 +50976,7 @@
   "id": "femLoads.loadBalance",
   "title": "Load Balance",
   "part": "fem",
-  "help": "Check force balance across all solved static load cases in 08 FEM/model.results.",
+  "help": "The lateral loads applied to the storeys against the base reactions, per static case.",
   "requiresProject": true,
   "fields": [
    {
@@ -55687,7 +55830,7 @@
   "id": "femSeismic.driftLimitCheck",
   "title": "Drift Limit Check",
   "part": "fem",
-  "help": "Verify analyzed inter-storey drifts against amplified code drift limits.",
+  "help": "The governing storey of each direction against the allowable seismic drift.",
   "requiresProject": true,
   "fields": []
  },
@@ -56142,7 +56285,7 @@
   "id": "femSeismic.storeyDrift",
   "title": "Storey Drift",
   "part": "fem",
-  "help": "Check analyzed seismic inter-storey drift ratios against code pack allowable limits.",
+  "help": "The seismic design drift of every storey, with the allowable drift of the code.",
   "requiresProject": true,
   "fields": []
  },
@@ -56229,22 +56372,14 @@
   "id": "femServiceability.acceptanceReview",
   "title": "Acceptance Review",
   "part": "fem",
-  "help": "Verify story drift ratios against limit and log serviceability QA sign-off.",
+  "help": "Record a reviewer's decision on the lateral service checks of the last analysis.",
   "requiresProject": true,
   "fields": [
    {
     "key": "reviewer",
-    "label": "Reviewer initials / name",
+    "label": "Reviewer's name",
     "type": "text",
-    "default": "Lead Structural Engineer"
-   },
-   {
-    "key": "driftLimit",
-    "label": "Allowable inter-storey drift ratio",
-    "type": "number",
-    "default": 0.005,
-    "min": 0.001,
-    "max": 0.05
+    "default": ""
    },
    {
     "key": "decision",
@@ -56546,7 +56681,7 @@
   "id": "femServiceability.limitCheckTable",
   "title": "Limit Check Table",
   "part": "fem",
-  "help": "Compile storey drift, sway, and serviceability demands against allowable limits.",
+  "help": "Every lateral service check of the building with its limit: storey drift and roof sway.",
   "requiresProject": true,
   "fields": []
  },
@@ -56773,7 +56908,7 @@
   "id": "femServiceability.swayCheck",
   "title": "Sway Check",
   "part": "fem",
-  "help": "Assess global roof sway sensitivity and code serviceability limits.",
+  "help": "The sway of the roof due to wind under the service combinations, against the code's limit.",
   "requiresProject": true,
   "fields": []
  },
@@ -56962,15 +57097,15 @@
   "id": "femServiceability.windDrift",
   "title": "Wind Drift",
   "part": "fem",
-  "help": "Check serviceability wind-load drift against H/N criterion.",
+  "help": "The wind drift of every storey under the service combinations, against the code's limit.",
   "requiresProject": true,
   "fields": [
    {
     "key": "limitDenominator",
-    "label": "Wind sway denominator H / N",
+    "label": "Own limit h / N (0 = the code's limit)",
     "type": "number",
-    "default": 500.0,
-    "min": 100.0,
+    "default": 0.0,
+    "min": 0.0,
     "max": 1000.0
    }
   ]
@@ -60724,18 +60859,9 @@
   "id": "femWind.driftCheck",
   "title": "Drift Check",
   "part": "fem",
-  "help": "Check analyzed wind roof sway and inter-storey drift against serviceability limits.",
+  "help": "The governing storey drift and roof sway of the wind per service combination.",
   "requiresProject": true,
-  "fields": [
-   {
-    "key": "swayRatioDenominator",
-    "label": "Service sway limit H / N",
-    "type": "number",
-    "default": 400.0,
-    "min": 100.0,
-    "max": 1000.0
-   }
-  ]
+  "fields": []
  },
  {
   "id": "femWind.externalCoefficients",
@@ -118892,6 +119018,12 @@
   "requiresProject": true,
   "fields": [
    {
+    "key": "caseCode",
+    "label": "Load case code",
+    "type": "text",
+    "default": "EX"
+   },
+   {
     "key": "frames",
     "label": "Ramp frames",
     "type": "number",
@@ -125121,7 +125253,7 @@
   "id": "settingsFoundation.footingDefaults",
   "title": "Footing Defaults",
   "part": "settings",
-  "help": "Validate default pad footing geometry, effective depth, and cover against active pack.",
+  "help": "The effective depth of a pad footing from its thickness, bottom cover and bars.",
   "requiresProject": false,
   "fields": [
    {

@@ -430,17 +430,7 @@ def rebar_schedule(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
                     ("count", "Qty"),
                     ("cutMm", "Cut Length", "mm"),
                 ],
-                rows
-                or [
-                    {
-                        "member": "None",
-                        "mark": "-",
-                        "shape": "-",
-                        "diaMm": 0,
-                        "count": 0,
-                        "cutMm": 0,
-                    }
-                ],
+                rows,
             )
         ],
         notes=["Generated via saengine.drawings.detailing and saengine.drawings.bbs."],
@@ -469,7 +459,7 @@ def bar_marking(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
             table(
                 "Unique bar mark index",
                 [("mark", "Mark"), ("details", "Specification")],
-                rows or [{"mark": "None", "details": "-"}],
+                rows,
             )
         ],
         notes=["Assigns unique fabrication marks per diameter/shape/length signature."],
@@ -579,7 +569,7 @@ def rebar_weight(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
             table(
                 "Reinforcement tonnage by diameter",
                 [("diaMm", "Bar Ø", "mm"), ("massKg", "Mass", "kg"), ("massTonnes", "Tonnes", "t")],
-                rows or [{"diaMm": 0, "massKg": 0.0, "massTonnes": 0.0}],
+                rows,
             )
         ],
         notes=["Includes nominal bar unit masses and cutting lengths."],
@@ -864,7 +854,7 @@ def cutting_list(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
             table(
                 "Shop rebar cutting list",
                 [("mark", "Mark"), ("diaMm", "Ø", "mm"), ("cutMm", "Length", "mm"), ("qty", "Qty")],
-                rows[:40] or [{"mark": "-", "diaMm": 0, "cutMm": 0, "qty": 0}],
+                rows,
             )
         ],
         notes=[f"Cutting list exported to {path}"],

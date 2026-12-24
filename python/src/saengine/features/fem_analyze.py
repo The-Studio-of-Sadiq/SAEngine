@@ -16,6 +16,7 @@ from saengine.features import (
     number,
     result,
     select,
+    story_results,
     table,
     text,
 )
@@ -35,7 +36,6 @@ from saengine.fem import (
     notional_loads,
     results_check,
     second_order,
-    story_response,
 )
 from saengine.report.clauses import in_force
 
@@ -600,14 +600,11 @@ def store_results(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]
 def compare_runs(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Compare storey displacements and base reactions between two analyzed load cases."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
+    resp = story_results.view(out_dir, model_path)
     cases = resp.get("cases", [])
     ca, cb = values["caseA"].strip().lower(), values["caseB"].strip().lower()
-    entry_a = next((c for c in cases if ca in str(c.get("label", "")).lower()), None)
-    entry_b = next((c for c in cases if cb in str(c.get("label", "")).lower()), None)
-    if entry_a is None or entry_b is None:
-        avail = ", ".join(str(c.get("label", "")) for c in cases[:8])
-        raise FeatureInputError(f"Requested cases not found in results (available: {avail}).")
+    entry_a = story_results.find(cases, ca)
+    entry_b = story_results.find(cases, cb)
     rows = []
     for lv_a, lv_b in zip(entry_a.get("levels", []), entry_b.get("levels", []), strict=False):
         dx_a = float(lv_a.get("maxUxMm", 0.0))
@@ -739,8 +736,8 @@ def eigen_modal_solver(ctx: FeatureContext, values: dict[str, Any]) -> dict[str,
 def mass_participation_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Verify cumulative modal mass participation ratios from modal results against target."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
-    modal_rows = resp.get("modal", [])
+    resp = story_results.view(out_dir, model_path)
+    modal_rows = resp["modes"]
     if not modal_rows:
         raise FeatureInputError("No modal participation results found in 08 FEM/model.results.")
     sum_x = sum(float(r.get("ux", 0.0)) for r in modal_rows)

@@ -178,7 +178,7 @@ def divide_surface(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
             table(
                 "Divided Surface",
                 [("u", "U"), ("v", "V"), ("areaM2", "Area [m²]", "m²")],
-                rows[:100],
+                rows,
             )
         ],
         notes=["Area per panel assumes uniform equal subdivision.", f"Export: {path}"],

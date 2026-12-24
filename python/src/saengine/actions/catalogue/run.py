@@ -250,9 +250,9 @@ def design_reinforcement_apply(view: ProjectView, p: ReinforceParams) -> ActionR
         warnings.append(f"Too small for any bars (make them bigger): {', '.join(map(str, small))}")
     applied_types = sorted({str(c.get("id")) for c in changes if "objects" in str(c.get("file"))})
     return ActionResult(
-        message=f"Bars applied to {len(applied_types)} types"
+        message=f"Bars applied to {len(applied_types)} type{'' if len(applied_types) == 1 else 's'}"
         + (f": {', '.join(applied_types)}" if applied_types else "")
-        + ". Run the design again (run.step design) to check them.",
+        + ". Run the design again to check them.",
         created=[
             str(n.get("type") or n.get("id"))
             for n in proposal.get("newTypes") or []

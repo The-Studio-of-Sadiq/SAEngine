@@ -2,11 +2,12 @@
 # with its own profile and a CDP port, so it can be driven by scripts/gate/cdp.js only
 # (never the real mouse or keyboard). See docs/perf/release-gates.md.
 #
-#   powershell -File scripts/gate/launch.ps1 [-GateDir <folder>] [-Port 9347] [-Python <python.exe>]
+#   powershell -File scripts/gate/launch.ps1 [-GateDir <folder>] [-Port 9347] [-Python <python.exe>] [-Folder <project>]
 param(
 	[string]$GateDir = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'saengine-walk-gate'),
 	[int]$Port = 9347,
-	[string]$Python = ''
+	[string]$Python = '',
+	[string]$Folder = ''
 )
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $workbench = Join-Path $repo 'workbench'
@@ -44,5 +45,6 @@ $arguments = @(
 	'--disable-renderer-backgrounding',
 	'--new-window'
 )
+if ($Folder) { $arguments += "`"$Folder`"" }
 $p = Start-Process -FilePath $exe -ArgumentList $arguments -WorkingDirectory $workbench -PassThru
 $p.Id

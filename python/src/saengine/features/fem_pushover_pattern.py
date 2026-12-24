@@ -434,7 +434,7 @@ def monitor_node(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
             table(
                 "Roof control node candidates",
                 [("nodeId", "Node ID"), ("xM", "X", "m"), ("yM", "Y", "m"), ("zM", "Z", "m")],
-                rows or [{"nodeId": 0, "xM": 0.0, "yM": 0.0, "zM": 0.0}],
+                rows,
             )
         ],
         notes=[

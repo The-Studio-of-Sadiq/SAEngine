@@ -269,7 +269,7 @@ def toggle_inclusion(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
             table(
                 "Element self-weight inclusion",
                 [("category", "Element type"), ("count", "Count"), ("includedInD", "In D")],
-                rows or [{"category": "all", "count": 0, "includedInD": True}],
+                rows,
             )
         ],
         notes=["All primary structural elements are included in dead load case D by default."],

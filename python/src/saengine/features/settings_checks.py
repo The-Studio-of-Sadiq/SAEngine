@@ -860,8 +860,7 @@ def snapshot_compare(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
                     ("baselineType", "Baseline"),
                     ("changed", "Differs"),
                 ],
-                diffs
-                or [{"section": "all", "currentType": "-", "baselineType": "-", "changed": False}],
+                diffs,
             )
         ],
         notes=[

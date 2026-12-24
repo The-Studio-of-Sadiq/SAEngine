@@ -792,7 +792,7 @@ def add_terrain(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
             table(
                 "Terrain Grid",
                 [("x", "X [m]", "m"), ("y", "Y [m]", "m"), ("elevationMm", "Elevation [mm]", "mm")],
-                rows[:100],
+                rows,
             )
         ],
         notes=[

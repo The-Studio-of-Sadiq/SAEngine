@@ -133,7 +133,7 @@ def column_reactions(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
                     ("fxKn", "Fx", "kN"),
                     ("fyKn", "Fy", "kN"),
                 ],
-                rows[:200],
+                rows,
             )
         ],
         notes=["Reactions read directly from 08 FEM/model.results."],
@@ -382,7 +382,7 @@ def reaction_table(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
                     ("mxKnm", "Mx", "kN·m"),
                     ("myKnm", "My", "kN·m"),
                 ],
-                rows[:200],
+                rows,
             )
         ],
         notes=["Extracted from 08 FEM analysis support nodes."],
@@ -438,7 +438,7 @@ def export_reactions(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
                     ("mxKnm", "Mx", "kN·m"),
                     ("myKnm", "My", "kN·m"),
                 ],
-                rows[:25],
+                rows,
             )
         ],
         notes=[f"Full reactions table exported to {out_path}"],

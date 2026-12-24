@@ -63,6 +63,7 @@ import {
 	onDidChangeRibbonRegistry,
 	packRibbonColumns,
 	resolveActiveTabForEditor,
+	resolveCatalogPanel,
 	resolveDataPanelPart,
 	resolveDataPanelSubView,
 	resolveEditorToolbarTargetTab,
@@ -273,9 +274,10 @@ export class SaengineRibbonContribution extends Disposable implements IWorkbench
 				this.activeSubViewPane.value = sectionPane?.onDidChangePartSection(() => this.syncActiveEditor(false));
 			}
 			const panelId = activeId === SAENGINE_EDITOR_IDS.dataPanel ? this.activeDataPanelId() : undefined;
-			const panelPart = panelId ? resolveDataPanelPart(panelId, getEngineDataPanel(panelId)?.part) : '';
+			const catalogPanel = resolveCatalogPanel(panelId);
+			const panelPart = catalogPanel ? catalogPanel.part : panelId ? resolveDataPanelPart(panelId, getEngineDataPanel(panelId)?.part) : '';
 
-			const subView = this.activeSubView(activeId, sectionPane, panelId);
+			const subView = catalogPanel ? catalogPanel.subView : this.activeSubView(activeId, sectionPane, panelId);
 			const subViewChanged = subView !== this.lastSubView;
 			this.lastSubView = subView;
 
@@ -294,7 +296,7 @@ export class SaengineRibbonContribution extends Disposable implements IWorkbench
 
 			const tabs = getVisibleRibbonTabs(this.contextKeyService);
 			const nextTab = (autoSwitch && editorChanged) || !tabs.some(t => t.id === this.activeTabId)
-				? resolveActiveTabForEditor(editorKey, tabs, this.lastTabByEditor, subView)
+				? tabs.find(t => t.id === catalogPanel?.tab)?.id ?? resolveActiveTabForEditor(editorKey, tabs, this.lastTabByEditor, subView)
 				: this.activeTabId;
 			const tabChanged = nextTab !== this.activeTabId;
 			this.activeTabId = nextTab;

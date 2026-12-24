@@ -110,7 +110,7 @@ def carbon_hotspots(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, An
             table(
                 "Carbon Hotspots",
                 [("id", "Element"), ("carbonKgCo2e", "Carbon", "kgCO2e")],
-                rows[:20],
+                rows,
             )
         ],
     )

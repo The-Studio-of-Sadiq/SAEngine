@@ -331,13 +331,20 @@ def result(
     tables: Iterable[dict[str, Any]] = (),
     notes: Iterable[str] = (),
     problems: Iterable[str] = (),
+    apply: tuple[str, list[dict[str, Any]]] | None = None,
 ) -> FeatureResult:
-    return {
+    """A feature's answer. ``apply``: a button's label and the steps of shared actions
+    (:mod:`saengine.actions`) that put the answer into the model; the app applies them as one
+    undo step when the engineer presses it, the feature itself never edits the project."""
+    out = {
         "summary": summary or {},
         "tables": list(tables),
         "notes": list(notes),
         "problems": list(problems),
     }
+    if apply is not None:
+        out["apply"] = {"label": apply[0], "steps": apply[1]}
+    return out
 
 
 def _clean(value: Any) -> Any:

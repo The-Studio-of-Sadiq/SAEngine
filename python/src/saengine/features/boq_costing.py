@@ -513,7 +513,7 @@ def rate_comparison(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, An
                     ("refRate", "Benchmark"),
                     ("variance", "Amount delta"),
                 ],
-                rows[:40],
+                rows,
             )
         ],
         notes=["Compares priced bill items against indexed reference rates."],
@@ -567,7 +567,7 @@ def cost_drivers(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
                     ("sharePct", "Share", "%"),
                     ("cumPct", "Cumulative", "%"),
                 ],
-                rows[:25],
+                rows,
             )
         ],
         notes=[f"Top {drivers} items account for {values['paretoPct']:g}% of direct bill cost."],

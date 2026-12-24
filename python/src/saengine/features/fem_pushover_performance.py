@@ -295,7 +295,7 @@ def flag_exceedance(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, An
             table(
                 "Performance limit exceedances",
                 [("case", "Case"), ("storey", "Storey"), ("drift", "Drift"), ("ratio", "DCR")],
-                flagged or [{"case": "All", "storey": "-", "drift": 0.0, "ratio": 0.0}],
+                flagged,
             )
         ],
         notes=["Highlights elements/storeys violating the selected performance limit."],

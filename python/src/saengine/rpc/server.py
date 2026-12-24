@@ -2636,6 +2636,25 @@ def _register_features(server: JsonRPCServer) -> None:
             str(args.get("id") or ""), args.get("projectRoot"), args.get("values") or {}
         )
 
+    @server.feature("features/context")
+    @_in_worker
+    def _features_context(params: Any) -> dict[str, Any]:
+        """The inputs the open model knows (the selected member's section, forces, id)."""
+        from saengine.features.bindings import bind
+
+        args = _plain(params) or {}
+        return bind(
+            str(args.get("id") or ""), args.get("projectRoot"), args.get("selection") or None
+        )
+
+    @server.feature("features/locate")
+    def _features_locate(params: Any) -> dict[str, Any] | None:
+        """The first of some words that is a member of the floor plan ({group, id})."""
+        from saengine.features.bindings import locate
+
+        args = _plain(params) or {}
+        return locate(args.get("projectRoot"), [str(i) for i in args.get("ids") or []])
+
 
 def _register_u6e(server: JsonRPCServer) -> None:
     """Register the 62 U6e full-ribbon panel endpoints for FEM, BIM, Architecture, Documents,

@@ -569,7 +569,7 @@ def grid_legend(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
             table(
                 "Structural grid coordinate legend",
                 [("label", "Grid"), ("axis", "Axis"), ("offsetMm", "Coordinate", "mm")],
-                rows or [{"label": "-", "axis": "-", "offsetMm": 0.0}],
+                rows,
             )
         ],
         notes=["Extracted from 05 Floor Plan/floor-plan.json grids."],

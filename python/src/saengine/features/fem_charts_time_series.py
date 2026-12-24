@@ -315,7 +315,7 @@ def fft_spectrum(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
             table(
                 "FFT amplitude spectrum",
                 [("freqHz", "Frequency", "Hz"), ("amplitude", "Amplitude")],
-                rows[:30],
+                rows,
             )
         ],
         notes=["Mean-removed single-sided Fourier magnitude spectrum."],
@@ -513,7 +513,7 @@ def power_spectrum(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
             table(
                 "Power spectral density (PSD)",
                 [("freqHz", "Frequency", "Hz"), ("psd", "PSD", "unit²/Hz")],
-                rows[:30],
+                rows,
             )
         ],
         notes=["Parseval-normalized one-sided periodogram PSD."],
@@ -560,7 +560,7 @@ def transfer_function(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, 
             table(
                 "Transfer function H(f)",
                 [("freqHz", "Freq", "Hz"), ("gain", "|H(f)|"), ("phaseDeg", "Phase", "°")],
-                rows[:25],
+                rows,
             )
         ],
         notes=["Identifies structural amplification peaks and resonance phase shifts."],

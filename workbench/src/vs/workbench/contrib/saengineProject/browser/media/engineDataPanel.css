@@ -394,3 +394,80 @@
 .sa-dp-badge.fail {
 	color: var(--sa-fail, var(--vscode-editorError-foreground));
 }
+
+/* ── the selected member the inputs are of ───────────────────────────────── */
+
+.sa-dp-subject {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px var(--sa-space-2, 8px);
+	min-height: 28px;
+	color: var(--vscode-foreground);
+}
+
+.sa-dp-subject .detail,
+.sa-dp-bind-note,
+.sa-dp-source {
+	color: var(--sa-muted, var(--vscode-descriptionForeground));
+}
+
+.sa-dp-subject .spacer {
+	flex: 1 1 auto;
+}
+
+.sa-dp-bind-note {
+	font-size: var(--sa-font-s, 12px);
+}
+
+.sa-dp-source {
+	max-width: 180px;
+	min-height: 16px;
+	overflow: hidden;
+	font-size: 11px;
+	line-height: 16px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.sa-dp-link {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--vscode-textLink-foreground);
+	font: inherit;
+	cursor: pointer;
+}
+
+.sa-dp-link:hover {
+	color: var(--vscode-textLink-activeForeground);
+	text-decoration: underline;
+}
+
+.sa-dp-link:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: 1px;
+}
+
+.sa-dp-banner.hidden {
+	display: none;
+}
+
+.sa-dp-apply {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.sa-dp-apply .monaco-button {
+	width: auto;
+	padding: 4px 14px;
+}
+
+.sa-dp-notes {
+	margin: 0;
+	padding-inline-start: 18px;
+	font-size: var(--sa-font-s, 12px);
+	color: var(--sa-muted, var(--vscode-descriptionForeground));
+}

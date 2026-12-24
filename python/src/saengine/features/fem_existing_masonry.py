@@ -221,14 +221,14 @@ def masonry_pier_assessment(ctx: FeatureContext, values: dict[str, Any]) -> dict
 )
 def masonry_walls_assessment(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Every masonry pier of the run's design."""
-    from saengine.features.fem_design import _run_design_checks
+    from saengine.features import design_results
     from saengine.fem import existing_masonry as em
     from saengine.report.clauses import in_force
 
-    found = _run_design_checks(ctx)
+    found = design_results.members(ctx)
     walls = [
         e
-        for e in found.get("elements", [])
+        for e in found
         if e.get("kind") == "wall" and str(e.get("wallType", "")).startswith("masonry")
     ]
     if not walls:

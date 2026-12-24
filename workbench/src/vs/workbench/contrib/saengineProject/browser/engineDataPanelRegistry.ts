@@ -13,6 +13,7 @@ import { INotificationService } from '../../../../platform/notification/common/n
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { ISaengineActionsService } from '../../../services/saengineProject/common/saengineActions.js';
+import { ModelSelection } from '../../../services/saengineProject/common/modelSelection.js';
 import { ISaengineProject } from '../../../services/saengineProject/common/saengineProject.js';
 
 export type DataPanelScalar = string | number | boolean | null | undefined;
@@ -77,7 +78,15 @@ export interface IDataPanelAction {
 	readonly id: string;
 	readonly label: string;
 	readonly icon?: ThemeIcon;
-	readonly run: (context: IDataPanelContext, values: DataPanelValues, result: IDataPanelResult | undefined) => Promise<void> | void;
+	/** Answers what it changed in the model, when it did: the window then says so and offers Undo. */
+	readonly run: (context: IDataPanelContext, values: DataPanelValues, result: IDataPanelResult | undefined) => Promise<IDataPanelApplied | void> | void;
+}
+
+/** What an action of a window put into the model. */
+export interface IDataPanelApplied {
+	readonly message: string;
+	/** Takes it back; false when the model was edited since. */
+	readonly undo?: () => Promise<boolean>;
 }
 
 export interface IDataPanelOutputFile {
@@ -104,6 +113,22 @@ export interface IDataPanelResult {
 	readonly statusSeverity?: 'info' | 'warning' | 'error';
 	readonly updatedOptions?: { readonly [fieldKey: string]: readonly IDataPanelFieldOption[] };
 	readonly updatedValues?: Partial<DataPanelValues>;
+}
+
+/** What the open model knows of a panel's inputs (`features/context`). */
+export interface IDataPanelBinding {
+	/** Field key -> the model's value. */
+	readonly values: Partial<DataPanelValues>;
+	/** Field key -> where the value is from ("type B300x500"). */
+	readonly sources: { readonly [fieldKey: string]: string };
+	/** The selected member the values are of. */
+	readonly subject?: { readonly id: string; readonly group: string; readonly type?: string; readonly story?: string } | null;
+	/** Why something was not filled in (no current design run). */
+	readonly notes?: readonly string[];
+	/** Whether selecting a member would fill any of the panel's inputs. */
+	readonly usesSelection?: boolean;
+	/** Running it may write files: it waits for the Run button instead of following the selection. */
+	readonly writes?: boolean;
 }
 
 export interface IDataPanelContext {
@@ -137,6 +162,11 @@ export interface IEngineDataPanelDescriptor {
 		readonly options?: { readonly [fieldKey: string]: readonly IDataPanelFieldOption[] };
 		readonly note?: string;
 	} | undefined>;
+	/**
+	 * The inputs the open model knows, for the selected member. Asked when the panel opens and
+	 * when the selection changes; a value the engineer typed is never replaced.
+	 */
+	readonly bind?: (context: IDataPanelContext, selection: ModelSelection | undefined) => Promise<IDataPanelBinding | undefined>;
 	readonly run: (context: IDataPanelContext, values: DataPanelValues) => Promise<IDataPanelResult>;
 	/** Issue #406: offered as a Cancel button while a run is in progress; stops the run. */
 	readonly cancel?: (context: IDataPanelContext) => Promise<void> | void;

@@ -1061,6 +1061,41 @@ export function resolveDataPanelPart(panelId: string | undefined, descriptorPart
 	}
 }
 
+/** The window a scope's tabs belong to, as the `dataPanelPart` its `when` rules know. */
+const SCOPE_WINDOW_PARTS: Readonly<Record<string, string>> = {
+	bim: 'bim3d', materials: 'library', objects: 'library', exports: 'output', overview: '',
+};
+
+/** The sub-view that shows a scope's tabs, where it is not the scope's own name. */
+const SCOPE_SUB_VIEWS: Partial<Record<RibbonScope, string>> = {
+	'settings.code': 'settings.project',
+	'settings.loads': 'settings.areaLoads',
+	'settings.hazard': 'settings.seismic',
+	'settings.codeValues': 'settings.codeOverrides',
+	'fem.results': 'fem.model',
+	'materials': 'library.materials',
+	'objects': 'library.objects',
+};
+
+/**
+ * Where a ribbon tool's window belongs (`saengine.catalog.<tab>.<tool>`): its own tab, and the
+ * window and sub-view whose tabs stay on the ribbon while it is open, so opening a tool never
+ * takes the tools beside it away.
+ */
+export function resolveCatalogPanel(panelId: string | undefined): { readonly tab: string; readonly part: string; readonly subView: string } | undefined {
+	const tab = panelId?.startsWith('saengine.catalog.') ? panelId.split('.')[2] : undefined;
+	const scope = tab ? CATALOG_TAB_SCOPES[tab] : undefined;
+	if (!tab || !scope) {
+		return undefined;
+	}
+	const window = scope.split('.')[0];
+	return {
+		tab,
+		part: SCOPE_WINDOW_PARTS[window] ?? window,
+		subView: SCOPE_SUB_VIEWS[scope] ?? (scope.includes('.') ? scope : ''),
+	};
+}
+
 /** Maps a U3 data panel id to the MEP discipline sub-view so MEP panels keep their discipline tabs. */
 export function resolveDataPanelSubView(panelId: string | undefined): string {
 	if (!panelId?.startsWith('saengine.mep.')) {

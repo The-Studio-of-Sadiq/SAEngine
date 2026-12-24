@@ -96,6 +96,11 @@ export interface IActionsRunOptions {
 	 * it the batch is worked out only (a preview): nothing changes.
 	 */
 	readonly apply: boolean;
+	/**
+	 * The caller offers Undo afterwards ({@link ISaengineActionsService.undo}): the files of the
+	 * steps' parts are open before a run step writes them, so the text before it is kept.
+	 */
+	readonly undoable?: boolean;
 }
 
 /** A batch the window ran: the engine's answer and what the window did with it. */
@@ -131,6 +136,11 @@ export interface ISaengineActionsService {
 	run(steps: readonly IActionStep[], options: IActionsRunOptions, token?: CancellationToken): Promise<IActionsOutcome>;
 	/** Whether the batch needs the files on disk: a step whose action `writes`. */
 	needsWrite(steps: readonly IActionStep[]): Promise<boolean>;
+	/**
+	 * Takes back what a batch changed in the project's files. All or nothing: false (and nothing
+	 * changed) when one of them was edited since, or when the batch cannot be undone.
+	 */
+	undo(outcome: IActionsOutcome): Promise<boolean>;
 }
 
 //#region Engine answers

@@ -5,15 +5,10 @@ from __future__ import annotations
 from typing import Any
 
 from saengine.design import (
-    check as design_check,
-)
-from saengine.design import (
-    proposal,
     slender,
 )
 from saengine.features import (
     FeatureContext,
-    FeatureInputError,
     checkbox,
     feature,
     number,
@@ -22,94 +17,28 @@ from saengine.features import (
     table,
     text,
 )
+from saengine.features.design_results import check_window, foundation_window, proposal_window
 from saengine.features.fem_common import (
     concrete_rebar_defaults,
-    load_bim,
-    load_materials,
-    load_objects,
-    load_settings,
-    optional_osmodel,
-    require_results,
 )
 from saengine.report.clauses import in_force
-
-
-def _run_design_checks(ctx: FeatureContext) -> dict[str, Any]:
-    """Run full saengine.design.check.design on 08 FEM/model.results."""
-    out_dir, _ = require_results(ctx)
-    _, model = optional_osmodel(ctx)
-    bim = load_bim(ctx)
-    obj_lib, _ = load_objects(ctx)
-    mat_lib, _ = load_materials(ctx)
-    settings = load_settings(ctx)
-    if not (model and bim and obj_lib and mat_lib):
-        raise FeatureInputError("Missing BIM, Objects, Materials, or OSModel to run design checks.")
-    with in_force(ctx.root):
-        return design_check.design(model, out_dir, bim, obj_lib, mat_lib, settings)
-
-
-def _filter_member_checks(
-    res: dict[str, Any], kind: str, keyword: str = ""
-) -> list[dict[str, Any]]:
-    rows = []
-    kw = keyword.lower()
-    for m in res.get("members", []):
-        if kind and str(m.get("kind", "")).lower() != kind:
-            continue
-        for c in m.get("checks", []):
-            if kw and kw not in str(c.get("name", "")).lower():
-                continue
-            rows.append(
-                {
-                    "member": str(m.get("member", "")),
-                    "check": str(c.get("name", "")),
-                    "demand": float(c.get("demand", 0.0) or 0.0),
-                    "capacity": float(c.get("capacity", 0.0) or 0.0),
-                    "utilisation": float(c.get("utilisation", 0.0) or 0.0),
-                    "ok": bool(c.get("ok", True)),
-                }
-            )
-    return rows
 
 
 @feature(
     "design.rebarDesign",
     "Rebar Design",
     part="fem",
-    fields=[],
+    fields=[text("typeId", "Object type", help="Empty: every designed type.")],
     requires_project=True,
 )
 def rebar_design(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Design longitudinal reinforcement proposals for all RC object types from 08 FEM/model.results."""
-    out_dir, model_path = require_results(ctx)
-    with in_force(ctx.root):
-        prop = proposal.design_proposal(out_dir, model_path)
-    entries = prop.get("entries", []) if isinstance(prop, dict) else []
-    rows = [
-        {
-            "type": str(e.get("id", "")),
-            "kind": str(e.get("kind", "")),
-            "utilisation": float(e.get("utilisation", 0.0) or 0.0),
-            "status": str(e.get("status", "proposed")),
-        }
-        for e in entries[:40]
-    ]
-    return result(
-        summary={"typesDesigned": len(entries)},
-        tables=[
-            table(
-                "Longitudinal reinforcement design proposals",
-                [
-                    ("type", "Object Type"),
-                    ("kind", "Kind"),
-                    ("utilisation", "DCR"),
-                    ("status", "Status"),
-                ],
-                rows or [{"type": "None", "kind": "-", "utilisation": 0.0, "status": "-"}],
-            )
-        ],
-        notes=[
-            "Lightest passing reinforcement proposed per object type via saengine.design.proposal."
+    """Propose reinforcement for the RC object types from the design run, and apply it."""
+    return proposal_window(
+        ctx,
+        values["typeId"],
+        "Proposed reinforcement per type",
+        [
+            "Nothing changes until Apply Bars is pressed; run the analysis and design again after it."
         ],
     )
 
@@ -118,40 +47,18 @@ def rebar_design(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     "design.shearDesign",
     "Shear Design",
     part="fem",
-    fields=[],
+    fields=[text("memberId", "Member", help="Empty: every member, the most utilised first.")],
     requires_project=True,
 )
 def shear_design(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Check and design transverse shear reinforcement across all analyzed members."""
-    res = _run_design_checks(ctx)
-    rows = _filter_member_checks(res, "", "shear")
-    return result(
-        summary={"shearChecks": len(rows), "failing": sum(1 for r in rows if not r["ok"])},
-        tables=[
-            table(
-                "Member shear design checks",
-                [
-                    ("member", "Member"),
-                    ("check", "Check"),
-                    ("demand", "Vu"),
-                    ("capacity", "φVn"),
-                    ("utilisation", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows[:50]
-                or [
-                    {
-                        "member": "-",
-                        "check": "Shear",
-                        "demand": 0.0,
-                        "capacity": 0.0,
-                        "utilisation": 0.0,
-                        "ok": True,
-                    }
-                ],
-            )
-        ],
-        notes=["Checks concrete Vc + stirrup Vs capacity at all member stations."],
+    return check_window(
+        ctx,
+        values["memberId"],
+        (),
+        r"\bshear\b(?!.*torsion)",
+        "shear",
+        ["Checks concrete Vc + stirrup Vs capacity at all member stations."],
     )
 
 
@@ -159,40 +66,18 @@ def shear_design(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     "design.torsionDesign",
     "Torsion Design",
     part="fem",
-    fields=[],
+    fields=[text("memberId", "Member", help="Empty: every member, the most utilised first.")],
     requires_project=True,
 )
 def torsion_design(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Check beam threshold torsion and closed-stirrup / longitudinal torsion steel requirements."""
-    res = _run_design_checks(ctx)
-    rows = _filter_member_checks(res, "", "torsion")
-    return result(
-        summary={"torsionChecks": len(rows), "failing": sum(1 for r in rows if not r["ok"])},
-        tables=[
-            table(
-                "Torsion design checks",
-                [
-                    ("member", "Member"),
-                    ("check", "Check"),
-                    ("demand", "Tu"),
-                    ("capacity", "Limit"),
-                    ("utilisation", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows[:50]
-                or [
-                    {
-                        "member": "-",
-                        "check": "Torsion below threshold",
-                        "demand": 0.0,
-                        "capacity": 0.0,
-                        "utilisation": 0.0,
-                        "ok": True,
-                    }
-                ],
-            )
-        ],
-        notes=["Evaluated via saengine.design.torsion."],
+    return check_window(
+        ctx,
+        values["memberId"],
+        (),
+        r"torsion",
+        "torsion",
+        ["Evaluated via saengine.design.torsion."],
     )
 
 
@@ -200,29 +85,16 @@ def torsion_design(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
     "design.barSelection",
     "Bar Selection",
     part="fem",
-    fields=[],
+    fields=[text("typeId", "Object type", help="Empty: every designed type.")],
     requires_project=True,
 )
 def bar_selection(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Select practical reinforcing bar diameters and counts satisfying member design checks."""
-    out_dir, model_path = require_results(ctx)
-    with in_force(ctx.root):
-        prop = proposal.propose(out_dir, model_path)
-    entries = prop.get("entries", []) if isinstance(prop, dict) else []
-    rows = [
-        {"type": str(e.get("id", "")), "summary": str(e.get("summary", e.get("status", "")))}
-        for e in entries[:40]
-    ]
-    return result(
-        summary={"typesProcessed": len(entries)},
-        tables=[
-            table(
-                "Selected bar arrangements",
-                [("type", "Type"), ("summary", "Selected Bars")],
-                rows or [{"type": "None", "summary": "-"}],
-            )
-        ],
-        notes=["Arranges bars within clear spacing and symmetric layout rules."],
+    return proposal_window(
+        ctx,
+        values["typeId"],
+        "Bar arrangements per type",
+        ["Bars are arranged within the clear spacing and symmetry rules of the active code pack."],
     )
 
 
@@ -230,40 +102,18 @@ def bar_selection(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]
     "design.anchorageCheck",
     "Anchorage Check",
     part="fem",
-    fields=[],
+    fields=[text("memberId", "Member", help="Empty: every member, the most utilised first.")],
     requires_project=True,
 )
 def anchorage_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Verify bar anchorage and cutoff checks across analyzed structural members."""
-    res = _run_design_checks(ctx)
-    rows = _filter_member_checks(res, "", "anchor")
-    return result(
-        summary={"anchorageChecks": len(rows), "failing": sum(1 for r in rows if not r["ok"])},
-        tables=[
-            table(
-                "Member anchorage verification",
-                [
-                    ("member", "Member"),
-                    ("check", "Check"),
-                    ("demand", "Demand"),
-                    ("capacity", "Capacity"),
-                    ("utilisation", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows[:40]
-                or [
-                    {
-                        "member": "All",
-                        "check": "Anchorage",
-                        "demand": 0.0,
-                        "capacity": 0.0,
-                        "utilisation": 0.0,
-                        "ok": True,
-                    }
-                ],
-            )
-        ],
-        notes=["Verifies straight and hooked anchorage development at supports."],
+    return check_window(
+        ctx,
+        values["memberId"],
+        (),
+        r"anchor|hooked|development",
+        "anchorage",
+        ["Hooked and straight bars at their supports, from the design run's detailing checks."],
     )
 
 
@@ -315,42 +165,18 @@ def development_length(ctx: FeatureContext, values: dict[str, Any]) -> dict[str,
     "design.beamFlexureCheck",
     "Beam Flexure Check",
     part="fem",
-    fields=[],
+    fields=[text("memberId", "Beam", help="Empty: every member, the most utilised first.")],
     requires_project=True,
 )
 def beam_flexure_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Check beam sagging and hogging flexural capacities against envelope moments."""
-    res = _run_design_checks(ctx)
-    rows = _filter_member_checks(res, "beam", "flexure") or _filter_member_checks(
-        res, "beam", "moment"
-    )
-    return result(
-        summary={"beamFlexureChecks": len(rows), "failing": sum(1 for r in rows if not r["ok"])},
-        tables=[
-            table(
-                "Beam flexure checks",
-                [
-                    ("member", "Beam"),
-                    ("check", "Check"),
-                    ("demand", "Mu"),
-                    ("capacity", "φMn"),
-                    ("utilisation", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows[:50]
-                or [
-                    {
-                        "member": "-",
-                        "check": "Beam flexure",
-                        "demand": 0.0,
-                        "capacity": 0.0,
-                        "utilisation": 0.0,
-                        "ok": True,
-                    }
-                ],
-            )
-        ],
-        notes=["Evaluated for sagging and hogging moments including minimum/maximum steel bounds."],
+    return check_window(
+        ctx,
+        values["memberId"],
+        ("beam",),
+        r"^flexure",
+        "beam flexure",
+        ["Evaluated for sagging and hogging moments including minimum/maximum steel bounds."],
     )
 
 
@@ -358,40 +184,18 @@ def beam_flexure_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str,
     "design.beamShearCheck",
     "Beam Shear Check",
     part="fem",
-    fields=[],
+    fields=[text("memberId", "Beam", help="Empty: every member, the most utilised first.")],
     requires_project=True,
 )
 def beam_shear_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Check beam shear strength and stirrup limits across all beam stations."""
-    res = _run_design_checks(ctx)
-    rows = _filter_member_checks(res, "beam", "shear")
-    return result(
-        summary={"beamShearChecks": len(rows), "failing": sum(1 for r in rows if not r["ok"])},
-        tables=[
-            table(
-                "Beam shear checks",
-                [
-                    ("member", "Beam"),
-                    ("check", "Check"),
-                    ("demand", "Vu"),
-                    ("capacity", "φVn"),
-                    ("utilisation", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows[:50]
-                or [
-                    {
-                        "member": "-",
-                        "check": "Beam shear",
-                        "demand": 0.0,
-                        "capacity": 0.0,
-                        "utilisation": 0.0,
-                        "ok": True,
-                    }
-                ],
-            )
-        ],
-        notes=["Includes concrete Vc, stirrup Vs, and upper strut-crushing shear caps."],
+    return check_window(
+        ctx,
+        values["memberId"],
+        ("beam",),
+        r"^shear$|capacity shear",
+        "beam shear",
+        ["Includes concrete Vc, stirrup Vs, and upper strut-crushing shear caps."],
     )
 
 
@@ -399,40 +203,18 @@ def beam_shear_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
     "design.beamTorsionCheck",
     "Beam Torsion Check",
     part="fem",
-    fields=[],
+    fields=[text("memberId", "Beam", help="Empty: every member, the most utilised first.")],
     requires_project=True,
 )
 def beam_torsion_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Check combined shear and torsion interaction in beams."""
-    res = _run_design_checks(ctx)
-    rows = _filter_member_checks(res, "beam", "torsion")
-    return result(
-        summary={"beamTorsionChecks": len(rows), "failing": sum(1 for r in rows if not r["ok"])},
-        tables=[
-            table(
-                "Beam combined shear & torsion checks",
-                [
-                    ("member", "Beam"),
-                    ("check", "Check"),
-                    ("demand", "Tu"),
-                    ("capacity", "Limit"),
-                    ("utilisation", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows[:50]
-                or [
-                    {
-                        "member": "-",
-                        "check": "Beam torsion",
-                        "demand": 0.0,
-                        "capacity": 0.0,
-                        "utilisation": 0.0,
-                        "ok": True,
-                    }
-                ],
-            )
-        ],
-        notes=["Checks combined shear + torsion web crushing and closed stirrup demand."],
+    return check_window(
+        ctx,
+        values["memberId"],
+        ("beam",),
+        r"torsion",
+        "beam torsion",
+        ["Checks combined shear + torsion web crushing and closed stirrup demand."],
     )
 
 
@@ -440,42 +222,18 @@ def beam_torsion_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str,
     "design.deflectionLimit",
     "Deflection Limit",
     part="fem",
-    fields=[],
+    fields=[text("memberId", "Member", help="Empty: every member, the most utilised first.")],
     requires_project=True,
 )
 def deflection_limit(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Verify beam deflection checks from analyzed member demands."""
-    res = _run_design_checks(ctx)
-    rows = _filter_member_checks(res, "beam", "deflect") + _filter_member_checks(
-        res, "beam", "span"
-    )
-    return result(
-        summary={"deflectionChecks": len(rows), "failing": sum(1 for r in rows if not r["ok"])},
-        tables=[
-            table(
-                "Beam deflection limit checks",
-                [
-                    ("member", "Beam"),
-                    ("check", "Check"),
-                    ("demand", "Demand"),
-                    ("capacity", "Limit"),
-                    ("utilisation", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows[:50]
-                or [
-                    {
-                        "member": "-",
-                        "check": "Span/depth",
-                        "demand": 0.0,
-                        "capacity": 0.0,
-                        "utilisation": 0.0,
-                        "ok": True,
-                    }
-                ],
-            )
-        ],
-        notes=["Checks immediate and long-term deflections against span-based code limits."],
+    return check_window(
+        ctx,
+        values["memberId"],
+        ("beam", "slab", "lintel"),
+        r"deflection|min\. thickness",
+        "deflection",
+        ["Checks immediate and long-term deflections against span-based code limits."],
     )
 
 
@@ -483,40 +241,18 @@ def deflection_limit(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, A
     "design.columnAxialCheck",
     "Column Axial Check",
     part="fem",
-    fields=[],
+    fields=[text("memberId", "Column", help="Empty: every member, the most utilised first.")],
     requires_project=True,
 )
 def column_axial_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Check column axial compression/tension capacity against design combinations."""
-    res = _run_design_checks(ctx)
-    rows = _filter_member_checks(res, "column", "axial")
-    return result(
-        summary={"columnAxialChecks": len(rows), "failing": sum(1 for r in rows if not r["ok"])},
-        tables=[
-            table(
-                "Column axial capacity checks",
-                [
-                    ("member", "Column"),
-                    ("check", "Check"),
-                    ("demand", "Pu"),
-                    ("capacity", "φPn"),
-                    ("utilisation", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows[:50]
-                or [
-                    {
-                        "member": "-",
-                        "check": "Axial",
-                        "demand": 0.0,
-                        "capacity": 0.0,
-                        "utilisation": 0.0,
-                        "ok": True,
-                    }
-                ],
-            )
-        ],
-        notes=["Includes 0.80/0.85 φP0 maximum axial cap for tied/spiral columns."],
+    return check_window(
+        ctx,
+        values["memberId"],
+        ("column",),
+        r"^axial compression|^axial tension",
+        "column axial",
+        ["Includes 0.80/0.85 φP0 maximum axial cap for tied/spiral columns."],
     )
 
 
@@ -524,42 +260,18 @@ def column_axial_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str,
     "design.biaxialBending",
     "Biaxial Bending",
     part="fem",
-    fields=[],
+    fields=[text("memberId", "Column", help="Empty: every member, the most utilised first.")],
     requires_project=True,
 )
 def biaxial_bending(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Check columns under combined axial force and biaxial bending (P-M2-M3 interaction)."""
-    res = _run_design_checks(ctx)
-    rows = _filter_member_checks(res, "column", "interaction") or _filter_member_checks(
-        res, "column", "flexure"
-    )
-    return result(
-        summary={"biaxialChecks": len(rows), "failing": sum(1 for r in rows if not r["ok"])},
-        tables=[
-            table(
-                "Column biaxial P-M2-M3 checks",
-                [
-                    ("member", "Column"),
-                    ("check", "Check"),
-                    ("demand", "Demand"),
-                    ("capacity", "Capacity"),
-                    ("utilisation", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows[:50]
-                or [
-                    {
-                        "member": "-",
-                        "check": "P-M-M",
-                        "demand": 0.0,
-                        "capacity": 0.0,
-                        "utilisation": 0.0,
-                        "ok": True,
-                    }
-                ],
-            )
-        ],
-        notes=["Evaluated on 3D strain-compatibility interaction surfaces."],
+    return check_window(
+        ctx,
+        values["memberId"],
+        ("column",),
+        r"biaxial|^axial force and",
+        "axial force and bending",
+        ["Evaluated on 3D strain-compatibility interaction surfaces."],
     )
 
 
@@ -567,40 +279,18 @@ def biaxial_bending(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, An
     "design.slendernessCheck",
     "Slenderness Check",
     part="fem",
-    fields=[],
+    fields=[text("memberId", "Column", help="Empty: every member, the most utilised first.")],
     requires_project=True,
 )
 def slenderness_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Assess column slenderness k·lu/r and second-order moment magnification checks."""
-    res = _run_design_checks(ctx)
-    rows = _filter_member_checks(res, "column", "slender")
-    return result(
-        summary={"slendernessChecks": len(rows), "failing": sum(1 for r in rows if not r["ok"])},
-        tables=[
-            table(
-                "Column slenderness checks",
-                [
-                    ("member", "Column"),
-                    ("check", "Check"),
-                    ("demand", "Demand"),
-                    ("capacity", "Limit"),
-                    ("utilisation", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows[:50]
-                or [
-                    {
-                        "member": "-",
-                        "check": "Slenderness",
-                        "demand": 0.0,
-                        "capacity": 0.0,
-                        "utilisation": 0.0,
-                        "ok": True,
-                    }
-                ],
-            )
-        ],
-        notes=["Evaluates k·lu/r threshold and nonsway/sway moment magnifiers."],
+    return check_window(
+        ctx,
+        values["memberId"],
+        ("column",),
+        r"slender",
+        "slenderness",
+        ["Evaluates k·lu/r threshold and nonsway/sway moment magnifiers."],
     )
 
 
@@ -656,40 +346,18 @@ def buckling_length(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, An
     "design.slabFlexureCheck",
     "Slab Flexure Check",
     part="fem",
-    fields=[],
+    fields=[text("memberId", "Slab", help="Empty: every member, the most utilised first.")],
     requires_project=True,
 )
 def slab_flexure_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Check slab reinforcement capacity against Wood-Armer design moments."""
-    res = _run_design_checks(ctx)
-    rows = _filter_member_checks(res, "slab", "")
-    return result(
-        summary={"slabChecks": len(rows), "failing": sum(1 for r in rows if not r["ok"])},
-        tables=[
-            table(
-                "Slab flexural & shear design checks",
-                [
-                    ("member", "Slab"),
-                    ("check", "Check"),
-                    ("demand", "Demand"),
-                    ("capacity", "Capacity"),
-                    ("utilisation", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows[:50]
-                or [
-                    {
-                        "member": "-",
-                        "check": "Slab",
-                        "demand": 0.0,
-                        "capacity": 0.0,
-                        "utilisation": 0.0,
-                        "ok": True,
-                    }
-                ],
-            )
-        ],
-        notes=["Evaluated from shell bending moments and slab mesh layout."],
+    return check_window(
+        ctx,
+        values["memberId"],
+        ("slab",),
+        r"flexure|corner reinforcement|reinforcement|tensile strain",
+        "slab flexure",
+        ["Evaluated from shell bending moments and slab mesh layout."],
     )
 
 
@@ -697,40 +365,18 @@ def slab_flexure_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str,
     "design.punchingCheck",
     "Punching Check",
     part="fem",
-    fields=[],
+    fields=[text("memberId", "Slab", help="Empty: every member, the most utilised first.")],
     requires_project=True,
 )
 def punching_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Check slab-column punching shear perimeter and shear stud requirements."""
-    res = _run_design_checks(ctx)
-    rows = _filter_member_checks(res, "slab", "punch")
-    return result(
-        summary={"punchingChecks": len(rows), "failing": sum(1 for r in rows if not r["ok"])},
-        tables=[
-            table(
-                "Slab-column punching shear checks",
-                [
-                    ("member", "Location"),
-                    ("check", "Check"),
-                    ("demand", "vu"),
-                    ("capacity", "φvc"),
-                    ("utilisation", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows[:50]
-                or [
-                    {
-                        "member": "-",
-                        "check": "Punching",
-                        "demand": 0.0,
-                        "capacity": 0.0,
-                        "utilisation": 0.0,
-                        "ok": True,
-                    }
-                ],
-            )
-        ],
-        notes=[
+    return check_window(
+        ctx,
+        values["memberId"],
+        (),
+        r"punch",
+        "punching shear",
+        [
             "Checks critical perimeter b0 at d/2 from column faces including unbalanced moment transfer."
         ],
     )
@@ -740,40 +386,18 @@ def punching_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
     "design.crackControlCheck",
     "Crack Control Check",
     part="fem",
-    fields=[],
+    fields=[text("memberId", "Member", help="Empty: every member, the most utilised first.")],
     requires_project=True,
 )
 def crack_control_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Verify bar spacing and service steel stress for crack control in slabs and beams."""
-    res = _run_design_checks(ctx)
-    rows = _filter_member_checks(res, "", "crack") + _filter_member_checks(res, "", "spacing")
-    return result(
-        summary={"crackControlChecks": len(rows), "failing": sum(1 for r in rows if not r["ok"])},
-        tables=[
-            table(
-                "Crack control & spacing checks",
-                [
-                    ("member", "Member"),
-                    ("check", "Check"),
-                    ("demand", "Demand"),
-                    ("capacity", "Limit"),
-                    ("utilisation", "DCR"),
-                    ("ok", "OK"),
-                ],
-                rows[:50]
-                or [
-                    {
-                        "member": "-",
-                        "check": "Crack control",
-                        "demand": 0.0,
-                        "capacity": 0.0,
-                        "utilisation": 0.0,
-                        "ok": True,
-                    }
-                ],
-            )
-        ],
-        notes=["Checks bar spacing and tension-face crack widths."],
+    return check_window(
+        ctx,
+        values["memberId"],
+        (),
+        r"crack|^max\. spacing",
+        "crack control",
+        ["Checks bar spacing and tension-face crack widths."],
     )
 
 
@@ -781,52 +405,18 @@ def crack_control_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str
     "design.footingDesign",
     "Footing Design",
     part="fem",
-    fields=[],
+    fields=[text("foundationId", "Foundation", help="Empty: every one, the most utilised first.")],
     requires_project=True,
 )
 def footing_design(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Size and check footings from 08 FEM/model.results support reactions."""
-    require_results(ctx)
-    from saengine.substructure import context as sub_ctx_mod
-    from saengine.substructure import shallow
-
-    root = ctx.root
-    if root is None:
-        raise FeatureInputError("Open a project folder first.")
-    sc = sub_ctx_mod.load_context(root)
-    if sc.loads is None:
-        raise FeatureInputError("Run the analysis first.")
-    with in_force(ctx.root):
-        res_f = shallow.design_footings(sc)
-    rows = [
-        {
-            "footing": str(f.get("id", "")),
-            "size": str(f.get("size", "")),
-            "utilisation": float(f.get("utilisation", 0.0) or 0.0),
-            "ok": bool(f.get("ok", True)),
-        }
-        for f in (res_f if isinstance(res_f, list) else [])
-    ]
-    return result(
-        summary={"footingsChecked": len(rows)},
-        tables=[
-            table(
-                "Footing design from FEM reactions",
-                [("footing", "Footing"), ("size", "Size"), ("utilisation", "DCR"), ("ok", "OK")],
-                rows
-                or [
-                    {
-                        "footing": "No footings in 09 Substructure",
-                        "size": "-",
-                        "utilisation": 0.0,
-                        "ok": True,
-                    }
-                ],
-            )
-        ],
-        notes=[
-            "Reads support reactions from 08 FEM/model.results into saengine.substructure.shallow."
-        ],
+    """Every design check of the footings under the reactions of the analysis."""
+    return foundation_window(
+        ctx,
+        values["foundationId"],
+        ("isolated", "combined", "strip", "raft"),
+        r"",
+        "footing",
+        ["The design checks of 09 Substructure under the reactions of the analysis."],
     )
 
 
@@ -834,41 +424,18 @@ def footing_design(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
     "design.pileCapCheck",
     "Pile Cap Check",
     part="fem",
-    fields=[],
+    fields=[text("foundationId", "Foundation", help="Empty: every one, the most utilised first.")],
     requires_project=True,
 )
 def pile_cap_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Check pile cap shear, bending, and strut action from 08 FEM/model.results reactions."""
-    require_results(ctx)
-    from saengine.substructure import context as sub_ctx_mod
-    from saengine.substructure import pilecap
-
-    if ctx.root is None:
-        raise FeatureInputError("Open a project folder first.")
-    sc = sub_ctx_mod.load_context(ctx.root)
-    if sc.loads is None:
-        raise FeatureInputError("Run the analysis first.")
-    with in_force(ctx.root):
-        caps = pilecap.design_pile_caps(sc)
-    rows = [
-        {
-            "cap": str(c.get("id", "")),
-            "utilisation": float(c.get("utilisation", 0.0) or 0.0),
-            "ok": bool(c.get("ok", True)),
-        }
-        for c in (caps if isinstance(caps, list) else [])
-    ]
-    return result(
-        summary={"pileCapsChecked": len(rows)},
-        tables=[
-            table(
-                "Pile cap structural checks",
-                [("cap", "Pile Cap"), ("utilisation", "DCR"), ("ok", "OK")],
-                rows
-                or [{"cap": "No pile caps in 09 Substructure", "utilisation": 0.0, "ok": True}],
-            )
-        ],
-        notes=["Evaluated via saengine.substructure.pilecap."],
+    """Every design check of the pile caps under the reactions of the analysis."""
+    return foundation_window(
+        ctx,
+        values["foundationId"],
+        ("pileCap",),
+        r"",
+        "pile cap",
+        ["The design checks of 09 Substructure under the reactions of the analysis."],
     )
 
 
@@ -876,54 +443,23 @@ def pile_cap_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
     "design.basePressureCheck",
     "Base Pressure Check",
     part="fem",
-    fields=[
-        number("allowableBearingKpa", "Allowable soil bearing qa", 150.0, unit="kPa", min=10.0)
-    ],
+    fields=[text("foundationId", "Foundation", help="Empty: every one, the most utilised first.")],
     requires_project=True,
 )
 def base_pressure_check(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Check soil bearing pressures under column base reactions from 08 FEM/model.results."""
-    require_results(ctx)
-    from saengine.substructure import context as sub_ctx_mod
-
-    if ctx.root is None:
-        raise FeatureInputError("Open a project folder first.")
-    sc = sub_ctx_mod.load_context(ctx.root)
-    if sc.loads is None:
-        raise FeatureInputError("Run the analysis first.")
-    rows = []
-    for bid, base in list(sc.loads.bases.items())[:30]:
-        area = max(float(getattr(base, "area", 4.0) or 4.0), 0.25)
-        fz = 0.0
-        for case_map in sc.loads.cases.values():
-            fz = max(
-                fz,
-                sum(abs(float(case_map.get(nid, [0, 0, 0])[2])) for nid, _ in base.nodes) / 1000.0,
-            )
-        q_kpa = fz / area
-        rows.append(
-            {
-                "base": str(bid),
-                "reactionKn": fz,
-                "pressureKpa": q_kpa,
-                "ok": q_kpa <= values["allowableBearingKpa"],
-            }
-        )
-    return result(
-        summary={"basesChecked": len(rows), "allowableKpa": values["allowableBearingKpa"]},
-        tables=[
-            table(
-                "Base bearing pressure check",
-                [
-                    ("base", "Support"),
-                    ("reactionKn", "Fz", "kN"),
-                    ("pressureKpa", "q", "kPa"),
-                    ("ok", "OK"),
-                ],
-                rows or [{"base": "None", "reactionKn": 0.0, "pressureKpa": 0.0, "ok": True}],
+    """Soil pressure under each foundation's own size, with overturning, sliding and eccentricity."""
+    return foundation_window(
+        ctx,
+        values["foundationId"],
+        (),
+        r"^bearing \(|resultant within|overturning|sliding",
+        "base pressure and stability",
+        [
+            (
+                "The pressure under each footing's own size, against the allowable bearing of the soil "
+                "report at its founding depth (09 Substructure)."
             )
         ],
-        notes=["Compares peak vertical base reaction divided by footing footprint against qa."],
     )
 
 

@@ -470,7 +470,7 @@ def penetration_schedule(ctx: FeatureContext, values: dict[str, Any]) -> dict[st
                     ("host", "Host"),
                     ("size", "Size [mm]"),
                 ],
-                rows or [{"id": "-", "kind": "-", "source": "-", "host": "-", "size": "-"}],
+                rows,
             )
         ],
         notes=[f"Compiled {len(rows)} real project penetration(s); exported to {path}."],
@@ -848,7 +848,7 @@ def void_reservation_list(ctx: FeatureContext, values: dict[str, Any]) -> dict[s
                     ("story", "Story / Host"),
                     ("areaM2", "Area", "m²"),
                 ],
-                rows or [{"id": "-", "service": "-", "story": "-", "areaM2": 0.0}],
+                rows,
             )
         ],
         notes=[f"Aggregated {len(rows)} real project void reservation(s); exported to {path}."],

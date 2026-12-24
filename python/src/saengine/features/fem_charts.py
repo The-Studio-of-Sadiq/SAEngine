@@ -8,31 +8,26 @@ from typing import Any
 
 import numpy as np
 
-from saengine.design import check as design_check
 from saengine.features import (
     FeatureContext,
     FeatureInputError,
     checkbox,
+    design_results,
     feature,
     number,
     result,
     select,
+    story_results,
     table,
     text,
 )
 from saengine.features.fem_common import (
     export_fem_file,
     format_json,
-    load_bim,
     load_manifest,
-    load_materials,
-    load_objects,
-    load_settings,
-    optional_osmodel,
     require_results,
 )
-from saengine.fem import acceptance, result_tables, seismic_design, story_response
-from saengine.report.clauses import in_force
+from saengine.fem import acceptance, result_tables
 
 
 def _first_member_table(out_dir: Any, model_path: Any, case_filter: str = "") -> dict[str, Any]:
@@ -55,27 +50,16 @@ def _first_member_table(out_dir: Any, model_path: Any, case_filter: str = "") ->
 )
 def utilisation_chart(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Chart demand-to-capacity utilisation ratios across designed structural members."""
-    out_dir, _model_path = require_results(ctx)
-    _, model = optional_osmodel(ctx)
-    bim = load_bim(ctx)
-    obj_lib, _ = load_objects(ctx)
-    mat_lib, _ = load_materials(ctx)
-    settings = load_settings(ctx)
-    if not (model and bim and obj_lib and mat_lib):
-        raise FeatureInputError(
-            "Missing BIM, Objects, Materials, or OSModel for member capacity check."
-        )
-    with in_force(ctx.root):
-        res = design_check.design(model, out_dir, bim, obj_lib, mat_lib, settings)
+    checked = design_results.members(ctx)
     filt = values["memberFilter"].strip().lower()
     rows = [
         {
             "member": str(m.get("member", "")),
             "kind": str(m.get("kind", "")),
-            "utilisation": float(m.get("utilisation", 0.0)),
-            "ok": bool(m.get("ok", True)),
+            "utilisation": m["utilisation"],
+            "ok": m["ok"],
         }
-        for m in res.get("members", [])
+        for m in checked
         if not filt or filt in str(m.get("member", "")).lower()
     ]
     rows.sort(key=lambda r: -r["utilisation"])
@@ -89,10 +73,10 @@ def utilisation_chart(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, 
             table(
                 "Member utilisation chart series",
                 [("member", "Member"), ("kind", "Kind"), ("utilisation", "DCR"), ("ok", "OK")],
-                rows[:50],
+                design_results.capped(rows, []),
             )
         ],
-        notes=["Demand-capacity ratios computed by saengine.design.check.design."],
+        notes=["Demand to capacity ratios of the design run."],
     )
 
 
@@ -106,11 +90,14 @@ def utilisation_chart(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, 
 def story_drift_chart(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Chart inter-storey drift ratios per floor against the allowable code drift limit."""
     out_dir, model_path = require_results(ctx)
-    settings = load_settings(ctx)
-    with in_force(ctx.root):
-        lim = seismic_design.settings_drift_limit(settings)
-    allow = float(lim.get("allowable") or 0.02) if isinstance(lim, dict) else 0.02
-    resp = story_response.story_response(out_dir, model_path)
+    resp = story_results.view(out_dir, model_path)
+    limit = resp.get("driftLimit") or {}
+    # The limit is on the design drift Cd·δ/I; the curves are elastic, so it is brought to them.
+    allow = (
+        limit["ratio"] * limit["importance"] / limit["cd"]
+        if limit.get("ratio") and limit.get("importance") and limit.get("cd")
+        else None
+    )
     filt = values["caseFilter"].strip().lower()
     rows = []
     for c in resp.get("cases", []):
@@ -118,7 +105,9 @@ def story_drift_chart(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, 
         if filt and filt not in lbl.lower():
             continue
         for lv in c.get("levels", []):
-            dx, dy = abs(float(lv.get("driftX", 0.0))), abs(float(lv.get("driftY", 0.0)))
+            if lv.get("driftX") is None and lv.get("driftY") is None:
+                continue
+            dx, dy = abs(lv.get("driftX") or 0.0), abs(lv.get("driftY") or 0.0)
             rows.append(
                 {
                     "case": lbl,
@@ -146,12 +135,17 @@ def story_drift_chart(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, 
                     ("elevM", "Elev", "m"),
                     ("driftX", "Drift X"),
                     ("driftY", "Drift Y"),
-                    ("limit", "Limit"),
+                    ("limit", "Elastic limit (seismic)"),
                 ],
-                rows[:50],
+                rows,
             )
         ],
-        notes=["Plots inter-storey drift ratios against allowable code limit."],
+        notes=[
+            (
+                "Elastic drift ratios. The limit is the allowable seismic design drift times I / Cd, for "
+                "the seismic cases; Storey Drift has the check."
+            )
+        ],
     )
 
 
@@ -208,11 +202,11 @@ def hinge_chart(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
 def compare_cases(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Overlay storey displacement curves for two analyzed load cases."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
+    resp = story_results.view(out_dir, model_path)
     cases = resp.get("cases", [])
     ca, cb = values["caseA"].strip().lower(), values["caseB"].strip().lower()
-    ra = next((c for c in cases if ca in str(c.get("label", "")).lower()), None)
-    rb = next((c for c in cases if cb in str(c.get("label", "")).lower()), None)
+    ra = story_results.find(cases, ca)
+    rb = story_results.find(cases, cb)
     if ra is None or rb is None:
         raise FeatureInputError(
             "One or both requested load cases were not found in 08 FEM/model.results."
@@ -333,7 +327,7 @@ def chart_templates(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, An
 def annotate_chart(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Identify points exceeding a chart threshold and attach callout annotations."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
+    resp = story_results.view(out_dir, model_path)
     lim = values["limitValue"]
     callouts = []
     for c in resp.get("cases", []):
@@ -354,11 +348,12 @@ def annotate_chart(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
             table(
                 "Chart threshold annotations",
                 [("case", "Case"), ("level", "Level"), ("value", "Value"), ("label", "Annotation")],
-                callouts[:30]
-                or [{"case": "All", "level": "-", "value": 0.0, "label": "No exceedances"}],
+                callouts,
             )
         ],
-        notes=["Generates horizontal threshold markers and exceedance callout coordinates."],
+        notes=["Elastic drift ratios at or above the line."]
+        if callouts
+        else [f"No elastic storey drift reaches {lim:g}."],
     )
 
 
@@ -375,14 +370,8 @@ def annotate_chart(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
 def export_chart(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Export storey response chart series as SVG vector graphic or CSV data."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
-    code = values["caseCode"].strip().lower()
-    case = next((c for c in resp.get("cases", []) if code in str(c.get("label", "")).lower()), None)
-    if case is None:
-        cases = resp.get("cases", [])
-        if not cases:
-            raise FeatureInputError("No case data available to export.")
-        case = cases[0]
+    resp = story_results.view(out_dir, model_path)
+    case = story_results.find(resp["cases"], values["caseCode"])
     levels = case.get("levels", [])
     if values["format"] == "csv":
         buf = io.StringIO()
@@ -431,7 +420,7 @@ def export_chart(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
 def copy_to_report(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Package chart figure metadata and data snippet for insertion into the engineering report."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
+    resp = story_results.view(out_dir, model_path)
     cases = resp.get("cases", [])
     snippet = {"caption": values["caption"], "cases": [c.get("label") for c in cases[:6]]}
     path = export_fem_file(ctx, "report-chart-figure.json", format_json(snippet))
@@ -465,7 +454,7 @@ def copy_to_report(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
 def chart_data(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Export underlying numeric series of storey responses to CSV."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
+    resp = story_results.view(out_dir, model_path)
     rows = []
     buf = io.StringIO()
     w = csv.writer(buf)
@@ -504,7 +493,7 @@ def chart_data(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
                     ("uxMm", "Ux", "mm"),
                     ("uyMm", "Uy", "mm"),
                 ],
-                rows[:40],
+                rows,
             )
         ],
         notes=[f"Underlying chart table exported to {path}"],
@@ -711,8 +700,8 @@ def scatter_plot(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
 def axis_scales(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Transform modal spectrum or storey response coordinates into linear or logarithmic scale bounds."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
-    levels = (resp.get("cases") or [{}])[0].get("levels", [])
+    resp = story_results.view(out_dir, model_path)
+    levels = (resp.get("cases"))[0].get("levels", [])
     zs = [max(float(lv.get("z", 0.0)), 0.1) for lv in levels] or [1.0]
     rows = [
         {"axis": "X", "scale": values["xScale"], "minVal": min(zs), "maxVal": max(zs)},
@@ -740,33 +729,33 @@ def axis_scales(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     "femCharts.dualAxis",
     "Dual Axis",
     part="fem",
-    fields=[],
+    fields=[text("caseCode", "Load case code", "EX")],
     requires_project=True,
 )
 def dual_axis(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Pair storey displacement [mm] with storey shear [kN] on primary and secondary chart axes."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
-    cases = resp.get("cases", [])
-    if not cases:
-        raise FeatureInputError("Run the analysis first.")
+    resp = story_results.view(out_dir, model_path)
+    case = story_results.find(resp["cases"], values["caseCode"])
+    top = case["levels"][-1]
+    axis = "Y" if abs(top.get("maxUyMm", 0.0)) > abs(top.get("maxUxMm", 0.0)) else "X"
     rows = [
         {
             "level": lv.get("name"),
-            "dispMm": float(lv.get("maxUxMm", 0.0)),
-            "shearKn": float(lv.get("shearXKn", 0.0)),
+            "dispMm": float(lv.get(f"maxU{axis.lower()}Mm", 0.0)),
+            "shearKn": float(lv.get(f"shear{axis}Kn", 0.0)),
         }
-        for lv in cases[0].get("levels", [])
+        for lv in case["levels"]
     ]
     return result(
-        summary={"case": str(cases[0].get("label", "")), "levels": len(rows)},
+        summary={"case": case["label"], "direction": axis, "levels": len(rows)},
         tables=[
             table(
                 "Dual-axis displacement & shear data",
                 [
                     ("level", "Level"),
-                    ("dispMm", "Primary: Ux", "mm"),
-                    ("shearKn", "Secondary: Vx", "kN"),
+                    ("dispMm", f"Primary: U{axis.lower()}", "mm"),
+                    ("shearKn", f"Secondary: V{axis.lower()}", "kN"),
                 ],
                 rows,
             )
@@ -824,7 +813,7 @@ def legend_settings(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, An
 def gridlines(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Compute clean round tick intervals for active chart result ranges."""
     out_dir, model_path = require_results(ctx)
-    resp = story_response.story_response(out_dir, model_path)
+    resp = story_results.view(out_dir, model_path)
     peak = (
         max(
             (

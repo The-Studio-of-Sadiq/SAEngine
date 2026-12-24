@@ -16,7 +16,7 @@ import { ActiveEditorContext } from '../../../../common/contextkeys.js';
 import { CAD_DRAFT_COMMANDS, DRAFT_RIBBON_GROUPS, DraftRibbonSubmenus } from '../../../saengineCad/browser/cadDraftCommands.js';
 import '../../../saengineCad/browser/cadDraftRibbon.contribution.js';
 import '../../browser/ribbonActions.contribution.js';
-import { CATALOG_GROUPS } from '../../browser/ribbonCatalog.generated.js';
+import { CATALOG_GROUPS, CATALOG_TAB_SCOPES } from '../../browser/ribbonCatalog.generated.js';
 import {
 	collectControlCollapsedActions,
 	controlVisibilitySignature,
@@ -44,6 +44,7 @@ import {
 	registerRibbonItemHint,
 	resolveActiveTabForEditor,
 	resolveDataPanelPart,
+	resolveCatalogPanel,
 	resolveDataPanelSubView,
 	resolveEditorToolbarTargetTab,
 	RIBBON_TABS,
@@ -373,6 +374,19 @@ suite('SAEngine - ribbon model', () => {
 		assert.deepStrictEqual(visibleIds(SAENGINE_EDITOR_IDS.dataPanel, resolveDataPanelPart('saengine.studies.annualEnergy', 'mep')), ['home', 'studies', 'studiesDesign', 'studiesEnvironment', 'studiesSite', 'studiesVerification', 'studiesRisk', 'studiesOptimisation']);
 		assert.deepStrictEqual(visibleIds(SAENGINE_EDITOR_IDS.dataPanel, resolveDataPanelPart('saengine.manage.verificationManual', 'fem'), 'fem.model'), ['home', 'analyze', 'results', 'femLoads', 'femSeismic', 'femWind', 'femMesh', 'femModel', 'femModelDiaphragms']);
 		assert.deepStrictEqual(visibleIds(SAENGINE_EDITOR_IDS.dataPanel, resolveDataPanelPart('saengine.u6e.bim.rebarCages', 'bim3d')), ['home', 'bim3d', 'bimStudies', 'bimView', 'bimNavigation', 'bim3dAppearance', 'bim3dAnnotations', 'bim3dInterference']);
+	});
+
+	test('A ribbon tool keeps the tabs of its window, its own tab with them', () => {
+		const missing = Object.keys(CATALOG_TAB_SCOPES).filter(tab => {
+			const place = resolveCatalogPanel(`saengine.catalog.${tab}.anyTool`)!;
+			return !getVisibleRibbonTabs(contextFor({
+				[ActiveEditorContext.key]: SAENGINE_EDITOR_IDS.dataPanel,
+				[SAENGINE_DATA_PANEL_PART_CONTEXT]: place.part,
+				[SAENGINE_SUB_VIEW_CONTEXT]: place.subView,
+			})).some(t => t.id === tab);
+		});
+		assert.deepStrictEqual(missing, []);
+		assert.strictEqual(resolveCatalogPanel('saengine.studies.annualEnergy'), undefined);
 	});
 
 	test('Every U6e ribbon tab has at least two groups', () => {

@@ -251,7 +251,7 @@ def panel_schedule(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
                     ("heightM", "H", "m"),
                     ("areaM2", "Area", "m²"),
                 ],
-                rows[:40],
+                rows,
             )
         ],
         notes=[

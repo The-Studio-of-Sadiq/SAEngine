@@ -18,10 +18,11 @@ import { MenuRegistry } from '../../../../platform/actions/common/actions.js';
 import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { registerPlannedFeature } from '../../../services/saengineProject/common/plannedFeatures.js';
+import { IActionStep } from '../../../services/saengineProject/common/saengineActions.js';
 import { userPatterns } from '../../../services/saengineProject/common/loadPatterns.js';
 import { joinPath } from '../../../../base/common/resources.js';
 import { openEngineDataPanel } from '../../saengineProject/browser/engineDataPanelInput.js';
-import { DataPanelRow, DataPanelValues, IDataPanelContext, IDataPanelFieldOption, IDataPanelResult, IDataPanelTable, registerEngineDataPanel } from '../../saengineProject/browser/engineDataPanelRegistry.js';
+import { DataPanelRow, DataPanelValues, IDataPanelBinding, IDataPanelAction, IDataPanelContext, IDataPanelFieldOption, IDataPanelResult, IDataPanelTable, registerEngineDataPanel } from '../../saengineProject/browser/engineDataPanelRegistry.js';
 import { OPEN_PLANNED_FEATURE_COMMAND } from '../../saengineProject/browser/plannedFeatureEditor.js';
 import { CATALOG_GROUPS, ICatalogButton } from './ribbonCatalog.generated.js';
 import { registerRibbonGroupLabel, registerRibbonItemHint, RIBBON_TABS } from './ribbonRegistry.js';
@@ -37,6 +38,8 @@ interface IFeatureRunResult {
 	readonly problems?: readonly string[];
 	/** Files the feature wrote (an absolute path each), such as a strip view (#285). */
 	readonly outputFiles?: readonly { readonly label: string; readonly path: string }[];
+	/** Edits of the model the result proposes (saengine.actions steps), applied as one undo step. */
+	readonly apply?: { readonly label: string; readonly steps: readonly IActionStep[] };
 }
 
 /** "loadKpa" -> "Load Kpa": a summary key as a label. */
@@ -55,11 +58,40 @@ function formatValue(value: string | number | boolean | null): string {
 	return typeof value === 'number' && !Number.isInteger(value) ? String(Number(value.toFixed(3))) : String(value);
 }
 
+const STATUS_KEYS = new Set(['ok', 'pass', 'passed', 'passes', 'status', 'adequate', 'compliant']);
+
+/** Numbers align right and sort as numbers; a pass or fail is a coloured badge. */
+function columnType(key: string, rows: readonly DataPanelRow[]): 'string' | 'number' | 'status' {
+	if (STATUS_KEYS.has(key)) {
+		return 'status';
+	}
+	const values = rows.map(row => row[key]).filter(value => value !== null && value !== undefined && value !== '');
+	return values.length > 0 && values.every(value => typeof value === 'number') ? 'number' : 'string';
+}
+
+/** The button that puts a result into the model, through the shared actions (undoable). */
+function applyAction(apply: NonNullable<IFeatureRunResult['apply']>): IDataPanelAction {
+	return {
+		id: 'apply',
+		label: apply.label,
+		icon: Codicon.check,
+		run: async context => {
+			const outcome = await context.actionsService.run(apply.steps, { apply: true, undoable: true });
+			if (outcome.ok) {
+				return { message: outcome.results.map(r => r.message).join(' '), undo: () => context.actionsService.undo(outcome) };
+			}
+			const failed = outcome.results[outcome.failedStep ?? 0];
+			context.notificationService.error([failed?.message, ...(failed?.problems ?? []).map(p => p.reason)].filter(Boolean).join(' '));
+			return undefined;
+		},
+	};
+}
+
 function toPanelResult(raw: IFeatureRunResult): IDataPanelResult {
 	const tables: IDataPanelTable[] = (raw.tables ?? []).map((table, index) => ({
 		id: `t${index}`,
 		title: table.title,
-		columns: table.columns.map(column => ({ key: column.key, title: column.title })),
+		columns: table.columns.map(column => ({ key: column.key, title: column.title, type: columnType(column.key, table.rows) })),
 		rows: table.rows,
 	}));
 	return {
@@ -68,6 +100,7 @@ function toPanelResult(raw: IFeatureRunResult): IDataPanelResult {
 		notes: raw.notes,
 		problems: raw.problems,
 		outputFiles: raw.outputFiles,
+		primaryAction: raw.apply ? applyAction(raw.apply) : undefined,
 	};
 }
 
@@ -121,6 +154,11 @@ function registerFeaturePanel(button: ICatalogButton, part: string): void {
 			help: field.help,
 		})),
 		loadInitial: caseFields ? context => withProjectPatterns(context, feature.fields) : undefined,
+		bind: (context, selection) => context.engineRequest<IDataPanelBinding>('features/context', {
+			id: featureId,
+			projectRoot: context.project?.root.fsPath,
+			selection,
+		}),
 		run: async (context, values: DataPanelValues) => toPanelResult(await context.engineRequest<IFeatureRunResult>('features/run', {
 			id: featureId,
 			projectRoot: context.project?.root.fsPath,

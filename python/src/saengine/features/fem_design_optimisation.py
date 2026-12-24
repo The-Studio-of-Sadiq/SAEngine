@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from saengine.design import bars, cost_optimisation, proposal
+from saengine.design import bars, cost_optimisation
 from saengine.features import (
     FeatureContext,
     feature,
@@ -14,6 +14,12 @@ from saengine.features import (
     result,
     table,
     text,
+)
+from saengine.features.design_results import (
+    PROPOSAL_COLUMNS,
+    proposal_rows,
+    proposal_window,
+    proposed_types,
 )
 from saengine.features.fem_common import (
     export_fem_file,
@@ -84,7 +90,7 @@ def section_groups(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any
             table(
                 "Optimisation section groups",
                 [("group", "Type"), ("kind", "Kind"), ("members", "Members")],
-                rows or [{"group": "None", "kind": "-", "members": 0}],
+                rows,
             )
         ],
         notes=["Members within each group share identical section and reinforcement."],
@@ -185,7 +191,7 @@ def bar_selection(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]
                     ("areaMm2", "As,prov", "mm²"),
                     ("excessPct", "Waste", "%"),
                 ],
-                rows or [{"bars": "None", "areaMm2": 0.0, "excessPct": 0.0}],
+                rows,
             )
         ],
         notes=["Sorted by minimal steel weight satisfying clear bar spacing rules."],
@@ -357,27 +363,10 @@ def cost_rates(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
 )
 def weight_vs_cost(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
     """Compare minimum-weight rebar proposal vs minimum-cost section/grade proposal."""
-    out_dir, model_path = require_results(ctx)
-    with in_force(ctx.root):
-        prop = proposal.design_proposal(out_dir, model_path)
-    entries = prop.get("entries", []) if isinstance(prop, dict) else []
-    rows = [
-        {
-            "type": str(e.get("id", "")),
-            "status": str(e.get("status", "")),
-            "utilisation": float(e.get("utilisation", 0.0) or 0.0),
-        }
-        for e in entries[:30]
-    ]
+    types = proposed_types(ctx)
     return result(
-        summary={"evaluatedTypes": len(entries)},
-        tables=[
-            table(
-                "Weight vs cost Pareto candidates",
-                [("type", "Object Type"), ("status", "Status"), ("utilisation", "DCR")],
-                rows or [{"type": "None", "status": "-", "utilisation": 0.0}],
-            )
-        ],
+        summary={"evaluatedTypes": len(types)},
+        tables=[table("Lightest passing bars per type", PROPOSAL_COLUMNS, proposal_rows(types))],
         notes=["Deeper concrete sections reduce rebar tonnage while increasing formwork area."],
     )
 
@@ -434,29 +423,19 @@ def optimisation_report(ctx: FeatureContext, values: dict[str, Any]) -> dict[str
     requires_project=True,
 )
 def apply_design(ctx: FeatureContext, values: dict[str, Any]) -> dict[str, Any]:
-    """Generate an apply-ready optimised proposal patch in 08 FEM/exports/optimised-proposal.json."""
-    out_dir, model_path = require_results(ctx)
-    with in_force(ctx.root):
-        prop = proposal.design_proposal(out_dir, model_path)
-    path = export_fem_file(ctx, "optimised-proposal.json", format_json(prop))
-    entries = prop.get("entries", []) if isinstance(prop, dict) else []
-    return result(
-        summary={"proposedTypes": len(entries), "patchPath": str(path)},
-        tables=[
-            table(
-                "Proposed design patch",
-                [("type", "Type"), ("status", "Status")],
-                [
-                    {"type": str(e.get("id", "")), "status": str(e.get("status", "proposed"))}
-                    for e in entries[:30]
-                ]
-                or [{"type": "None", "status": "-"}],
-            )
-        ],
-        notes=[
-            f"Optimised proposal saved to {path}; re-run analysis after applying section edits."
+    """Apply the proposed reinforcement to the object types (also saved as a file)."""
+    types = proposed_types(ctx)
+    path = export_fem_file(ctx, "optimised-proposal.json", format_json({"types": types}))
+    out = proposal_window(
+        ctx,
+        "",
+        "Proposed bars to apply",
+        [
+            f"The proposal is also saved to {path}. Run the analysis and design again after applying."
         ],
     )
+    out["summary"]["patchPath"] = str(path)
+    return out
 
 
 @feature(
